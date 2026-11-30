@@ -165,7 +165,7 @@ Además, el autor notó que **algunas notificaciones no suenan**: hay que revisa
 
 Los dos temas nuevos que todavía no tienen cuadro en «Otras vidas» son **Psicodelia** (`psicodelia`; David, dibujante de carteles, San Francisco, 1965–1969) y **Frente exterior** (`frente`, el del espía; Tadeo, ladrón de piezas y agente de la red, en el puerto de Halde). Esto es lo que necesita quien los dibuje.
 
-**Dónde está el código.** En `main`, desde el 17 nov 2026 (antes estaba en la rama `ccr-ca31af2d-ua0p3j`).
+**Dónde está el código.** En `main`, desde el 17 nov 2026 (antes estaba en la rama `ccr-ca31af2d-ua0p3j`). Desde el 30 nov 2026 (en la rama `ccr-e50e410b-nuv2vd`, y en `main` cuando se mezcle), en módulos: las rutas cortas de abajo son dentro del paquete; el dibujo (`ui/escenas/**`, `paisaje/` y `TemaId`, que salió de `ui/Tema.kt` a `ui/TemaId.kt`) está en `escenas/src/main/java/io/github/ruddy2003/vestigium/`, y las vidas (`vidas/**`, `data/OtrasVidas.kt`) en `vidas/src/main/java/io/github/ruddy2003/vestigium/`. `GatoCuadro.kt` y lo de pantalla del cuadro (`VistaEscena.kt`, `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt`, `CuentoReglas.kt`) siguen en `app/`. Un cuadro nuevo va en `escenas/` y no puede usar nada de la app (ver `docs/diseno/ESCENAS.md`, sección 0).
 
 **Qué leer, en este orden:**
 1. `CLAUDE.md` (el apartado de las escenas) y **entera** `docs/diseno/ESCENAS.md`: el estilo, las diez reglas, la vara (el cuadro de Helénico) y la receta para dibujar en el arnés de escenas (`docs/historia/informes/P4a.md`).
