@@ -169,7 +169,8 @@ Probado con 3 llamadas en paralelo justo después de editar un archivo: las 3 sa
 - `ui/PsicodeliaPiezas.kt`, `ui/comun/ComunPsicodelia.kt` e `ui/IconosPestana.kt` (para la muestra `comun`); `ui/logros/LogrosPsicodelia.kt` y `ui/PsicodeliaPantallas.kt` (para la muestra `logros`).
 - `ui/vida/**` (modo `vida`): los muebles de Vida de los 39 temas, `DisenoVida`, `MuebleNotas` y `Nicho`.
 - `ui/*Trazos.kt`, `ui/Galia.kt`, `Nouveau.kt`, `Psicodelia.kt`, `Frente.kt` y `Arcontes.kt`.
-- `ui/Tema.kt` (`TemaId`, `Letra`, los esquemas, `tipoDe`, `Tonos`, `PaletaBasica`), `ui/ModoHora.kt` y `ui/CaraTema.kt` (la cara y la intensidad: `Cara`, `EstadoTema`, `Intensidad`).
+- `ui/Tema.kt` (`Letra`, los esquemas, `tipoDe`, `Tonos`, `PaletaBasica`), `ui/ModoHora.kt` y `ui/CaraTema.kt` (la cara y la intensidad: `Cara`, `EstadoTema`, `Intensidad`).
+- `TemaId` y `Epoca`, que desde el 30 nov 2026 están en el módulo `:escenas` (`escenas/src/main/java/io/github/ruddy2003/vestigium/ui/TemaId.kt`, mismo paquete): se toman de la misma copia del repositorio que `app` (`temaId` en `build.gradle.kts`).
 - `ui/Disenios.kt` (`LetraExtra` y las escalas de color de los volúmenes).
 - `ui/Estilo.kt`, junto con lo que usa para nombrar meses y fechas: `Temas.kt`, `Vapor.kt`, `CuentaMaya.kt`, `NombresNuevos.kt`, `Textos.kt`, `Claves.kt` y `ui/nombres/**`.
 - `data/Modelo.kt`, `Texto.kt`, `Fechas.kt`, `Catalogo.kt`, `Especiales.kt` e `Ideario.kt`.

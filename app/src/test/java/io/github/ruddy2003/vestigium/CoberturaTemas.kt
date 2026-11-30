@@ -143,14 +143,21 @@ object Despachos {
     private val AGRUPADA = Regex("""TemaId\.\w+\s*,\s*TemaId\.\w+.*->""")
     private val COMPARACION = Regex("""(==|!=)\s*TemaId\.|\bin\s+(setOf|listOf)\(\s*TemaId\.""")
     private val WHEN_TEMA = Regex("""when\s*\(\s*(tema|t|Estilo\.tema|tema\.id|t\.id)\s*\)\s*\{""")
+    /** Los módulos aparte (desde el 30 nov 2026): el dibujo de los cuadros y «Otras vidas», con el mismo árbol de paquetes. */
+    private val MODULOS = listOf("escenas", "vidas")
 
     fun contar(): Map<String, Int> {
         val base = Pendientes.main("java/io/github/ruddy2003/vestigium")
-        val archivos = CARPETAS.flatMap { c -> base.resolve(c).walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() } +
-            ARCHIVOS.map { base.resolve(it) }.filter { it.exists() }
+        // base es <raíz>/app/src/main/java/io/github/ruddy2003/vestigium; en cada módulo se cuentan las mismas carpetas y archivos.
+        val raiz = base.absoluteFile.resolve("../../../../../../../..").normalize()
+        val bases = listOf(base) + MODULOS.map { raiz.resolve("$it/src/main/java/io/github/ruddy2003/vestigium") }
+        val archivos = bases.flatMap { b ->
+            (CARPETAS.flatMap { c -> b.resolve(c).walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() } +
+                ARCHIVOS.map { b.resolve(it) }.filter { it.exists() }).map { b to it }
+        }
         val cuentas = sortedMapOf<String, Int>()
-        archivos.forEach { f ->
-            val nombre = f.relativeTo(base).invariantSeparatorsPath
+        archivos.forEach { (b, f) ->
+            val nombre = f.relativeTo(b).invariantSeparatorsPath
             val texto = f.readText()
             val lineas = texto.lines()
             cuentas["$nombre · agrupadas"] = lineas.count { AGRUPADA.containsMatchIn(it) }

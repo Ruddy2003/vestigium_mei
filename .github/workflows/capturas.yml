@@ -48,9 +48,11 @@ jobs:
           (while true; do echo "MEMORIA $(free -m | awk '/Mem:/ {print $3 " MB usados, " $7 " MB disponibles"}')"; sleep 20; done) &
           # Primero se compila y se cierra el daemon de Kotlin; las capturas corren después, en un Gradle nuevo, con
           # toda la memoria para ellas (con 34 temas, juntas no caben en la máquina de CI).
-          ./gradlew :app:compileDebugUnitTestKotlin --no-daemon 2>&1 | tee capturas.log || true
+          # Las pruebas de los módulos :vidas y :escenas (las de JUnit que se mudaron con su código) se compilan aquí y corren
+          # en el segundo Gradle, junto con las de :app; --continue: si unas fallan, las otras corren igual.
+          ./gradlew :app:compileDebugUnitTestKotlin :vidas:compileDebugUnitTestKotlin :escenas:compileDebugUnitTestKotlin --no-daemon 2>&1 | tee capturas.log || true
           pkill -f KotlinCompileDaemon || true
-          ./gradlew :app:recordPaparazziDebug --no-daemon 2>&1 | tee -a capturas.log || true
+          ./gradlew :app:recordPaparazziDebug :vidas:testDebugUnitTest :escenas:testDebugUnitTest --continue --no-daemon 2>&1 | tee -a capturas.log || true
       - name: Publicar en la rama capturas
         if: always()
         run: |
@@ -58,7 +60,7 @@ jobs:
           cp "$GITHUB_WORKSPACE"/app/src/test/snapshots/images/*.png . 2>/dev/null || true
           # Estado de las pruebas de cobertura y unicidad de los temas (plan de diseño).
           cp "$GITHUB_WORKSPACE"/app/build/temas/*.txt . 2>/dev/null || true
-          for f in "$GITHUB_WORKSPACE"/app/build/test-results/testDebugUnitTest/*.xml; do grep -A 25 "<failure" "$f" | head -60; done > fallas.txt 2>/dev/null || true
+          for f in "$GITHUB_WORKSPACE"/{app,vidas,escenas}/build/test-results/testDebugUnitTest/*.xml; do grep -A 25 "<failure" "$f" | head -60; done > fallas.txt 2>/dev/null || true
           grep -E "^e: |FAILED|Exception|error:|What went wrong" "$GITHUB_WORKSPACE/capturas.log" | head -100 > errores.txt || true
           tail -80 "$GITHUB_WORKSPACE/capturas.log" > final.txt
           echo "${{ github.sha }} run ${{ github.run_number }} ${{ github.ref_name }}" > commit.txt

@@ -14,6 +14,9 @@ plugins {
 // La carpeta `src/main` de la app. Se puede cambiar con -Papp=/otra/ruta/app/src/main (otro clon u otro árbol de trabajo).
 val app: File = (findProperty("app") as String?)?.let { file(it) } ?: file("../../app/src/main")
 val codigo = app.resolve("java")
+// Desde el 30 nov 2026 `TemaId` y `Epoca` están en el módulo :escenas (mismo paquete `ui`): el archivo se toma de ahí, en
+// la misma copia del repositorio que `app` (<raíz>/app/src/main -> <raíz>/escenas/src/main/java).
+val temaId: File = app.resolve("../../../escenas/src/main/java/io/github/ruddy2003/vestigium/ui/TemaId.kt").normalize()
 // Con otra app, dibujar.sh pide otra carpeta de compilación (-PdirCompilacion=...), para no mezclar los .class.
 (findProperty("dirCompilacion") as String?)?.let { layout.buildDirectory.set(file(it)) }
 val paquete = "io/github/ruddy2003/vestigium"
@@ -31,7 +34,7 @@ val enlazados = listOf(
     // Los trazos y la cuenta de los temas de la tanda nueva (los usan sus muebles).
     "$paquete/ui/*Trazos.kt",
     "$paquete/ui/Galia.kt", "$paquete/ui/Nouveau.kt", "$paquete/ui/Psicodelia.kt", "$paquete/ui/Frente.kt", "$paquete/ui/Arcontes.kt",
-    // Los temas: TemaId, sus colores, sus letras, sus escalas de color y cómo nombran los meses.
+    // Los temas: sus colores, sus letras, sus escalas de color y cómo nombran los meses (TemaId va aparte: `temaId`).
     "$paquete/ui/Tema.kt", "$paquete/ui/ModoHora.kt", "$paquete/ui/Disenios.kt", "$paquete/ui/Estilo.kt",
     // La cara y la intensidad de los temas que las tienen (Psicodelia): el esquema y los dibujos las leen.
     "$paquete/ui/CaraTema.kt",
@@ -188,6 +191,7 @@ fun extraerPiezas(texto: String, nombres: List<String>, origen: String): String 
 tasks.compileKotlin {
     dependsOn(generar)
     source(fileTree(codigo) { enlazados.forEach { include(it) } })
+    source(temaId)
 }
 
 tasks.jar {
