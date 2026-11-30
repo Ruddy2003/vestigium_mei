@@ -9,6 +9,9 @@ plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Para las pruebas: pone layoutlib (los gráficos de Android de verdad) donde corren, como en :app. Sin él, `Path`,
+    // `ImageBitmap` y `Canvas` son de mentira («not mocked»). Ver ArranqueDeGraficosPrueba.
+    id("app.cash.paparazzi")
 }
 
 android {
