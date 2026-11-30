@@ -221,7 +221,7 @@ data class Cuento(val vida: String, val dia: String, val titulo: String, val par
         }
 
         /** Llena los huecos de [texto]: los de [huecos] y los de género (`{cansado|cansada}`). Quita los espacios que sobren. */
-        internal fun llenar(texto: String, huecos: Map<String, String>, genero: Genero): String =
+        fun llenar(texto: String, huecos: Map<String, String>, genero: Genero): String =
             Piezas.HUECO.replace(texto) { m ->
                 val dentro = m.groupValues[1]
                 if ('|' in dentro) dentro.split('|').let { if (genero == Genero.MASCULINO) it.first() else it.last() } else huecos[dentro] ?: ""

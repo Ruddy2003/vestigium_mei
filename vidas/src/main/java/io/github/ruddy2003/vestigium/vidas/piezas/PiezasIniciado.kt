@@ -56,7 +56,7 @@ import io.github.ruddy2003.vestigium.vidas.Variante
  * marca como escrita, entra sola en `temporadasEscritas` (y entonces las pruebas exigen el texto de cada uno de sus días).
  * Como en el calendario cada día lleva su año en el id, los textos de una temporada no pueden pisar los de otra.
  */
-internal object PiezasIniciado {
+object PiezasIniciado {
     private const val JER = "jerusalen"
     private const val HUIDA = "huida"
 

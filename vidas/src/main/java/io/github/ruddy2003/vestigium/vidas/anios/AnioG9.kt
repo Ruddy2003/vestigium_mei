@@ -44,7 +44,7 @@ import java.time.DayOfWeek
  *   drogas» el 16 nov 2026): la marihuana, los viernes, como noche de la semana (`humo`); el LSD, unas once noches al
  *   año, y los hongos, dos o tres desde 1967, como días especiales (`noche_tinta`). Ver la sección de David, abajo.
  */
-internal object AnioG9 {
+object AnioG9 {
     val TODOS: List<Calendario> by lazy { listOf(AGENTE, INICIADO, APRENDIZ, LITOGRAFA, CARTELISTA) }
 
     /**

@@ -62,7 +62,7 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  * claves de escena `fiesta`, `antorchas` y `luto`. El techo de las casas cambia con la temporada (teja en la 1, paja en
  * la 2, azotea en la 3, pizarra en la 4 y madera en la 5), para que la muestra los enseñe todos.
  */
-internal object EscenaPlana : EscenaVida {
+object EscenaPlana : EscenaVida {
     override val vidas = emptyList<String>()
 
     private const val H = 146f
