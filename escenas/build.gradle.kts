@@ -39,7 +39,7 @@ android {
 }
 
 dependencies {
-    // Las escenas leen la ficha del día de cada personaje (sus tipos salen en las firmas públicas).
+    // Las escenas leen la ficha del día de cada personaje (sus tipos salen en lo público de :escenas).
     api(project(":vidas"))
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
