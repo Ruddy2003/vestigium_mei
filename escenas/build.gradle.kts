@@ -41,6 +41,8 @@ android {
 dependencies {
     // Las escenas leen la ficha del día de cada personaje (sus tipos salen en lo público de :escenas).
     api(project(":vidas"))
+    // Desde la fase 2 (dic 2026) `TemaId` y `Epoca` viven en :base; las escenas eligen su cuadro por tema (sale en lo público).
+    api(project(":base"))
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
