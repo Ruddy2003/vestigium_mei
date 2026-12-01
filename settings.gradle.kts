@@ -19,3 +19,5 @@ include(":app")
 include(":vidas", ":escenas")
 // Lo que comparten la app, los muebles y las escenas: los temas, sus letras y sus fechas (fase 2, diciembre de 2026).
 include(":base")
+// Los muebles de cada tema (fase 2): el Ideario, la biblioteca, la pestaña Vida, las piezas comunes y los logros.
+include(":muebles:ideario", ":muebles:biblioteca", ":muebles:vida", ":muebles:comun", ":muebles:logros")
