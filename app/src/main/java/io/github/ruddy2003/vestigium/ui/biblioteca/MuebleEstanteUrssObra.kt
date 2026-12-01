@@ -160,9 +160,29 @@ internal object ObraEstanteUrss {
         drawRect(g.a.sombra(0.3f), Offset(r.left, r.bottom), Size(r.width, 2f * u))
     }
 
+    /** Un año de cuatro cifras al final de un texto, con el espacio de antes. */
+    private val ANIO_AL_FINAL = Regex("""\s+(\d{4})$""")
+
+    /**
+     * El texto de la tarjeta sin repetir el año: «НОЯБРЬ 2026 · noviembre de 2026» queda en «НОЯБРЬ · noviembre de 2026», con el
+     * año solo en la mitad en español. Con el año dos veces no cabía en la tarjeta («СЕНТЯБРЬ 2026 · septiembre de…»). Se quita
+     * solo aquí: el texto lo arma `Estilo.mesConComun`, que usan otras pantallas y otros temas. Si el texto no tiene esa forma
+     * (sin « · », sin un año al final de la mitad rusa o sin ese mismo año en la mitad en español), va tal cual.
+     */
+    private fun sinAnioRepetido(texto: String): String {
+        val corte = texto.indexOf(" · ")
+        if (corte < 0) return texto
+        val ruso = texto.substring(0, corte)
+        val comun = texto.substring(corte)
+        val anio = ANIO_AL_FINAL.find(ruso) ?: return texto
+        if (anio.range.first == 0 || anio.groupValues[1] !in comun) return texto
+        return ruso.substring(0, anio.range.first) + comun
+    }
+
     /**
      * El rótulo del mes: el portaetiquetas de latón del fichero del Ideario, atornillado al canto, con su tarjeta de cartulina
-     * amarillenta (de valor medio) y el mes escrito a máquina; de noche, la tarjeta teñida por la luz que le toca.
+     * amarillenta (de valor medio) y el mes escrito a máquina, sin repetir el año ([sinAnioRepetido]); de noche, la tarjeta
+     * teñida por la luz que le toca.
      */
     fun DrawScope.placa(p: PlacaEstante, medidor: TextMeasurer, g: MarcoUrss) {
         val u = density
@@ -178,7 +198,7 @@ internal object ObraEstanteUrss {
         drawRect(carton, t.topLeft, t.size)
         drawRect(mezcla(carton, P.ESTRAZA, 0.3f).copy(alpha = 0.35f), Offset(t.left, t.bottom - t.height * 0.25f), Size(t.width, t.height * 0.25f))
         drawRect(l.s(0.3f), t.topLeft, Size(t.width, 1.4f * u))
-        textoEn(medidor, p.texto, Rect(t.left + 3f * u, t.top + t.height * 0.1f, t.right - 3f * u, t.bottom - 0.4f * u), P.LETRA, l.tinta(carton), 10f,
+        textoEn(medidor, sinAnioRepetido(p.texto), Rect(t.left + 3f * u, t.top + t.height * 0.1f, t.right - 3f * u, t.bottom - 0.4f * u), P.LETRA, l.tinta(carton), 10f,
             espaciado = 0.6f, minimo = 6.5f)
         // Los dos tornillos que lo sujetan al canto, a los lados.
         tornilloUrss(Offset(marco.left - 3.4f * u, marco.center.y), 1.9f * u, l, 7601)
