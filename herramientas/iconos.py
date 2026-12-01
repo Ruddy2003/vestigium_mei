@@ -668,7 +668,7 @@ def _latigo(d, c, hueco=0):             # Art nouveau: el anillo es la línea de
            a0=math.radians(112), a1=math.radians(392), centro_rizo=(math.radians(64), 0.93), rizo=(0.1, 0.025, 1.3), onda=0.012)
 
 
-FUENTES_APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'main', 'res', 'font')
+FUENTES_APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'base', 'src', 'main', 'res', 'font')
 
 
 def letra(nombre, px):

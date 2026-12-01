@@ -1,4 +1,4 @@
-// Sustituto de Font(R.font.x) de Android: en escritorio las letras se cargan de su archivo en app/src/main/res/font
+// Sustituto de Font(R.font.x) de Android: en escritorio las letras se cargan de su archivo en base/src/main/res/font
 // (la tabla número -> archivo la genera el arnés junto con R).
 package androidx.compose.ui.text.font
 

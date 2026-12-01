@@ -13,7 +13,7 @@ package io.github.ruddy2003.vestigium.ui.nombres
  * (`docs/diseno/temas/psicodelia.md`, «La voz», puntos 2 y 4). La prueba `VozPsicodeliaPrueba` vigila que ningún nombre
  * del tema hable del consumo, celebre con jerga ni toque lo privado.
  */
-internal object NombresPsicodelia {
+object NombresPsicodelia {
     /**
      * Los títulos que el tema deja como los dice la app, sin nombre ni comentario propios: el seguimiento privado y lo que
      * toca las sustancias. No están en [M], ni en el diccionario de `Temas`, ni en el de `NombresNuevos`.

@@ -3,7 +3,7 @@ Letras de texto y de título del lote 5 de diseño (docs/diseno/PLAN_TEMAS.md): 
 
 Baja cada fuente de Google Fonts (repositorio google/fonts, todas con la SIL Open Font License 1.1), saca las instancias
 estáticas de las fuentes variables, las recorta al alfabeto latino (y al cirílico en las de los temas soviético y mongol)
-y las guarda en app/src/main/res/font/. Las que reservan su nombre en la licencia se renombran, como pide la OFL.
+y las guarda en base/src/main/res/font/ (las letras están en el módulo :base desde dic 2026). Las que reservan su nombre en la licencia se renombran, como pide la OFL.
 
 Uso:  pip install fonttools  &&  python3 herramientas/fuentes.py [carpeta_de_descargas] [--solo salida1,salida2]
       Con --solo se hacen solo esas salidas (las de un tema nuevo) y las demás no se tocan.
@@ -18,7 +18,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DESTINO = os.path.join(RAIZ, "app", "src", "main", "res", "font")
+DESTINO = os.path.join(RAIZ, "base", "src", "main", "res", "font")
 GF = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 
 LATINO = "U+0000-024F,U+0259,U+02B0-02FF,U+0300-036F,U+1D00-1DBF,U+1E00-1EFF,U+2000-206F,U+2070-209F,U+20A0-20CF,U+2100-214F,U+2150-218F,U+2190-21FF,U+2200-22FF,U+2460-24FF,U+25A0-25FF,U+2600-27BF,U+FB00-FB06"

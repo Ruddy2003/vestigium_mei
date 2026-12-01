@@ -709,7 +709,7 @@ object Temas {
      * radio y los carteles; la misma en las dos caras. Lo privado y lo de Sustancias no se renombra
      * (`NombresPsicodelia.NEUTROS`). Visible para la prueba de la voz (`VozPsicodeliaPrueba`).
      */
-    internal val PSICODELIA = mapOf(
+    val PSICODELIA = mapOf(
         "Mundo" to "El mundo, desde la calle Haight", "Patrimonio Mundial" to "Lugares que hay que ver una vez", "Mapa para rascar" to "El mapa que vas pintando",
         "Ciudades visitadas" to "Ciudades de tu mochila", "Biblioteca de sueños" to "Los sueños, en su carpeta", "Cartas" to "Postales del barrio", "Escribir una carta" to "Mandar una postal",
         "Carta" to "Una postal", "Conocerte" to "Quién eres, visto de cerca", "Brújula política" to "Lo que se discute en el parque", "Mapas" to "Mapas del barrio",

@@ -14,9 +14,13 @@ plugins {
 // La carpeta `src/main` de la app. Se puede cambiar con -Papp=/otra/ruta/app/src/main (otro clon u otro árbol de trabajo).
 val app: File = (findProperty("app") as String?)?.let { file(it) } ?: file("../../app/src/main")
 val codigo = app.resolve("java")
-// Desde el 30 nov 2026 `TemaId` y `Epoca` están en el módulo :escenas (mismo paquete `ui`): el archivo se toma de ahí, en
-// la misma copia del repositorio que `app` (<raíz>/app/src/main -> <raíz>/escenas/src/main/java).
-val temaId: File = app.resolve("../../../escenas/src/main/java/io/github/ruddy2003/vestigium/ui/TemaId.kt").normalize()
+// La raíz de esa copia del repositorio (<raíz>/app/src/main).
+val raiz: File = app.resolve("../../..").normalize()
+// Desde la fase 2 de los módulos (dic 2026) los temas, sus letras y sus fechas están en :base (con `TemaId` y `Epoca`, que
+// estaban en :escenas), y lo demás se toma de :app. Mismos paquetes en todos: cada patrón de `enlazados` se busca en cada raíz.
+val raices: List<File> = listOf(codigo, raiz.resolve("base/src/main/java"))
+// Las letras (res/font) están en :base; los papeles (res/drawable*), en :app.
+val letras: File = raiz.resolve("base/src/main/res/font")
 // Con otra app, dibujar.sh pide otra carpeta de compilación (-PdirCompilacion=...), para no mezclar los .class.
 (findProperty("dirCompilacion") as String?)?.let { layout.buildDirectory.set(file(it)) }
 val paquete = "io/github/ruddy2003/vestigium"
@@ -34,8 +38,12 @@ val enlazados = listOf(
     // Los trazos y la cuenta de los temas de la tanda nueva (los usan sus muebles).
     "$paquete/ui/*Trazos.kt",
     "$paquete/ui/Galia.kt", "$paquete/ui/Nouveau.kt", "$paquete/ui/Psicodelia.kt", "$paquete/ui/Frente.kt", "$paquete/ui/Arcontes.kt",
-    // Los temas: sus colores, sus letras, sus escalas de color y cómo nombran los meses (TemaId va aparte: `temaId`).
-    "$paquete/ui/Tema.kt", "$paquete/ui/ModoHora.kt", "$paquete/ui/Disenios.kt", "$paquete/ui/Estilo.kt",
+    // Los temas: sus colores, sus letras, sus escalas de color y cómo nombran los meses (lo de Tema.kt y Disenios.kt que usan
+    // los muebles está en :base, en TemaBase.kt y DiseniosBase.kt).
+    "$paquete/ui/TemaId.kt", "$paquete/ui/Tema.kt", "$paquete/ui/TemaBase.kt", "$paquete/ui/ModoHora.kt", "$paquete/ui/Disenios.kt",
+    "$paquete/ui/DiseniosBase.kt", "$paquete/ui/Estilo.kt",
+    // La página de cada tema (la clase, en :base; `pagina()` sigue en Libros.kt).
+    "$paquete/ui/PaginaTema.kt",
     // La cara y la intensidad de los temas que las tienen (Psicodelia): el esquema y los dibujos las leen.
     "$paquete/ui/CaraTema.kt",
     // Las piezas de Psicodelia v2 (tanda 2) y sus piezas comunes, para la muestra `comun psicodelia`.
@@ -49,7 +57,7 @@ val enlazados = listOf(
     "$paquete/ui/Temas.kt", "$paquete/ui/Vapor.kt", "$paquete/ui/CuentaMaya.kt", "$paquete/ui/NombresNuevos.kt", "$paquete/ui/Textos.kt",
     "$paquete/ui/Claves.kt", "$paquete/ui/nombres/**/*.kt",
     // Los datos: el modelo (Dia, Config), el conteo de palabras y las fechas.
-    "$paquete/data/Modelo.kt", "$paquete/data/Texto.kt", "$paquete/data/Fechas.kt",
+    "$paquete/data/Modelo.kt", "$paquete/data/Texto.kt", "$paquete/data/Fechas.kt", "$paquete/data/CambioZona.kt",
     // Los tipos que Modelo usa en sus campos.
     "$paquete/data/Catalogo.kt", "$paquete/data/Especiales.kt",
     // Los cajones del Ideario (cómo se agrupan las ideas por tema) y cómo cada tema cuenta sus fichas («7 óstraka»).
@@ -66,7 +74,7 @@ val piezas = linkedMapOf(
         // La lámpara de la escena en los modos oscuros (modo `vida`: los recuadros de Social y Otras vidas la llevan).
         "luzEnPared", "luzEnMueble"),
     // La tapa del diario de hoy tal como la monta la app, con el extracto encima y la pista de cuando está vacía (modo `tapa`).
-    "$paquete/ui/Libros.kt" to listOf("Rayas", "Pagina", "TapaDiario", "pistaDia", "pistaNoche"),
+    "$paquete/ui/Libros.kt" to listOf("TapaDiario", "pistaDia", "pistaNoche"),
     // La libreta de momentos cerrada como la monta la app, con su nombre y su cuenta (modo `libreta`).
     "$paquete/ui/pantallas/LibretaMomentos.kt" to listOf("LibretaCerrada", "pluralHoja"),
     "$paquete/ui/Contenedores.kt" to listOf("Contenedor", "contenedorDe"),
@@ -104,10 +112,17 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
 }
 
-/** Genera `R` (las letras de res/font, con su archivo) y las piezas sacadas de los archivos de la app. */
+/** El archivo de una pieza: en la primera raíz que lo tenga (la app o un módulo). */
+fun archivoDe(ruta: String): File = raices.map { it.resolve(ruta) }.firstOrNull { it.exists() }
+    ?: error("El arnés no encontró $ruta en ${raices.joinToString()}: si cambió de nombre o de módulo, actualiza `piezas`.")
+
+/**
+ * Genera los `R` (el de :base con las letras de su res/font, el de la app con los papeles) y las piezas sacadas de los
+ * archivos de la app.
+ */
 val generar by tasks.registering {
-    val fuentes = app.resolve("res/font")
-    val archivosPiezas = piezas.keys.map { codigo.resolve(it) }
+    val fuentes = letras
+    val archivosPiezas = piezas.keys.map { archivoDe(it) }
     inputs.dir(fuentes)
     inputs.files(archivosPiezas)
     inputs.property("piezas", piezas.toString())
@@ -116,15 +131,21 @@ val generar by tasks.registering {
         val salida = generado.get().asFile
         salida.deleteRecursively()
         val dir = salida.resolve(paquete).apply { mkdirs() }
-        // R: cada letra con un número, como en Android, y la tabla número -> archivo para el sustituto de Font(id).
+        // R de :base: cada letra con un número, como en Android, y la tabla número -> archivo para el sustituto de Font(id).
         val ttf = fuentes.listFiles()!!.filter { it.isFile }.sortedBy { it.name }
-        dir.resolve("R.kt").writeText(buildString {
-            appendLine("// Generado por el arnés a partir de app/src/main/res/font. No se edita.")
-            appendLine("package io.github.ruddy2003.vestigium")
+        salida.resolve("$paquete/base").apply { mkdirs() }.resolve("R.kt").writeText(buildString {
+            appendLine("// Generado por el arnés a partir de base/src/main/res/font. No se edita.")
+            appendLine("package io.github.ruddy2003.vestigium.base")
             appendLine("object R {")
             appendLine("    object font {")
             ttf.forEachIndexed { i, f -> appendLine("        const val ${f.nameWithoutExtension} = ${0x7f080000 + i}") }
             appendLine("    }")
+            appendLine("}")
+        })
+        dir.resolve("R.kt").writeText(buildString {
+            appendLine("// Generado por el arnés a partir de app/src/main/res. No se edita.")
+            appendLine("package io.github.ruddy2003.vestigium")
+            appendLine("object R {")
             appendLine("    object drawable {")
             // Los papeles de las páginas: no se dibujan en los muebles; basta con que existan.
             val dibujos = app.resolve("res").listFiles()!!.filter { it.name.startsWith("drawable") }.flatMap { it.listFiles()!!.toList() }
@@ -137,7 +158,7 @@ val generar by tasks.registering {
             appendLine(")")
         })
         piezas.forEach { (ruta, nombres) ->
-            val origen = codigo.resolve(ruta)
+            val origen = archivoDe(ruta)
             val texto = origen.readText()
             val nombre = "Pieza" + origen.nameWithoutExtension + ".kt"
             val destino = salida.resolve(ruta).parentFile.apply { mkdirs() }.resolve(nombre)
@@ -190,8 +211,7 @@ fun extraerPiezas(texto: String, nombres: List<String>, origen: String): String 
 
 tasks.compileKotlin {
     dependsOn(generar)
-    source(fileTree(codigo) { enlazados.forEach { include(it) } })
-    source(temaId)
+    raices.forEach { r -> source(fileTree(r) { enlazados.forEach { include(it) } }) }
 }
 
 tasks.jar {
