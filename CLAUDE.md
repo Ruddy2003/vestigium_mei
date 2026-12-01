@@ -4,13 +4,13 @@ App personal de Android (Kotlin + Jetpack Compose) para registrar, a lo largo de
 
 ## Dónde está cada cosa
 
-- `app/src/main/java/io/github/ruddy2003/vestigium/`: todo el código.
+- `app/src/main/java/io/github/ruddy2003/vestigium/`: el código de la app, salvo dos módulos aparte (desde el 30 nov 2026) con los mismos paquetes: `vidas/src/main/java/…` (módulo `:vidas`: el paquete `vidas` y `data/OtrasVidas.kt`) y `escenas/src/main/java/…` (módulo `:escenas`: `ui/escenas/` con `paisaje/`, y `ui/TemaId.kt`). Un archivo de `vidas/` o `escenas/` no puede usar nada de `app/`.
   - `data/`: modelo (`Modelo.kt`, con `SCHEMA_V`), almacenamiento (`Repo.kt`, `Db.kt`), fechas y «día lógico» (`Fechas.kt`), exportación (`Exportar.kt`, `Diccionario.kt`), importaciones.
   - `sensores/`: datos pasivos (Health Connect, pantalla, ubicación, percepción…).
   - `ciencia/`: panel diario y estadística (`Estadistica.kt`, `Dinamicas.kt`, `Analisis.kt`), cuestionarios (`Escalas.kt`).
   - `avisos/`: notificaciones y la tarea periódica de 15 minutos (`Trabajo.kt`).
   - `ui/`: pantallas y componentes.
-    - `ui/escenas/`: el cuadro de «Otras vidas», un paisaje por tema dibujado con código (`Escena<Tema>.kt`), y su biblioteca compartida (`paisaje/`).
+    - `ui/escenas/`: el cuadro de «Otras vidas», un paisaje por tema dibujado con código (`Escena<Tema>.kt`), y su biblioteca compartida (`paisaje/`). El dibujo está en el módulo `escenas/`; `CuadroDelDia`, `CuadroCompleto`, `AmbienteCuadro`, `CuentoReglas`, `GatoCuadro` y `VistaEscena` siguen en `app/…/ui/escenas/`.
 - `app/src/main/assets/vestigium.R`: funciones de R que viajan con cada exportación.
 - `herramientas/`: scripts de Python para generar recursos (íconos, sonidos, arte).
 - `docs/paper/`: el paper metodológico (ver abajo).
@@ -21,6 +21,7 @@ App personal de Android (Kotlin + Jetpack Compose) para registrar, a lo largo de
 ## Compilar y publicar
 
 - No hay SDK de Android en el entorno de Claude: **la compilación se verifica en GitHub Actions**. Cada push a `main` compila la APK y publica un Release (`versionCode` = número de ejecución). Los errores de compilación quedan en la rama `ci-log`; las capturas, en la rama `capturas`.
+- La app tiene tres módulos de Gradle (`:app`, `:vidas`, `:escenas`); `capturas.yml` corre las pruebas de los tres.
 - Los cambios de código van en una **rama aparte**, se compila con `workflow_dispatch` o al mezclar, se revisan las capturas y solo después se pasa a `main`.
 - Si un cambio altera lo que se guarda, **sube `SCHEMA_V`** en `data/Modelo.kt` y, si afecta la exportación, actualiza `Diccionario.kt` y `vestigium.R`.
 - **No toques la firma** (`app/vestigium.jks` y `signingConfigs` en `app/build.gradle.kts`): con otra llave las versiones nuevas ya no se instalan encima y se perderían datos. Nunca la menciones en documentos.
