@@ -7,6 +7,7 @@ Lo que pidió el autor el 16 de noviembre de 2026 después de comparar los 39 te
 ## Cómo se trabaja
 
 - El dibujo y el código los hacen agentes; quien dirige la sesión escribe el encargo de cada uno, mira cada imagen (composición, luz, sentido) y pide que se rehaga lo que no convenza. **Los agentes van con Opus** (decisión del autor: usar lo menos posible el modelo más caro sin perder calidad).
+- Desde dic 2026 (fase 2 de los módulos) el código de los muebles está fuera de `app/`, en `:base` y en `:muebles:<mueble>`, con los mismos paquetes: dónde va cada archivo, en `MUEBLES.md` («Dónde está el código»).
 - Los muebles se ven en el arnés de `herramientas/arnes_muebles/` (lee su `LEEME.md`); la compilación y las capturas de la app, en GitHub Actions (`apk.yml` y `capturas.yml`; el flujo temporal `comparacion.yml` se borró al pasar el código a `main`).
 - Nada de esto cambia lo que se registra ni cómo se calcula. Lo único nuevo que se guarda es opcional y va en campos nuevos: se anota en cada parte y en el Apéndice D.
 
@@ -165,7 +166,7 @@ Además, el autor notó que **algunas notificaciones no suenan**: hay que revisa
 
 Los dos temas nuevos que todavía no tienen cuadro en «Otras vidas» son **Psicodelia** (`psicodelia`; David, dibujante de carteles, San Francisco, 1965–1969) y **Frente exterior** (`frente`, el del espía; Tadeo, ladrón de piezas y agente de la red, en el puerto de Halde). Esto es lo que necesita quien los dibuje.
 
-**Dónde está el código.** En `main`, desde el 17 nov 2026 (antes estaba en la rama `ccr-ca31af2d-ua0p3j`). Desde el 30 nov 2026 (en la rama `ccr-e50e410b-nuv2vd`, y en `main` cuando se mezcle), en módulos: las rutas cortas de abajo son dentro del paquete; el dibujo (`ui/escenas/**`, `paisaje/` y `TemaId`, que salió de `ui/Tema.kt` a `ui/TemaId.kt`) está en `escenas/src/main/java/io/github/ruddy2003/vestigium/`, y las vidas (`vidas/**`, `data/OtrasVidas.kt`) en `vidas/src/main/java/io/github/ruddy2003/vestigium/`. `GatoCuadro.kt` y lo de pantalla del cuadro (`VistaEscena.kt`, `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt`, `CuentoReglas.kt`) siguen en `app/`. Un cuadro nuevo va en `escenas/` y no puede usar nada de la app (ver `docs/diseno/ESCENAS.md`, sección 0).
+**Dónde está el código.** En `main`, desde el 17 nov 2026 (antes estaba en la rama `ccr-ca31af2d-ua0p3j`). Desde el 30 nov 2026 (en la rama `ccr-e50e410b-nuv2vd`, y en `main` cuando se mezcle), en módulos: las rutas cortas de abajo son dentro del paquete; el dibujo (`ui/escenas/**` y `paisaje/`) está en `escenas/src/main/java/io/github/ruddy2003/vestigium/` (`TemaId`, que salió de `ui/Tema.kt` a `ui/TemaId.kt`, está desde dic 2026 en `base/src/main/java/io/github/ruddy2003/vestigium/`), y las vidas (`vidas/**`, `data/OtrasVidas.kt`) en `vidas/src/main/java/io/github/ruddy2003/vestigium/`. `GatoCuadro.kt` y lo de pantalla del cuadro (`VistaEscena.kt`, `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt`, `CuentoReglas.kt`) siguen en `app/`. Un cuadro nuevo va en `escenas/` y no puede usar nada de la app (ver `docs/diseno/ESCENAS.md`, sección 0).
 
 **Qué leer, en este orden:**
 1. `CLAUDE.md` (el apartado de las escenas) y **entera** `docs/diseno/ESCENAS.md`: el estilo, las diez reglas, la vara (el cuadro de Helénico) y la receta para dibujar en el arnés de escenas (`docs/historia/informes/P4a.md`).

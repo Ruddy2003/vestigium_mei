@@ -12,6 +12,15 @@ Cómo se llevan los muebles de la pestaña Diario hacia los cuadros de «Otras v
 - **No entran:** las piezas que solo salen dentro (página, pestañas, buzón, fichas, campo, repisa de Obras), los muebles de la pestaña Vida, la pared de `Escena` ni el cielo de los sueños.
 - **Nunca cambian:** la silueta, las medidas, las cajas de texto (`cajaTapa`, `rotulo`, `placa`, el nicho de las notas), las animaciones ni las auras.
 
+## Dónde está el código
+
+Desde diciembre de 2026 (fase 2 de los módulos) los muebles están fuera de `app/`, con los mismos paquetes: las rutas cortas de esta guía (`ui/biblioteca/…`) son dentro del paquete `io/github/ruddy2003/vestigium/`.
+
+- `ui/biblioteca/`, `ui/ideario/`, `ui/vida/`, `ui/comun/` y `ui/logros/`: en `muebles/<carpeta>/src/main/java/…` (los módulos `:muebles:biblioteca`, `:muebles:ideario`, `:muebles:vida`, `:muebles:comun` y `:muebles:logros`).
+- `ui/muebles/Luz.kt`, los temas (`TemaId`, `Temas`, sus nombres de `ui/nombres/`, `TemaBase.kt` con `Letra` y `PaletaBasica`, `DiseniosBase.kt` con `LetraExtra` y `juegoTonos`, `PaginaTema.kt` con `Pagina`), los trazos de Arcontes, Frente exterior, Galia y Art nouveau (los de Psicodelia siguen en `app/`) y las letras (`res/font`): en `base/` (`:base`).
+- Se quedan en `app/`, en su paquete: el reparto de cada mueble (`disenoBiblioteca`, `disenoIdeas`, `disenoVida`, `disenoComun` y `disenoLogros`, en `Reparto<Mueble>.kt`), los seis diseños de Psicodelia (leen la cara y la intensidad del tema), `BibliotecaFrente.kt` (usa el sello de las cartas), `IdeasHeleno.kt` (usa el símbolo de calificación) y las entradas que leen la app (`CampoTema`, `EstanteBiblioteca`, `MuebleIdeas`, `MuebleNotas`, `CampoTexto` y `Piezas`). Tonos, Estilo y `CaraTema.kt` también siguen en `app/`.
+- Un archivo nuevo de un mueble va en su módulo y no puede usar nada de `app/` (el tema elegido, la base de datos, los sonidos, las pantallas). Un tema nuevo se agrega también a su reparto, en `app/`.
+
 ## La receta (versión sutil)
 
 Las piezas están en `ui/muebles/Luz.kt`, que no usa el motor de los cuadros (los muebles dibujan en píxeles, no en el lienzo de 380 × 285).

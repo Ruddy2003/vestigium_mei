@@ -249,7 +249,7 @@ El alto útil de un teléfono va de unos 640 a 720 dp.
 
 **3.3 La escena** (`ui/escenas/`)
 
-_Desde el 30 nov 2026 el código está en módulos (las rutas cortas de este plan son dentro del paquete): el dibujo (`ui/escenas/`, `paisaje/` y `TemaId`) en `escenas/src/main/java/io/github/ruddy2003/vestigium/`, y las vidas (`vidas/`, `data/OtrasVidas.kt`) en `vidas/src/main/java/io/github/ruddy2003/vestigium/`. En `app/` se quedaron `VistaEscena.kt`, `GatoCuadro.kt`, `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt` y `CuentoReglas.kt`. Ver `docs/diseno/ESCENAS.md`, sección 0._
+_Desde el 30 nov 2026 el código está en módulos (las rutas cortas de este plan son dentro del paquete): el dibujo (`ui/escenas/` y `paisaje/`) en `escenas/src/main/java/io/github/ruddy2003/vestigium/` (`TemaId`, desde dic 2026, en `base/src/main/java/io/github/ruddy2003/vestigium/`), y las vidas (`vidas/`, `data/OtrasVidas.kt`) en `vidas/src/main/java/io/github/ruddy2003/vestigium/`. En `app/` se quedaron `VistaEscena.kt`, `GatoCuadro.kt`, `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt` y `CuentoReglas.kt`. Ver `docs/diseno/ESCENAS.md`, sección 0._
 
 - **Piezas** (hechas en P4a; ver `docs/historia/informes/P4a.md`):
   - `Momento`: la ficha del día y la hora. Es lo único que una escena puede leer;

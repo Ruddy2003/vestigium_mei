@@ -14,7 +14,7 @@ _Creada el 11 nov 2026, al cerrar la tanda P4a. Recoge lo que el autor decidió 
 - **Si la guía y el código de Helénico no coinciden,** manda el código y se corrige la guía en el mismo PR.
 - Esta guía es de **aspecto**. Es la decisión 20 del plan (`docs/plan_historia_y_escenas.md`). Qué cuenta cada escena lo dice ese plan (sección 3.3 y decisiones 8 y 18) y el comentario del calendario de cada personaje.
 - **Dónde está el código (desde el 30 nov 2026, cuando la app se partió en módulos).** Las rutas cortas de esta guía (`ui/escenas/…`, `vidas/…`) son dentro del paquete:
-  - el dibujo es el módulo `:escenas`: `escenas/src/main/java/io/github/ruddy2003/vestigium/ui/escenas/` (con `paisaje/`), y `TemaId` y `Epoca` en `escenas/src/main/java/io/github/ruddy2003/vestigium/ui/TemaId.kt`; sus pruebas de JUnit, en `escenas/src/test/java/io/github/ruddy2003/vestigium/`;
+  - el dibujo es el módulo `:escenas`: `escenas/src/main/java/io/github/ruddy2003/vestigium/ui/escenas/` (con `paisaje/`), y `TemaId` y `Epoca` en `base/src/main/java/io/github/ruddy2003/vestigium/ui/TemaId.kt` (estaban en `:escenas` hasta la fase 2 de los módulos, dic 2026; `:escenas` depende de `:base`); sus pruebas de JUnit, en `escenas/src/test/java/io/github/ruddy2003/vestigium/`;
   - las vidas (calendarios, cuentos y `data/OtrasVidas.kt`) son el módulo `:vidas`: `vidas/src/main/java/io/github/ruddy2003/vestigium/`;
   - en `app/src/main/java/io/github/ruddy2003/vestigium/ui/escenas/` se quedaron, en el mismo paquete, lo de pantalla y el gato que se porta: `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt`, `CuentoReglas.kt`, `GatoCuadro.kt` y `VistaEscena.kt` (usan el gato de la app, la configuración o Android);
   - una escena nueva va en `:escenas` y solo puede usar lo de su módulo, `:vidas` y Compose: nada de la app. Si algo de la app le hace falta, se avisa antes de cortar.
@@ -311,7 +311,7 @@ Antes de dar una hoja por buena, revisa que no esté ninguno.
 
 1. **Leer** el comentario del calendario del personaje y su cuento. Hacer la lista de lo que tiene que verse y cuándo.
 2. **Componer.** Decidir desde dónde se mira, qué va en cada plano, qué enmarca y qué cruza. Escribir la paleta.
-3. **Dibujar en el arnés** (la receta está en `docs/historia/informes/P4a.md`) el día normal a las 7:00, las 13:00 y las 21:00. Desde que hay módulos, el arnés compila `vidas/src/main/java`, `escenas/src/main/java` y, de `app/…/ui/escenas/`, solo `GatoCuadro.kt` y `VistaEscena.kt` (con un `object Gato` mínimo); `TemaId` ya no se copia de `ui/Tema.kt`.
+3. **Dibujar en el arnés** (la receta está en `docs/historia/informes/P4a.md`) el día normal a las 7:00, las 13:00 y las 21:00. Desde que hay módulos, el arnés compila `vidas/src/main/java`, `escenas/src/main/java` y, de `app/…/ui/escenas/`, solo `GatoCuadro.kt` y `VistaEscena.kt` (con un `object Gato` mínimo); `TemaId` ya no se copia de `ui/Tema.kt`: desde la fase 2 de los módulos (dic 2026) se enlaza `base/…/ui/TemaId.kt`, el único archivo de `:base` que usa el dibujo.
 4. **Ponerla al lado de Helénico.** En la misma hoja, arriba Helénico vuelto a dibujar ese día y abajo la escena nueva. Mirarla también ampliada (densidad 2 o 3): el primer plano y la lejanía.
 5. **Pasar la lista de la sección 8.** Lo que no pase se arregla antes de seguir. Lo normal son varias vueltas.
 6. **Enseñársela al autor.**

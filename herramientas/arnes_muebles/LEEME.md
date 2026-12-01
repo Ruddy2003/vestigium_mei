@@ -1,6 +1,6 @@
 # Arnés de los muebles
 
-Dibuja en PNG, en esta máquina y sin Android, los muebles de la pestaña Diario: el mueble del Ideario, el estante del diario, el libro del día y la libreta de momentos con su índice. Usa los archivos reales de la app, enlazados desde `app/src/main` (no copiados), y los composables reales `MuebleIdeas` y `EstanteTema`, con los mismos datos de ejemplo que las capturas de Paparazzi (`Capturas.kt`). Sirve para redibujar un mueble y ver el resultado en segundos, sin esperar a CI.
+Dibuja en PNG, en esta máquina y sin Android, los muebles de la pestaña Diario: el mueble del Ideario, el estante del diario, el libro del día y la libreta de momentos con su índice. Usa los archivos reales de la app, enlazados desde `app/src/main` y desde los módulos `:base` y `:muebles:*` (no copiados), y los composables reales `MuebleIdeas` y `EstanteTema`, con los mismos datos de ejemplo que las capturas de Paparazzi (`Capturas.kt`). Sirve para redibujar un mueble y ver el resultado en segundos, sin esperar a CI.
 
 ## Uso
 
@@ -28,7 +28,7 @@ herramientas/arnes_muebles/dibujar.sh logros psicodelia <claro|oscuro> <salida.p
 - `trazos`: una hoja de muestra de los trazos de Psicodelia (`ui/PsicodeliaTrazos.kt`, en `arnes/MuestraTrazos.kt`): con `ARNES_CARA=base`, los de la ciudad (`TrazosCiudad`: casas, poste, cables, viñeta, grano, ladrillo, persiana, letrero y los colores); con `intensa`, los de la tinta (`TrazosTinta`: rayos con trama, bandas a tres tintas con su registro, anillos, marco de arco, letras que llenan su forma y los colores), según `ARNES_INTENSIDAD`. No es un mueble: sirve para ver la base antes de usarla.
 - `comun`: una hoja de muestra de las piezas de la tanda 2 de Psicodelia (`arnes/MuestraComun.kt`): todas las de `ui/comun/ComunPsicodelia.kt` a su tamaño de uso (campos en sus cinco estados, separadores, botones de texto, filas, vacío, avisos, cifras, las cuatro tarjetas, la balanza, el mes, los asientos, la hoja rápida, las relaciones, el marco de la cinta), con un texto de ejemplo encima para ver que se lee; las de `ui/PsicodeliaPiezas.kt` (emblema, banda bajo el título, subrayado, esquinas, marca de escala, botón, perilla y riel, diálogo, fondo vivo) y los ocho íconos de pestaña (`ui/IconosPestana.kt`). Según `ARNES_CARA` y `ARNES_INTENSIDAD`.
 - `logros`: una hoja de muestra de los logros de Psicodelia v2 (`arnes/MuestraLogros.kt`): los nueve trofeos sobre su pedestal (`ui/logros/LogrosPsicodelia.kt`) en los cuatro metales, a 150 y a 56 dp y uno sin ganar, el pedestal y la placa del hall, el salón, el plano de la campaña (`ui/PsicodeliaPantallas.kt`) con el camino, las paradas, el trolebús y la meta, y los objetos de Tu año. Según `ARNES_CARA` y `ARNES_INTENSIDAD`.
-- `ARNES_APP=/ruta/a/app/src/main` dibuja otra copia de la app, por ejemplo otro árbol de trabajo. Compila en `build-otras/<clave>/` y no toca la compilación normal.
+- `ARNES_APP=/ruta/a/app/src/main` dibuja otra copia de la app, por ejemplo otro árbol de trabajo (los módulos se toman de la misma copia). Compila en `build-otras/<clave>/` y no toca la compilación normal.
 
 ## El modo vida
 
@@ -163,18 +163,21 @@ Se pueden hacer varias llamadas a la vez, desde procesos distintos, cada una con
 
 Probado con 3 llamadas en paralelo justo después de editar un archivo: las 3 salieron con el cambio, en 14 s en total.
 
-## Qué enlaza (tal cual, desde `app/src/main/java/...`)
+## Qué enlaza (tal cual, desde el repositorio)
+
+Desde la fase 2 de los módulos (dic 2026) los muebles y los temas están repartidos en varios módulos con los mismos paquetes: cada patrón de `enlazados` (y cada archivo de `piezas`) se busca en `app/src/main/java`, `base/src/main/java` y `muebles/<ideario|biblioteca|vida|comun|logros>/src/main/java` (`raices` en `build.gradle.kts`). Las rutas de abajo son dentro del paquete; un archivo nuevo de un mueble entra solo, esté en su módulo o en `app/`.
 
 - `ui/ideario/**`, `ui/biblioteca/**` y `ui/muebles/**`: las carpetas enteras, así un archivo nuevo entra solo.
 - `ui/PsicodeliaPiezas.kt`, `ui/comun/ComunPsicodelia.kt` e `ui/IconosPestana.kt` (para la muestra `comun`); `ui/logros/LogrosPsicodelia.kt` y `ui/PsicodeliaPantallas.kt` (para la muestra `logros`).
 - `ui/vida/**` (modo `vida`): los muebles de Vida de los 39 temas, `DisenoVida`, `MuebleNotas` y `Nicho`.
 - `ui/*Trazos.kt`, `ui/Galia.kt`, `Nouveau.kt`, `Psicodelia.kt`, `Frente.kt` y `Arcontes.kt`.
-- `ui/Tema.kt` (`Letra`, los esquemas, `tipoDe`, `Tonos`, `PaletaBasica`), `ui/ModoHora.kt` y `ui/CaraTema.kt` (la cara y la intensidad: `Cara`, `EstadoTema`, `Intensidad`).
-- `TemaId` y `Epoca`, que desde el 30 nov 2026 están en el módulo `:escenas` (`escenas/src/main/java/io/github/ruddy2003/vestigium/ui/TemaId.kt`, mismo paquete): se toman de la misma copia del repositorio que `app` (`temaId` en `build.gradle.kts`).
-- `ui/Disenios.kt` (`LetraExtra` y las escalas de color de los volúmenes).
+- `ui/Tema.kt` (los esquemas, `tipoDe`, `Tonos`), `ui/TemaBase.kt` (en `:base`: `Letra`, `PaletaBasica`, `esOscuro`), `ui/ModoHora.kt` y `ui/CaraTema.kt` (la cara y la intensidad: `Cara`, `EstadoTema`, `Intensidad`).
+- `ui/TemaId.kt` (`TemaId` y `Epoca`), que estuvo en `:escenas` del 30 nov 2026 a la fase 2 y ahora está en `:base`.
+- `ui/Disenios.kt` (los esquemas de los temas nuevos) y `ui/DiseniosBase.kt` (en `:base`: `LetraExtra` y `juegoTonos`, las escalas de color de los volúmenes).
+- `ui/PaginaTema.kt` (en `:base`: `Pagina` y `Rayas`).
 - `ui/Estilo.kt`, junto con lo que usa para nombrar meses y fechas: `Temas.kt`, `Vapor.kt`, `CuentaMaya.kt`, `NombresNuevos.kt`, `Textos.kt`, `Claves.kt` y `ui/nombres/**`.
-- `data/Modelo.kt`, `Texto.kt`, `Fechas.kt`, `Catalogo.kt`, `Especiales.kt` e `Ideario.kt`.
-- Las letras de `app/src/main/res/font/`.
+- `data/Modelo.kt`, `Texto.kt`, `Fechas.kt`, `CambioZona.kt`, `Catalogo.kt`, `Especiales.kt` e `Ideario.kt`.
+- Las letras de `base/src/main/res/font/` (desde la fase 2 de los módulos; antes, `app/src/main/res/font/`).
 
 ## Piezas sacadas de archivos reales (en cada compilación, a `build/generado`)
 
@@ -184,18 +187,17 @@ Algunos archivos no compilan enteros en escritorio. Para esos, Gradle copia en c
 |---|---|
 | `Escena.kt` | `halo` y `luzCalida` (el aura de los objetos que se tocan) |
 | `Escena.kt` | `luzEnPared` y `luzEnMueble` (la lámpara de la escena en los modos oscuros; modo `vida`) |
-| `Libros.kt` | `Pagina` y `Rayas` |
 | `data/Mundo.kt` | `CiudadVisitada` y `SitioMarcado` |
 | `Decoracion.kt` | `piezasMano`, `cruzPatada`, `rad` y `mas` (la cruz la usa `IconosPestana.kt`) |
-| `logros/DisenoLogros.kt` | el contrato `DisenoLogros` y sus clases de estado, sin `disenoLogros` |
-| `comun/DisenoComun.kt` | el contrato `DisenoComun` y sus clases de estado, sin `disenoComun` (que nombra los 40 objetos) |
+| `logros/DisenoLogros.kt` | el contrato `DisenoLogros` y sus clases de estado (el reparto `disenoLogros` está en `app/`, en `RepartoLogros.kt`) |
+| `comun/DisenoComun.kt` | el contrato `DisenoComun` y sus clases de estado (el reparto `disenoComun`, que nombra los 40 objetos, está en `app/`, en `RepartoComun.kt`) |
 | `pantallas/Fichero.kt` | `cajones` y `rotuloCajon` |
 | `ArchivoIdeas.kt` | `ArchivoIdeas` y `archivoIdeas` («7 óstraka») |
 | `Libros.kt` | `TapaDiario`, `pistaDia` y `pistaNoche` (la tapa con su texto encima; modo `tapa`) |
 | `pantallas/LibretaMomentos.kt` | `LibretaCerrada` y `pluralHoja` (la libreta con su nombre y su cuenta; modo `libreta`) |
 | `Contenedores.kt` | `Contenedor` y `contenedorDe` (el nombre de la libreta y de sus hojas en cada tema) |
 
-`R` también se genera, a partir de `res/font` y de `res/drawable*`.
+`R` también se genera: el de `:base` (`io.github.ruddy2003.vestigium.base.R`) con las letras de `base/src/main/res/font`, y el de la app con los papeles de `app/src/main/res/drawable*`.
 
 ## Sustitutos (escritos a mano, en `src/main/kotlin`)
 
