@@ -37,7 +37,7 @@ import kotlin.math.sin
  *   repisa del sello. Las notas son fichas, carpetillas, formularios y copias rosadas; las fijadas llevan chincheta roja y la
  *   franja de «clasificado»; las demás, un clip.
  */
-internal object VidaDistopia : DisenoVida {
+object VidaDistopia : DisenoVida {
     private val GRIS = Color(0xFF6E7378)
     private val GRIS_LUZ = Color(0xFF9AA0A6)
     private val GRIS_OSC = Color(0xFF3E4246)

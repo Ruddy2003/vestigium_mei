@@ -49,7 +49,7 @@ import kotlin.math.sin
  * postales atadas y sale al pie de la carta y en su PDF (`selloCarta`). [alfa] la hace aparecer al caer; [papel] es el color
  * de su fondo y [tinta], el del iris y el anillo.
  */
-internal fun DrawScope.vinetaNouveau(c: Offset, r: Float, papel: Color, tinta: Color, alfa: Float = 1f) {
+fun DrawScope.vinetaNouveau(c: Offset, r: Float, papel: Color, tinta: Color, alfa: Float = 1f) {
     val a = alfa.coerceIn(0f, 1f)
     if (a <= 0f || r <= 0f) return
     // El borde dentado del papel engomado.

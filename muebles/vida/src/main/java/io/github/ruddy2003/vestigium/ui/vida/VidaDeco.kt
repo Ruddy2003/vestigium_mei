@@ -44,7 +44,7 @@ import kotlin.math.sin
  *   jade y su filete de oro, sus esquinas escalonadas, una chincheta de cromo o, si están fijadas, un broche de abanico de oro,
  *   y un detalle según el tipo (el sol, los chevrones, el zigurat o la esquina doblada).
  */
-internal object VidaDeco : DisenoVida {
+object VidaDeco : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su Ideario y su Hall)
     private val LACA = Color(0xFF161310)
     private val LACA_LUZ = Color(0xFF2E2820)

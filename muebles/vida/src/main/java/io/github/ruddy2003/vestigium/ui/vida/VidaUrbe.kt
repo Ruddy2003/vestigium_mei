@@ -37,7 +37,7 @@ import kotlin.math.sin
  *   de latón y el corcho; cada nota es un papel distinto según el tipo (la hoja amarilla con su esquina doblada, la hoja de
  *   cuaderno arrancada, la ficha con cinta de papel, el boleto rosa con su pinza de metal); la fijada lleva el timbro.
  */
-internal object VidaUrbe : DisenoVida {
+object VidaUrbe : DisenoVida {
     private val TRAVERTINO = Color(0xFFE2D5BC)
     private val TRAVERTINO_LUZ = Color(0xFFF0E7D4)
     private val TRAVERTINO_SOMBRA = Color(0xFFC2B190)

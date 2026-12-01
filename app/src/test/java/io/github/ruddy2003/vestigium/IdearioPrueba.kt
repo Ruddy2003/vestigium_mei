@@ -26,7 +26,12 @@ class IdearioPrueba {
         val ids = io.github.ruddy2003.vestigium.data.Catalogo.POSTURAS_IDEA.map { it.id }
         assertEquals("hecho", ids.first())
         var marcas = 0
-        Pendientes.main("java/io/github/ruddy2003/vestigium/ui/ideario").listFiles { f -> f.name.startsWith("Ideas") }!!.forEach { f ->
+        // Desde la fase 2 de los módulos (dic 2026) casi todos los Ideas*.kt están en :muebles:ideario (mismo paquete); en :app
+        // quedan los de Helénico y Psicodelia. Se leen las dos carpetas.
+        val app = Pendientes.main("java/io/github/ruddy2003/vestigium/ui/ideario")
+        val modulo = app.absoluteFile.resolve("../../../../../../../../../..").normalize()
+            .resolve("muebles/ideario/src/main/java/io/github/ruddy2003/vestigium/ui/ideario")
+        listOf(app, modulo).flatMap { c -> c.listFiles { f -> f.name.startsWith("Ideas") }!!.toList() }.forEach { f ->
             val s = f.readText()
             var i = s.indexOf("override fun DrawScope.marcaPostura")
             while (i >= 0) {

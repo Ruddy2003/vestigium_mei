@@ -20,7 +20,7 @@ import kotlin.math.pow
  * el alto (que es fijo) y se acomoda a lo ancho: la grabadora y su cartucho un poco a la izquierda del centro, el flexo a su
  * izquierda y el osciloscopio a su derecha, cortado por el borde si el teléfono es angosto.
  */
-internal class SitioLibretaFrente(val w: Float, val h: Float, val u: Float) {
+class SitioLibretaFrente(val w: Float, val h: Float, val u: Float) {
     /** El ancho de la grabadora: por el alto, sin pasar de dos tercios del ancho. */
     val dw = minOf(h * 0.82f, w * 0.66f)
     val cx: Float = run {
@@ -61,7 +61,7 @@ internal class SitioLibretaFrente(val w: Float, val h: Float, val u: Float) {
  * Lo fijo (el muro, el flexo, el pupitre, el osciloscopio y la grabadora) se pinta una vez por tamaño y modo en una imagen
  * guardada; encima, cada vez, el cartucho y los llenos, que cambian con los bloques y al tocarla.
  */
-internal object MuebleLibretaFrente {
+object MuebleLibretaFrente {
     private val P = PaletaFrente
 
     // ---------------------------------------------------------------- la luz

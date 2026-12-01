@@ -51,7 +51,7 @@ import kotlin.math.sqrt
  * el ouroboros hundido y la chispa en el centro. Lo usan el sobre de la biblioteca y `selloCarta` (al pie de la carta y en su
  * PDF). [alfa] lo hace aparecer al caer; [semilla] cambia las ondas del borde.
  */
-internal fun DrawScope.bullaArcontes(c: Offset, r: Float, barro: Color, alfa: Float = 1f, semilla: Int = 5) {
+fun DrawScope.bullaArcontes(c: Offset, r: Float, barro: Color, alfa: Float = 1f, semilla: Int = 5) {
     val a = alfa.coerceIn(0f, 1f)
     if (a <= 0f || r <= 0f) return
     val base = barro.copy(alpha = 1f)

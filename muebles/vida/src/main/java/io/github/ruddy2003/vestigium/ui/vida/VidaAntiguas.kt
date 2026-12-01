@@ -41,7 +41,7 @@ import kotlin.math.sin
  *   barbado con nudos en las esquinas, clavada; su tipo se ve en la esquina (la esmeralda, la luna, la rosa de los vientos o
  *   la cinta roja con la esquina doblada) y, si está fijada, lleva un clavo de oro y un sello de lacre con cintas.
  */
-internal object VidaAntiguas : DisenoVida {
+object VidaAntiguas : DisenoVida {
     private val PIEDRA = Color(0xFF8C867B)
     private val PIEDRA_LUZ = Color(0xFFB0A99B)
     private val PIEDRA_OSC = Color(0xFF5F5A52)

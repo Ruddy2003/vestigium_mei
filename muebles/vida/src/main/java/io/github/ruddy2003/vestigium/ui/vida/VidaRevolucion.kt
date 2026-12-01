@@ -43,7 +43,7 @@ import kotlin.math.sqrt
  *   del engrudo y la brocha del pegador de carteles. Las notas son pasquín, hoja del cuaderno de quejas, decreto y hoja
  *   del calendario republicano, pegadas con engrudo y un clavo; las fijadas, con una escarapela y el sello de lacre.
  */
-internal object VidaRevolucion : DisenoVida {
+object VidaRevolucion : DisenoVida {
     private val PINO = Color(0xFFB08A5A)
     private val PINO_LUZ = Color(0xFFCBA676)
     private val PINO_OSC = Color(0xFF7A5A36)

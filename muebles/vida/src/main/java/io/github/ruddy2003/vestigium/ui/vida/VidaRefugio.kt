@@ -42,7 +42,7 @@ import kotlin.math.sin
  *   repisa. Las notas son avisos con su franja de color según el tipo y su línea de corte; las fijadas llevan un imán de
  *   estrella y las demás un trozo de cinta.
  */
-internal object VidaRefugio : DisenoVida {
+object VidaRefugio : DisenoVida {
     private val PINTURA = Color(0xFF3F6B70)
     private val PINTURA_LUZ = Color(0xFF5F8C90)
     private val PINTURA_OSC = Color(0xFF284A4E)

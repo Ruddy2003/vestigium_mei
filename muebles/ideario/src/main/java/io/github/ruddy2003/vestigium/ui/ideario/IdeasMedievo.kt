@@ -14,7 +14,7 @@ import kotlin.math.sin
 // =====================================================================
 
 /** La cruz patada: cuatro brazos que se abren hacia la punta. */
-internal fun cruzPatada(c: Offset, r: Float): Path = Path().apply {
+fun cruzPatada(c: Offset, r: Float): Path = Path().apply {
     val a = r * 0.13f; val b = r * 0.42f
     moveTo(c.x - a, c.y - a)
     lineTo(c.x - b, c.y - r); lineTo(c.x + b, c.y - r); lineTo(c.x + a, c.y - a)
@@ -33,7 +33,7 @@ internal fun DrawScope.circuloDuda(color: Color) {
  * «Hecho comprobado»: un sello lleno de [color] con la palomita recortada en [hueco] (el papel). Más fuerte que «me
  * convence»: no es una opinión, está comprobado. [cuadrado]: sello cuadrado en lugar de redondo.
  */
-internal fun DrawScope.selloHecho(color: Color, hueco: Color, cuadrado: Boolean = false) {
+fun DrawScope.selloHecho(color: Color, hueco: Color, cuadrado: Boolean = false) {
     val s = size.minDimension; val c = center
     if (cuadrado) drawRect(color, Offset(c.x - s * 0.38f, c.y - s * 0.38f), Size(s * 0.76f, s * 0.76f)) else drawCircle(color, s * 0.42f, c)
     drawPath(Path().apply { moveTo(c.x - s * 0.2f, c.y + s * 0.01f); lineTo(c.x - s * 0.05f, c.y + s * 0.16f); lineTo(c.x + s * 0.22f, c.y - s * 0.15f) },

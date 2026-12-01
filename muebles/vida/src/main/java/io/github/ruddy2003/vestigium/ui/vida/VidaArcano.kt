@@ -44,7 +44,7 @@ import kotlin.math.sin
  *   etiqueta de manila con su ojal, el telegrama con su clip), clavados con una chincheta; si están fijados, con el alfiler
  *   grande del hilo rojo y el sello de lacre del ojo.
  */
-internal object VidaArcano : DisenoVida {
+object VidaArcano : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de sus cajas de legajos, su librería y su vitrina)
     private val ROBLE = Color(0xFF3B2A1C)
     private val ROBLE_LUZ = Color(0xFF5E4630)

@@ -38,7 +38,7 @@ import kotlin.math.sin
  *   doblada en tercios con su sello de cera pendiente (rojo, negro, verde o amarillo según el tipo), clavada con un clavo
  *   de hierro o, si está fijada, atravesada por una daga.
  */
-internal object VidaTemplario : DisenoVida {
+object VidaTemplario : DisenoVida {
     private val PIEDRA = Color(0xFFC9BC9E)
     private val PIEDRA_LUZ = Color(0xFFE0D5BC)
     private val PIEDRA_OSC = Color(0xFF8E8168)

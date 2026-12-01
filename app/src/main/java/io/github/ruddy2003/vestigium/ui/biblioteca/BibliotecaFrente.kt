@@ -1490,7 +1490,7 @@ object EstanteFrente : DisenoBiblioteca {
         aIzquierda(medidor, if (clima.isEmpty()) e.fecha else e.fecha + " · " + clima, Rect(col.left, col.top + col.height * 0.5f, col.right, col.bottom), MONO, tinta, 10.5f, minimo = 7f)
         // El piloto del ánimo.
         val pa = Offset(w - 16 * u, cab / 2f)
-        if (e.animo != null) piloto(pa, 4.4f * u, e.animo, true, if (oscuro) mezcla(CROMO, SALA, 0.3f) else CROMO, if (oscuro) 1.2f else 0.8f)
+        if (e.animo != null) piloto(pa, 4.4f * u, e.animo!!, true, if (oscuro) mezcla(CROMO, SALA, 0.3f) else CROMO, if (oscuro) 1.2f else 0.8f)
         else piloto(pa, 4.4f * u, PILOTO, false, if (oscuro) mezcla(CROMO, SALA, 0.3f) else CROMO)
     }
 }

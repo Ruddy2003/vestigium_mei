@@ -62,7 +62,7 @@ import kotlin.math.sqrt
  *   tarjeta de papel vélin prendida con una chincheta de latón en flor; su tipo es una viñeta impresa en la esquina, en el lenguaje de las flores (la tulipa encendida, el pensamiento, el
  *   brote, el nomeolvides) y, si está fijada, la prende un alfiler de vidrio de Nancy y lleva un filete de oro.
  */
-internal object VidaNouveau : DisenoVida {
+object VidaNouveau : DisenoVida {
     // ---------------------------------------------------------------- La paleta del taller
     private val HIERRO = TrazosNouveau.HIERRO
     private val HIERRO_SOMBRA = TrazosNouveau.HIERRO_SOMBRA

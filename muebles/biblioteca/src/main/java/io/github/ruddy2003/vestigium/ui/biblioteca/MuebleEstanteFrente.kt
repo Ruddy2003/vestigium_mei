@@ -57,7 +57,7 @@ internal object CapaFrente {
  * piedra, en [MuroEstanteFrente]; el mueble, en [ObraEstanteFrente]; el bodegón, en [CoronaEstanteFrente]; lo de los huecos, en
  * [HuecosEstanteFrente]; el pie, en [PieEstanteFrente]; las entradas, en [VolumenEstanteFrente].
  */
-internal object MuebleEstanteFrente {
+object MuebleEstanteFrente {
     // ---------------------------------------------------------------- las medidas (no son constantes de compilación a
     // propósito: así `EstanteFrente` las lee al dibujar)
 

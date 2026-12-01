@@ -60,7 +60,7 @@ import kotlin.math.sin
  *   los cálamos y el jarrito. Las notas son hojas de papiro con sus fibras, colgadas de una espina; cada tipo lleva su señal
  *   en la esquina (la chispa, las esferas, la lámpara, el nudo de lino) y las fijadas, una bula de barro con el ouroboros.
  */
-internal object VidaArcontes : DisenoVida {
+object VidaArcontes : DisenoVida {
     // ---------------------------------------------------------------- La paleta de la casa
     private val CALIZA = TrazosArcontes.CALIZA
     private val CALIZA_SOMBRA = TrazosArcontes.CALIZA_SOMBRA

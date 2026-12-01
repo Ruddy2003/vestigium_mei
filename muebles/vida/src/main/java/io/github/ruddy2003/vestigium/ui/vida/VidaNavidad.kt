@@ -44,7 +44,7 @@ import kotlin.math.sin
  *   con doble filete rojo y verde, colgadas del cordel con una pinza de madera o, si están fijadas, con un lazo de raso y su
  *   cascabel, y con un detalle según el tipo (la estrella, el acebo, la campana o el bastón de caramelo).
  */
-internal object VidaNavidad : DisenoVida {
+object VidaNavidad : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su Ideario, su biblioteca y su Hall)
     private val NOGAL = Color(0xFF6A4528)
     private val NOGAL_LUZ = Color(0xFF8A603A)

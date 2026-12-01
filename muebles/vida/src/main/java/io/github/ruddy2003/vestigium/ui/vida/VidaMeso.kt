@@ -42,7 +42,7 @@ import kotlin.math.sin
  *   la banca con el incensario y el vaso. Cada nota es una hoja de amate clavada con una espina de maguey, con su glifo
  *   según el tipo; la fijada lleva un disco de jade atado.
  */
-internal object VidaMeso : DisenoVida {
+object VidaMeso : DisenoVida {
     private val ESTUCO = Color(0xFFF2E8D2)
     private val ESTUCO_OSC = Color(0xFFD9C9A6)
     private val CALIZA = Color(0xFFD8CDB4)

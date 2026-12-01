@@ -41,7 +41,7 @@ import kotlin.math.sin
  * - Notas: un leukoma (el tablón blanqueado donde se ponían los avisos) en su marco de nogal, con frontón y sol de
  *   Vergina, cantoneras de bronce y una repisa con consolas; cada nota es un óstrakon con su banda de barniz.
  */
-internal object VidaHeleno : DisenoVida {
+object VidaHeleno : DisenoVida {
     private val MARMOL = Color(0xFFEDE6D6)
     private val MARMOL_LUZ = Color(0xFFFAF6EC)
     private val MARMOL_OSC = Color(0xFFC9BFA8)

@@ -40,7 +40,7 @@ import kotlin.math.sqrt
  * - Notas: un panel de taracea en su marco de nogal, con frontón y concha, pilastras y la repisa con el compás y la
  *   sanguina; cada nota es una hoja de cuaderno con los bordes de barba, sujeta con una tachuela (o, fijada, con un sello).
  */
-internal object VidaRenacimiento : DisenoVida {
+object VidaRenacimiento : DisenoVida {
     private val NOGAL = Color(0xFF6B4426)
     private val NOGAL_LUZ = Color(0xFF97683E)
     private val NOGAL_OSC = Color(0xFF3A2312)

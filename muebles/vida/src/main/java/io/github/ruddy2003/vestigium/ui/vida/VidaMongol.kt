@@ -41,7 +41,7 @@ import kotlin.math.sqrt
  * - Notas: el panel pintado con la cresta, los pilares y un khadag azul anudado; cada nota es una lámina de corteza de
  *   abedul atada con una tira a una clavija (o, fijada, con un clavo de plata y coral y un cordón rojo).
  */
-internal object VidaMongol : DisenoVida {
+object VidaMongol : DisenoVida {
     private val NARANJA = Color(0xFFD9702A)
     private val NARANJA_LUZ = Color(0xFFF0984E)
     private val NARANJA_OSC = Color(0xFFA24D1A)

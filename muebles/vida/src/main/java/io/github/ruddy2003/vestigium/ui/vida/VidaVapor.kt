@@ -41,7 +41,7 @@ import kotlin.math.sin
  *   entre volutas, dos faroles de gas y el corcho (el nicho); las notas son papeles de su tipo (telegrama, carta, billete,
  *   etiqueta de equipaje) clavados con una chincheta de latón; las fijadas, con chincheta roja y su sello de lacre.
  */
-internal object VidaVapor : DisenoVida {
+object VidaVapor : DisenoVida {
     private val LATON = Color(0xFFC9A04E)
     private val LATON_LUZ = Color(0xFFE8CC84)
     private val LATON_OSC = Color(0xFF8A6A2C)

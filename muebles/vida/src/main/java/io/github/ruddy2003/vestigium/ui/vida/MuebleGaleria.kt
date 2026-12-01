@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
  * sus marcos en esos mismos sitios.
  */
 @Composable
-internal fun ParedDeCuadros(d: DisenoVida, e: EstadoMueble, oscuro: Boolean, imagenes: List<ImageBitmap?>, modifier: Modifier = Modifier) {
+fun ParedDeCuadros(d: DisenoVida, e: EstadoMueble, oscuro: Boolean, imagenes: List<ImageBitmap?>, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { with(d) { muebleGaleria(e, oscuro) } }
         Canvas(Modifier.fillMaxSize()) {
@@ -89,7 +89,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.cuadroEn(img: Image
  * Lo que la pantalla pone encima de los huecos se ilumina igual que el resto con [encima]: la sombra que el marco deja en
  * la imagen, el reflejo del vidrio y, de noche, la luz de la lámpara.
  */
-internal object MuebleGaleriaComun {
+object MuebleGaleriaComun {
 
     /** Un marco colgado: su borde de fuera, el [hueco] de la imagen, su [estilo] (0 a 3) y el ancho de su moldura y su paspartú. */
     class Colgado(val marco: Rect, val hueco: Rect, val estilo: Int, val moldura: Float, val paspartu: Float)

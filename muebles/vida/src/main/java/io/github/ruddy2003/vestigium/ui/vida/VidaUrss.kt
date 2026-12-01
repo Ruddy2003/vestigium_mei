@@ -44,7 +44,7 @@ import kotlin.math.sin
  *   fijados, con la insignia de la estrella y la franja roja del margen, y con un detalle según el tipo (el sello de la
  *   estrella, el sello violeta, las barras del plan o la esquina doblada).
  */
-internal object VidaUrss : DisenoVida {
+object VidaUrss : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su Ideario, su estante y su Hall)
     private val NOGAL = Color(0xFF5B3A26)
     private val NOGAL_LUZ = Color(0xFF7C5236)

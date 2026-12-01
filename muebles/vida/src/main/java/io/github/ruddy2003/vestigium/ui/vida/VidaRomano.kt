@@ -39,7 +39,7 @@ import kotlin.math.sin
  *   es una tablilla de cera con su marco de haya y, según el tipo, una bulla de oro, una ramita de laurel, una tesela de
  *   pórfido o un sello de lacre; la fijada lleva el clavo de bronce y su cinta.
  */
-internal object VidaRomano : DisenoVida {
+object VidaRomano : DisenoVida {
     private val MARMOL = Color(0xFFEFEAE0)
     private val MARMOL_SOMBRA = Color(0xFFC9C0B0)
     private val MARMOL_VETA = Color(0xFF9C9284)

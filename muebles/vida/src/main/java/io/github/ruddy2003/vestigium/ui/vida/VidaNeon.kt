@@ -40,7 +40,7 @@ import kotlin.math.sin
  *   nota es un ticket térmico con el borde dentado, la franja impresa del tipo y una cinta (o, si está fijada, una
  *   chincheta de neón y un holograma); el recordatorio lleva su código de barras.
  */
-internal object VidaNeon : DisenoVida {
+object VidaNeon : DisenoVida {
     private val NOCHE = Color(0xFF120C17)
     private val NOCHE_OSC = Color(0xFF09060D)
     private val ACERO = Color(0xFF2C2733)

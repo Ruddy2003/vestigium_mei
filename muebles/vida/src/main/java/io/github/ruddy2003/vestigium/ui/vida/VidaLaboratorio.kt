@@ -41,7 +41,7 @@ import kotlin.math.sin
  *   Las notas son papeles del laboratorio pegados con cinta de rotular o con un imán (si están fijadas): la nota adhesiva, la
  *   ficha de protocolo con sus casillas, la tarjeta pautada y la etiqueta de criogenia con su código de barras.
  */
-internal object VidaLaboratorio : DisenoVida {
+object VidaLaboratorio : DisenoVida {
     private val AZULEJO = Color(0xFFE6ECEF)
     private val JUNTA = Color(0xFFC6D0D7)
     private val BLANCO = Color(0xFFF7F9FA)

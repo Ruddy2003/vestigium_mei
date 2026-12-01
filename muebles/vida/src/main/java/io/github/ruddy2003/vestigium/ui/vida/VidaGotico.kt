@@ -47,7 +47,7 @@ import kotlin.math.sin
  *   según el tipo (la estrella de la bóveda, el trébol azul, la flor de lis roja o la campanilla con la esquina doblada) y,
  *   si están fijadas, con el canto dorado y un clavo de oro que brilla.
  */
-internal object VidaGotico : DisenoVida {
+object VidaGotico : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su armario, su biblioteca y su Hall)
     private val ROBLE = Color(0xFF5A3E24)
     private val ROBLE_LUZ = Color(0xFF80603A)

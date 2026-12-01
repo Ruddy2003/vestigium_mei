@@ -43,7 +43,7 @@ import kotlin.math.sin
  *   lacre y sus cintas, y con un detalle según el tipo (la estrella de la Legión de Honor, el laurel, la escarapela tricolor o
  *   la esquina doblada).
  */
-internal object VidaNapoleon : DisenoVida {
+object VidaNapoleon : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su Ideario y su Hall)
     private val CAOBA = Color(0xFF6E2F1E)
     private val CAOBA_LUZ = Color(0xFF8D4430)

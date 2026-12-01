@@ -39,7 +39,7 @@ import kotlin.math.sin
  *   repisa con la paleta. Las notas son óstraca de caliza (ideas y pensamientos) y hojas de papiro (propósitos y
  *   recordatorios), con su rúbrica roja y, si están fijadas, un sello de barro atado con lino.
  */
-internal object VidaEgipto : DisenoVida {
+object VidaEgipto : DisenoVida {
     private val CEDRO = Color(0xFF8E4E2C)
     private val CEDRO_LUZ = Color(0xFFB4703F)
     private val CEDRO_OSC = Color(0xFF55301A)

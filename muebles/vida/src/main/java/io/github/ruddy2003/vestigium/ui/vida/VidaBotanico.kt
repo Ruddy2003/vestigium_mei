@@ -46,7 +46,7 @@ import kotlin.math.sin
  *   herbario con su banda verde (propósito) y la etiqueta de cartón con su ojal y su cordel (recordatorio). Las fijadas
  *   llevan una flor prensada y un alfiler de cabeza roja; las demás, un alfiler de entomólogo.
  */
-internal object VidaBotanico : DisenoVida {
+object VidaBotanico : DisenoVida {
     private val ROBLE = Color(0xFF8A6A42)
     private val ROBLE_LUZ = Color(0xFFA8865A)
     private val ROBLE_OSC = Color(0xFF5E4528)

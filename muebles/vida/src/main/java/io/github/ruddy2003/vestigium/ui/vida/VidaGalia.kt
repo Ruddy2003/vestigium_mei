@@ -64,7 +64,7 @@ import kotlin.math.sqrt
  *   un retazo de cuero curtido prendido a la tela con una fíbula de bronce; su tipo se ve en la esquina (la hoja de roble, la luna nueva, la rueda o el nudo de lana a cuadros) y, si está
  *   fijada, la fíbula es de oro con su gota de coral.
  */
-internal object VidaGalia : DisenoVida {
+object VidaGalia : DisenoVida {
     // ---------------------------------------------------------------- La paleta de la casa grande
     private val ROBLE_HOJA = TrazosGalia.ROBLE
     private val ROBLE_HOJA_SOMBRA = TrazosGalia.ROBLE_SOMBRA

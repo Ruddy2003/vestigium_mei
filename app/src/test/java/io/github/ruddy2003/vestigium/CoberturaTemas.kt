@@ -144,10 +144,11 @@ object Despachos {
     private val COMPARACION = Regex("""(==|!=)\s*TemaId\.|\bin\s+(setOf|listOf)\(\s*TemaId\.""")
     private val WHEN_TEMA = Regex("""when\s*\(\s*(tema|t|Estilo\.tema|tema\.id|t\.id)\s*\)\s*\{""")
     /**
-     * Los módulos aparte, con el mismo árbol de paquetes: el dibujo de los cuadros y «Otras vidas» (desde el 30 nov 2026) y la
-     * base de los temas (desde dic 2026, fase 2).
+     * Los módulos aparte, con el mismo árbol de paquetes: el dibujo de los cuadros y «Otras vidas» (desde el 30 nov 2026), y la
+     * base de los temas y los muebles (desde dic 2026, fase 2).
      */
-    private val MODULOS = listOf("escenas", "vidas", "base")
+    private val MODULOS = listOf("escenas", "vidas", "base", "muebles/ideario", "muebles/biblioteca", "muebles/vida", "muebles/comun",
+        "muebles/logros")
 
     fun contar(): Map<String, Int> {
         val base = Pendientes.main("java/io/github/ruddy2003/vestigium")

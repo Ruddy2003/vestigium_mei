@@ -119,7 +119,7 @@ internal object PaletaFrente {
  * ([cerca], de 0 a 1), con el calor de la cúpula encima; el frío del vidrio ([vidrio], de 0 a 1) lo pinta de turquesa. En el
  * cuerpo del mueble ([cuerpo]) lo que no se alumbra se hunde en un verde botella; el fondo de los casilleros ([fondo]), más hondo.
  */
-internal class AireFrente(val oscuro: Boolean, val noche: Boolean, val cuerpo: Boolean = false, val fondo: Boolean = false) {
+class AireFrente(val oscuro: Boolean, val noche: Boolean, val cuerpo: Boolean = false, val fondo: Boolean = false) {
     private val p = PaletaFrente
     /** Si arden las luces de la base (de noche siempre; en los Sueños claros, bajadas). */
     val lumbre: Boolean get() = oscuro || noche

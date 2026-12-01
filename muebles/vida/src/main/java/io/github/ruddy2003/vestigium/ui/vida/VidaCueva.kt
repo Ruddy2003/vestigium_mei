@@ -39,7 +39,7 @@ import kotlin.math.sin
  *   su tipo se ve en la esquina (la mano soplada, la luna con sus puntos, la punta de sílex o las muescas con su cordel) y,
  *   si está fijada, lleva una franja de ocre rojo y un diente colgado de la clavija.
  */
-internal object VidaCueva : DisenoVida {
+object VidaCueva : DisenoVida {
     private val ROCA = Color(0xFFB8A386)
     private val ROCA_LUZ = Color(0xFFDCCDB2)
     private val ROCA_OSC = Color(0xFF7A6650)

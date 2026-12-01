@@ -46,7 +46,7 @@ import kotlin.math.sin
  *   la franja del color de su tipo, sus ojales y su signo (la chispa, el planeta, el cohete o el reloj), sujeta con una tira
  *   de velcro o, si está fijada, con el parche de la misión.
  */
-internal object VidaEspacio : DisenoVida {
+object VidaEspacio : DisenoVida {
     // ---------------------------------------------------------------- materiales
 
     /** Los materiales que cambian entre el día (sala de control) y la noche (luces bajas). */

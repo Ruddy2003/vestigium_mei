@@ -121,56 +121,8 @@ interface DisenoIdeas {
     val desorden: Float
 }
 
-/** El diseño del Ideario de cada tema. */
-fun disenoIdeas(t: TemaId): DisenoIdeas = when (t) {
-    TemaId.ROMANO -> IdeasRomano
-    TemaId.URBE -> IdeasUrbe
-    TemaId.CIBER -> IdeasCiber
-    TemaId.NEON -> IdeasNeon
-    TemaId.HELENO -> IdeasHeleno
-    TemaId.EGIPTO -> IdeasEgipto
-    TemaId.MEDIEVAL -> IdeasMedieval
-    TemaId.TEMPLARIO -> IdeasTemplario
-    TemaId.DISTOPIA -> IdeasDistopia
-    TemaId.PSICODELIA -> IdeasPsicodelia
-    TemaId.NOUVEAU -> IdeasNouveau
-    TemaId.GALIA -> IdeasGalia
-    TemaId.ARCONTES -> IdeasArcontes
-    TemaId.FRENTE -> IdeasFrente
-    TemaId.REFUGIO -> IdeasRefugio
-    TemaId.ORDEN -> IdeasOrden
-    TemaId.VAPOR -> IdeasVapor
-    TemaId.LABORATORIO -> IdeasLaboratorio
-    TemaId.COLONOS -> IdeasColonos
-    TemaId.NAPOLEON -> IdeasNapoleon
-    TemaId.DECO -> IdeasDeco
-    TemaId.BOTANICO -> IdeasBotanico
-    TemaId.RUINAS -> IdeasRuinas
-    TemaId.NAVIDAD -> IdeasNavidad
-    TemaId.SEDA -> IdeasSeda
-    TemaId.EDO -> IdeasEdo
-    TemaId.GOTICO -> IdeasGotico
-    TemaId.ARCANO -> IdeasArcano
-    TemaId.ESPACIO -> IdeasEspacio
-    TemaId.ABISMO -> IdeasAbismo
-    TemaId.ANDALUS -> IdeasAndalus
-    TemaId.MESO -> IdeasMeso
-    TemaId.MONGOL -> IdeasMongol
-    TemaId.RENACIMIENTO -> IdeasRenacimiento
-    TemaId.PIRATA -> IdeasPirata
-    TemaId.URSS -> IdeasUrss
-    TemaId.REVOLUCION -> IdeasRevolucion
-    TemaId.ANTIGUAS -> IdeasAntiguas
-    TemaId.CUEVA -> IdeasCueva
-    TemaId.BASICO -> IdeasBasico
-}
-
-// =====================================================================
-//  Ayudantes de dibujo para todos los temas
-// =====================================================================
-
 /** Un número estable de 0 a 1: cada cosa tiene sus irregularidades, siempre las mismas. */
-internal fun azar(semilla: Int, k: Int): Float {
+fun azar(semilla: Int, k: Int): Float {
     var x = semilla * 374761393 + k * 668265263
     x = (x xor (x ushr 13)) * 1274126177
     x = x xor (x ushr 16)
@@ -178,7 +130,7 @@ internal fun azar(semilla: Int, k: Int): Float {
 }
 
 /** Una sombra suave debajo de algo (varias capas cada vez más transparentes). */
-internal fun DrawScope.sombraSuave(r: Rect, radio: Float, alcance: Float, fuerza: Float = 0.22f) {
+fun DrawScope.sombraSuave(r: Rect, radio: Float, alcance: Float, fuerza: Float = 0.22f) {
     for (k in 4 downTo 1) {
         val e = alcance * k / 4f
         drawRoundRect(Color.Black.copy(alpha = fuerza / 4f), Offset(r.left - e * 0.3f, r.top + e * 0.6f), Size(r.width + e * 0.6f, r.height + e * 0.4f),
@@ -190,7 +142,7 @@ internal fun DrawScope.sombraSuave(r: Rect, radio: Float, alcance: Float, fuerza
  * Vetas de madera en un rectángulo: líneas onduladas a lo largo, más o menos marcadas, con algún nudo. [vertical] si la
  * tabla corre de arriba abajo.
  */
-internal fun DrawScope.vetas(r: Rect, color: Color, semilla: Int, densidad: Float = 1f, vertical: Boolean = false, grosor: Float = 1f, ondulacion: Float = 1f) {
+fun DrawScope.vetas(r: Rect, color: Color, semilla: Int, densidad: Float = 1f, vertical: Boolean = false, grosor: Float = 1f, ondulacion: Float = 1f) {
     val d = density
     val largo = if (vertical) r.height else r.width
     val ancho = if (vertical) r.width else r.height
@@ -215,7 +167,7 @@ internal fun DrawScope.vetas(r: Rect, color: Color, semilla: Int, densidad: Floa
 }
 
 /** Un bisel: luz arriba e izquierda, sombra abajo y derecha, para que una tabla se vea con grosor. */
-internal fun DrawScope.bisel(r: Rect, luz: Color, sombra: Color, ancho: Float) {
+fun DrawScope.bisel(r: Rect, luz: Color, sombra: Color, ancho: Float) {
     drawRect(luz, r.topLeft, Size(r.width, ancho))
     drawRect(luz.copy(alpha = luz.alpha * 0.7f), r.topLeft, Size(ancho, r.height))
     drawRect(sombra, Offset(r.left, r.bottom - ancho), Size(r.width, ancho))
@@ -223,11 +175,11 @@ internal fun DrawScope.bisel(r: Rect, luz: Color, sombra: Color, ancho: Float) {
 }
 
 /** Una mancha radial suave (luz de fuego, humedad, pigmento). */
-internal fun DrawScope.mancha(c: Offset, r: Float, color: Color) =
+fun DrawScope.mancha(c: Offset, r: Float, color: Color) =
     drawCircle(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), c, r.coerceAtLeast(1f)), r, c)
 
 /** Un color entre dos, también para usar fuera de Compose. */
-internal fun mezcla(a: Color, b: Color, f: Float) = lerp(a, b, f.coerceIn(0f, 1f))
+fun mezcla(a: Color, b: Color, f: Float) = lerp(a, b, f.coerceIn(0f, 1f))
 
 /** El margen chico estándar: el de las fichas sin adornos arriba. */
 internal val MARGEN_SIMPLE = MargenesFicha(6.dp, 9.dp, 6.dp, 12.dp, 22.dp, 22.dp)
@@ -236,7 +188,7 @@ internal val MARGEN_SIMPLE = MargenesFicha(6.dp, 9.dp, 6.dp, 12.dp, 22.dp, 22.dp
  * Un contorno irregular dentro de [r]: el perímetro en [puntos] pasos, cada uno empujado hacia adentro hasta [hondo] (fracción
  * del lado menor), con un salto más hondo cada cuatro. Sirve para tiestos, papel de corteza o vitela de borde barbado.
  */
-internal fun contornoIrregular(r: Rect, semilla: Int, puntos: Int, hondo: Float): Path = Path().apply {
+fun contornoIrregular(r: Rect, semilla: Int, puntos: Int, hondo: Float): Path = Path().apply {
     for (k in 0 until puntos) {
         val t = k / puntos.toFloat()
         val (x, y) = when {
@@ -254,7 +206,7 @@ internal fun contornoIrregular(r: Rect, semilla: Int, puntos: Int, hondo: Float)
 }
 
 /** Los cuatro lados de [r] más hondos que su centro: sombra de esquina para paredes de un interior. */
-internal fun DrawScope.sombraInterior(r: Rect, ancho: Float, fuerza: Float = 0.25f) {
+fun DrawScope.sombraInterior(r: Rect, ancho: Float, fuerza: Float = 0.25f) {
     drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = fuerza), Color.Transparent), r.top, r.top + ancho), r.topLeft, Size(r.width, ancho))
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = fuerza * 0.6f)), r.bottom - ancho, r.bottom), Offset(r.left, r.bottom - ancho), Size(r.width, ancho))
     drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = fuerza * 0.8f), Color.Transparent), r.left, r.left + ancho), r.topLeft, Size(ancho, r.height))
@@ -262,11 +214,11 @@ internal fun DrawScope.sombraInterior(r: Rect, ancho: Float, fuerza: Float = 0.2
 }
 
 /** Un rectángulo dado en fracciones de la base del mueble (la placa de «y N más»), en píxeles del lienzo. */
-internal fun Disposicion.enBase(pl: Rect) =
+fun Disposicion.enBase(pl: Rect) =
     Rect(base.left + base.width * pl.left, base.top + base.height * pl.top, base.left + base.width * pl.right, base.top + base.height * pl.bottom)
 
 /** Un arco de medio punto: [r] con la parte de arriba redonda (el radio es la mitad del ancho). */
-internal fun arcoMedioPunto(r: Rect): Path = Path().apply {
+fun arcoMedioPunto(r: Rect): Path = Path().apply {
     val rad = r.width / 2
     moveTo(r.left, r.bottom); lineTo(r.left, r.top + rad)
     arcTo(Rect(r.left, r.top, r.right, r.top + 2 * rad), 180f, 180f, false)
@@ -274,7 +226,7 @@ internal fun arcoMedioPunto(r: Rect): Path = Path().apply {
 }
 
 /** Un arco apuntado (ojival): [r] con la punta arriba al centro; [flecha] es el alto de la parte curva. */
-internal fun arcoApuntado(r: Rect, flecha: Float): Path = Path().apply {
+fun arcoApuntado(r: Rect, flecha: Float): Path = Path().apply {
     val cx = r.center.x
     moveTo(r.left, r.bottom); lineTo(r.left, r.top + flecha)
     cubicTo(r.left, r.top + flecha * 0.45f, cx - r.width * 0.22f, r.top + flecha * 0.1f, cx, r.top)
@@ -283,7 +235,7 @@ internal fun arcoApuntado(r: Rect, flecha: Float): Path = Path().apply {
 }
 
 /** Un arco de herradura: el círculo es más ancho que el vano y se cierra un poco al bajar (25° por debajo del centro). */
-internal fun arcoHerradura(r: Rect): Path = Path().apply {
+fun arcoHerradura(r: Rect): Path = Path().apply {
     val rad = r.width / 2 / 0.906f
     val cx = r.center.x; val cy = r.top + rad
     moveTo(r.left, r.bottom); lineTo(r.left, cy + rad * 0.423f)
@@ -292,7 +244,7 @@ internal fun arcoHerradura(r: Rect): Path = Path().apply {
 }
 
 /** Una estrella de [puntas] puntas con centro [c] y radio [r]; [hondo] es el radio de los entrantes, en fracción de [r]. */
-internal fun estrella(c: Offset, r: Float, puntas: Int, hondo: Float, giro: Float = -90f): Path = Path().apply {
+fun estrella(c: Offset, r: Float, puntas: Int, hondo: Float, giro: Float = -90f): Path = Path().apply {
     for (k in 0 until puntas * 2) {
         val a = Math.toRadians((giro + k * 180.0 / puntas)).toFloat()
         val rr = if (k % 2 == 0) r else r * hondo

@@ -288,59 +288,11 @@ class EstadoEncabezado(val rotulo: String, val fecha: String, val detalle: Strin
  */
 class EstadoTapa(val fecha: String, val palabras: Int, val vacio: Boolean, val noche: Boolean, val abierto: Float, val semilla: Int)
 
-/** El diseño de la biblioteca de cada tema: cada uno con su mueble y su volumen propios. */
-fun disenoBiblioteca(t: TemaId): DisenoBiblioteca = when (t) {
-    TemaId.ROMANO -> EstanteRomano
-    TemaId.URBE -> EstanteUrbe
-    TemaId.CIBER -> EstanteCiber
-    TemaId.NEON -> EstanteNeon
-    TemaId.HELENO -> EstanteHeleno
-    TemaId.EGIPTO -> EstanteEgipto
-    TemaId.MEDIEVAL -> EstanteMedieval
-    TemaId.TEMPLARIO -> EstanteTemplario
-    TemaId.DISTOPIA -> EstanteDistopia
-    TemaId.PSICODELIA -> EstantePsicodelia
-    TemaId.NOUVEAU -> EstanteNouveau
-    TemaId.GALIA -> EstanteGalia
-    TemaId.ARCONTES -> EstanteArcontes
-    TemaId.FRENTE -> EstanteFrente
-    TemaId.REFUGIO -> EstanteRefugio
-    TemaId.ORDEN -> EstanteOrden
-    TemaId.VAPOR -> EstanteVapor
-    TemaId.LABORATORIO -> EstanteLaboratorio
-    TemaId.COLONOS -> EstanteColonos
-    TemaId.NAPOLEON -> EstanteNapoleon
-    TemaId.DECO -> EstanteDeco
-    TemaId.BOTANICO -> EstanteBotanico
-    TemaId.RUINAS -> EstanteRuinas
-    TemaId.NAVIDAD -> EstanteNavidad
-    TemaId.SEDA -> EstanteSeda
-    TemaId.EDO -> EstanteEdo
-    TemaId.GOTICO -> EstanteGotico
-    TemaId.ARCANO -> EstanteArcano
-    TemaId.ESPACIO -> EstanteEspacio
-    TemaId.ABISMO -> EstanteAbismo
-    TemaId.ANDALUS -> EstanteAndalus
-    TemaId.MESO -> EstanteMeso
-    TemaId.MONGOL -> EstanteMongol
-    TemaId.RENACIMIENTO -> EstanteRenacimiento
-    TemaId.PIRATA -> EstantePirata
-    TemaId.URSS -> EstanteUrss
-    TemaId.REVOLUCION -> EstanteRevolucion
-    TemaId.ANTIGUAS -> EstanteAntiguas
-    TemaId.CUEVA -> EstanteCueva
-    TemaId.BASICO -> BibliotecaBasico
-}
-
-// =====================================================================
-//  Ayudantes de la biblioteca
-// =====================================================================
-
 /**
  * Un texto dibujado dentro de [r], centrado: si no cabe, se achica (hasta [minimo] sp) y, si aun así no cabe, se corta. Con
  * [vertical] corre de abajo arriba, a lo largo de un lomo.
  */
-internal fun DrawScope.textoEn(medidor: TextMeasurer, texto: String, r: Rect, letra: FontFamily, color: Color, tam: Float,
+fun DrawScope.textoEn(medidor: TextMeasurer, texto: String, r: Rect, letra: FontFamily, color: Color, tam: Float,
                                vertical: Boolean = false, peso: FontWeight = FontWeight.Normal, espaciado: Float = 0f, minimo: Float = 6f) {
     val capa = capaEn(medidor, texto, r, letra, color, tam, vertical, peso, espaciado, minimo) ?: return
     val c = r.center

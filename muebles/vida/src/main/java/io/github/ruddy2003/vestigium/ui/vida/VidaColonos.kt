@@ -41,7 +41,7 @@ import kotlin.math.sin
  *   papeles del pueblo con cinta o con tachuela de latón (si están fijadas): el recorte de gaceta cortado a tijera, la carta
  *   doblada, la tarjeta de envío con su ojal y el boleto con su talón picado.
  */
-internal object VidaColonos : DisenoVida {
+object VidaColonos : DisenoVida {
     private val PINO = Color(0xFFC49C66)
     private val PINO_LUZ = Color(0xFFDAB884)
     private val PINO_OSC = Color(0xFF8C6B41)

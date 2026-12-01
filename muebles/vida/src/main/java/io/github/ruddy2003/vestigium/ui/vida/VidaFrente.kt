@@ -62,7 +62,7 @@ import kotlin.math.sin
  *   que cuelga. Las notas son la tira del teletipo, la ficha de la célula, la orden de misión y el despacho urgente; se
  *   sujetan con un imán de baquelita y, si están fijadas, con un imán rojo y una cinta ámbar.
  */
-internal object VidaFrente : DisenoVida {
+object VidaFrente : DisenoVida {
     private val HUESO = TrazosFrente.HUESO
     private val HUESO_LUZ = Color(0xFFF6F5EF)
     private val HUESO_OSC = Color(0xFFBDBFB3)

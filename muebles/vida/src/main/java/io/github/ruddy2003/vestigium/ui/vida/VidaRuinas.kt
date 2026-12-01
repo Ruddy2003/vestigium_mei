@@ -44,7 +44,7 @@ import kotlin.math.sin
  *   de cartón con su cordel y su marca de pintura (recordatorio). Las fijadas van con cinta plateada y una hoja de trébol;
  *   las demás, con un clavo oxidado.
  */
-internal object VidaRuinas : DisenoVida {
+object VidaRuinas : DisenoVida {
     private val HORMIGON = Color(0xFFA8A69C)
     private val HORMIGON_LUZ = Color(0xFFC6C4BA)
     private val HORMIGON_OSC = Color(0xFF6E6C64)

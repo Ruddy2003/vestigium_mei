@@ -33,7 +33,7 @@ import kotlin.math.sin
 // =====================================================================
 
 /** Un engrane: dientes cuadrados alrededor de [c]. */
-internal fun engrane(c: Offset, r: Float, dientes: Int): Path = Path().apply {
+fun engrane(c: Offset, r: Float, dientes: Int): Path = Path().apply {
     val n = dientes * 4
     for (k in 0 until n) {
         val a = 2 * Math.PI * k / n
@@ -45,7 +45,7 @@ internal fun engrane(c: Offset, r: Float, dientes: Int): Path = Path().apply {
 }
 
 /** Una carátula de manómetro: aro, marcas y aguja ([valor] de 0 a 1). */
-internal fun DrawScope.manometro(c: Offset, r: Float, aro: Color, cara: Color, aguja: Color, valor: Float = 0.62f) {
+fun DrawScope.manometro(c: Offset, r: Float, aro: Color, cara: Color, aguja: Color, valor: Float = 0.62f) {
     val u = density
     drawCircle(aro, r, c)
     drawCircle(cara, r * 0.8f, c)

@@ -40,7 +40,7 @@ import kotlin.math.sin
  *   tarjeta perforada con la esquina cortada, la franja del color del tipo con su signo, las perforaciones abajo y un imán
  *   (o, si está fijada, una pinza negra).
  */
-internal object VidaCiber : DisenoVida {
+object VidaCiber : DisenoVida {
     private val PARED = Color(0xFF0A1316)
     private val PARED_JUNTA = Color(0xFF050A0C)
     private val LOSETA = Color(0xFF121C20)

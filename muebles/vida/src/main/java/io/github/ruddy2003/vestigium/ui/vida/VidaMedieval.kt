@@ -40,7 +40,7 @@ import kotlin.math.sin
  *   borde barbado, pautada en rojo y clavada; su tipo se ve en la esquina (el punto de oro, el trébol azul, el calderón rojo
  *   o la cinta de registro con la esquina doblada) y, si está fijada, lleva un clavo dorado y un sello de lacre pendiente.
  */
-internal object VidaMedieval : DisenoVida {
+object VidaMedieval : DisenoVida {
     private val ROBLE = Color(0xFF6E4C2C)
     private val ROBLE_LUZ = Color(0xFF94704A)
     private val ROBLE_OSC = Color(0xFF3B2715)

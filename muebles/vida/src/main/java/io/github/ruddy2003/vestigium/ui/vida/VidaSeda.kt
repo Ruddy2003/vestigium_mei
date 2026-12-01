@@ -45,7 +45,7 @@ import kotlin.math.sin
  *   colgados de un clavo de latón o, si están fijados, con un nudo chino rojo y su disco de jade, y con un detalle según el
  *   tipo (el sello rojo, la nube de oro, la moneda o la campanilla).
  */
-internal object VidaSeda : DisenoVida {
+object VidaSeda : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su Ideario, su biblioteca y su Hall)
     private val LACA = Color(0xFFA8261C)
     private val LACA_LUZ = Color(0xFFC9402E)

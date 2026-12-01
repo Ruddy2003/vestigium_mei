@@ -41,7 +41,7 @@ import kotlin.math.sin
  *   pergamino de borde roto, hoja de bitácora, retazo de carta náutica y etiqueta de lona, clavadas con un clavo de forja;
  *   las fijadas, con tachuela de latón y su sello de lacre con el ancla.
  */
-internal object VidaPirata : DisenoVida {
+object VidaPirata : DisenoVida {
     private val ROBLE = Color(0xFF5A3D28)
     private val ROBLE_LUZ = Color(0xFF7C583B)
     private val ROBLE_OSC = Color(0xFF2E1E14)

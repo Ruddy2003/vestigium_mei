@@ -39,7 +39,7 @@ import kotlin.math.sin
  * - Notas: el tablero de yeso liso en su marco de cedro taraceado, con cantoneras de latón, bajo un alero con mocárabes,
  *   entre dos columnillas con candiles en ménsula; cada nota es un pliego de papel de Xàtiva con su cabecera iluminada.
  */
-internal object VidaAndalus : DisenoVida {
+object VidaAndalus : DisenoVida {
     private val YESO = Color(0xFFEFE5D0)
     private val YESO_LUZ = Color(0xFFFAF4E6)
     private val YESO_OSC = Color(0xFFD6C6A4)

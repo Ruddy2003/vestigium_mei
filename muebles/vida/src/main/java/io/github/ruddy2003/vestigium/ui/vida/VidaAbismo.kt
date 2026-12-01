@@ -45,7 +45,7 @@ import kotlin.math.sin
  *   pizarra de buceo con su regla, su asa de goma del color del tipo y su signo (las burbujas, la medusa, el ancla o el
  *   reloj), colgada de un cordón o, si está fijada, de un mosquetón de latón.
  */
-internal object VidaAbismo : DisenoVida {
+object VidaAbismo : DisenoVida {
     // ---------------------------------------------------------------- materiales
 
     /** Los materiales que cambian entre la zona iluminada (claro) y la zona abisal (oscuro). */

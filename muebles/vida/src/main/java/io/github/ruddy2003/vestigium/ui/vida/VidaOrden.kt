@@ -38,7 +38,7 @@ import kotlin.math.sin
  *   panel perforado (el nicho) y el zócalo de peligro; las notas son placas esmaltadas de esquinas cortadas, remachadas, con
  *   la banda de su tipo; las fijadas llevan la pinza de latón y la cinta carmesí.
  */
-internal object VidaOrden : DisenoVida {
+object VidaOrden : DisenoVida {
     private val ACERO = Color(0xFF3A4048)
     private val ACERO_LUZ = Color(0xFF5E6670)
     private val ACERO_OSC = Color(0xFF1C2127)

@@ -51,7 +51,7 @@ import kotlin.math.sqrt
  * manda hundida, el caballo de las monedas. Lo usan el sobre de la biblioteca y `selloCarta` (al pie de la carta y en su
  * PDF). [alfa] lo hace aparecer al caer; [semilla] cambia las ondas del borde.
  */
-internal fun DrawScope.selloGalia(c: Offset, r: Float, barro: Color, alfa: Float = 1f, semilla: Int = 5) {
+fun DrawScope.selloGalia(c: Offset, r: Float, barro: Color, alfa: Float = 1f, semilla: Int = 5) {
     val a = alfa.coerceIn(0f, 1f)
     if (a <= 0f || r <= 0f) return
     val base = barro.copy(alpha = 1f)
@@ -79,7 +79,7 @@ internal fun DrawScope.selloGalia(c: Offset, r: Float, barro: Color, alfa: Float
  * El estátero en pequeño, en un cuadrado de lado 2·[r] centrado en [c] y de un solo color (el oro de la moneda, el hueco del
  * sello): el caballo de las monedas ([TrazosGalia.caballo]), mirando a la derecha, con la perla sobre el lomo y la rueda debajo.
  */
-internal fun DrawScope.caballoGalia(c: Offset, r: Float, color: Color) {
+fun DrawScope.caballoGalia(c: Offset, r: Float, color: Color) {
     with(TrazosGalia) {
         caballo(Offset(c.x, c.y - r * 0.12f), r * 1.78f, color, mira = 1f, recio = if (r < 12f * density) 1.6f else 1f)
         rueda(Offset(c.x - r * 0.04f, c.y + r * 0.7f), r * 0.24f, color, Color.Transparent)

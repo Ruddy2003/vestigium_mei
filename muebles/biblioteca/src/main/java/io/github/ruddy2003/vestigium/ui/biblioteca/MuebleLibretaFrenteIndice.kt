@@ -23,7 +23,7 @@ import io.github.ruddy2003.vestigium.ui.ideario.mezcla
  * color. Las pestañas son decenas: lo que no depende del día se mide una vez por tamaño
  * y los números y las letras se miden una sola vez ([capaEn]).
  */
-internal object IndiceLibretaFrente {
+object IndiceLibretaFrente {
     private val P = PaletaFrente
     private val LETRA: FontFamily = LetraExtra.chivoMono
     /** El hondo del índice en modo oscuro: la penumbra verde de la base. */

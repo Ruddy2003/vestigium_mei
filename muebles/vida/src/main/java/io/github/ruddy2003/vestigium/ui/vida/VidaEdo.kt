@@ -45,7 +45,7 @@ import kotlin.math.sqrt
  *   cáñamo o, si están fijadas, del cordón rojo y blanco con su nudo y su remate de oro, y con un detalle según el tipo
  *   (la flor del ciruelo, la luna sobre las olas, el sello bermellón o la campanilla).
  */
-internal object VidaEdo : DisenoVida {
+object VidaEdo : DisenoVida {
     // ---------------------------------------------------------------- materiales (los de su Ideario y su Hall)
     private val KEYAKI = Color(0xFF8B5A2E)
     private val KEYAKI_LUZ = Color(0xFFB98552)

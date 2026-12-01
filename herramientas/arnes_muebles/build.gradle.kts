@@ -17,8 +17,10 @@ val codigo = app.resolve("java")
 // La raíz de esa copia del repositorio (<raíz>/app/src/main).
 val raiz: File = app.resolve("../../..").normalize()
 // Desde la fase 2 de los módulos (dic 2026) los temas, sus letras y sus fechas están en :base (con `TemaId` y `Epoca`, que
-// estaban en :escenas), y lo demás se toma de :app. Mismos paquetes en todos: cada patrón de `enlazados` se busca en cada raíz.
-val raices: List<File> = listOf(codigo, raiz.resolve("base/src/main/java"))
+// estaban en :escenas) y los muebles en :muebles:<x>; en :app quedan el reparto de cada mueble, Psicodelia y lo que lee la
+// app. Mismos paquetes en todos: cada patrón de `enlazados` (y cada archivo de `piezas`) se busca en cada raíz.
+val raices: List<File> = listOf(codigo, raiz.resolve("base/src/main/java")) +
+    listOf("ideario", "biblioteca", "vida", "comun", "logros").map { raiz.resolve("muebles/$it/src/main/java") }
 // Las letras (res/font) están en :base; los papeles (res/drawable*), en :app.
 val letras: File = raiz.resolve("base/src/main/res/font")
 // Con otra app, dibujar.sh pide otra carpeta de compilación (-PdirCompilacion=...), para no mezclar los .class.
