@@ -173,10 +173,10 @@ internal object RinconLibretaDeco {
         val placa = listOf(Rect(a.x - 3f * u, a.y - 40f * u, a.x + 3f * u, a.y - 36f * u), Rect(a.x - 5.5f * u, a.y - 36f * u, a.x + 5.5f * u, a.y + 20f * u),
             Rect(a.x - 3.5f * u, a.y + 20f * u, a.x + 3.5f * u, a.y + 25f * u))
         val pisos = PISOS.map { p -> poligonoLibretaDeco(a.x - p[0] * u, a.y + p[3] * u, a.x - p[1] * u, a.y + p[2] * u, a.x + p[1] * u, a.y + p[2] * u, a.x + p[0] * u, a.y + p[3] * u) }
+        // De día, su sombra blanda en la pared, abajo a la derecha; de noche no echa sombra de sí mismo: es la fuente.
         if (!l.oscuro) {
             val sombra = Path().apply { placa.forEach { addRect(it) }; pisos.forEach { addPath(it) } }
-            translate(5f * u, 4f * u) { drawPath(sombra, sombraMueble(0.14f)) }
-            translate(8f * u, 6f * u) { drawPath(sombra, sombraMueble(0.07f)) }
+            sombraBlandaLibretaDeco(sombra, Offset(9f * u, 7f * u), sombraMueble(0.22f), 10)
         }
         // La placa escalonada de bronce.
         placa.forEach { r ->
@@ -289,11 +289,16 @@ internal object RinconLibretaDeco {
         drawRect(l.sombra(0.55f), Offset(r.left - 0.8f * u, r.top - 0.8f * u), Size(r.width + 1.6f * u, 1.2f * u))
         drawRect(l.sombra(0.4f), Offset(r.right, r.top), Size(1f * u, r.height))
         val chapa = r.deflate(2.6f * u)
-        drawRect(Brush.horizontalGradient(listOf(l.c(P.RAIZ_CAJON, Offset(chapa.left, chapa.center.y)), l.c(P.RAIZ_CAJON, Offset(chapa.right, chapa.center.y))), chapa.left, chapa.right), chapa.topLeft, chapa.size)
+        // De noche, la chapa recibe un poco más del calor del aplique (sobre todo la del cajón de la derecha, que está debajo).
+        fun raiz(x: Float): Color {
+            val p = Offset(x, chapa.center.y)
+            return if (l.oscuro) l.noche(P.RAIZ_CAJON, s.calido(p) * 1.7f, s.frio(p)) else l.c(P.RAIZ_CAJON, p)
+        }
+        drawRect(Brush.horizontalGradient(listOf(raiz(chapa.left), raiz(chapa.right)), chapa.left, chapa.right), chapa.topLeft, chapa.size)
         pinceladas(chapa, if (l.oscuro) P.NOCHE else P.RAIZ_OSC, 7300 + n, 6, u, 0.16f)
         pinceladas(chapa, if (l.oscuro) hondoLibretaDeco(P.RAIZ_LUZ) else P.RAIZ_LUZ, 7310 + n, 4, u, 0.14f)
         drawRect(l.c(P.ORO, chapa.center, piso = 0.1f), chapa.topLeft, chapa.size, style = Stroke(0.8f * u))
-        drawRect(l.brillo(chapa.center, 0.35f), chapa.topLeft, Size(chapa.width, 0.6f * u))
+        drawRect(l.brillo(chapa.center, if (l.oscuro) 0.7f else 0.35f), chapa.topLeft, Size(chapa.width, 0.6f * u))
         val tiradores = if (n == 0) listOf(r.left + r.width * 0.22f, r.right - r.width * 0.22f) else listOf(r.center.x)
         tiradores.forEach { x -> tirador(Offset(x, r.center.y), s, l) }
         if (n == 0) bocallave(r.center, s, l)
@@ -390,7 +395,7 @@ internal object RinconLibretaDeco {
                 drawLine(l.c(P.ONIX_VETA, base.center).copy(alpha = 0.4f), Offset(base.left + 4f * u * k, y), Offset(base.right, y + (1.8f - 1.6f * k) * u), 0.6f * u)
             }
             drawRect(l.sombra(0.3f), Offset(base.right - 9f * u, base.top), Size(9f * u, base.height))
-            drawRect(l.filoFrio(base.center, 0.7f), Offset(base.left, base.top), Size(1.4f * u, base.height))
+            drawRect(l.filoFrio(base.center, 1.3f), Offset(base.left, base.top), Size(1.4f * u, base.height))
         }
         drawRect(l.brillo(base.center, 0.5f), base.topLeft, Size(base.width, 0.6f * u))
         // El tintero de vidrio tallado.
@@ -402,7 +407,7 @@ internal object RinconLibretaDeco {
         drawRect(l.c(mezcla(P.CRISTAL, P.ONIX, 0.45f), v.center), Offset(v.left + 2f * tercio, v.top), Size(tercio, v.height))
         // La tinta que se ve por dentro, y los filos de las caras.
         drawRect(l.c(Color(0xFF1C2333), v.center).copy(alpha = 0.85f), Offset(v.left + 2.4f * u, v.top + v.height * 0.45f), Size(v.width - 4.8f * u, v.height * 0.45f))
-        drawRect(l.filoFrio(v.center, 0.9f), v.topLeft, Size(1.2f * u, v.height))
+        drawRect(l.filoFrio(v.center, 1.6f), v.topLeft, Size(1.2f * u, v.height))
         drawLine(l.brillo(v.center, 0.7f), Offset(v.left + tercio, v.top + 1f * u), Offset(v.left + tercio, v.bottom - 1f * u), 0.7f * u)
         drawLine(l.sombra(0.3f), Offset(v.left + 2f * tercio, v.top + 1f * u), Offset(v.left + 2f * tercio, v.bottom - 1f * u), 0.6f * u)
         // La tapa de níquel escalonada, con su pomo.
@@ -412,13 +417,19 @@ internal object RinconLibretaDeco {
         drawCircle(niquel, 1.6f * u, Offset(v.center.x, v.top - 5.6f * u))
         drawRect(l.brillo(v.center, 0.8f), Offset(v.left - 1f * u, v.top - 2.4f * u), Size(v.width + 2f * u, 0.6f * u))
         drawRect(l.sombra(0.35f), Offset(v.right - 3f * u, v.top - 2.4f * u), Size(4f * u, 2.4f * u))
-        drawRect(l.filoFrio(v.center, 0.9f), Offset(v.left - 1f * u, v.top - 2.4f * u), Size(1f * u, 2.4f * u))
+        drawRect(l.filoFrio(v.center, 1.6f), Offset(v.left - 1f * u, v.top - 2.4f * u), Size(1f * u, 2.4f * u))
+        // De noche, el frío de la calle en lo de arriba de la tapa y en el canto de la copa: que se lean contra la pared honda.
+        if (l.oscuro) {
+            drawRect(l.filoFrio(v.center, 1.2f), Offset(v.left - 1f * u, v.top - 2.4f * u), Size((v.width + 2f * u) * 0.6f, 0.6f * u))
+            drawRect(l.filoFrio(v.center, 1.2f), Offset(v.left + 3f * u, v.top - 4.4f * u), Size((v.width - 6f * u) * 0.6f, 0.5f * u))
+        }
         // El portaplumas: la copa de ónix donde se mete la estilográfica.
         val cp = Offset(t.x + 14f * u, base.top)
         val copa = poligonoLibretaDeco(cp.x - 2.6f * u, cp.y, cp.x - 4.4f * u, cp.y - 7f * u, cp.x + 4.4f * u, cp.y - 7f * u, cp.x + 2.6f * u, cp.y)
         drawPath(copa, l.c(P.ONIX, cp))
         drawRect(l.c(mezcla(P.ONIX, P.ONIX_VETA, 0.4f), cp), Offset(cp.x - 4.4f * u, cp.y - 7.6f * u), Size(8.8f * u, 1.2f * u))
         drawLine(l.sombra(0.3f), Offset(cp.x + 2f * u, cp.y - 6.6f * u), Offset(cp.x + 1.4f * u, cp.y - 0.4f * u), 1.6f * u)
+        if (l.oscuro) drawLine(l.filoFrio(cp, 1.6f), Offset(cp.x - 4.2f * u, cp.y - 7f * u), Offset(cp.x - 2.5f * u, cp.y), 0.7f * u)
     }
 
     /** La estilográfica de laca negra en su copa, inclinada hacia la libreta: el capuchón con su anilla y su clip de oro. */
@@ -432,6 +443,8 @@ internal object RinconLibretaDeco {
             if (!l.oscuro) translate(2f * u, 3f * u) { drawRoundRect(sombraMueble(0.14f), r.topLeft, r.size, androidx.compose.ui.geometry.CornerRadius(g / 2f)) }
             drawRoundRect(l.c(P.LACA_LUZ, r.center), r.topLeft, r.size, androidx.compose.ui.geometry.CornerRadius(g / 2f))
             drawRect(l.brillo(r.center, 0.4f), Offset(r.left + 2f * u, r.top + 0.5f * u), Size(r.width - 4f * u, 0.7f * u))
+            // De noche, el filo frío de la calle en el canto que mira arriba a la izquierda: la pluma se lee contra la pared.
+            if (l.oscuro) drawRect(l.filoFrio(r.center, 1.8f), Offset(r.left + 1f * u, r.top), Size(r.width - 2f * u, 0.7f * u))
             val oro = l.c(P.ORO, r.center, piso = 0.15f)
             drawRect(oro, Offset(r.left + largo * 0.56f, r.top), Size(1.6f * u, g))
             drawRect(oro, Offset(r.left + largo * 0.62f, r.top - 0.6f * u), Size(largo * 0.26f, 0.8f * u))

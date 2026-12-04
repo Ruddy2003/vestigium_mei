@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -24,6 +25,7 @@ import io.github.ruddy2003.vestigium.ui.muebles.granoMueble
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 // =====================================================================
@@ -266,6 +268,19 @@ internal fun rayasLibretaDeco(puntos: List<Offset>): Path = Path().apply {
 /** Puntos redondos de radio [r] en un solo camino (una sola operación al pintarlos). */
 internal fun granoLibretaDeco(puntos: List<Offset>, r: Float): Path = Path().apply {
     puntos.forEach { addOval(Rect(it.x - r, it.y - r, it.x + r, it.y + r)) }
+}
+
+/**
+ * Una sombra arrojada blanda y con color: [forma] corrida de a poco hasta [hasta], en [capas] pasos muy tenues que se suman junto a
+ * lo que la echa (hasta la opacidad de [color]) y se apagan hacia fuera. Sin desenfoque en el Compose común, así el borde se
+ * deshace en lugar de quedar duro o a bloques. Solo va en la imagen guardada del rincón (se pinta una vez).
+ */
+internal fun DrawScope.sombraBlandaLibretaDeco(forma: Path, hasta: Offset, color: Color, capas: Int) {
+    val paso = color.copy(alpha = 1f - (1f - color.alpha).pow(1f / capas))
+    for (k in 1..capas) {
+        val f = k.toFloat() / capas
+        translate(hasta.x * f, hasta.y * f) { drawPath(forma, paso) }
+    }
 }
 
 /** Un polígono cerrado de pares x, y. */

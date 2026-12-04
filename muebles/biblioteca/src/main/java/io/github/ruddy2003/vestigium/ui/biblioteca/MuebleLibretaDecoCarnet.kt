@@ -113,10 +113,10 @@ internal object CarnetLibretaDeco {
     private fun DrawScope.sombras(s: SitioLibretaDeco, l: LuzLibretaDeco) {
         val u = s.U
         val silueta = Path().apply { addPath(respaldoForma(s)); addPath(trasera(s, s.v + tablero(s))) }
-        val capas = if (!l.oscuro) listOf(Offset(4f, 3f) to 0.2f, Offset(9f, 6f) to 0.13f, Offset(15f, 9f) to 0.08f)
-        else listOf(Offset(-5f, 2f) to 0.26f, Offset(-11f, 4f) to 0.16f, Offset(-19f, 6f) to 0.09f)
+        // Una sola sombra blanda en la pared: de día, abajo a la derecha; de noche, hacia fuera del aplique.
+        val hasta = if (!l.oscuro) Offset(15f * u, 9f * u) else Offset(-20f * u, 6f * u)
         clipRect(0f, s.cornisa, s.w, s.mesaFondo) {
-            capas.forEach { (d, a) -> translate(d.x * u, d.y * u) { drawPath(silueta, l.sombra(a)) } }
+            sombraBlandaLibretaDeco(silueta, hasta, l.sombra(if (!l.oscuro) 0.36f else 0.41f), 12)
         }
         // En la cubierta, la sombra de la peana.
         val p = s.peanaBaja
