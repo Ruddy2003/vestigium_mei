@@ -14,7 +14,10 @@ import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaRomano as P
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
 import io.github.ruddy2003.vestigium.ui.muebles.pinceladas
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 /**
  * El rincón de la libreta de Roma antigua, sin el pupitre ni el volumen: la pared al fresco del tablinum (el friso negro con su
@@ -257,8 +260,9 @@ internal object RinconLibretaRomano {
         val c0 = if (l.oscuro) l.noche(P.GIALLO_CANTO, s.calido(costado.center, true) * 0.6f, 0f) else l.dia(mezcla(P.GIALLO_CANTO, P.SOMBRA, 0.3f), 0.6f)
         drawRect(c0, costado.topLeft, Size(costado.width, s.zocalo))
         drawRect(if (l.oscuro) hundidoRomano(P.NEGRO) else mezcla(P.NEGRO, P.SOMBRA, 0.2f), Offset(costado.left, s.zocalo), Size(costado.width, s.piso - s.zocalo))
-        // El canto que mira al vano: el sol o la luna lo dibujan de arriba abajo.
-        drawLine(l.filoIzq(Offset(s.vano, 120f * U), if (l.oscuro) 1f else 0.8f), Offset(s.vano + 0.5f * U, 0f), Offset(s.vano + 0.5f * U, s.piso), 1f * U)
+        // El canto que mira al vano: el sol o la luna lo dibujan de arriba abajo (la luna, decidida, con su resplandor en la cara).
+        if (l.oscuro) drawLine(l.filoLuna(Offset(s.vano, 120f * U), 0.14f), Offset(s.vano + 1.8f * U, 0f), Offset(s.vano + 1.8f * U, s.piso), 2.8f * U)
+        drawLine(if (l.oscuro) l.filoLuna(Offset(s.vano, 120f * U), 0.7f) else l.filoIzq(Offset(s.vano, 120f * U), 0.8f), Offset(s.vano + 0.5f * U, 0f), Offset(s.vano + 0.5f * U, s.piso), 1f * U)
         drawLine(l.sombra(0.4f), Offset(s.pilastra, 0f), Offset(s.pilastra, s.piso), 0.6f * U)
         // Su sombra en el paño, a la derecha (de día).
         if (!l.oscuro) drawRect(Brush.horizontalGradient(listOf(l.sombra(0.34f), l.sombra(0f)), s.costado, s.costado + 9f * U), Offset(s.costado, 0f), Size(9f * U, s.piso))
@@ -310,34 +314,86 @@ internal object RinconLibretaRomano {
         }
     }
 
-    /** Lo que el pupitre echa en la pared y en el piso: de día, hacia la derecha; de noche, hacia la izquierda (la lucerna). */
+    /** Una subida blanda de 0 a 1 a través de un borde: 0 a [b] por fuera, 1 a [b] por dentro ([d], cuánto se entra). */
+    private fun borde(d: Float, b: Float): Float = suaveRomano(0.5f + d / (2f * b))
+
+    /** La mitad del ancho del pupitre a la altura [y]: la bandeja, el tablero que se abre hacia delante, el listón y la faja. */
+    private fun mitadPupitre(s: SitioLibretaRomano, y: Float): Float = when {
+        y < s.tabAtras -> s.mitadAtras - 1f * s.U
+        y < s.tabDelante -> s.mitadAtras + (s.mitadDelante - s.mitadAtras) * (y - s.tabAtras) / (s.tabDelante - s.tabAtras)
+        else -> s.mitadDelante + 2f * s.U
+    }
+
+    /**
+     * Cuánto cae el punto ([x], [y]) dentro de la silueta del pupitre, de 0 a 1 con un borde blando de [b]: el tablero con su
+     * bandeja, su listón y su faja; debajo, las cuatro patas y la repisa.
+     */
+    private fun silueta(s: SitioLibretaRomano, x: Float, y: Float, b: Float): Float {
+        val U = s.U
+        val ax = abs(x - s.cx)
+        val tablero = borde(mitadPupitre(s, y) - ax, b) * borde(y - s.bandeja, b) * borde(s.faja.bottom - y, b)
+        if (y < s.faja.bottom - b) return tablero
+        val patas = maxOf(borde(4.6f * U - abs(ax - s.pataDelante), b), borde(3.4f * U - abs(ax - s.pataAtras), b))
+        val repisa = borde(s.pataDelante - ax, b) * borde(y - s.repisa, b) * borde(s.repisaFrente + 5f * U - y, b)
+        return maxOf(tablero, patas, repisa)
+    }
+
+    /**
+     * Lo que el pupitre echa en la pared y en el piso. En la pared, una sola sombra blanda con su forma, corrida hacia donde no
+     * llega la luz (de día, a la derecha y abajo; de noche, a la izquierda: la lucerna), y el hondo de debajo del tablero; se pinta
+     * punto a punto, sin lo que tapa el pupitre mismo.
+     */
     private fun DrawScope.sombrasDelPupitre(s: SitioLibretaRomano, l: LuzLibretaRomano) {
         val U = s.U
         val dx = if (l.oscuro) -1f else 1f
-        val borde = if (l.oscuro) s.cx - 118f * U else s.cx + 118f * U
-        // En el paño: una franja blanda al lado del pupitre, de la bandeja al zócalo.
-        for (k in 0 until 3) {
-            val an = (6f + 5f * k) * U
-            val x0 = if (dx > 0) borde else borde - an
-            drawRect(l.sombra(if (l.oscuro) 0.16f else 0.13f), Offset(x0, s.bandeja + 8f * U + k * 3f * U), Size(an, s.piso - s.bandeja - 8f * U - k * 3f * U))
+        val corre = Offset((if (l.oscuro) -11f else 9f) * U, (if (l.oscuro) 2f else 5f) * U)
+        val b = (if (l.oscuro) 6f else 4f) * U
+        val fuerza = if (l.oscuro) 0.26f else 0.3f
+        val lejos = s.mitadDelante + 2f * U + abs(corre.x) + 2f * b
+        val cerca = s.pataAtras + 16f * U
+        val r = Rect(maxOf(s.costado, s.cx - (if (l.oscuro) lejos else cerca)), s.bandeja + corre.y - 2f * b, s.cx + (if (l.oscuro) cerca else lejos), s.piso)
+        mapaLuzRomano(r, 2.5f * U) { p ->
+            val ax = abs(p.x - s.cx)
+            if (p.y > s.bandeja + 3f * U && p.y < s.faja.bottom - 2f * U && ax < mitadPupitre(s, p.y) - 3f * U) Color.Transparent
+            else {
+                val t = ((p.y - s.faja.bottom) / (s.piso - s.faja.bottom)).coerceIn(0f, 1f)
+                val hondo = borde(s.pataAtras + 8f * U - ax, 6f * U) * borde(p.y - s.faja.bottom, 3f * U) * (0.26f + 0.12f * t)
+                l.sombra(maxOf(fuerza * silueta(s, p.x - corre.x, p.y - corre.y, b), hondo))
+            }
         }
-        // Debajo del pupitre: el hondo que no alcanza ninguna luz, en el zócalo y en el piso.
-        drawRect(Brush.verticalGradient(listOf(l.sombra(0.28f), l.sombra(0.4f)), s.faja.bottom, s.piso), Offset(s.cx - 104f * U, s.faja.bottom), Size(208f * U, s.piso - s.faja.bottom))
+        // En el piso, debajo del pupitre.
         drawOval(l.sombra(0.34f), Offset(s.cx - 124f * U + dx * 6f * U, s.piso + 6f * U), Size(248f * U, 30f * U))
         drawOval(l.sombra(0.22f), Offset(s.cx - 132f * U + dx * 10f * U, s.piso + 2f * U), Size(264f * U, 40f * U))
     }
 
     // ---------------------------------------------------------------- el candelabro y la lucerna
 
-    /** De día, la sombra del candelabro en el paño y en el piso, hacia la derecha. */
+    /**
+     * De día, la sombra del candelabro: una sola, blanda y fina como el fuste, que va por el piso del pie a la pared y sube derecha
+     * por ella a su derecha, más ancha en los nudos y, arriba, con la del platillo y la lucerna. De noche no hay: la lucerna es la luz.
+     */
     private fun DrawScope.candelabroSombra(s: SitioLibretaRomano, l: LuzLibretaRomano) {
         if (l.oscuro) return
         val U = s.U; val x = s.candelabro
-        clipRect(0f, 0f, s.w, s.piso) {
-            drawLine(l.sombra(0.2f), Offset(x + 9f * U, 66f * U), Offset(x + 13f * U, s.piso), 3.4f * U)
-            drawOval(l.sombra(0.16f), Offset(x - 2f * U, 60f * U), Size(26f * U, 7f * U))
+        val xs = x + 9f * U; val dy = 5f * U
+        val pie = Offset(x + 2f * U, 236f * U); val pared = Offset(xs, s.piso)
+        mapaLuzRomano(Rect(x - 10f * U, 56f * U, x + 27f * U, 246f * U), 1.25f * U) { p ->
+            val k = if (p.y < s.piso) {
+                var an = 1.7f * U
+                var yn = 86f * U + dy
+                while (yn < 212f * U) { val t = (p.y - yn) / (1.4f * U); an = maxOf(an, 1.7f * U + 1.3f * U * exp(-t * t)); yn += 30f * U }
+                val f = (p.x - xs) / an
+                val fuste = exp(-f * f) * borde(p.y - 64f * U - dy, 2f * U)
+                val ex = (p.x - x - 8f * U) / (13f * U); val ey = (p.y - 60f * U - dy) / (4.6f * U)
+                maxOf(fuste, borde(1f - sqrt(ex * ex + ey * ey), 0.3f))
+            } else {
+                // En el piso, del pie al arranque de la pared: la distancia a ese tramo, con el borde blando.
+                val ab = pared - pie
+                val t = (((p - pie).x * ab.x + (p - pie).y * ab.y) / (ab.x * ab.x + ab.y * ab.y)).coerceIn(0f, 1f)
+                borde(1.6f * U - (p - (pie + ab * t)).getDistance(), 1.6f * U)
+            }
+            if (k < 0.01f) Color.Transparent else l.sombra(0.22f * k)
         }
-        drawLine(l.sombra(0.22f), Offset(x + 2f * U, 238f * U), Offset(x + 26f * U, 230f * U), 4f * U, StrokeCap.Round)
     }
 
     /** El pie del candelabro: tres patas de voluta que terminan en un disco, y el cubo de donde sale el fuste. */

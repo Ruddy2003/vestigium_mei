@@ -51,15 +51,18 @@ internal object RolloLibretaRomano {
         rubrica(e, s, l, medidor)
         calamo(e, s, l)
         correa(s, l)
-        rollo(s, l, s.xIzq, s.dIzq, 2 + (s.lleno * 12f).toInt(), P.HUESO, espiral = true, fuerza = 0.8f)
+        rollo(s, l, s.xIzq, s.dIzq, 2 + (s.lleno * 12f).toInt(), P.HUESO, espiral = true, fuerza = 0.8f, luna = 1f)
         sillybos(s, l)
         esponja(s, l)
     }
 
-    /** El rollo en blanco, corrido [ab] de lo abierto (de 0, cerrado, a 1): al abrirse corre a la derecha y deja papiro nuevo. */
+    /**
+     * El rollo en blanco, corrido [ab] de lo abierto (de 0, cerrado, a 1): al abrirse corre a la derecha y deja papiro nuevo. De
+     * noche está pegado a la lucerna: su flanco derecho la recibe de lleno.
+     */
     fun DrawScope.enBlanco(s: SitioLibretaRomano, l: LuzLibretaRomano, ab: Float) {
         val x = s.xDer + 20f * s.U * suaveRomano(ab)
-        rollo(s, l, x, s.dDer, 5, P.EBANO, espiral = false, fuerza = 0.55f)
+        rollo(s, l, x, s.dDer, 5, P.EBANO, espiral = false, fuerza = 0.9f, luna = 0f)
     }
 
     // ---------------------------------------------------------------- la hoja
@@ -130,8 +133,12 @@ internal object RolloLibretaRomano {
     private fun filaY(s: SitioLibretaRomano, i: Int) = (94.5f + 3.9f * i) * s.U
 
     /**
-     * Las últimas columnas escritas: renglones de trazos sin forma de letra (palabras de largo distinto), sobre las pautas
-     * secas del rayado; la más nueva, a medias, donde descansa el cálamo. Las de más atrás, un poco más desvaídas.
+     * Las últimas columnas escritas: renglones de trazos sin forma de letra, sobre las pautas secas del rayado; la más nueva, a
+     * medias, donde descansa el cálamo. Las de más atrás, un poco más desvaídas. Con pulso de mano: el cálamo se moja cada tantos
+     * trazos (sale negro y grueso y se va secando), los trazos y los huecos son de largo desigual y se tuercen apenas, cada renglón
+     * arranca un poco más a la izquierda que el de arriba (las columnas de los papiros se inclinan así), el borde derecho queda
+     * desparejo, un párrafo acaba en un renglón corto y alguna columna empieza con un trazo de minio. Cada columna guarda su mano
+     * aunque se corra: la suerte va con su número, no con su sitio.
      */
     private fun DrawScope.columnas(e: EstadoLibreta, s: SitioLibretaRomano, l: LuzLibretaRomano) {
         val U = s.U
@@ -143,24 +150,40 @@ internal object RolloLibretaRomano {
             val ultima = j == n - 1
             val filas = if (ultima) 5 else FILAS
             val alfa = 0.9f - 0.12f * (n - 1 - j)
+            val cn = (e.hojas - n + j) % 997
             // Las pautas: dos rayas secas a los lados de la columna.
             for (xx in listOf(x0 - 1f * U, x0 + 25f * U)) {
                 val y0 = filaY(s, 0) - 3f * U; val y1 = filaY(s, FILAS - 1) + 2f * U
                 drawLine(l.hoja(P.PAPIRO_SOMBRA, Offset(s.enTablero(xx, y0), y0)).copy(alpha = 0.3f), Offset(maxOf(clipI, s.enTablero(xx, y0)), y0), Offset(maxOf(clipI, s.enTablero(xx, y1)), y1), 0.35f * U)
             }
+            var tinta = 1f
             for (i in 0 until filas) {
                 val y = filaY(s, i)
-                val fin = if (i == filas - 1) (if (ultima) 14f else 8f + 12f * azar(5210 + j, i)) else 24f
-                var x = 0f; var k = 0
+                val parrafo = !ultima && i < filas - 2 && azar(5211, cn * 11 + i) > 0.86f
+                val fin = when {
+                    i == filas - 1 -> if (ultima) 14f else 7f + 12f * azar(5210, cn * 11 + i)
+                    parrafo -> 6f + 9f * azar(5212, cn * 11 + i)
+                    else -> 22.6f + 1.8f * azar(5213, cn * 11 + i)
+                }
+                var x = -0.24f * i + 0.5f * (azar(5214, cn * 11 + i) - 0.5f)
+                var k = 0
+                val deriva = (azar(5215, cn * 11 + i) - 0.5f) * 0.5f * U
                 while (x < fin - 1f) {
-                    val largo = minOf((1.4f + 3.8f * azar(5220 + j * 13 + i, k)), fin - x)
-                    val ya = y + (azar(5230 + j, i * 7 + k) - 0.5f) * 0.45f * U
-                    val pa = Offset(s.enTablero(x0 + x * U, ya), ya); val pb = Offset(s.enTablero(x0 + (x + largo) * U, ya), ya)
+                    val q = cn * 131 + i * 17 + k
+                    if (azar(5216, q) > 0.86f) tinta = 1f
+                    val minio = i == 0 && k == 0 && azar(5217, cn) > 0.6f
+                    val largo = minOf(if (minio) 3.2f + 1.8f * azar(5220, q) else 1.2f + 4.6f * azar(5220, q), fin - x).coerceAtLeast(0.6f)
+                    val ya = y + (azar(5230, q) - 0.5f) * 0.4f * U + deriva * x / 24f
+                    val yb = ya + (azar(5231, q) - 0.5f) * 0.5f * U
+                    val pa = Offset(s.enTablero(x0 + x * U, ya), ya); val pb = Offset(s.enTablero(x0 + (x + largo) * U, yb), yb)
                     if (pb.x > clipI + 0.5f * U) {
-                        val c = l.hoja(TRAZO, pa).copy(alpha = alfa * (0.7f + 0.3f * azar(5240, k + i)))
-                        drawLine(c, Offset(maxOf(pa.x, clipI), pa.y), pb, (0.62f + 0.22f * azar(5250, k)) * U, StrokeCap.Round)
+                        val base = if (minio) mezcla(P.MINIO, TRAZO, 0.15f) else TRAZO
+                        val c = l.hoja(base, pa).copy(alpha = alfa * (0.58f + 0.42f * tinta))
+                        drawLine(c, Offset(maxOf(pa.x, clipI), pa.y), pb, (0.46f + 0.4f * tinta + 0.12f * azar(5250, q)) * U, StrokeCap.Round)
                     }
-                    x += largo + 1.05f; k++
+                    tinta *= 0.88f - 0.08f * azar(5251, q)
+                    val hueco = azar(5260, q)
+                    x += largo + 0.45f + 1.3f * hueco * hueco; k++
                 }
             }
         }
@@ -228,9 +251,11 @@ internal object RolloLibretaRomano {
     /**
      * Un rollo tumbado en el tablero, de [d] de grueso, con su medio en [x] en el borde de delante (el escorzo lo inclina hacia
      * atrás): la perilla de arriba, el cuerpo con su luz de cilindro, el cabo de delante con la espiral de sus [vueltas] (si
-     * [espiral]; si no, unos anillos) y la perilla de delante. Su sombra: de día a la derecha; de noche, a la izquierda.
+     * [espiral]; si no, unos anillos) y la perilla de delante. Su sombra: de día a la derecha; de noche, a la izquierda. De noche
+     * guarda su color de papiro ([LuzLibretaRomano.papiro]): la lucerna ([fuerza]) lo enciende por la derecha, más arriba (cerca de
+     * la llama) que abajo, y [luna] le pone el filo frío en el borde que mira al vano.
      */
-    private fun DrawScope.rollo(s: SitioLibretaRomano, l: LuzLibretaRomano, x: Float, d: Float, vueltas: Int, perilla: Color, espiral: Boolean, fuerza: Float) {
+    private fun DrawScope.rollo(s: SitioLibretaRomano, l: LuzLibretaRomano, x: Float, d: Float, vueltas: Int, perilla: Color, espiral: Boolean, fuerza: Float, luna: Float) {
         val U = s.U
         val arriba = s.rolloArriba; val abajo = s.rolloAbajo
         val giro = Math.toDegrees(atan2((s.enTablero(x, arriba) - x).toDouble(), (abajo - arriba).toDouble())).toFloat()
@@ -241,28 +266,32 @@ internal object RolloLibretaRomano {
             if (!l.oscuro) drawRect(Brush.horizontalGradient(listOf(l.sombra(0.34f), l.sombra(0f)), x + d / 2f - 1f * U, x + d / 2f + 6f * U), Offset(x + d / 2f - 1f * U, arriba), Size(7f * U, abajo - arriba + e / 2f))
             else drawRect(Brush.horizontalGradient(listOf(l.sombra(0f), l.sombra(0.5f)), x - d / 2f - 8f * U, x - d / 2f + 1f * U), Offset(x - d / 2f - 8f * U, arriba), Size(9f * U, abajo - arriba + e / 2f))
             // La perilla de atrás, que asoma por arriba.
-            perillaRollo(l, Offset(x, arriba - e * 0.2f - 4.6f * U), 2.3f * U, perilla, U)
-            val brocha = l.brochaCilindro(P.PAPIRO, p, x - d / 2f, x + d / 2f, fuerza)
+            perillaRollo(l, Offset(x, arriba - e * 0.2f - 4.6f * U), 2.3f * U, perilla, U, fuerza, luna)
+            val tonos = l.papiro(P.PAPIRO, p, fuerza, luna)
+            val brocha = Brush.horizontalGradient(tonos, x - d / 2f, x + d / 2f)
             drawOval(brocha, Offset(x - d / 2f, arriba - e / 2f), Size(d, e))
             drawRect(brocha, Offset(x - d / 2f, arriba), Size(d, abajo - arriba))
+            // De noche, la luz de la lucerna baja por el rollo: abajo, lejos de la llama, se apaga un poco.
+            if (l.oscuro) drawRect(Brush.verticalGradient(listOf(tonos[1].copy(alpha = 0f), tonos[1].copy(alpha = 0.3f * s.calido(p) * fuerza)), arriba, abajo), Offset(x - d / 2f, arriba), Size(d, abajo - arriba))
             // Las fibras de la vuelta de fuera.
             for (k in 0 until 4) {
                 val y = arriba + (abajo - arriba) * (0.15f + 0.22f * k)
-                drawLine(l.c(P.FIBRA, p).copy(alpha = 0.22f), Offset(x - d / 2f + 0.5f * U, y), Offset(x + d / 2f - 0.5f * U, y + 0.3f * U), 0.4f * U)
+                drawLine(if (l.oscuro) tonos[1].copy(alpha = 0.3f) else l.c(P.FIBRA, p).copy(alpha = 0.22f), Offset(x - d / 2f + 0.5f * U, y), Offset(x + d / 2f - 0.5f * U, y + 0.3f * U), 0.4f * U)
             }
-            drawLine(l.filoIzq(p, 0.7f), Offset(x - d / 2f + 0.5f * U, arriba), Offset(x - d / 2f + 0.5f * U, abajo), 0.7f * U)
+            if (l.oscuro && luna > 0f) drawLine(l.filoLuna(p, 0.16f * luna), Offset(x - d / 2f + 1.7f * U, arriba), Offset(x - d / 2f + 1.7f * U, abajo), 2.6f * U)
+            drawLine(if (l.oscuro && luna > 0f) l.filoLuna(p, 0.72f * luna) else l.filoIzq(p, 0.7f), Offset(x - d / 2f + 0.5f * U, arriba), Offset(x - d / 2f + 0.5f * U, abajo), 0.7f * U)
             drawLine(l.filoDer(p, 0.8f), Offset(x + d / 2f - 0.6f * U, arriba), Offset(x + d / 2f - 0.6f * U, abajo), 0.7f * U)
-            cabo(s, l, x, abajo, d, e, vueltas, espiral, p, fuerza)
-            perillaRollo(l, Offset(x, abajo + e / 2f + 4f * U), 2.8f * U, perilla, U)
+            cabo(s, l, x, abajo, d, e, vueltas, espiral, p, fuerza, luna)
+            perillaRollo(l, Offset(x, abajo + e / 2f + 4f * U), 2.8f * U, perilla, U, fuerza, luna)
         }
     }
 
     /** El cabo de delante de un rollo: el canto de las vueltas, la espiral (o los anillos) y el ombligo del umbilicus. */
-    private fun DrawScope.cabo(s: SitioLibretaRomano, l: LuzLibretaRomano, x: Float, y: Float, d: Float, e: Float, vueltas: Int, espiral: Boolean, p: Offset, fuerza: Float) {
+    private fun DrawScope.cabo(s: SitioLibretaRomano, l: LuzLibretaRomano, x: Float, y: Float, d: Float, e: Float, vueltas: Int, espiral: Boolean, p: Offset, fuerza: Float, luna: Float) {
         val U = s.U
-        val c = l.cilindro(P.PAPIRO_CANTO, p, fuerza)
+        val c = l.papiro(P.PAPIRO_CANTO, p, fuerza, luna)
         drawOval(Brush.horizontalGradient(c, x - d / 2f, x + d / 2f), Offset(x - d / 2f, y - e / 2f), Size(d, e))
-        val linea = l.c(mezcla(P.PAPIRO_CANTO, P.NOGAL_OSC, 0.45f), p).copy(alpha = 0.75f)
+        val linea = if (l.oscuro) c[1].copy(alpha = 0.85f) else l.c(mezcla(P.PAPIRO_CANTO, P.NOGAL_OSC, 0.45f), p).copy(alpha = 0.75f)
         if (espiral) {
             val giro = Path()
             val pasos = (vueltas * 18).coerceAtLeast(18)
@@ -278,16 +307,21 @@ internal object RolloLibretaRomano {
         } else {
             for (k in 1..3) { val f = k / 4f; drawOval(linea, Offset(x - d / 2f * f, y - e / 2f * f), Size(d * f, e * f), style = Stroke(0.4f * U)) }
         }
-        drawOval(mezcla(c[1], P.SOL, if (l.oscuro) 0f else 0.2f).copy(alpha = 0.6f), Offset(x - d / 2f, y - e / 2f), Size(d, e), style = Stroke(0.5f * U))
+        drawOval((if (l.oscuro) c[3] else mezcla(c[1], P.SOL, 0.2f)).copy(alpha = 0.6f), Offset(x - d / 2f, y - e / 2f), Size(d, e), style = Stroke(0.5f * U))
     }
 
-    /** Una perilla del umbilicus: el palito, la bola torneada con su anillo y su brillo. */
-    private fun DrawScope.perillaRollo(l: LuzLibretaRomano, c: Offset, r: Float, base: Color, U: Float) {
-        val col = l.cilindro(base, c)
+    /**
+     * Una perilla del umbilicus: el palito, la bola torneada con su anillo y su brillo (de día, a la izquierda; de noche, del lado
+     * de la lucerna, o de la luna en el rollo que mira al vano).
+     */
+    private fun DrawScope.perillaRollo(l: LuzLibretaRomano, c: Offset, r: Float, base: Color, U: Float, fuerza: Float, luna: Float) {
+        val col = l.papiro(base, c, fuerza, luna)
+        val noche = l.oscuro
         drawRect(col[2], Offset(c.x - 0.8f * U, c.y - r * 1.4f), Size(1.6f * U, r * 2.8f))
         drawCircle(Brush.horizontalGradient(col, c.x - r, c.x + r), r, c)
-        drawLine(col[3], Offset(c.x - r * 0.9f, c.y + r * 0.2f), Offset(c.x + r * 0.9f, c.y + r * 0.2f), 0.4f * U)
-        drawCircle(col[1].copy(alpha = 0.8f), r * 0.32f, c + Offset(-r * 0.35f, -r * 0.35f))
+        drawLine(if (noche) col[1] else col[3], Offset(c.x - r * 0.9f, c.y + r * 0.2f), Offset(c.x + r * 0.9f, c.y + r * 0.2f), 0.4f * U)
+        val brillo = if (!noche) col[1] else if (luna > 0f) col[0] else col[3]
+        drawCircle(brillo.copy(alpha = 0.8f), r * 0.32f, c + Offset((if (noche && luna <= 0f) 0.35f else -0.35f) * r, -r * 0.35f))
     }
 
     // ---------------------------------------------------------------- lo que cae por el listón

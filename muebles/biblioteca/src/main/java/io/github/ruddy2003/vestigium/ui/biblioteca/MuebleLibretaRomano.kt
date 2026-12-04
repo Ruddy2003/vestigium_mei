@@ -290,6 +290,41 @@ internal class LuzLibretaRomano(val s: SitioLibretaRomano, val oscuro: Boolean) 
 
     /** El degradado de [cilindro] entre [x0] y [x1]. */
     fun brochaCilindro(base: Color, p: Offset, x0: Float, x1: Float, fuerza: Float = 1f): Brush = Brush.horizontalGradient(cilindro(base, p, fuerza), x0, x1)
+
+    /**
+     * De noche, el filo frío y decidido de la luna del atrio en un canto en [p] que mira al vano (el de la pilastra, el del pupitre,
+     * el del rollo escrito): el canto la recoge de lleno, así que se apaga poco con la distancia, a diferencia de [filoIzq].
+     */
+    fun filoLuna(p: Offset, a: Float): Color {
+        val lejos = ((p.x - s.vano) / s.U).coerceAtLeast(0f)
+        return P.LUNA.copy(alpha = (a * (0.62f + 0.38f * exp(-lejos / 140f))).coerceIn(0f, 1f))
+    }
+
+    /**
+     * De noche, un papiro (o un hueso, o un ébano) con [k] de luz, de 0 (lo hondo) a 1 (de lleno bajo la lucerna). Lo hondo es un
+     * pardo tibio; a 0.35, el papiro apagado, su mismo color con menos luz; de ahí arriba, encendido por la llama. Así no se hunde
+     * en el vino de la noche ni se vuelve gris: sigue siendo papiro.
+     */
+    fun papiroNoche(base: Color, k: Float): Color {
+        val hondo = mezcla(Color(base.red * 0.25f, base.green * 0.2f, base.blue * 0.14f, base.alpha), P.NOCHE, 0.25f)
+        val apagado = Color(base.red * 0.45f, base.green * 0.41f, base.blue * 0.41f, base.alpha)
+        val t = k.coerceIn(0f, 1f)
+        return if (t < 0.35f) mezcla(hondo, apagado, t / 0.35f) else mezcla(apagado, mezcla(calidoRomano(base), P.LLAMA, 0.2f), (t - 0.35f) / 0.65f)
+    }
+
+    /**
+     * Los tonos de un rollo de [base] en [p] (su cuerpo, su cabo, sus perillas), de su borde izquierdo al derecho. De día, los de
+     * [cilindro]. De noche, en su propio color: la lucerna ([fuerza]) enciende el flanco derecho y deja la sombra propia del
+     * cilindro a la izquierda; [luna] (de 0 a 1) enfría el borde izquierdo, el que mira al vano.
+     */
+    fun papiro(base: Color, p: Offset, fuerza: Float, luna: Float = 0f): List<Color> {
+        if (!oscuro) return cilindro(base, p, fuerza)
+        val kc = (s.calido(p) * fuerza).coerceIn(0f, 0.72f)
+        return listOf(
+            mezcla(papiroNoche(base, 0.14f + 0.3f * luna), P.LUNA, 0.24f * luna), papiroNoche(base, 0.1f + 0.2f * luna + 0.1f * kc),
+            papiroNoche(base, 0.14f + 0.12f * luna + 0.45f * kc), papiroNoche(base, 0.14f + 0.06f * luna + 0.9f * kc),
+            papiroNoche(base, 0.12f + 0.06f * luna + 0.75f * kc))
+    }
 }
 
 /** Un color hundido en la noche del tablinum (lejos de toda luz), sin perder del todo el suyo. */
@@ -317,7 +352,8 @@ internal fun DrawScope.mapaLuzRomano(r: Rect, paso: Float, color: (Offset) -> Co
     val img = ImageBitmap(nx, ny)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(img), Size(nx.toFloat(), ny.toFloat())) {
         for (j in 0 until ny) for (i in 0 until nx) {
-            drawRect(color(Offset(r.left + i * paso, r.top + j * paso)), Offset(i.toFloat(), j.toFloat()), Size(1f, 1f))
+            val c = color(Offset(r.left + i * paso, r.top + j * paso))
+            if (c.alpha > 0f) drawRect(c, Offset(i.toFloat(), j.toFloat()), Size(1f, 1f))
         }
     }
     val x0 = floor(r.left - paso / 2f).roundToInt(); val y0 = floor(r.top - paso / 2f).roundToInt()

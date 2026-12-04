@@ -42,6 +42,23 @@ internal object PupitreLibretaRomano {
         calamosDeLaBandeja(s, l)
         tintero(s, l)
         liston(s, l)
+        if (l.oscuro) cantoDeLuna(s, l)
+    }
+
+    /**
+     * De noche, el canto izquierdo del pupitre (la bandeja, el tablero, el listón y la faja), que mira al vano: la luna del atrio lo
+     * dibuja con un filo frío decidido y un resplandor por dentro.
+     */
+    private fun DrawScope.cantoDeLuna(s: SitioLibretaRomano, l: LuzLibretaRomano) {
+        val U = s.U
+        val canto = Path().apply {
+            moveTo(s.cx - s.mitadAtras + 2f * U, s.bandeja); lineTo(s.cx - s.mitadAtras, s.tabAtras); lineTo(s.cx - s.mitadDelante, s.tabDelante)
+            lineTo(s.cx - s.mitadDelante - 1f * U, s.liston); lineTo(s.cx - s.mitadDelante - 1f * U, s.faja.top)
+            lineTo(s.faja.left, s.faja.top); lineTo(s.faja.left, s.faja.bottom)
+        }
+        val p = Offset(s.cx - s.mitadDelante, 100f * U)
+        drawPath(Path().apply { addPath(canto, Offset(1.5f * U, 0f)) }, l.filoLuna(p, 0.1f), style = Stroke(2.6f * U))
+        drawPath(canto, l.filoLuna(p, 0.6f), style = Stroke(0.9f * U))
     }
 
     // ---------------------------------------------------------------- las patas y la repisa
@@ -126,11 +143,15 @@ internal object PupitreLibretaRomano {
             // Su sombra en la repisa, y el cuerpo: luz arriba (de día, el sol; de noche, lo que llega), hondo abajo.
             drawOval(l.sombra(0.4f), Offset(x - largo - 1f * U + (if (l.oscuro) -2f else 2f) * U, y + r - 1.6f * U), Size(largo + 4f * U, 3f * U))
             val cuerpo = Rect(x - largo, y - r, x, y + r)
-            val luz = debajo(s, l, mezcla(P.PAPIRO, P.SOL, 0.25f), p); val medio = debajo(s, l, P.PAPIRO, p); val hondo = debajo(s, l, mezcla(P.PAPIRO_SOMBRA, P.SOMBRA, 0.35f), p)
+            // De noche, papiro apagado en su color (no gris): lo de debajo del tablero queda a la sombra de la lucerna.
+            val noche = l.oscuro
+            val luz = if (noche) l.papiroNoche(P.PAPIRO, 0.4f) else debajo(s, l, mezcla(P.PAPIRO, P.SOL, 0.25f), p)
+            val medio = if (noche) l.papiroNoche(P.PAPIRO, 0.3f) else debajo(s, l, P.PAPIRO, p)
+            val hondo = if (noche) l.papiroNoche(P.PAPIRO_SOMBRA, 0.12f) else debajo(s, l, mezcla(P.PAPIRO_SOMBRA, P.SOMBRA, 0.35f), p)
             drawRect(Brush.verticalGradient(listOf(medio, luz, medio, hondo), cuerpo.top, cuerpo.bottom), cuerpo.topLeft, cuerpo.size)
             drawLine(debajo(s, l, P.FIBRA, p).copy(alpha = 0.35f), Offset(cuerpo.left + 4f * U, y + r * 0.2f), Offset(cuerpo.right - 2f * U, y + r * 0.25f), 0.4f * U)
             // El cabo, con sus vueltas y la perilla del umbilicus.
-            drawOval(debajo(s, l, P.PAPIRO_CANTO, p), Offset(x - r * 0.45f, y - r), Size(r * 0.9f, 2f * r))
+            drawOval(if (noche) l.papiroNoche(P.PAPIRO_CANTO, 0.32f) else debajo(s, l, P.PAPIRO_CANTO, p), Offset(x - r * 0.45f, y - r), Size(r * 0.9f, 2f * r))
             for (v in 1..2) { val f = v / 3f; drawOval(debajo(s, l, P.NOGAL, p).copy(alpha = 0.5f), Offset(x - r * 0.45f * f, y - r * f), Size(r * 0.9f * f, 2f * r * f), style = Stroke(0.4f * U)) }
             drawLine(debajo(s, l, if (k == 1) P.EBANO else P.HUESO, p), Offset(x, y), Offset(x + 2.2f * U, y), 1.2f * U)
             drawCircle(debajo(s, l, if (k == 1) P.EBANO else P.HUESO, p), 1.5f * U, Offset(x + 2.6f * U, y))
@@ -152,9 +173,9 @@ internal object PupitreLibretaRomano {
             val rx = x0 + (x1 - x0) * f
             val r = rr * U
             val top = arriba - alza * U
-            val c = l.cilindro(P.PAPIRO, p).map { mezcla(it, debajo(s, l, P.PAPIRO, p), 0.4f) }
+            val c = if (l.oscuro) l.papiro(P.PAPIRO, p, 0.4f) else l.cilindro(P.PAPIRO, p).map { mezcla(it, debajo(s, l, P.PAPIRO, p), 0.4f) }
             drawRect(Brush.horizontalGradient(c, rx - r, rx + r), Offset(rx - r, top), Size(2f * r, arriba - top + 1f * U))
-            drawOval(debajo(s, l, P.PAPIRO_CANTO, p), Offset(rx - r, top - r * 0.34f), Size(2f * r, r * 0.68f))
+            drawOval(if (l.oscuro) l.papiroNoche(P.PAPIRO_CANTO, 0.34f) else debajo(s, l, P.PAPIRO_CANTO, p), Offset(rx - r, top - r * 0.34f), Size(2f * r, r * 0.68f))
             drawOval(debajo(s, l, mezcla(P.PAPIRO_CANTO, P.NOGAL, 0.5f), p), Offset(rx - r * 0.55f, top - r * 0.19f), Size(r * 1.1f, r * 0.38f), style = Stroke(0.4f * U))
             drawCircle(debajo(s, l, if (k == 1) P.EBANO else P.HUESO, p), 1.1f * U, Offset(rx, top - 0.6f * U))
             if (k == 2) {
