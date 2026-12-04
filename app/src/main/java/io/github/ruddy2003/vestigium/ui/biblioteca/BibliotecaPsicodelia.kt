@@ -252,6 +252,10 @@ object EstantePsicodelia : DisenoBiblioteca {
         }
     }
 
+    /** El halo de la luna del sueño en la portada, de radio [r]: blando, solo alrededor de ella. */
+    private fun DrawScope.halo(c: Offset, r: Float, l: LuzTapaPsicodelia) =
+        drawCircle(l.pincel(12) { Brush.radialGradient(0f to l.luz.copy(alpha = 0.42f), 0.35f to l.luz.copy(alpha = 0.16f), 1f to Color.Transparent, center = c, radius = r * 3f) }, r * 3f, c)
+
     /** Una luna chica (la de los discos de los sueños): el creciente, recortado. */
     private fun DrawScope.lunita(c: Offset, r: Float, color: Color) {
         val redondo = Path().apply { addOval(Rect(c, r)) }
@@ -351,34 +355,169 @@ object EstantePsicodelia : DisenoBiblioteca {
     /** La franja de arriba de la funda interior, en [r]: los cables (la ciudad) o las bandas del cartel (la tinta). */
     private fun DrawScope.franjaFunda(r: Rect, k: ColoresPsi) = banda(r.left, r.right, r.center.y, k, 0.8f)
 
+    /** La luna de los sueños en los filos de la ciudad, el frío de la niebla de noche y el violeta hondo de la sombra de luna. */
+    private val LUNA_TAPA = Color(0xFFDCE2F2)
+    private val NIEBLA_TAPA = Color(0xFF8C9AB8)
+    private val SOMBRA_LUNA = Color(0xFF1E1A33)
+
+    /**
+     * La luz de la tapa (dic 2026): de qué lado viene ([desde]: −1, la izquierda; +1, la derecha), el color de los filos que le
+     * dan ([luz]) y los del otro lado ([frio]; transparente si no hay) y el de la sombra blanda de lo que descansa en la tabla.
+     * De día, la tarde de la ventana por la izquierda (en el cartel claro, solo la sombra); de noche, la lámpara de brazo (en el
+     * cartel oscuro, la luz líquida magenta) por la izquierda y el frío de la niebla (o el ultramar) por la derecha; en el sueño
+     * manda la luna, por la derecha, y tiñe solo los filos y lo que le da.
+     */
+    private class LuzTapaPsicodelia(val desde: Float, val luz: Color, val frio: Color, val sombra: Color) {
+        /** Los pinceles y caminos que no cambian entre cuadros (los de esta luz, a este tamaño), armados la primera vez. */
+        val pinceles = arrayOfNulls<Brush>(13)
+        val caminos = arrayOfNulls<Path>(6)
+        inline fun pincel(i: Int, hacer: () -> Brush): Brush = pinceles[i] ?: hacer().also { pinceles[i] = it }
+        inline fun camino(i: Int, hacer: () -> Path): Path = caminos[i] ?: hacer().also { caminos[i] = it }
+    }
+
+    private data class LlaveTapaPsicodelia(val w: Float, val h: Float, val k: ColoresPsi, val sueno: Boolean)
+    private val lucesTapa = HashMap<LlaveTapaPsicodelia, LuzTapaPsicodelia>()
+
+    private fun luzTapa(k: ColoresPsi, sueno: Boolean, w: Float, h: Float): LuzTapaPsicodelia = lucesTapa.getOrPut(LlaveTapaPsicodelia(w, h, k, sueno)) {
+        when {
+            sueno -> LuzTapaPsicodelia(1f, if (k.ciudad) LUNA_TAPA else lerp(CREMA, k.ultramar, 0.22f), Color.Transparent,
+                SOMBRA_LUNA.copy(alpha = if (k.oscuro) 0.75f else 0.3f))
+            !k.oscuro -> LuzTapaPsicodelia(-1f, if (k.ciudad) TrazosCiudad.AL_SOL else Color.Transparent, Color.Transparent,
+                if (k.ciudad) TrazosCiudad.SOMBRA.copy(alpha = 0.3f) else k.ultramar.copy(alpha = 0.25f))
+            k.ciudad -> LuzTapaPsicodelia(-1f, TrazosCiudad.LAMPARA, NIEBLA_TAPA, lerp(TrazosCiudad.PARED_NOCHE, SOMBRA_LUNA, 0.4f).copy(alpha = 0.8f))
+            else -> LuzTapaPsicodelia(-1f, k.magenta, lerp(k.ultramar, CREMA, 0.25f), NEGRO.copy(alpha = 0.75f))
+        }
+    }
+
+    /**
+     * Donde descansa el álbum: la tabla de pino del cuarto de David (la de la biblioteca), con su cara de arriba y su canto.
+     * La luz del momento solo la toca a ella, desde su lado, apagándose hacia el otro; de noche, el frío lame el otro extremo.
+     */
+    private fun DrawScope.tablaTapa(w: Float, h: Float, k: ColoresPsi, l: LuzTapaPsicodelia) {
+        val u = density
+        val arriba = Rect(w * 0.012f, h * 0.9f, w * 0.988f, h * 0.965f)
+        val canto = Rect(arriba.left, arriba.bottom, arriba.right, h - 0.5f * u)
+        if (k.ciudad) {
+            drawRect(noche(PINO, k), arriba.topLeft, arriba.size)
+            val vetas = l.camino(0) {
+                Path().apply {
+                    for (j in 0 until 3) {
+                        val y = arriba.top + arriba.height * (0.3f + 0.22f * j); val o = (azar(611, j) - 0.5f) * 2.4f * u
+                        moveTo(arriba.left, y); cubicTo(w * 0.3f, y + o, w * 0.62f, y - o, arriba.right, y + o * 0.5f)
+                    }
+                }
+            }
+            drawPath(vetas, noche(PINO_OSC, k).copy(alpha = 0.4f), style = Stroke(0.6f * u))
+            drawRect(noche(PINO_OSC, k), canto.topLeft, canto.size)
+            drawLine(noche(NUDO, k).copy(alpha = 0.7f), Offset(canto.left, canto.bottom), Offset(canto.right, canto.bottom), 0.8f * u)
+        } else {
+            drawRect(if (k.oscuro) lerp(NEGRO, k.ultramar, 0.22f) else k.papel, arriba.topLeft, arriba.size)
+            drawRect(if (k.oscuro) lerp(NEGRO, k.ultramar, 0.4f) else k.papel, canto.topLeft, canto.size)
+            with(TrazosTinta) { trama(l.camino(5) { Path().apply { addRect(canto) } }, 1.8f * u, 0.7f * u, k.ultramar.copy(alpha = if (k.oscuro) 0.6f else 0.9f)) }
+            val borde = linea(k).copy(alpha = if (k.oscuro) 0.4f else 0.7f)
+            drawRect(borde, arriba.topLeft, Size(arriba.width, canto.bottom - arriba.top), style = Stroke(0.7f * u))
+            drawLine(borde, canto.topLeft, canto.topRight, 0.7f * u)
+        }
+        if (l.luz.alpha > 0f) {
+            val x0 = if (l.desde < 0f) arriba.left else arriba.right
+            val fuerza = if (!k.oscuro && l.desde < 0f) 0.3f else 0.45f
+            drawRect(l.pincel(0) { Brush.horizontalGradient(listOf(l.luz.copy(alpha = fuerza), Color.Transparent), x0, x0 - l.desde * w * 0.6f) }, arriba.topLeft, arriba.size)
+            drawLine(l.pincel(1) { Brush.horizontalGradient(listOf(l.luz.copy(alpha = 0.8f), Color.Transparent), x0, x0 - l.desde * w * 0.7f) },
+                Offset(arriba.left, arriba.bottom), Offset(arriba.right, arriba.bottom), 0.9f * u)
+        }
+        if (l.frio.alpha > 0f) drawRect(l.pincel(2) { Brush.horizontalGradient(listOf(Color.Transparent, l.frio.copy(alpha = 0.2f)), w * 0.6f, arriba.right) },
+            Offset(w * 0.6f, arriba.top), Size(arriba.right - w * 0.6f, canto.bottom - arriba.top))
+    }
+
+    /**
+     * La sombra blanda y con color de lo que descansa en la tabla ([r]), solo donde asoma: la del costado contrario a la luz
+     * (en la pared, con su arranque en diagonal desde la esquina) y la de contacto en la tabla, corrida hacia el mismo lado.
+     */
+    private fun DrawScope.sombraTapa(r: Rect, l: LuzTapaPsicodelia, cual: Int, costado: Boolean) {
+        val u = density
+        val ancho = 8f * u
+        if (costado) {
+            val x0 = if (l.desde < 0f) r.right else r.left; val x1 = x0 - l.desde * ancho
+            val banda = l.camino(1 + cual) { Path().apply { moveTo(x0, r.top + 3f * u); lineTo(x1, r.top + 3f * u + ancho); lineTo(x1, r.bottom); lineTo(x0, r.bottom); close() } }
+            drawPath(banda, l.pincel(3 + cual) { Brush.horizontalGradient(listOf(l.sombra, Color.Transparent), x0, x1) })
+        }
+        val corre = -l.desde * 9f * u
+        val y0 = r.bottom - 1f * u; val y1 = r.bottom + 4.5f * u
+        val pie = l.camino(3 + cual) {
+            Path().apply {
+                moveTo(r.left + 2f * u, y0); lineTo(r.right - 2f * u, y0)
+                lineTo(r.right + maxOf(corre, 0f), y1); lineTo(r.left + minOf(corre, 0f), y1); close()
+            }
+        }
+        drawPath(pie, l.pincel(5 + cual) { Brush.verticalGradient(listOf(l.sombra, Color.Transparent), y0, y1) })
+    }
+
+    /**
+     * Los filos de [r] que miran a la luz: el de arriba (que se apaga lejos de la fuente) y el del costado que le da; de noche,
+     * el frío en el otro costado. [fuerza] es la opacidad del filo de luz.
+     */
+    private fun DrawScope.filosTapa(r: Rect, l: LuzTapaPsicodelia, cual: Int, fuerza: Float, conLado: Boolean) {
+        val u = density
+        val g = 1.1f * u
+        if (l.luz.alpha > 0f) {
+            val x0 = if (l.desde < 0f) r.left else r.right
+            drawLine(l.pincel(7 + cual) { Brush.horizontalGradient(listOf(l.luz.copy(alpha = fuerza), l.luz.copy(alpha = fuerza * 0.15f)), x0, x0 - l.desde * r.width) },
+                Offset(r.left + 2f * u, r.top + g / 2f), Offset(r.right - 2f * u, r.top + g / 2f), g)
+            if (conLado) drawLine(l.luz.copy(alpha = fuerza * 0.8f), Offset(x0 - l.desde * g / 2f, r.top + 2f * u), Offset(x0 - l.desde * g / 2f, r.bottom - 2f * u), g)
+        }
+        if (l.frio.alpha > 0f) {
+            val x = if (l.desde < 0f) r.right - g / 2f else r.left + g / 2f
+            drawLine(l.frio.copy(alpha = 0.7f), Offset(x, r.top + 3f * u), Offset(x, r.bottom - 2f * u), g)
+        }
+    }
+
+    /** El brillo del vinilo que mira a la luz (la tarde ya la trae el disco) y, de noche, el frío del otro lado. */
+    private fun DrawScope.brilloDisco(c: Offset, r: Float, k: ColoresPsi, l: LuzTapaPsicodelia) {
+        val u = density
+        val a = Rect(c, r * 0.9f)
+        val st = Stroke(1.6f * u, cap = StrokeCap.Round)
+        if (l.luz.alpha > 0f && (l.desde > 0f || k.oscuro)) drawArc(l.luz.copy(alpha = 0.6f), if (l.desde < 0f) 198f else 288f, 54f, false, a.topLeft, a.size, style = st)
+        if (l.frio.alpha > 0f) drawArc(l.frio.copy(alpha = 0.55f), 296f, 44f, false, a.topLeft, a.size, style = st)
+    }
+
     /**
      * El disco del día como un álbum: a la izquierda, la funda con su portada (la foto de la calle, o el cartel del disco hecho
      * sol); de ella sale, a la derecha, la funda interior de papel, donde se lee lo escrito, y asoma por arriba el disco. Al
-     * abrirse, la portada se abre como un álbum doble (y deja ver la lista de las pistas) y el disco sube.
+     * abrirse, la portada se abre como un álbum doble (y deja ver la lista de las pistas) y el disco sube. Todo descansa de pie
+     * en la tabla de pino ([tablaTapa]), con su sombra blanda y la luz del momento en los filos ([luzTapa]).
      */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
         val k = k(oscuro)
+        val l = luzTapa(k, e.noche, w, h)
         val a = e.abierto.coerceIn(0f, 1f)
         val partes = e.fecha.split(" · ")
         val ladoPista = if (partes.size > 2) partes.drop(2).joinToString(" · ") else ""
         val lado = minOf(h * 0.88f, w * 0.52f)
         val cara = Rect(w * 0.03f, (h - lado) / 2f, w * 0.03f + lado, (h + lado) / 2f)
         val interior = Rect(cara.right - 26 * u, h * 0.22f, w * 0.97f, h * 0.95f)
-        // La sombra sobre la mesa.
-        drawRect(k.sombra, Offset(interior.left + 4 * u, interior.top + 5 * u), interior.size)
-        drawRect(k.sombra, Offset(cara.left + 4 * u, cara.top + 6 * u), cara.size)
-        // El disco, que asoma por arriba de la funda interior (y sube al abrirse).
+        // Donde descansa, y la sombra blanda de la funda interior y de la portada, del lado contrario a la luz.
+        tablaTapa(w, h, k, l)
+        sombraTapa(interior, l, 0, costado = l.desde < 0f)
+        sombraTapa(cara, l, 1, costado = l.desde > 0f)
+        // El disco, que asoma por arriba de la funda interior (y sube al abrirse), con su sombra blanda en la pared.
         val dc = Offset(cara.right + (interior.right - cara.right) * 0.48f, h * 0.5f - a * h * 0.16f)
-        with(PiezasPsicodelia) { disco(dc, h * 0.38f, k, giro = (a * 0.6f + 0.1f) * 360f, etiqueta = if (e.noche) k.terciario else null) }
+        val rd = h * 0.38f
+        val cs = Offset(dc.x - l.desde * rd * 0.07f, h * 0.5f + rd * 0.08f)
+        translate(0f, dc.y - h * 0.5f) {
+            drawCircle(l.pincel(9) { Brush.radialGradient(0.84f to l.sombra, 1f to Color.Transparent, center = cs, radius = rd * 1.07f) }, rd * 1.07f, cs)
+        }
+        with(PiezasPsicodelia) { disco(dc, rd, k, giro = (a * 0.6f + 0.1f) * 360f, etiqueta = if (e.noche) k.terciario else null, sombra = false) }
+        brilloDisco(dc, rd, k, l)
         // La funda interior de papel, con su franja y la cuenta de palabras.
         val funda = Path().apply { addRect(interior) }
         drawPath(funda, k.superficie)
-        drawRect(Brush.horizontalGradient(listOf(k.sombra, Color.Transparent), interior.left, interior.left + 40 * u), interior.topLeft, Size(40 * u, interior.height))
+        drawRect(l.pincel(10) { Brush.horizontalGradient(listOf(l.sombra, Color.Transparent), interior.left, interior.left + 40 * u) }, interior.topLeft, Size(40 * u, interior.height))
         franjaFunda(Rect(interior.left + 30 * u, interior.top + 4 * u, interior.right - 6 * u, interior.top + 16 * u), k)
         grano(k, funda)
         drawPath(funda, k.borde.copy(alpha = 0.7f), style = Stroke(0.6f * u))
+        filosTapa(Rect(cara.right, interior.top, interior.right, interior.bottom), l, 0, if (k.oscuro || e.noche) 0.55f else 0.35f, conLado = l.desde > 0f)
         val pie = listOf(if (e.vacio) "sin estrenar" else palabrasTapa(e.palabras), ladoPista).filter { it.isNotBlank() }.joinToString(" · ")
         aIzquierda(medidor, pie, Rect(w * cajaTapa.left, h * 0.83f, interior.right - 6 * u, h * 0.91f), ROTULO, k.primario, 8.5f, espaciado = 0.3f, minimo = 5f)
         // Debajo de la portada, el interior del álbum doble.
@@ -387,7 +526,8 @@ object EstantePsicodelia : DisenoBiblioteca {
         val co = cos(ang); val si = sin(ang)
         if (a > 0.01f) drawRect(Color.Black.copy(alpha = 0.3f * si), Offset(cara.left + cara.width * co, cara.top), Size(16 * u * si, cara.height))
         afin(co, -si * 0.1f, 0f, 1f, cara.left - cara.left * co, cara.left * si * 0.1f) {
-            portada(cara, e, medidor, k)
+            portada(cara, e, medidor, k, l)
+            filosTapa(cara, l, 1, if (k.oscuro || e.noche) 0.75f else 0.5f, conLado = true)
             if (a > 0f) drawRect(Color.Black.copy(alpha = 0.45f * (1f - co)), cara.topLeft, cara.size)
         }
     }
@@ -399,7 +539,7 @@ object EstantePsicodelia : DisenoBiblioteca {
      * con su corona de rayos que ondulan, los anillos que trae la intensidad, el marco de arco y las bandas; el número en letra
      * de bloque, impreso dos veces.
      */
-    private fun DrawScope.portada(r: Rect, e: EstadoTapa, medidor: TextMeasurer, k: ColoresPsi) {
+    private fun DrawScope.portada(r: Rect, e: EstadoTapa, medidor: TextMeasurer, k: ColoresPsi, l: LuzTapaPsicodelia) {
         val u = density
         val partes = e.fecha.split(" · ")
         val titular = partes.getOrElse(0) { e.fecha }
@@ -428,9 +568,13 @@ object EstantePsicodelia : DisenoBiblioteca {
                 // El poste y los cables por delante.
                 with(TrazosCiudad) { poste(Offset(foto.right - foto.width * 0.18f, foto.bottom), foto.height * 0.92f, 2.6f * u, if (e.noche) Color(0xFF14100D) else POSTE) }
                 with(PiezasPsicodelia) { cablesTrolebus(foto.left, foto.right, foto.top + foto.height * 0.16f, (if (e.noche) Color(0xFF14100D) else TrazosCiudad.POSTE).copy(alpha = 0.8f)) }
+                if (e.noche) halo(Offset(foto.left + foto.width * 0.24f, foto.top + foto.height * 0.24f), foto.height * 0.09f, l)
                 if (e.noche) lunita(Offset(foto.left + foto.width * 0.24f, foto.top + foto.height * 0.24f), foto.height * 0.09f, TrazosCiudad.SOL_VELADO)
-                // De noche (el modo oscuro), la foto vista en el cuarto a media luz.
-                if (k.oscuro) drawRect(TrazosCiudad.PARED_NOCHE.copy(alpha = 0.38f), foto.topLeft, foto.size)
+                // De noche (el modo oscuro), la foto vista en el cuarto a media luz: más clara del lado de la luz.
+                if (k.oscuro) drawRect(l.pincel(11) {
+                    val x0 = if (l.desde < 0f) foto.left else foto.right
+                    Brush.horizontalGradient(listOf(TrazosCiudad.PARED_NOCHE.copy(alpha = 0.24f), TrazosCiudad.PARED_NOCHE.copy(alpha = 0.5f)), x0, x0 - l.desde * foto.width)
+                }, foto.topLeft, foto.size)
                 // La franja de abajo, crema, con el disco y el día.
                 drawRect(k.superficie, franja.topLeft, franja.size)
                 drawLine(k.borde, Offset(franja.left, franja.top), Offset(franja.right, franja.top), 0.8f * u)
@@ -453,6 +597,7 @@ object EstantePsicodelia : DisenoBiblioteca {
                 }
                 for (j in k.m.anillos.coerceIn(0, 8) downTo 1) drawCircle(if (j % 2 == 0) k.magenta else k.ultramar, rd * (1.06f + 0.1f * j), centro, style = Stroke(r.width * 0.012f))
                 with(PiezasPsicodelia) { disco(centro, rd, k, etiqueta = if (e.noche) k.terciario else null) }
+                if (e.noche) halo(Offset(r.left + r.width * 0.2f, r.top + r.height * 0.18f), r.width * 0.06f, l)
                 if (e.noche) lunita(Offset(r.left + r.width * 0.2f, r.top + r.height * 0.18f), r.width * 0.06f, linea(k))
                 drawPath(marco, linea(k), style = Stroke(1.6f * u))
                 // La franja de abajo, con el número en letra de bloque.
