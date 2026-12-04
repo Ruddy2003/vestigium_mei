@@ -373,3 +373,25 @@ internal object MuebleLibretaRomano {
         }
     }
 }
+
+/**
+ * Lo que no cambia de un cuadro a otro, pintado una vez en una imagen y luego solo pegado: la franja de abajo del lienzo, desde
+ * [arriba], en una de cuatro ranuras (modo y noche), que se pinta de nuevo cuando cambian el tamaño del lienzo o la densidad. Lo
+ * usa la mesa de la tapa.
+ */
+internal class FranjaGuardadaRomano {
+    private val claves = FloatArray(12)
+    private val imagenes = arrayOfNulls<ImageBitmap>(4)
+
+    fun DrawScope.franja(ranura: Int, arriba: Float, dibujo: DrawScope.() -> Unit) {
+        val w = size.width; val h = size.height - arriba
+        if (w < 1f || h < 1f) return
+        val k = ranura * 3
+        if (imagenes[ranura] == null || claves[k] != size.width || claves[k + 1] != size.height || claves[k + 2] != density) {
+            val img = ImageBitmap(ceil(w).toInt(), ceil(h).toInt())
+            CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, Canvas(img), Size(img.width.toFloat(), img.height.toFloat())) { dibujo() }
+            imagenes[ranura] = img; claves[k] = size.width; claves[k + 1] = size.height; claves[k + 2] = density
+        }
+        drawImage(imagenes[ranura]!!, Offset(0f, arriba))
+    }
+}

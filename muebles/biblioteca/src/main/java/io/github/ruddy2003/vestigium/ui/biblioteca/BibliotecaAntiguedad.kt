@@ -1339,6 +1339,12 @@ object EstanteRomano : DisenoBiblioteca {
     private val LLAMA = Color(0xFFF2C46A)
     private val NOCHE = Color(0xFF16152B)
     private val LUNA = Color(0xFFEDE6C8)
+    /** La tapa: el nogal de la mesa del tablinum y su canto, la luz fría de la luna y la sombra con color del día. */
+    private val NOGAL_TAPA = Color(0xFF6E4A2C)
+    private val NOGAL_CANTO = Color(0xFF3E2817)
+    private val MIEL = Color(0xFFD8B07A)
+    private val LUNA_FRIA = Color(0xFFA9B8D8)
+    private val SOMBRA_DIA = Color(0xFF5A3848)
 
     /** El color con la luz del momento: en modo oscuro, más hundido; de noche, bajo la penumbra azul del atrio. */
     private fun t(c: Color, oscuro: Boolean, noche: Boolean): Color {
@@ -1376,12 +1382,86 @@ object EstanteRomano : DisenoBiblioteca {
     override val lineasTapa = 3
     override val centradoTapa = false
 
-    /** El papiro de la vuelta de fuera, donde va el extracto: de noche lo alumbra la lucerna, así que se hunde menos. */
+    /** El papiro de la vuelta de fuera, donde va el extracto: de noche (el sueño) lo alumbra la luna, que es la que manda. */
     private fun hojaTapa(oscuro: Boolean, noche: Boolean): Color {
         var r = PAPIROS[0]
         if (oscuro) r = mezcla(r, Color(0xFF100D0B), 0.36f)
-        if (noche) r = mezcla(r, NOCHE, 0.3f)
+        if (noche) r = mezcla(r, LUNA_FRIA, 0.35f)
         return r
+    }
+
+    /** La sombra con color de la tapa: de día, violeta parda; en modo oscuro o de noche, un hondo violeta. */
+    private fun sombraTapa(oscuro: Boolean, noche: Boolean, a: Float): Color =
+        (if (oscuro || noche) Color(0xFF0E0812) else SOMBRA_DIA).copy(alpha = a)
+
+    /**
+     * La mesa de nogal del tablinum donde descansa el rollo: el tablero, que se aleja hacia arriba, y su canto. De día, la luz del
+     * atrio por la izquierda; en modo oscuro, el charco de la lucerna a la izquierda y la luna fría a la derecha; de noche (el
+     * sueño), manda la luna, por la derecha. Con la [lucerna] encendida, su charco ([brillo]) en el tablero. Se pinta una vez en la
+     * imagen guardada de la tapa ([mesas]), en un lienzo de [w]×[h].
+     */
+    private fun DrawScope.mesaTapa(w: Float, h: Float, oscuro: Boolean, noche: Boolean, lucerna: Rect?, brillo: Float) {
+        val u = density
+        val arriba = h * 0.6f; val canto = h * 0.95f
+        val nogal = t(if (oscuro || noche) NOGAL_TAPA else mezcla(NOGAL_TAPA, MIEL, 0.45f), oscuro, noche)
+        val izq = when { noche -> mezcla(nogal, LLAMA, 0.16f); oscuro -> mezcla(nogal, LLAMA, 0.36f); else -> mezcla(nogal, Color.White, 0.12f) }
+        val der = when { noche -> mezcla(nogal, LUNA_FRIA, 0.34f); oscuro -> mezcla(nogal, LUNA_FRIA, 0.16f); else -> mezcla(nogal, SOMBRA_DIA, 0.22f) }
+        val medio = if (oscuro && !noche) mezcla(nogal, Color.Black, 0.22f) else nogal
+        val tablero = Path().apply { moveTo(w * 0.035f, arriba); lineTo(w * 0.965f, arriba); lineTo(w * 0.995f, canto); lineTo(w * 0.005f, canto); close() }
+        drawPath(tablero, Brush.horizontalGradient(listOf(izq, medio, der), 0f, w))
+        // Unas vetas a lo largo.
+        val veta = t(NOGAL_CANTO, oscuro, noche).copy(alpha = 0.3f)
+        listOf(0.7f, 0.8f, 0.89f).forEachIndexed { k, f -> drawLine(veta, Offset(w * (0.03f + 0.03f * k), h * f), Offset(w * 0.97f, h * f + (k - 1) * u), 0.7f * u) }
+        // El canto, más oscuro, con su filo de luz: de día, el del atrio; de noche, la llama a un lado y la luna al otro.
+        drawRect(t(NOGAL_CANTO, oscuro, noche), Offset(w * 0.005f, canto), Size(w * 0.99f, h - canto))
+        val filo = when {
+            noche -> listOf(LLAMA.copy(alpha = 0.3f), LUNA_FRIA.copy(alpha = 0.6f))
+            oscuro -> listOf(LLAMA.copy(alpha = 0.65f), LUNA_FRIA.copy(alpha = 0.35f))
+            else -> listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.12f))
+        }
+        drawLine(Brush.horizontalGradient(filo, 0f, w), Offset(w * 0.005f, canto + 0.5f * u), Offset(w * 0.995f, canto + 0.5f * u), 1f * u)
+        if (lucerna != null) mancha(bocaLucerna(lucerna, w, h), h * 0.42f * lucerna.height / (h * 0.11f), LLAMA.copy(alpha = brillo))
+    }
+
+    /** La mesa no cambia de un cuadro a otro: se guarda en una imagen por modo y por noche. */
+    private val mesas = FranjaGuardadaRomano()
+
+    /** La lucerna de la tapa: de noche (el sueño), la grande; en modo oscuro, una chica junto al tintero; de día, ninguna. */
+    private fun lucernaEn(w: Float, h: Float, oscuro: Boolean, noche: Boolean): Rect? = when {
+        noche -> Rect(w * 0.09f, h * 0.84f, w * 0.27f, h * 0.95f)
+        oscuro -> Rect(w * 0.215f, h * 0.875f, w * 0.315f, h * 0.945f)
+        else -> null
+    }
+
+    /** La boca del pico de la lucerna, donde arde la llama. */
+    private fun bocaLucerna(cuerpo: Rect, w: Float, h: Float) =
+        Offset(cuerpo.right + w * 0.07f * cuerpo.height / (h * 0.11f), cuerpo.top + cuerpo.height * 0.3f)
+
+    /** La lucerna de bronce encendida en la mesa: el cuerpo en [cuerpo], el pico a la derecha (su charco va con la mesa). */
+    private fun DrawScope.lucernaTapa(cuerpo: Rect, oscuro: Boolean, noche: Boolean) {
+        val u = density
+        val w = size.width
+        fun c(x: Color) = t(x, oscuro, noche)
+        val boca = bocaLucerna(cuerpo, w, size.height)
+        drawOval(sombraTapa(oscuro, noche, 0.3f), Offset(cuerpo.left, cuerpo.bottom - 2 * u), Size(cuerpo.width + w * 0.07f, 4 * u))
+        val pico = Path().apply {
+            moveTo(cuerpo.right - cuerpo.width * 0.2f, cuerpo.top + 1 * u); lineTo(boca.x, boca.y - 2 * u)
+            lineTo(boca.x + 1 * u, boca.y + 2.2f * u); lineTo(cuerpo.right - cuerpo.width * 0.2f, cuerpo.bottom - 2 * u); close()
+        }
+        val cerca = mezcla(c(BRONCE_LUZ), LLAMA, 0.45f)
+        drawPath(pico, mezcla(c(BRONCE), cerca, 0.6f))
+        drawOval(Brush.horizontalGradient(listOf(c(BRONCE_OSC), c(BRONCE), cerca), cuerpo.left, cuerpo.right), cuerpo.topLeft, cuerpo.size)
+        drawOval(cerca.copy(alpha = 0.7f), Offset(cuerpo.left + cuerpo.width * 0.4f, cuerpo.top + 1 * u), Size(cuerpo.width * 0.5f, cuerpo.height * 0.26f))
+        drawCircle(c(BRONCE_OSC), cuerpo.height * 0.16f, Offset(cuerpo.center.x, cuerpo.top + cuerpo.height * 0.45f))
+        drawCircle(c(BRONCE), cuerpo.height * 0.3f, Offset(cuerpo.left - cuerpo.height * 0.12f, cuerpo.center.y), style = Stroke(1.6f * u))
+        val llama = Path().apply {
+            moveTo(boca.x - 2.4f * u, boca.y)
+            quadraticTo(boca.x - 3 * u, boca.y - 6 * u, boca.x + 0.6f * u, boca.y - 13 * u)
+            quadraticTo(boca.x + 3.4f * u, boca.y - 6 * u, boca.x + 2.4f * u, boca.y)
+            close()
+        }
+        drawPath(llama, LLAMA)
+        drawOval(Color.White.copy(alpha = 0.8f), Offset(boca.x - 0.9f * u, boca.y - 5 * u), Size(1.8f * u, 4 * u))
     }
 
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = legibleAnt(hojaTapa(oscuro, noche), TINTA, HUESO)
@@ -1407,32 +1487,25 @@ object EstanteRomano : DisenoBiblioteca {
         val rollo = Rect(cil.left, cy - radio, cil.right, cy + radio)
         val extremo = rollo.height * 0.2f
 
-        // Abajo a la izquierda: de día, el tintero de bronce con su cálamo; de noche, la lucerna encendida.
-        if (e.noche) {
-            val cuerpo = Rect(w * 0.09f, h * 0.84f, w * 0.27f, h * 0.95f)
-            val boca = Offset(cuerpo.right + w * 0.07f, cuerpo.top + cuerpo.height * 0.3f)
-            mancha(boca, h * 0.42f, LLAMA.copy(alpha = 0.38f))
-            drawOval(Color.Black.copy(alpha = 0.25f), Offset(cuerpo.left, cuerpo.bottom - 2 * u), Size(cuerpo.width + w * 0.07f, 4 * u))
-            val pico = Path().apply {
-                moveTo(cuerpo.right - cuerpo.width * 0.2f, cuerpo.top + 1 * u); lineTo(boca.x, boca.y - 2 * u)
-                lineTo(boca.x + 1 * u, boca.y + 2.2f * u); lineTo(cuerpo.right - cuerpo.width * 0.2f, cuerpo.bottom - 2 * u); close()
+        // La mesa donde descansa (guardada en una imagen), y la sombra del rollo en ella: de día y con la lucerna, a la derecha; de
+        // noche, la luna la echa a la izquierda.
+        val lucerna = lucernaEn(w, h, oscuro, e.noche)
+        val y0 = (h * 0.6f).toInt().toFloat()
+        with(mesas) {
+            franja((if (oscuro) 1 else 0) + (if (e.noche) 2 else 0), y0) {
+                translate(0f, -y0) { mesaTapa(w, h, oscuro, e.noche, lucerna, if (e.noche) 0.24f else 0.36f) }
             }
-            drawPath(pico, c(BRONCE))
-            drawOval(c(BRONCE), cuerpo.topLeft, cuerpo.size)
-            drawOval(c(BRONCE_LUZ).copy(alpha = 0.6f), Offset(cuerpo.left + cuerpo.width * 0.2f, cuerpo.top + 1.5f * u), Size(cuerpo.width * 0.45f, cuerpo.height * 0.3f))
-            drawCircle(c(BRONCE_OSC), cuerpo.height * 0.16f, Offset(cuerpo.center.x, cuerpo.top + cuerpo.height * 0.45f))
-            drawCircle(c(BRONCE_OSC), cuerpo.height * 0.3f, Offset(cuerpo.left - cuerpo.height * 0.12f, cuerpo.center.y), style = Stroke(1.6f * u))
-            val llama = Path().apply {
-                moveTo(boca.x - 2.4f * u, boca.y)
-                quadraticTo(boca.x - 3 * u, boca.y - 6 * u, boca.x + 0.6f * u, boca.y - 13 * u)
-                quadraticTo(boca.x + 3.4f * u, boca.y - 6 * u, boca.x + 2.4f * u, boca.y)
-                close()
-            }
-            drawPath(llama, LLAMA)
-            drawOval(Color.White.copy(alpha = 0.8f), Offset(boca.x - 0.9f * u, boca.y - 5 * u), Size(1.8f * u, 4 * u))
-        } else {
+        }
+        val dx = if (e.noche) -w * 0.035f else w * 0.035f
+        drawOval(sombraTapa(oscuro, e.noche, 0.22f), Offset(rollo.left + dx - w * 0.02f, rollo.bottom - h * 0.05f), Size(rollo.width + w * 0.04f, h * 0.11f))
+        drawOval(sombraTapa(oscuro, e.noche, 0.3f), Offset(rollo.left + dx * 0.5f, rollo.bottom - h * 0.025f), Size(rollo.width, h * 0.05f))
+
+        // Abajo a la izquierda: de día, el tintero de bronce con su cálamo (en modo oscuro, con una lucerna chica al lado); de
+        // noche, la lucerna encendida, que alumbra menos que la luna.
+        if (lucerna != null) lucernaTapa(lucerna, oscuro, e.noche)
+        if (!e.noche) {
             val tintero = Rect(w * 0.1f, h * 0.8f, w * 0.17f, h * 0.95f)
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(tintero.left + 2 * u, tintero.bottom - 1 * u), Size(tintero.width, 2.5f * u))
+            drawRect(sombraTapa(oscuro, false, 0.3f), Offset(tintero.left + 2 * u, tintero.bottom - 1 * u), Size(tintero.width, 2.5f * u))
             drawRect(c(BRONCE), tintero.topLeft, tintero.size)
             drawRect(c(BRONCE_LUZ).copy(alpha = 0.5f), Offset(tintero.left + tintero.width * 0.15f, tintero.top), Size(tintero.width * 0.18f, tintero.height))
             drawRect(c(BRONCE_OSC).copy(alpha = 0.5f), Offset(tintero.right - tintero.width * 0.25f, tintero.top), Size(tintero.width * 0.25f, tintero.height))
@@ -1453,7 +1526,7 @@ object EstanteRomano : DisenoBiblioteca {
         // La hoja ya desenrollada (sale por abajo del rollo): las juntas de las hojas pegadas y las columnas de escritura.
         if (a > 0.01f) {
             val desen = Rect(rollo.left + extremo * 0.2f, cil.top + r0 * 0.12f, rollo.right - extremo * 0.6f, cy)
-            drawRect(Color.Black.copy(alpha = 0.15f), Offset(desen.left + 2 * u, desen.top + 2 * u), desen.size)
+            drawRect(sombraTapa(oscuro, e.noche, 0.2f), Offset(desen.left + 2 * u, desen.top + 2 * u), desen.size)
             drawRect(papiro, desen.topLeft, desen.size)
             drawRect(c(PAPIRO_OSC).copy(alpha = 0.5f), desen.topLeft, Size(desen.width, 1.4f * u))
             listOf(0.33f, 0.66f).forEach { f -> drawRect(c(PAPIRO_OSC).copy(alpha = 0.2f), Offset(desen.left + desen.width * f, desen.top), Size(w * 0.012f, desen.height)) }
@@ -1494,7 +1567,7 @@ object EstanteRomano : DisenoBiblioteca {
         }
         val borde = rollo.top + rollo.height * 0.86f
         drawLine(c(PAPIRO_OSC), Offset(cuerpo.left, borde), Offset(cuerpo.right, borde + 0.5f * u), 0.9f * u)
-        drawRect(Color.Black.copy(alpha = 0.12f), Offset(cuerpo.left, borde), Size(cuerpo.width, rollo.bottom - borde))
+        drawRect(sombraTapa(oscuro, e.noche, 0.16f), Offset(cuerpo.left, borde), Size(cuerpo.width, rollo.bottom - borde))
         // El canto derecho: la espiral de las vueltas, más cuanto más escribiste.
         val canto = Rect(rollo.right - extremo, rollo.top, rollo.right, rollo.bottom)
         drawOval(papiro, canto.topLeft, canto.size)
@@ -1503,7 +1576,15 @@ object EstanteRomano : DisenoBiblioteca {
             val f = k / (vueltas + 1f)
             drawOval(c(PAPIRO_OSC).copy(alpha = 0.6f), Offset(canto.center.x - canto.width * f / 2, cy - canto.height * f / 2), Size(canto.width * f, canto.height * f), style = Stroke(0.7f * u))
         }
-        drawOval(c(PAPIRO_OSC), canto.topLeft, canto.size, style = Stroke(1f * u))
+        drawOval(if (oscuro || e.noche) mezcla(c(PAPIRO_OSC), LUNA_FRIA, if (e.noche) 0.7f else 0.45f) else c(PAPIRO_OSC), canto.topLeft, canto.size, style = Stroke(1f * u))
+        when {
+            e.noche -> drawLine(Brush.horizontalGradient(listOf(LUNA_FRIA.copy(alpha = 0f), LUNA_FRIA.copy(alpha = 0.7f)), cuerpo.left, cuerpo.right),
+                Offset(cuerpo.left, rollo.top + 1.2f * u), Offset(cuerpo.right, rollo.top + 1.2f * u), 1.2f * u)
+            oscuro -> drawLine(Brush.horizontalGradient(listOf(LLAMA.copy(alpha = 0.6f), LLAMA.copy(alpha = 0f)), cuerpo.left, cuerpo.left + cuerpo.width * 0.5f),
+                Offset(cuerpo.left, rollo.bottom - 1.2f * u), Offset(cuerpo.left + cuerpo.width * 0.5f, rollo.bottom - 1.2f * u), 1.4f * u)
+            else -> drawLine(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)), cuerpo.left, cuerpo.left + cuerpo.width * 0.6f),
+                Offset(cuerpo.left, rollo.top + 1f * u), Offset(cuerpo.left + cuerpo.width * 0.6f, rollo.top + 1f * u), 1f * u)
+        }
         // Las perillas en las puntas de la varilla.
         val altoPerilla = rollo.height * 0.34f
         listOf(xi, xd).forEach { px ->
@@ -1533,8 +1614,9 @@ object EstanteRomano : DisenoBiblioteca {
         drawLine(c(TINTA).copy(alpha = 0.7f), amarre, Offset(etiqueta.right - etiqueta.width * 0.12f, etiqueta.top + 1 * u), 0.9f * u)
         drawLine(c(TINTA).copy(alpha = 0.7f), amarre, Offset(etiqueta.left + etiqueta.width * 0.7f, etiqueta.top + 1 * u), 0.9f * u)
         rotate(-1.5f + 3f * azar(e.semilla, 5), Offset(etiqueta.center.x, etiqueta.top)) {
-            drawRect(Color.Black.copy(alpha = 0.22f), Offset(etiqueta.left + 1.5f * u, etiqueta.top + 1.5f * u), etiqueta.size)
+            drawRect(sombraTapa(oscuro, e.noche, 0.34f), Offset(etiqueta.left + (if (e.noche) -1.5f else 1.5f) * u, etiqueta.top + 1.5f * u), etiqueta.size)
             drawRect(c(MINIO), etiqueta.topLeft, etiqueta.size)
+            if (oscuro || e.noche) drawLine(LUNA_FRIA.copy(alpha = if (e.noche) 0.6f else 0.4f), etiqueta.topRight, etiqueta.bottomRight, 1f * u)
             drawRect(Color.Black.copy(alpha = 0.15f), Offset(etiqueta.left, etiqueta.bottom - 2 * u), Size(etiqueta.width, 2 * u))
             val filete = etiqueta.deflate(2 * u)
             drawRect(c(HUESO).copy(alpha = 0.55f), filete.topLeft, filete.size, style = Stroke(0.6f * u))
