@@ -3601,10 +3601,11 @@ object EstanteEgipto : DisenoBiblioteca {
 
     /**
      * El color bajo la luna del sueño, en vez del velo gris de antes: frío y más hondo, pero sin perder sus valores (el papiro
-     * queda claro de día y hondo de noche, para que la tinta se siga leyendo a más de 4.5:1).
+     * queda claro de día y hondo de noche, para que la tinta se siga leyendo a más de 4.5:1). En claro cada cosa guarda su
+     * color, apenas enfriado (el papiro, crema frío; la mesa, madera apagada): la luna la ponen los filos y los planos que le dan.
      */
     private fun lunaTapa(x: Color, oscuro: Boolean): Color {
-        if (!oscuro) return Color(x.red * 0.62f + 0.04f, x.green * 0.64f + 0.02f, x.blue * 0.82f + 0.1f, x.alpha)
+        if (!oscuro) return Color(x.red * 0.84f + 0.03f, x.green * 0.86f + 0.04f, x.blue * 0.88f + 0.12f, x.alpha)
         val b = mezcla(x, Color(0xFF110D08), 0.36f)
         return Color(b.red * 0.52f + 0.02f, b.green * 0.55f + 0.01f, b.blue * 0.75f + 0.06f, b.alpha)
     }
@@ -3639,7 +3640,7 @@ object EstanteEgipto : DisenoBiblioteca {
         // El tablero acaba dentro del lienzo, con sus esquinas: es una mesa, no una franja cortada.
         val tablero = Rect(1.5f * u, h * 0.45f, w - 1.5f * u, h * 0.955f)
         val cerca = when { llama != null -> LLAMA_TAPA; n -> FRIO_TAPA; else -> FILO_SOL }
-        val lejos = if (oscuro) 0.5f else if (n) 0.3f else 0.2f
+        val lejos = if (oscuro) 0.5f else if (n) 0.36f else 0.2f
         // Con la lámpara, su charco va en el mismo degradado del tablero: más cálido a su altura, y se apaga a la derecha.
         fun brocha(col: Color, f: Float): Brush {
             val k = c(col); val fondo = mezcla(k, if (oscuro || n) HONDO_TAPA else SOMBRA_TAPA, lejos)
@@ -3647,7 +3648,8 @@ object EstanteEgipto : DisenoBiblioteca {
                 (llama.x / w + 0.3f) to k, 1f to fondo, startX = 0f, endX = w)
             else Brush.horizontalGradient(listOf(mezcla(k, cerca, f), k, fondo), 0f, w)
         }
-        val f = if (llama != null) 0.12f else 0.16f
+        // En el sueño en claro, la luna tiñe el lado del tablero que le da.
+        val f = when { llama != null -> 0.12f; n && !oscuro -> 0.26f; else -> 0.16f }
         val k = c(ACACIA_TAPA); val sombra = if (oscuro || n) HONDO_TAPA.copy(alpha = 0.5f) else SOMBRA_TAPA.copy(alpha = 0.3f)
         // La franja de delante, a lo ancho; el cabo del rollo que se hunde (de noche y en el sueño), y la sombra bajo el rollo.
         val filas = arrayOf(pintado((w + 0.99f).toInt(), 1) { drawRect(brocha(ACACIA_TAPA, f)) },
@@ -3676,7 +3678,7 @@ object EstanteEgipto : DisenoBiblioteca {
         // Los tonos: las dos vueltas del rollo y su brillo, el hondo de las vetas y la moldura, y los dos cabos de la mesa.
         return MesaTapaEgipto(clave, tablero, filas, pinceles, vetas, lampara, Offset(x0.toFloat(), y0.toFloat()), arrayOf(if (llama != null) mezcla(osc, LLAMA_TAPA, 0.22f) else osc,
             when { llama != null -> mezcla(osc, LLAMA_TAPA, 0.3f); oscuro || n -> osc; else -> mezcla(PAPIRO_OSC, SOMBRA_TAPA, 0.3f) },
-            if (n) mezcla(hoja, LUNA_TAPA, if (oscuro) 0.3f else 0.45f) else mezcla(hoja, Color.White, 0.22f), c(HONDO),
+            if (n) mezcla(hoja, LUNA_TAPA, if (oscuro) 0.3f else 0.55f) else mezcla(hoja, Color.White, 0.22f), c(HONDO),
             mezcla(k, cerca, f * (if (llama != null) 1.25f else 0.92f)), fondo))
     }
 
