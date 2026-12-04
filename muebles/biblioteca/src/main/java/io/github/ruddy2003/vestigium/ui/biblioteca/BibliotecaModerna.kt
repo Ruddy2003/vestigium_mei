@@ -148,7 +148,7 @@ object EstanteEdo : DisenoBiblioteca {
         // El estuche (chitsu) tumbado: la cara de atrás, forrada de papel, donde descansa el cuaderno, y el lomo del
         // estuche a la derecha, con las presillas de hilo donde entran los cierres.
         val estuche = Rect(w * 0.025f, h * 0.05f, w * 0.965f, h * 0.92f)
-        drawRect(Color.Black.copy(alpha = 0.28f), Offset(estuche.left + 3 * u, estuche.top + 5 * u), estuche.size)
+        mesaTapa(estuche, tela, oscuro, n)
         drawRect(mezcla(tela, Color.Black, 0.2f), estuche.topLeft, estuche.size)
         val forro = estuche.deflate(3 * u)
         drawRect(mezcla(papel, c(KIRI_SOMBRA), 0.3f), forro.topLeft, forro.size)
@@ -158,6 +158,7 @@ object EstanteEdo : DisenoBiblioteca {
             var k = -lomo.height
             while (k < lomo.width) { drawLine(Color.White.copy(alpha = 0.06f), Offset(lomo.left + k, lomo.bottom), Offset(lomo.left + k + lomo.height, lomo.top), 0.6f * u); k += 3 * u }
         }
+        luzTela(lomo, estuche, oscuro, n)
         val ys = listOf(0.3f, 0.7f).map { estuche.top + estuche.height * it }
         // El cuaderno cosido (fukuro-toji) que asoma al abrirse: tapa de índigo claro con asanoha, esquinas de seda, la
         // costura de cuatro agujeros y su tira de título.
@@ -189,25 +190,27 @@ object EstanteEdo : DisenoBiblioteca {
         val solapa = Rect(estuche.left, estuche.top, lomo.left + 2 * u, estuche.bottom)
         val sx = 1f - 0.88f * a
         scale(sx, 1f, Offset(solapa.left, solapa.center.y)) {
-            drawRect(Brush.verticalGradient(listOf(mezcla(tela, Color.White, 0.1f), tela, mezcla(tela, Color.Black, 0.28f)), solapa.top, solapa.bottom), solapa.topLeft, solapa.size)
+            drawRect(Brush.verticalGradient(listOf(mezcla(tela, Color.White, 0.1f), tela, mezcla(tela, if (oscuro || n) NOCHE else SOMBRA_TAPA, 0.32f)), solapa.top, solapa.bottom), solapa.topLeft, solapa.size)
             clipRect(solapa.left, solapa.top, solapa.right, solapa.bottom) {
                 var q = -solapa.height
                 while (q < solapa.width) { drawLine(Color.White.copy(alpha = 0.05f), Offset(solapa.left + q, solapa.bottom), Offset(solapa.left + q + solapa.height, solapa.top), 0.6f * u); q += 3 * u }
             }
-            drawRect(Color.Black.copy(alpha = 0.25f), solapa.topLeft, Size(solapa.width, 3 * u))
-            drawRect(Color.Black.copy(alpha = 0.25f), Offset(solapa.left, solapa.bottom - 3 * u), Size(solapa.width, 3 * u))
+            luzTela(solapa, estuche, oscuro, n)
+            drawRect(sombraTapa(oscuro || n, 0.25f), solapa.topLeft, Size(solapa.width, 3 * u))
+            drawRect(sombraTapa(oscuro || n, 0.3f), Offset(solapa.left, solapa.bottom - 3 * u), Size(solapa.width, 3 * u))
             drawRect(Color.Black.copy(alpha = 0.3f), Offset(solapa.right - 2 * u, solapa.top), Size(2 * u, solapa.height))
             // La tira de papel (daisen) con la fecha, de arriba abajo.
             val daisen = Rect(w * 0.065f, h * 0.11f, w * 0.065f + minOf(w * 0.085f, 30 * u), h * 0.86f)
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(daisen.left + 1 * u, daisen.top + 1.5f * u), daisen.size)
+            drawRect(sombraTapa(oscuro || n, 0.24f), Offset(daisen.left + 1 * u, daisen.top + 1.5f * u), daisen.size)
             drawRect(papel, daisen.topLeft, daisen.size)
             drawRect(c(KIRI_VETA), daisen.topLeft, daisen.size, style = Stroke(0.7f * u))
             drawRect(c(BERMELLON).copy(alpha = 0.6f), daisen.deflate(2.2f * u).topLeft, daisen.deflate(2.2f * u).size, style = Stroke(0.5f * u))
             textoEn(medidor, e.fecha, daisen.deflate(3.5f * u), letra, c(SUMI), 12.5f, vertical = true, peso = FontWeight.SemiBold, minimo = 7f)
             // La placa de washi, con su marco y las olas (seigaiha) en la cabecera.
             val placa = Rect(w * 0.205f, h * 0.15f, w * 0.815f, h * 0.83f)
-            drawRect(Color.Black.copy(alpha = 0.22f), Offset(placa.left + 1.5f * u, placa.top + 2 * u), placa.size)
+            drawRect(sombraTapa(oscuro || n, 0.26f), Offset(placa.left + 1.5f * u, placa.top + 2 * u), placa.size)
             drawRect(papel, placa.topLeft, placa.size)
+            luzPapel(placa, oscuro, n)
             drawRect(c(KIRI_VETA), placa.topLeft, placa.size, style = Stroke(0.8f * u))
             val filo = placa.deflate(3 * u)
             drawRect(c(NAMI).copy(alpha = 0.6f), filo.topLeft, filo.size, style = Stroke(0.6f * u))
@@ -260,8 +263,120 @@ object EstanteEdo : DisenoBiblioteca {
         }
         // Las presillas de hilo en el lomo del estuche (de ahí se sueltan los cierres al abrir).
         ys.forEach { y -> drawOval(c(ZOGE).copy(alpha = 0.8f), Offset(lomo.right - 7 * u, y - 3 * u), Size(5 * u, 6 * u), style = Stroke(0.9f * u)) }
-        // De noche, la luna detrás del shōji deja su luz fría.
-        if (n) clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.85f, -h * 0.1f), h * 1.1f, LUNA.copy(alpha = 0.16f)) }
+        filosTapa(estuche, oscuro, n)
+    }
+
+    // La luz de la tapa. De día, la del shōji de la izquierda: un filo arriba y a la izquierda, y la sombra propia con color. De
+    // noche, una lamparilla de aceite en la mesa, a la derecha (el lado cálido), y la luna del otro lado. En el sueño manda la
+    // luna, desde la izquierda. La sombra lleva color (violeta de día, azul hondo de noche); nunca es negra.
+
+    private val SOMBRA_TAPA = io.github.ruddy2003.vestigium.ui.muebles.SOMBRA_MUEBLE
+    private val LUZ_TAPA = io.github.ruddy2003.vestigium.ui.muebles.LUZ_MUEBLE
+    private fun sombraTapa(frio: Boolean, a: Float) = (if (frio) Color(0xFF0B1024) else SOMBRA_TAPA).copy(alpha = a)
+
+    /** Dónde está la llama de la lamparilla: en la mesa, delante de la punta derecha del estuche. */
+    private fun DrawScope.llamaTapa(estuche: Rect) = Offset(minOf(estuche.right - 12 * density, size.width - 18 * density), estuche.bottom - 7.5f * density)
+
+    /**
+     * La mesa baja de keyaki donde descansa el estuche (la de la libreta): su cara de arriba, que se pierde hacia atrás, su canto
+     * con la veta y su filo, el grueso del estuche y su sombra con color, del lado contrario a la luz.
+     */
+    private fun DrawScope.mesaTapa(estuche: Rect, tela: Color, oscuro: Boolean, n: Boolean) {
+        val u = density; val w = size.width
+        val L = TintaLibretaEdo
+        val lado = oscuro && !n; val frio = oscuro || n
+        fun c(x: Color) = t(x, oscuro, n)
+        val atras = estuche.bottom - 7 * u; val frente = estuche.bottom + 7 * u; val pie = minOf(frente + 5 * u, size.height)
+        val cara = c(if (frio) L.KEYAKI else mezcla(L.KEYAKI, L.KEYAKI_LUZ, 0.5f))
+        drawRect(Brush.verticalGradient(listOf(cara.copy(alpha = 0f), cara, cara), atras, frente), Offset(0f, atras), Size(w, frente - atras))
+        val canto = c(mezcla(L.KEYAKI, L.KEYAKI_OSC, 0.6f))
+        drawRect(canto, Offset(0f, frente), Size(w, pie - frente))
+        val veta = c(L.KEYAKI_OSC).copy(alpha = 0.5f)
+        for (j in 0 until 3) drawLine(veta, Offset(0f, frente + (1.2f + 1.3f * j) * u), Offset(w, frente + (1f + 1.4f * j) * u), 0.4f * u)
+        val bajo = estuche.bottom
+        when {
+            lado -> {
+                val f = llamaTapa(estuche); val x0 = maxOf(0f, f.x - 110 * u)
+                drawRect(Brush.radialGradient(listOf(L.LLAMA.copy(alpha = 0.55f), Color.Transparent), f, 110 * u), Offset(x0, bajo), Size(w - x0, pie - bajo))
+                drawRect(Brush.horizontalGradient(listOf(L.LUNA.copy(alpha = 0.16f), Color.Transparent), 0f, w * 0.4f), Offset(0f, bajo), Size(w * 0.4f, frente - bajo))
+            }
+            n -> drawRect(Brush.horizontalGradient(listOf(L.LUNA.copy(alpha = 0.32f), Color.Transparent), 0f, w * 0.6f), Offset(0f, bajo), Size(w * 0.6f, frente - bajo))
+            else -> drawRect(Brush.horizontalGradient(listOf(LUZ_TAPA.copy(alpha = 0.35f), Color.Transparent), 0f, w * 0.7f), Offset(0f, bajo), Size(w * 0.7f, frente - bajo))
+        }
+        drawLine(if (lado) L.LLAMA.copy(alpha = 0.5f) else if (frio) L.LUNA.copy(alpha = 0.5f) else LUZ_TAPA.copy(alpha = 0.6f), Offset(0f, frente), Offset(w, frente), 0.6f * u)
+        // La sombra del estuche: una sola, blanda y con color, del lado contrario a la luz y solo en la cara de arriba. Lo que
+        // asoma a un lado (se apaga hacia fuera, con la punta de arriba en diagonal) y por delante (se apaga hacia el canto); lo
+        // demás lo tapa el estuche. Y su grueso, de frente.
+        val d = 8f * u; val der = !lado
+        val col = sombraTapa(frio, 0.3f); val nada = col.copy(alpha = 0f)
+        val borde = if (der) estuche.right else estuche.left; val fuera = if (der) borde + d else borde - d
+        drawPath(Path().apply {
+            moveTo(borde, estuche.top + 2 * u); lineTo(fuera, estuche.top + d); lineTo(fuera, frente); lineTo(borde, frente); close()
+        }, Brush.horizontalGradient(listOf(col, nada), borde, fuera))
+        drawPath(Path().apply {
+            if (der) { moveTo(estuche.left + 2 * u, bajo); lineTo(estuche.right, bajo); lineTo(estuche.right, frente); lineTo(estuche.left + d, frente) }
+            else { moveTo(estuche.left, bajo); lineTo(estuche.right - 2 * u, bajo); lineTo(estuche.right - d, frente); lineTo(estuche.left, frente) }
+            close()
+        }, Brush.verticalGradient(listOf(col, nada), bajo, frente))
+        drawRect(mezcla(tela, if (frio) NOCHE else SOMBRA_TAPA, 0.45f), Offset(estuche.left, bajo), Size(estuche.width, 3 * u))
+    }
+
+    /** La luz en la tela del estuche ([r]), solo donde llega: de noche, la de la lamparilla de la derecha; en el sueño, la luna. */
+    private fun DrawScope.luzTela(r: Rect, estuche: Rect, oscuro: Boolean, n: Boolean) {
+        val L = TintaLibretaEdo
+        if (oscuro && !n) {
+            val f = llamaTapa(estuche); val radio = estuche.height * 0.8f
+            val x0 = maxOf(r.left, f.x - radio); val y0 = maxOf(r.top, f.y - radio)
+            if (x0 < r.right) drawRect(Brush.radialGradient(listOf(L.LLAMA.copy(alpha = 0.3f), Color.Transparent), f, radio), Offset(x0, y0), Size(r.right - x0, r.bottom - y0))
+        } else if (n) {
+            val fin = size.width * 0.6f; val x1 = minOf(r.right, fin)
+            if (x1 > r.left) drawRect(Brush.horizontalGradient(listOf(L.LUNA.copy(alpha = 0.34f), Color.Transparent), 0f, fin), r.topLeft, Size(x1 - r.left, r.height))
+        }
+    }
+
+    /** La luz en el papel de la placa, debajo de lo escrito: en el sueño, la luna desde la izquierda; de noche, la llama a la derecha. */
+    private fun DrawScope.luzPapel(placa: Rect, oscuro: Boolean, n: Boolean) {
+        val L = TintaLibretaEdo
+        if (n) drawRect(Brush.horizontalGradient(listOf(L.LUNA.copy(alpha = 0.24f), L.LUNA.copy(alpha = 0.14f)), placa.left, placa.right), placa.topLeft, placa.size)
+        else if (oscuro) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, L.LLAMA.copy(alpha = 0.1f)), placa.center.x, placa.right), Offset(placa.center.x, placa.top), Size(placa.width / 2, placa.height))
+    }
+
+    /** Los filos de la luz en los cantos del estuche y, de noche, la lamparilla de aceite en la mesa. */
+    private fun DrawScope.filosTapa(estuche: Rect, oscuro: Boolean, n: Boolean) {
+        val u = density
+        val L = TintaLibretaEdo
+        if (!oscuro && !n) {
+            drawLine(LUZ_TAPA.copy(alpha = 0.6f), estuche.topLeft, estuche.topRight, 0.8f * u)
+            drawLine(LUZ_TAPA.copy(alpha = 0.45f), estuche.topLeft, estuche.bottomLeft, 0.8f * u)
+            return
+        }
+        val fuerte = if (n) 1f else 0.6f
+        drawLine(Brush.horizontalGradient(listOf(L.LUNA.copy(alpha = 0.8f * fuerte), L.LUNA.copy(alpha = if (n) 0.15f else 0f)), estuche.left, estuche.right), estuche.topLeft, estuche.topRight, 0.8f * u)
+        drawLine(L.LUNA.copy(alpha = 0.75f * fuerte), estuche.topLeft, estuche.bottomLeft, 0.9f * u)
+        if (n) return
+        drawLine(Brush.verticalGradient(listOf(L.LLAMA.copy(alpha = 0.1f), L.LLAMA.copy(alpha = 0.75f)), estuche.top, estuche.bottom), estuche.topRight, estuche.bottomRight, 0.9f * u)
+        lamparillaTapa(llamaTapa(estuche))
+    }
+
+    /** La lamparilla: un platillo de barro con aceite en su pie, la mecha y la llama chica, con su halo. */
+    private fun DrawScope.lamparillaTapa(f: Offset) {
+        val k = density * 1.15f
+        val L = TintaLibretaEdo
+        val barro = mezcla(Color(0xFF8A5A3A), NOCHE, 0.45f)
+        val base = Offset(f.x + 2.5f * k, f.y + 10.5f * k)
+        drawOval(sombraTapa(true, 0.45f), Offset(base.x - 6 * k, base.y - 1.2f * k), Size(14 * k, 2.6f * k))
+        drawRect(barro, Offset(base.x - 2.6f * k, base.y - 5 * k), Size(5.2f * k, 5 * k))
+        drawOval(mezcla(barro, L.LLAMA, 0.3f), Offset(base.x - 4.2f * k, base.y - 1.4f * k), Size(8.4f * k, 2.6f * k))
+        drawOval(barro, Offset(base.x - 7 * k, base.y - 7.6f * k), Size(14 * k, 4 * k))
+        drawOval(mezcla(barro, L.LLAMA, 0.5f), Offset(base.x - 6 * k, base.y - 7.6f * k), Size(12 * k, 2.2f * k))
+        drawLine(Color(0xFF2A221C), Offset(base.x - 3.5f * k, base.y - 6.8f * k), Offset(f.x, f.y + 1.2f * k), 0.8f * k)
+        drawCircle(Brush.radialGradient(listOf(L.LLAMA.copy(alpha = 0.45f), Color.Transparent), f, 13 * k), 13 * k, f)
+        val llama = Path().apply {
+            moveTo(f.x - 1.4f * k, f.y + 1.2f * k); quadraticTo(f.x - 1.5f * k, f.y - 2.6f * k, f.x + 0.2f * k, f.y - 6 * k)
+            quadraticTo(f.x + 1.7f * k, f.y - 2.6f * k, f.x + 1.4f * k, f.y + 1.2f * k); close()
+        }
+        drawPath(llama, L.LLAMA)
+        drawOval(Color(0xFFFFF4D8), Offset(f.x - 0.7f * k, f.y - 2.6f * k), Size(1.4f * k, 3.2f * k))
     }
 
     // ---------------------------------------------------------------- la página y el escritor
@@ -412,216 +527,21 @@ object EstanteEdo : DisenoBiblioteca {
 
     override val altoLibreta: Dp = 252.dp
 
-    /** El tatami, su ribete de tela, el papel encendido del andon y el bronce del gotero. */
+    /** El tatami, su ribete de tela y el papel encendido del andon. */
     private val TATAMI = Color(0xFFC6BC86)
     private val HERI = Color(0xFF2A2A26)
     private val ANDON = Color(0xFFF6D488)
-    private val BRONCE = Color(0xFF7A6A44)
-
-    /** El grosor del cuaderno cosido, en dp: de 3 con una hoja a 17 con 240 o más. */
-    private fun grosorCuaderno(hojas: Int): Float = 3f + 14f * kotlin.math.sqrt(hojas.coerceIn(0, 240) / 240f)
-
-    /** Un cuadrilátero visto en perspectiva: el borde de delante de [x0] a [x1] a la altura [y1], el de atrás metido [p] y a la altura [y0]. */
-    private fun plano(x0: Float, x1: Float, y0: Float, y1: Float, p: Float): Path = Path().apply {
-        moveTo(x0 + p, y0); lineTo(x1 - p, y0); lineTo(x1, y1); lineTo(x0, y1); close()
-    }
 
     /**
-     * El cuaderno cosido de momentos sobre el bundai (el escritorio bajo de laca negra), en una sala de tatami: detrás, el
-     * shōji con su cuadrícula de listones bajo la viga; a la izquierda, el andon (el farol de papel en su bastidor) y, sobre
-     * el tatami, la caja de escritura abierta con la piedra de tinta (suzuri), la barra, el pincel y la tapa apoyada. El
-     * bundai tiene una hierba de otoño en oro (maki-e) en el canto y las patas de voluta. El cuaderno es índigo con hojas de
-     * cáñamo, cosido a cuatro agujeros en el lomo de la derecha, con las esquinas de seda; la tira del título lleva el nombre
-     * y una tira más chica la cuenta. Engorda con las hojas dobladas y le asoman más papelitos de marca. Al abrirse, la tapa
-     * gira sobre el lomo de la derecha (como se leen) y deja ver las columnas y el sello bermellón. En oscuro, el andon
-     * encendido alumbra la sala.
+     * La libreta: el cuaderno cosido de momentos en su atril, en el rincón del cuarto de atrás de la casa de té de la posta
+     * (`MuebleLibretaEdo.kt`).
      */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density; val w = size.width; val h = size.height
-        fun c(x: Color) = if (oscuro) mezcla(x, Color(0xFF0B0A0C), 0.6f) else x
-        val a = e.abierto.coerceIn(0f, 1f)
-        val g = grosorCuaderno(e.hojas) * u
-        val hoja = washi(oscuro, false)
-        val oro = c(KINPAKU)
-        // El shōji: papel tras la cuadrícula de listones, bajo la viga (nageshi).
-        val suelo = h * 0.42f
-        drawRect(if (oscuro) Color(0xFF2A2C38) else SHOJI, Offset(0f, 0f), Size(w, suelo))
-        var kx = 0f
-        while (kx < w) { drawLine(c(KIRI_SOMBRA), Offset(kx, 0f), Offset(kx, suelo), 1.4f * u); kx += 22 * u }
-        var ky = h * 0.1f
-        while (ky < suelo) { drawLine(c(KIRI_SOMBRA), Offset(0f, ky), Offset(w, ky), 1.2f * u); ky += 15 * u }
-        var px = w * 0.25f
-        while (px < w) { drawRect(c(KIRI_SOMBRA), Offset(px - 2.5f * u, 0f), Size(5 * u, suelo)); px += w * 0.25f }
-        if (!oscuro) {
-            // La sombra de un bambú tras el papel.
-            drawLine(BAMBU.copy(alpha = 0.18f), Offset(w * 0.7f, 0f), Offset(w * 0.72f, suelo), 4 * u)
-            listOf(0.15f, 0.3f, 0.42f).forEach { f -> drawPath(Path().apply { moveTo(w * 0.71f, h * f); quadraticTo(w * 0.78f, h * f - 6 * u, w * 0.84f, h * f + 2 * u); quadraticTo(w * 0.78f, h * f, w * 0.71f, h * f); close() }, BAMBU.copy(alpha = 0.16f)) }
-        }
-        drawRect(c(KIRI), Offset(0f, 0f), Size(w, h * 0.07f))
-        drawRect(Color.Black.copy(alpha = 0.25f), Offset(0f, h * 0.07f - 2 * u), Size(w, 2 * u))
-        drawRect(c(URUSHI), Offset(0f, suelo - 4 * u), Size(w, 4 * u))
-        // El tatami con su ribete, en perspectiva.
-        drawRect(c(TATAMI), Offset(0f, suelo), Size(w, h - suelo))
-        var tx = -w
-        while (tx < w * 2) { drawLine(c(mezcla(TATAMI, Color.Black, 0.12f)), Offset(w / 2 + (tx - w / 2) * 0.55f, suelo), Offset(tx, h), 0.6f * u); tx += 5 * u }
-        drawLine(c(HERI), Offset(w * 0.5f, suelo), Offset(w * 0.5f, h), 5 * u)
-        drawRect(c(HERI), Offset(0f, h * 0.9f), Size(w, 4 * u))
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaEdo) { libreta(e, medidor, oscuro) }
 
-        // ------------------------------------------------ el andon, a la izquierda
-        val an = Rect(w * 0.025f, h * 0.2f, w * 0.14f, h * 0.62f)
-        drawRect(if (oscuro) ANDON else c(SHOJI), an.topLeft, an.size)
-        listOf(an.left, an.right).forEach { x -> drawRect(c(URUSHI), Offset(x - 1.5f * u, an.top - 6 * u), Size(3 * u, h * 0.92f - an.top + 6 * u)) }
-        listOf(an.top, an.top + an.height * 0.5f, an.bottom).forEach { y -> drawRect(c(URUSHI), Offset(an.left - 1.5f * u, y - 1.5f * u), Size(an.width + 3 * u, 3 * u)) }
-        drawRect(c(URUSHI), Offset(an.left - 3 * u, h * 0.85f), Size(an.width + 6 * u, 4 * u))
-        val luz = an.center
-        if (oscuro) {
-            drawRect(Brush.radialGradient(0f to ANDON.copy(alpha = 0.34f), 0.35f to ANDON.copy(alpha = 0.13f), 1f to Color.Transparent,
-                center = luz, radius = w * 0.95f))
-            haloModerna(luz, an.height * 0.7f, ANDON, 0.5f)
-            drawRect(Color.White.copy(alpha = 0.35f), Offset(an.left + an.width * 0.3f, an.top + 3 * u), Size(an.width * 0.4f, an.height - 6 * u))
-        }
-
-        // ------------------------------------------------ el bundai
-        val m0 = h * 0.37f; val m1 = h * 0.64f
-        val tablero = plano(w * 0.1f, w * 0.97f, m0, m1, w * 0.06f)
-        drawPath(tablero, c(URUSHI))
-        drawPath(plano(w * 0.1f + 4 * u, w * 0.97f - 4 * u, m0 + 3 * u, m1 - 2 * u, w * 0.06f), Color.White.copy(alpha = 0.05f))
-        drawPath(tablero, c(URUSHI_LUZ), style = Stroke(1 * u))
-        val canto = Rect(w * 0.1f, m1, w * 0.97f, m1 + 9 * u)
-        drawRect(c(URUSHI), canto.topLeft, canto.size)
-        drawRect(c(URUSHI_LUZ), canto.topLeft, Size(canto.width, 1.2f * u))
-        // La hierba de otoño en oro, a lo largo del canto.
-        var hx = canto.left + 6 * u; var hk = 0
-        while (hx < canto.right - 6 * u) {
-            drawLine(oro, Offset(hx, canto.bottom - 1 * u), Offset(hx + (if (hk % 2 == 0) 4 else -3) * u, canto.top + 2 * u), 0.8f * u)
-            if (hk % 3 == 0) drawCircle(oro, 1 * u, Offset(hx + 4 * u, canto.top + 2.5f * u))
-            hx += 7 * u; hk++
-        }
-        // Las patas de voluta, en las puntas.
-        listOf(canto.left + 6 * u, canto.right - 22 * u).forEach { x ->
-            drawPath(Path().apply {
-                moveTo(x, canto.bottom); lineTo(x + 16 * u, canto.bottom); lineTo(x + 14 * u, h * 0.86f)
-                quadraticTo(x + 22 * u, h * 0.88f, x + 20 * u, h * 0.9f); lineTo(x - 4 * u, h * 0.9f)
-                quadraticTo(x - 6 * u, h * 0.88f, x + 2 * u, h * 0.86f); close()
-            }, c(URUSHI))
-            drawCircle(oro, 2 * u, Offset(x + 8 * u, h * 0.78f), style = Stroke(0.8f * u))
-        }
-        drawOval(Color.Black.copy(alpha = 0.22f), Offset(w * 0.08f, h * 0.89f), Size(w * 0.9f, 5 * u))
-        // El gotero de bronce, atrás a la derecha del tablero.
-        val got = Offset(w * 0.89f, m0 + 16 * u)
-        drawOval(c(BRONCE), Offset(got.x - 8 * u, got.y - 6 * u), Size(16 * u, 9 * u))
-        drawRect(c(BRONCE), Offset(got.x - 2 * u, got.y - 9 * u), Size(4 * u, 4 * u))
-        drawOval(Color.White.copy(alpha = 0.25f), Offset(got.x - 5 * u, got.y - 4 * u), Size(4 * u, 2 * u))
-
-        // ------------------------------------------------ la caja de escritura, abierta sobre el tatami
-        val caja = plano(w * 0.74f, w * 0.98f, h * 0.84f, h * 0.97f, 4 * u)
-        drawPath(caja, c(URUSHI))
-        drawPath(plano(w * 0.755f, w * 0.965f, h * 0.855f, h * 0.955f, 4 * u), c(mezcla(URUSHI, NAMI, 0.3f)))
-        drawPath(plano(w * 0.77f, w * 0.87f, h * 0.865f, h * 0.945f, 3 * u), c(SUMI))
-        drawOval(c(Color(0xFF0E0D10)), Offset(w * 0.79f, h * 0.875f), Size(w * 0.05f, 4 * u))
-        drawRect(c(SUMI), Offset(w * 0.89f, h * 0.87f), Size(4 * u, 14 * u))
-        drawRect(oro, Offset(w * 0.89f, h * 0.88f), Size(4 * u, 3 * u))
-        drawLine(c(BAMBU), Offset(w * 0.91f, h * 0.87f), Offset(w * 0.96f, h * 0.95f), 2 * u)
-        drawLine(c(SUMI), Offset(w * 0.96f, h * 0.95f), Offset(w * 0.97f, h * 0.97f), 2.6f * u, cap = StrokeCap.Round)
-
-        // ------------------------------------------------ el cuaderno cosido
-        val yb = h * 0.615f
-        val L = w * 0.2f; val R = w * 0.8f
-        val prof = h * 0.29f
-        val p = (R - L) * 0.06f
-        val yt = yb - g
-        val tapa = plano(L, R, yt - prof, yt, p)
-        drawPath(plano(L + 3 * u, R + 4 * u, yt - prof + 4 * u, yb + 4 * u, p), Color.Black.copy(alpha = 0.32f))
-        // El canto de delante: las hojas dobladas (fukuro), con su doblez.
-        drawRect(c(TELAS[0]), Offset(L, yb - 2 * u), Size(R - L, 2 * u))
-        drawRect(hoja, Offset(L + 1 * u, yt), Size(R - L - 2 * u, g - 2 * u))
-        var py = yt + 1.4f * u
-        while (py < yb - 2 * u) { drawLine(Color.Black.copy(alpha = 0.16f), Offset(L + 1 * u, py), Offset(R - 1 * u, py), 0.5f * u); py += 1.5f * u }
-        // Los papelitos de marca que asoman por delante: uno más cada 30 hojas.
-        val marcas = (e.hojas / 30).coerceIn(0, 6)
-        for (j in 0 until marcas) {
-            val mx = L + (R - L) * (0.1f + 0.13f * j + 0.04f * azar(e.semilla, j))
-            drawRect(c(if (j % 2 == 0) BERMELLON else ZOGE), Offset(mx, yt + g * 0.3f), Size(6 * u, g * 0.7f + (5 + 4 * azar(e.semilla, 10 + j)) * u))
-        }
-        // La hoja de adentro: columnas de derecha a izquierda, la cola de pez y el sello.
-        if (a > 0.01f) {
-            val pag = plano(L + 2 * u, R - 2 * u, yt - prof + 2 * u, yt - 1 * u, p)
-            drawPath(pag, hoja)
-            val marco = plano(L + 14 * u, R - 14 * u, yt - prof + 10 * u, yt - 10 * u, p)
-            drawPath(marco, c(SUMI).copy(alpha = 0.7f), style = Stroke(1.2f * u))
-            var cx = R - p - 22 * u; var k = 0
-            while (cx > L + p + 20 * u) {
-                var cy = yt - prof + 16 * u; var j = 0
-                while (cy < yt - 16 * u) {
-                    val l = (3 + 4 * azar(e.semilla + k, j)) * u
-                    drawLine(c(SUMI).copy(alpha = 0.6f), Offset(cx, cy), Offset(cx, minOf(cy + l, yt - 16 * u)), 1.4f * u)
-                    cy += l + 2.6f * u; j++
-                }
-                cx -= 9 * u; k++
-            }
-            drawRect(c(BERMELLON), Offset(L + p + 20 * u, yt - 30 * u), Size(11 * u, 11 * u))
-        }
-        // La tapa índigo con las hojas de cáñamo: gira sobre el lomo de la derecha.
-        val sx = 1f - 0.94f * a
-        val tela = c(TELAS[0])
-        scale(sx, 1f, Offset(R, yt)) {
-            drawPath(tapa, tela)
-            clipPath(tapa) { asanoha(Rect(L, yt - prof, R, yt), 16 * u, Color.White.copy(alpha = if (oscuro) 0.08f else 0.12f)) }
-            drawPath(tapa, Color.Black.copy(alpha = 0.3f), style = Stroke(1 * u))
-            // Las esquinas de seda del lomo (kadogire).
-            listOf(yt - prof to R - p, yt to R).forEach { (yy, xx) ->
-                drawRect(c(Color(0xFF8A6A3A)), Offset(xx - 10 * u, yy - (if (yy < yt) 0f else 7 * u)), Size(10 * u, 7 * u))
-            }
-            // La costura de cuatro agujeros, junto al lomo de la derecha.
-            val hilo = c(Color(0xFFEDE6D6))
-            val pts = listOf(0.1f, 0.37f, 0.63f, 0.9f).map { f ->
-                val yy = yt - prof + prof * f
-                val xd = R - p * (1 - f)
-                Offset(xd - 12 * u, yy) to Offset(xd, yy)
-            }
-            drawLine(hilo, pts.first().first, pts.last().first, 1.3f * u)
-            pts.forEach { (dentro, borde) -> drawLine(hilo, dentro, borde, 1.3f * u); drawCircle(mezcla(tela, Color.Black, 0.5f), 1.5f * u, dentro) }
-            // La tira del título (daisen) con el nombre, y la tira chica con la cuenta.
-            val et = Rect(L + p + (R - L) * 0.05f, yt - prof * 0.9f, L + (R - L) * 0.7f, yt - prof * 0.5f)
-            drawRect(Color.Black.copy(alpha = 0.3f), et.topLeft + Offset(1.4f * u, 1.8f * u), et.size)
-            drawRect(hoja, et.topLeft, et.size)
-            drawRect(c(BERMELLON), et.deflate(2.5f * u).topLeft, et.deflate(2.5f * u).size, style = Stroke(0.8f * u))
-            textoEn(medidor, e.nombre, et.deflate(5 * u), letraTapa, c(SUMI), 14f, minimo = 7f)
-            val tira = Rect(L + p + (R - L) * 0.05f, yt - prof * 0.42f, L + (R - L) * 0.78f, yt - prof * 0.18f)
-            drawRect(hoja, tira.topLeft, tira.size)
-            drawRect(oro, tira.topLeft, tira.size, style = Stroke(0.8f * u))
-            textoEn(medidor, e.cuenta, tira.deflate(3 * u), letra, c(SUMI).copy(alpha = 0.85f), 10f, minimo = 6f)
-            if (a > 0f) drawPath(tapa, Color.Black.copy(alpha = 0.45f * a))
-        }
-        drawLine(mezcla(tela, Color.Black, 0.3f), Offset(R - p, yt - prof), Offset(R, yb), 3 * u)
-    }
-
-    /**
-     * La pestaña de un día: un tanzaku (la tira de papel de los poemas) de washi con su banda de tela arriba (con la letra
-     * de la semana), el día en la letra del tema y, abajo, un sello redondo del color del ánimo (sin ánimo, solo su cerco).
-     */
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density; val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        val tela = c(TELAS[(e.semilla and 0x7fffffff) % TELAS.size])
-        val tira = Rect(6 * u, 2 * u, w - 6 * u, h - 2 * u)
-        drawRect(Color.Black.copy(alpha = 0.25f), tira.topLeft + Offset(1.2f * u, 1.6f * u), tira.size)
-        drawRect(washi(oscuro, false), tira.topLeft, tira.size)
-        // Las motas de oro del papel.
-        for (j in 0 until 6) drawCircle(c(KINPAKU).copy(alpha = 0.6f), 0.7f * u, Offset(tira.left + tira.width * azar(e.semilla, 20 + j), tira.top + tira.height * azar(e.semilla, 30 + j)))
-        val cab = Rect(tira.left, tira.top, tira.right, tira.top + 12 * u)
-        drawRect(tela, cab.topLeft, cab.size)
-        textoEn(medidor, e.semana, cab, letra, c(ZOGE), 9f, peso = FontWeight.Bold)
-        textoEn(medidor, e.dia, Rect(tira.left, cab.bottom + 1 * u, tira.right, tira.bottom - 14 * u), letraTapa, c(SUMI), 18f, minimo = 10f)
-        val o = Offset(w / 2, h - 10 * u)
-        if (e.tono != null) {
-            drawCircle(e.tono, 5.5f * u, o)
-            drawCircle(washi(oscuro, false).copy(alpha = 0.7f), 3.8f * u, o, style = Stroke(0.8f * u))
-        } else {
-            drawCircle(c(BERMELLON).copy(alpha = 0.5f), 4.5f * u, o, style = Stroke(0.8f * u))
-        }
-        drawRect(c(KIRI_SOMBRA), tira.topLeft, tira.size, style = Stroke(0.6f * u))
-    }
+    /** La pestaña de un día: un cuadernito cosido del color del ánimo o, sin ánimo, la hoja doblada suelta (`MuebleLibretaEdoIndice.kt`). */
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaEdo) { pestana(e, medidor, oscuro) }
 
     /**
      * El rótulo de un mes: una tira de washi en un marco de laca negra, con olas seigaiha índigo en las dos puntas, un
