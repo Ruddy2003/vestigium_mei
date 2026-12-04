@@ -4314,6 +4314,72 @@ object EstanteAndalus : DisenoBiblioteca {
         return r
     }
 
+    // La luz de la tapa: la sombra propia teñida de día, el hondo de la noche, la luna fría de la celosía, el filo del sol, y la
+    // mesa baja de cedro de la libreta (con su taracea de hueso y ébano) y su candil de barro melado.
+    private val SOMBRA_TAPA = Color(0xFF26142C)
+    private val HONDO_TAPA = Color(0xFF0B0D1E)
+    private val FRIO_TAPA = Color(0xFF9DB2DE)
+    private val FILO_SOL = Color(0xFFFFF1CF)
+    private val HUESO_TAPA = Color(0xFFE6D8B4)
+    private val EBANO_TAPA = Color(0xFF2B1D17)
+    private val MELADO_TAPA = Color(0xFFA86C28)
+    private val PLATO_TAPA = Color(0xFFBF8F66)
+    private val LLAMA_TAPA = PaletaAndalus.LLAMA
+    private var dientesTapa: Pair<Long, Path>? = null
+
+    /**
+     * Donde descansa la tapa: el tablero de la mesa baja de cedro (casi de canto) y su frente con la banda de taracea. De día
+     * le llega la luz de la celosía de la izquierda; con el candil ([llama]), su charco; en el sueño, la luna, de la izquierda.
+     */
+    private fun DrawScope.mesaTapa(apoyo: Float, llama: Offset?, oscuro: Boolean, n: Boolean) {
+        val u = density; val w = size.width; val h = size.height
+        val tablero = Rect(0f, apoyo - 6f * u, w, apoyo + 3f * u)
+        val frente = Rect(0f, tablero.bottom, w, h)
+        fun brocha(col: Color): Brush {
+            val k = t(col, oscuro, n)
+            return if (llama != null) Brush.horizontalGradient(listOf(mezcla(k, HONDO_TAPA, 0.3f), mezcla(k, LLAMA_TAPA, 0.06f), mezcla(k, LLAMA_TAPA, 0.34f)), 0f, w)
+            else Brush.horizontalGradient(listOf(mezcla(k, if (n) FRIO_TAPA else FILO_SOL, if (n) 0.2f else 0.14f), k, mezcla(k, if (n) HONDO_TAPA else SOMBRA_TAPA, 0.22f)), 0f, w)
+        }
+        drawRect(brocha(CEDRO_LUZ), tablero.topLeft, tablero.size)
+        drawRect(brocha(CEDRO), frente.topLeft, frente.size)
+        // El canto del tablero con su filo (de la celosía, de la luna o del candil) y la moldura de debajo.
+        val filo = when { llama != null -> LLAMA_TAPA.copy(alpha = 0.45f); n -> FRIO_TAPA.copy(alpha = 0.4f); else -> FILO_SOL.copy(alpha = 0.6f) }
+        drawRect(filo, Offset(0f, tablero.bottom - 1.1f * u), Size(w, 0.9f * u))
+        drawRect(t(CEDRO_OSC, oscuro, n), Offset(0f, frente.top + 0.2f * u), Size(w, 1.2f * u))
+        // La banda de taracea: ébano con dientes de sierra de hueso, como el faldón de la mesa de la libreta.
+        val y0 = frente.top + 3.4f * u; val y1 = minOf(h - 1.5f * u, y0 + 4.6f * u)
+        if (y1 - y0 < 2f * u) return
+        drawRect(t(EBANO_TAPA, oscuro, n), Offset(0f, y0), Size(w, y1 - y0))
+        val clave = (w.toLong() shl 32) xor (y0.toLong() shl 16) xor (y1.toLong() shl 4) xor u.toLong()
+        val dientes = dientesTapa?.takeIf { it.first == clave }?.second ?: Path().apply {
+            val paso = 5f * u; var x = 0f
+            while (x < w) { moveTo(x, y1 - 0.6f * u); lineTo(x + paso / 2f, y0 + 0.6f * u); lineTo(x + paso, y1 - 0.6f * u); close(); x += paso }
+        }.also { dientesTapa = clave to it }
+        drawPath(dientes, if (llama != null) mezcla(t(HUESO_TAPA, oscuro, n), LLAMA_TAPA, 0.12f) else t(HUESO_TAPA, oscuro, n))
+    }
+
+    /** El candil de barro melado de la libreta, chico, de pie en la mesa (de noche, a la derecha): su platillo, el cuerpo y la piquera encendida. */
+    private fun DrawScope.candilTapa(pie: Offset, punta: Offset, k: Float) {
+        val u = density * 1.2f * k
+        val hondo = mezcla(MELADO_TAPA, HONDO_TAPA, 0.55f)
+        drawOval(HONDO_TAPA.copy(alpha = 0.5f), Offset(pie.x - 11f * u, pie.y - 0.6f * u), Size(22f * u, 4f * u))
+        drawOval(mezcla(PLATO_TAPA, HONDO_TAPA, 0.3f), Offset(pie.x - 10f * u, pie.y - 2.4f * u), Size(20f * u, 4f * u))
+        drawOval(mezcla(PLATO_TAPA, LLAMA_TAPA, 0.3f), Offset(pie.x - 10f * u, pie.y - 2.4f * u), Size(9f * u, 2.2f * u))
+        val piquera = Path().apply {
+            moveTo(pie.x - 4f * u, pie.y - 7.5f * u); lineTo(punta.x, punta.y - 0.9f * u); lineTo(punta.x + 0.6f * u, punta.y + 1.1f * u)
+            lineTo(pie.x - 3.5f * u, pie.y - 3.8f * u); close()
+        }
+        // Pintado con colores lisos (sin degradados nuevos): el lado de la llama más claro.
+        val melado = mezcla(MELADO_TAPA, HONDO_TAPA, 0.2f)
+        drawPath(piquera, mezcla(MELADO_TAPA, LLAMA_TAPA, 0.3f))
+        drawOval(melado, Offset(pie.x - 6.5f * u, pie.y - 10f * u), Size(13f * u, 9f * u))
+        drawOval(mezcla(MELADO_TAPA, LLAMA_TAPA, 0.35f), Offset(pie.x - 6.2f * u, pie.y - 9f * u), Size(5f * u, 6f * u))
+        drawRect(hondo, Offset(pie.x - 1.4f * u, pie.y - 12.2f * u), Size(3.2f * u, 3f * u))
+        drawArc(hondo, -70f, 160f, false, Offset(pie.x + 3.5f * u, pie.y - 9.5f * u), Size(6f * u, 6f * u), style = Stroke(1.3f * u))
+        drawLine(LLAMA_TAPA.copy(alpha = 0.6f), Offset(pie.x - 5f * u, pie.y - 7.4f * u), Offset(punta.x + 1f * u, punta.y - 0.6f * u), 0.6f * u)
+        llamaCandilAndalus(punta - Offset(0f, 0.6f * u), 5.8f * u)
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -4327,7 +4393,19 @@ object EstanteAndalus : DisenoBiblioteca {
         val libro = Rect(w * 0.025f, h * 0.05f, w * 0.93f, h * 0.9f)
         val lomo = Rect(libro.left, libro.top, libro.left + minOf(w * 0.065f, 26 * u), libro.bottom)
         val tapa = Rect(lomo.right, libro.top, libro.right, libro.bottom)
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(libro.left + 3 * u, libro.top + 5 * u), Size(w * 0.95f - libro.left, libro.height), CornerRadius(3 * u))
+        // Donde descansa: la mesa y la sombra del libro, con color, hacia el lado contrario a la luz (en modo oscuro, el candil
+        // de la derecha; de día y en el sueño, la celosía de la izquierda).
+        val apoyo = libro.bottom + 3f * u
+        // El candil cabe entre la roseta de la esquina y el borde, con su asa: si no hay sitio (a 320 dp), es más chico. La
+        // llama queda a la derecha de la roseta, sin tocarla, donde su luz moja el canto de la solapa.
+        val kCandil = ((w - tapa.right + 0.7f * u) / (25.2f * u)).coerceAtMost(1f)
+        val pieCandil = Offset(w - (0.5f + 12.2f * kCandil) * u, apoyo + 1.6f * u)
+        val llama = if (oscuro && !n) Offset(pieCandil.x - 13f * kCandil * u, pieCandil.y - 11.8f * kCandil * u) else null
+        mesaTapa(apoyo, llama, oscuro, n)
+        val sombra = if (oscuro || n) HONDO_TAPA.copy(alpha = 0.55f) else SOMBRA_TAPA.copy(alpha = 0.32f)
+        val dx = (if (llama != null) -6f else 6f) * u
+        drawRoundRect(sombra, Offset(libro.left + dx, libro.top + 4 * u), Size(w * 0.95f - libro.left, apoyo - 6f * u - libro.top - 4f * u), CornerRadius(3 * u))
+        drawRect(Brush.verticalGradient(listOf(sombra, Color.Transparent), apoyo - 1f * u, apoyo + 3f * u), Offset(libro.left + dx * 0.4f, apoyo - 1f * u), Size(w * 0.95f - libro.left, 4f * u))
         val bloque = Rect(tapa.left, tapa.top + 3 * u, tapa.right + 2 * u, tapa.bottom + 3 * u)
         drawRect(c(YESO), bloque.topLeft, bloque.size)
         for (j in 1..3) drawLine(c(YESO_SOMBRA), Offset(tapa.left, tapa.bottom + j * 0.8f * u), Offset(bloque.right, tapa.bottom + j * 0.8f * u), 0.5f * u)
@@ -4361,8 +4439,23 @@ object EstanteAndalus : DisenoBiblioteca {
         val p2 = ((a - 0.2f) / 0.8f).coerceIn(0f, 1f)
         val sx = 1f - 0.9f * p2
         scale(sx, 1f, Offset(tapa.left, tapa.center.y)) {
-            drawRoundRect(Brush.verticalGradient(listOf(mezcla(piel, Color.White, 0.12f), piel, mezcla(piel, Color.Black, 0.32f)), tapa.top, tapa.bottom),
-                tapa.topLeft, tapa.size, CornerRadius(2.5f * u))
+            // El cuero: de día, con su sombra propia teñida; de noche, el de siempre, y encima, en su plano, el charco del candil
+            // (abajo a la derecha) o, en el sueño, la luna de la celosía (arriba a la izquierda), que no llegan a la cuenta.
+            val hondo = if (oscuro || n) mezcla(piel, Color.Black, 0.32f) else mezcla(piel, SOMBRA_TAPA, 0.42f)
+            drawRoundRect(Brush.verticalGradient(listOf(mezcla(piel, Color.White, 0.12f), piel, hondo), tapa.top, tapa.bottom), tapa.topLeft, tapa.size, CornerRadius(2.5f * u))
+            val centro = llama ?: tapa.topLeft
+            val radio = minOf(tapa.width * (if (llama != null) 0.44f else 0.5f), (if (llama != null) 120f else 150f) * u)
+            if (llama != null || n) {
+                val luz = if (llama != null) LLAMA_TAPA else FRIO_TAPA
+                val charco = Brush.radialGradient(listOf(luz.copy(alpha = 0.34f), luz.copy(alpha = 0.1f), luz.copy(alpha = 0f)), centro, radio)
+                val trozo = Rect(maxOf(tapa.left, centro.x - radio), maxOf(tapa.top, centro.y - radio), minOf(tapa.right, centro.x + radio), minOf(tapa.bottom, centro.y + radio))
+                drawRoundRect(charco, trozo.topLeft, trozo.size, CornerRadius(2.5f * u))
+            }
+            // El filo de la luz: arriba, el sol o la luna de la celosía; con el candil, abajo y de su lado.
+            if (llama != null) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, LLAMA_TAPA.copy(alpha = 0.5f)), tapa.center.x, tapa.right),
+                Offset(tapa.center.x, tapa.bottom - 1.2f * u), Size(tapa.width / 2f, 1f * u))
+            else drawRect(Brush.horizontalGradient(listOf((if (n) FRIO_TAPA else FILO_SOL).copy(alpha = if (n) 0.55f else 0.6f), Color.Transparent), tapa.left, tapa.right),
+                Offset(tapa.left + 2f * u, tapa.top + 0.3f * u), Size(tapa.width - 4f * u, 0.9f * u))
             val r1 = tapa.deflate(7 * u)
             val r2 = r1.deflate(10 * u)
             listOf(r1, r2).forEach { r -> drawRect(oro.copy(alpha = 0.8f), r.topLeft, r.size, style = Stroke(1 * u)) }
@@ -4423,7 +4516,10 @@ object EstanteAndalus : DisenoBiblioteca {
             for (k in 0 until 3) drawRect(Color.Black.copy(alpha = 0.12f * (3 - k) / 3f), Offset(borde, tapa.top + 3 * u), Size((4 + 4 * k) * u, tapa.height - 4 * u))
         }
         // El lomo, liso, con sus filetes.
-        drawRoundRect(mezcla(piel, Color.Black, 0.2f), lomo.topLeft, lomo.size, CornerRadius(2.5f * u))
+        // De noche, el lomo es el plano frío, el de la luna de la celosía; de día, con el filo del sol.
+        val lomoCol = mezcla(piel, Color.Black, 0.2f)
+        drawRoundRect(if (oscuro || n) mezcla(lomoCol, FRIO_TAPA, if (n) 0.2f else 0.12f) else lomoCol, lomo.topLeft, lomo.size, CornerRadius(2.5f * u))
+        drawRect((if (oscuro || n) FRIO_TAPA else FILO_SOL).copy(alpha = if (oscuro || n) 0.45f else 0.5f), Offset(lomo.left + 0.4f * u, lomo.top + 2f * u), Size(0.9f * u, lomo.height - 4f * u))
         drawRect(Color.White.copy(alpha = 0.08f), Offset(lomo.left + lomo.width * 0.2f, lomo.top), Size(lomo.width * 0.2f, lomo.height))
         listOf(0.06f, 0.94f).forEach { f -> drawLine(oro.copy(alpha = 0.7f), Offset(lomo.left + 2 * u, lomo.top + lomo.height * f), Offset(lomo.right - 2 * u, lomo.top + lomo.height * f), 0.8f * u) }
         listOf(0.3f, 0.5f, 0.7f).forEach { f -> drawPath(estrella(Offset(lomo.center.x, lomo.top + lomo.height * f), minOf(lomo.width * 0.3f, 6 * u), 8, 0.55f), oro.copy(alpha = 0.7f)) }
@@ -4452,9 +4548,10 @@ object EstanteAndalus : DisenoBiblioteca {
                 drawCircle(c(VERDE), rp * 0.3f, cp)
             }
         }
-        // De noche, el farol calado alumbra y echa sus estrellas alrededor.
+        // En modo oscuro, el candil de la mesa arde a la derecha. En el sueño manda la luna (en el libro, por la izquierda) y el
+        // farol calado echa sus estrellas alrededor.
+        if (llama != null) candilTapa(pieCandil, llama, kCandil)
         if (n) {
-            clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.5f, -h * 0.15f), h * 1.1f, LUZ_FAROL.copy(alpha = 0.2f)) }
             estrellasFarol(Rect(0f, 0f, w, h * 0.2f), 8, e.semilla)
             estrellasFarol(Rect(0f, h * 0.82f, w, h), 6, e.semilla + 7)
         }
@@ -4610,308 +4707,23 @@ object EstanteAndalus : DisenoBiblioteca {
 
     override val altoLibreta: Dp = 266.dp
 
-    /** La piel verde del manuscrito, el hueso de la taracea, el blanco del alicatado y la luz del candil. */
-    private val PIEL_VERDE = Color(0xFF1E4A3A)
+    /** El hueso de la taracea, el blanco del alicatado y la lana de la alfombra (los usan el sobre, las pestañas y el campo). */
     private val HUESO = Color(0xFFE9DFC6)
     private val AZULEJO = Color(0xFFEDE8DA)
     private val ALFOMBRA = Color(0xFF7E2622)
-    private val LUZ_CANDIL = Color(0xFFF6C86A)
-
-    /** El grosor del manuscrito, en dp: de 4 con un folio a 17 con 240 o más. */
-    private fun grosorManuscrito(hojas: Int): Float = 4f + 13f * kotlin.math.sqrt(hojas.coerceIn(0, 240) / 240f)
-
-    /** Una almendra (mandorla) con centro en [o], [a] de ancho y [b] de alto. */
-    private fun almendra(o: Offset, a: Float, b: Float): Path = Path().apply {
-        moveTo(o.x, o.y - b / 2)
-        quadraticTo(o.x + a * 0.75f, o.y, o.x, o.y + b / 2)
-        quadraticTo(o.x - a * 0.75f, o.y, o.x, o.y - b / 2)
-        close()
-    }
 
     /**
-     * El manuscrito de momentos en su atril plegable (rahle) de taracea, en una alcoba: el muro de yeso con su ajimez (dos
-     * arcos de herradura con su parteluz y la celosía), el zócalo de alicatado verde y blanco y la alfombra. El rahle es de
-     * cedro con taracea de hueso: la hoja de atrás asoma por encima del libro con su copete lobulado y la de delante baja
-     * hasta el suelo con un arco lobulado entre las patas y una estrella de ocho puntas. En la alfombra, el candil de latón,
-     * el tintero y el estuche de cálamos. El libro es de piel verde con marco de oro, la almendra central con sus colgantes y
-     * la solapa que cierra el canto con su lengüeta; el nombre y la cuenta van en dos cartelas. Engorda con los folios y le
-     * asoman más cintas. Al abrirse, primero se aparta la solapa y luego gira la tapa: se ve la hoja con su cabecera
-     * iluminada. En oscuro, el candil encendido alumbra la alcoba.
+     * La libreta de momentos, su índice y el rótulo del mes: el «Manuscrito de momentos» de cordobán verde en su atril de cedro,
+     * en otra pared del cuarto de trabajo de la tejedora del Ideario (`MuebleLibretaAndalus*.kt`).
      */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density; val w = size.width; val h = size.height
-        fun c(x: Color) = if (oscuro) mezcla(x, Color(0xFF0C0A0A), 0.6f) else x
-        val a = e.abierto.coerceIn(0f, 1f)
-        val g = grosorManuscrito(e.hojas) * u
-        val hoja = pergamino(oscuro, false)
-        val oro = c(ORO)
-        // El muro de yeso.
-        drawRect(c(YESO))
-        // El ajimez: dos arcos de herradura con su parteluz de mármol y la celosía de cedro.
-        val aj = Rect(w * 0.04f, h * 0.07f, w * 0.2f, h * 0.46f)
-        drawRect(c(YESO_SOMBRA), aj.inflate(5 * u).topLeft, aj.inflate(5 * u).size)
-        drawRect(c(ALMAGRA), aj.inflate(5 * u).topLeft, aj.inflate(5 * u).size, style = Stroke(1.2f * u))
-        val mitad = aj.width / 2
-        listOf(aj.left, aj.left + mitad).forEach { x0 ->
-            val arco = arcoHerradura(Rect(x0 + 2 * u, aj.top + 4 * u, x0 + mitad - 2 * u, aj.bottom))
-            drawPath(arco, if (oscuro) Color(0xFF16203A) else Color(0xFFDCE6E8))
-            clipPath(arco) {
-                var d = x0 - aj.height
-                while (d < x0 + mitad) {
-                    drawLine(c(CEDRO), Offset(d, aj.bottom), Offset(d + aj.height, aj.top), 1.4f * u)
-                    drawLine(c(CEDRO), Offset(d, aj.top), Offset(d + aj.height, aj.bottom), 1.4f * u)
-                    d += 8 * u
-                }
-            }
-            drawPath(arco, c(CEDRO_OSC), style = Stroke(1.6f * u))
-        }
-        drawRect(c(MARMOL), Offset(aj.center.x - 2 * u, aj.top + aj.height * 0.3f), Size(4 * u, aj.height * 0.7f))
-        // Un friso de yesería: estrellitas entre dos filetes, a lo ancho.
-        val friso = h * 0.52f
-        drawLine(c(YESO_SOMBRA), Offset(0f, friso - 6 * u), Offset(w, friso - 6 * u), 1 * u)
-        drawLine(c(YESO_SOMBRA), Offset(0f, friso + 6 * u), Offset(w, friso + 6 * u), 1 * u)
-        var fx = 6 * u
-        while (fx < w) { drawPath(estrella(Offset(fx, friso), 4 * u, 8, 0.5f), c(YESO_SOMBRA)); fx += 14 * u }
-        // El zócalo de alicatado verde y blanco, en damero girado.
-        val z0 = h * 0.58f; val z1 = h * 0.8f
-        drawRect(c(AZULEJO), Offset(0f, z0), Size(w, z1 - z0))
-        clipRect(0f, z0, w, z1) {
-            val l = 10 * u
-            var ty = z0; var fila = 0
-            while (ty < z1 + l) {
-                var tx = if (fila % 2 == 0) 0f else l
-                while (tx < w + l) {
-                    drawPath(Path().apply { moveTo(tx, ty - l); lineTo(tx + l, ty); lineTo(tx, ty + l); lineTo(tx - l, ty); close() }, c(VERDE))
-                    tx += l * 2
-                }
-                ty += l; fila++
-            }
-        }
-        drawRect(c(AZUL), Offset(0f, z0), Size(w, 2.4f * u))
-        drawRect(c(AZUL), Offset(0f, z1 - 2.4f * u), Size(w, 2.4f * u))
-        // La alfombra.
-        drawRect(c(ALFOMBRA), Offset(0f, z1), Size(w, h - z1))
-        drawRect(c(ORO).copy(alpha = 0.6f), Offset(0f, z1 + 5 * u), Size(w, 1.4f * u))
-        var ax = 4 * u
-        while (ax < w) { drawPath(estrella(Offset(ax, z1 + 12 * u), 3 * u, 8, 0.5f), c(AZUL)); ax += 16 * u }
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaAndalus) { libreta(e, medidor, oscuro) }
 
-        // ------------------------------------------------ el candil de latón, a la izquierda, sobre la alfombra
-        val candil = Offset(w * 0.12f, h * 0.9f)
-        drawOval(c(LATON), Offset(candil.x - 12 * u, candil.y - 6 * u), Size(24 * u, 10 * u))
-        drawPath(Path().apply { moveTo(candil.x + 8 * u, candil.y - 4 * u); lineTo(candil.x + 22 * u, candil.y - 9 * u); lineTo(candil.x + 22 * u, candil.y - 6 * u); lineTo(candil.x + 10 * u, candil.y); close() }, c(LATON))
-        drawArc(c(LATON), 90f, 180f, false, Offset(candil.x - 18 * u, candil.y - 8 * u), Size(10 * u, 9 * u), style = Stroke(1.6f * u))
-        drawOval(c(mezcla(LATON, Color.Black, 0.4f)), Offset(candil.x - 5 * u, candil.y - 6 * u), Size(10 * u, 3 * u))
-        val llama = Offset(candil.x + 22 * u, candil.y - 9 * u)
-        if (oscuro) {
-            drawRect(Brush.radialGradient(0f to LUZ_CANDIL.copy(alpha = 0.32f), 0.35f to LUZ_CANDIL.copy(alpha = 0.12f), 1f to Color.Transparent,
-                center = llama, radius = w * 0.9f))
-            haloMedievo(llama - Offset(0f, 4 * u), 24 * u, LUZ_CANDIL, 0.7f)
-            llamaMedievo(llama, 10 * u, LUZ_CANDIL)
-        }
-        // El estuche de cálamos y el tintero de latón, a la derecha.
-        val est = Rect(w * 0.8f, h * 0.88f, w * 0.97f, h * 0.88f + 9 * u)
-        drawRoundRect(c(NEGRO), est.topLeft, est.size, CornerRadius(4.5f * u))
-        drawRoundRect(oro, est.topLeft, est.size, CornerRadius(4.5f * u), style = Stroke(0.8f * u))
-        listOf(0.3f, 0.5f, 0.7f).forEach { f -> drawCircle(c(ALMAGRA), 1.4f * u, Offset(est.left + est.width * f, est.center.y)) }
-        val tin = Offset(w * 0.86f, h * 0.86f)
-        drawRect(c(LATON), Offset(tin.x - 6 * u, tin.y - 12 * u), Size(12 * u, 12 * u))
-        drawOval(c(LATON), Offset(tin.x - 7 * u, tin.y - 14 * u), Size(14 * u, 4 * u))
-        drawOval(c(NEGRO), Offset(tin.x - 3 * u, tin.y - 13.5f * u), Size(6 * u, 2 * u))
-        listOf(-14f, -6f).forEachIndexed { j, ang ->
-            rotate(ang, Offset(tin.x, tin.y - 13 * u)) {
-                drawLine(c(Color(0xFFC9A86A)), Offset(tin.x, tin.y - 13 * u), Offset(tin.x, tin.y - (40 + 6 * j) * u), 2 * u)
-            }
-        }
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaAndalus) { pestana(e, medidor, oscuro) }
 
-        // ------------------------------------------------ el rahle: la hoja de atrás, con su copete lobulado
-        val atras = Rect(w * 0.21f, h * 0.06f, w * 0.79f, h * 0.62f)
-        val copete = Path().apply {
-            moveTo(atras.left, atras.bottom); lineTo(atras.left, atras.top + 14 * u)
-            quadraticTo(atras.left + atras.width * 0.25f, atras.top + 14 * u, atras.left + atras.width * 0.35f, atras.top + 6 * u)
-            quadraticTo(atras.center.x, atras.top - 6 * u, atras.right - atras.width * 0.35f, atras.top + 6 * u)
-            quadraticTo(atras.right - atras.width * 0.25f, atras.top + 14 * u, atras.right, atras.top + 14 * u)
-            lineTo(atras.right, atras.bottom); close()
-        }
-        drawPath(copete, c(CEDRO_OSC))
-        drawPath(copete, c(HUESO).copy(alpha = 0.6f), style = Stroke(1.2f * u))
-        drawPath(estrella(Offset(atras.center.x, atras.top + 8 * u), 4 * u, 8, 0.5f), c(HUESO))
-
-        // ------------------------------------------------ el manuscrito, apoyado en el rahle
-        val tapa = Rect(w * 0.27f, h * 0.12f + g * 0.5f, w * 0.73f - g, h * 0.63f)
-        drawRect(Color.Black.copy(alpha = 0.3f), Offset(tapa.left + g + 4 * u, tapa.top - g * 0.5f + 4 * u), tapa.size)
-        drawRect(c(mezcla(PIEL_VERDE, Color.Black, 0.3f)), Offset(tapa.left + g, tapa.top - g * 0.5f), tapa.size)
-        val bloque = Path().apply {
-            moveTo(tapa.left + 3 * u, tapa.top); lineTo(tapa.left + 3 * u + g, tapa.top - g * 0.5f + 1.5f * u)
-            lineTo(tapa.right + g - 1.5f * u, tapa.top - g * 0.5f + 1.5f * u); lineTo(tapa.right + g - 1.5f * u, tapa.bottom - g * 0.5f - 1 * u)
-            lineTo(tapa.right, tapa.bottom - 1 * u); lineTo(tapa.right, tapa.top); close()
-        }
-        drawPath(bloque, c(YESO))
-        val capas = (g / (1.6f * u)).toInt().coerceAtLeast(2)
-        for (j in 1..capas) {
-            val f = j / (capas + 1f)
-            drawLine(c(TINTA).copy(alpha = 0.15f), Offset(tapa.right + g * f, tapa.top - g * f * 0.5f), Offset(tapa.right + g * f, tapa.bottom - g * f * 0.5f), 0.5f * u)
-            drawLine(c(TINTA).copy(alpha = 0.12f), Offset(tapa.left + g * f, tapa.top - g * f * 0.5f), Offset(tapa.right + g * f, tapa.top - g * f * 0.5f), 0.5f * u)
-        }
-        // Las cintas que asoman por la cabeza: una más cada 50 folios.
-        val cintas = (1 + e.hojas / 50).coerceAtMost(5)
-        for (j in 0 until cintas) {
-            val cx = tapa.left + tapa.width * (0.2f + 0.14f * j) + g * 0.5f
-            drawRect(c(listOf(ALMAGRA, ORO, AZUL, VERDE, ORO_CLARO)[j]), Offset(cx, tapa.top - g * 0.5f - (8 + 6 * azar(e.semilla, j)) * u), Size(3.5f * u, (10 + 6 * azar(e.semilla, j)) * u))
-        }
-        // La hoja de adentro, con su cabecera iluminada.
-        if (a > 0.01f) {
-            val pag = tapa.deflate(2 * u)
-            drawRect(hoja, pag.topLeft, pag.size)
-            drawRect(Color.Black.copy(alpha = 0.14f), pag.topLeft, Size(8 * u, pag.height))
-            val m = Rect(pag.left + 14 * u, pag.top + 12 * u, pag.right - 12 * u, pag.bottom - 12 * u)
-            val cab = Rect(m.left, m.top, m.right, m.top + 20 * u)
-            drawRect(c(AZUL), cab.topLeft, cab.size)
-            drawRect(oro, cab.deflate(3 * u).topLeft, cab.deflate(3 * u).size)
-            drawPath(almendra(cab.center, 28 * u, 12 * u), c(AZUL))
-            drawRect(oro, m.topLeft, m.size, style = Stroke(1 * u))
-            var ry = cab.bottom + 8 * u; var j = 0
-            while (ry < m.bottom - 4 * u) {
-                var x = m.right - 4 * u; var q = 0
-                while (x > m.left + 4 * u) {
-                    val l = minOf((4f + 10f * azar(e.semilla + j, q)) * u, x - m.left - 4 * u)
-                    drawLine(c(TINTA).copy(alpha = 0.6f), Offset(x, ry), Offset(x - l, ry), 1.3f * u)
-                    if (q % 3 == 1) drawCircle(c(ALMAGRA), 0.9f * u, Offset(x - l / 2, ry - 2.5f * u))
-                    x -= l + 2.4f * u; q++
-                }
-                ry += 6.5f * u; j++
-            }
-        }
-        // La tapa de piel verde (gira cuando ya se apartó la solapa).
-        val giro = ((a - 0.3f) / 0.7f).coerceIn(0f, 1f)
-        val sx = 1f - 0.94f * giro
-        val piel = c(PIEL_VERDE)
-        scale(sx, 1f, Offset(tapa.left, tapa.center.y)) {
-            drawRect(piel, tapa.topLeft, tapa.size)
-            bisel(tapa, Color.White.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.32f), 2 * u)
-            val m1 = tapa.deflate(7 * u); val m2 = tapa.deflate(11 * u)
-            drawRect(oro.copy(alpha = 0.8f), m1.topLeft, m1.size, style = Stroke(1.4f * u))
-            drawRect(oro.copy(alpha = 0.5f), m2.topLeft, m2.size, style = Stroke(0.8f * u))
-            // La almendra central con sus colgantes, dorada y con lacería azul dentro.
-            val o = Offset(tapa.center.x - tapa.width * 0.04f, tapa.center.y)
-            val alto = tapa.height * 0.34f
-            drawPath(almendra(o, tapa.width * 0.34f, alto), oro)
-            drawPath(almendra(o, tapa.width * 0.26f, alto * 0.78f), c(AZUL))
-            drawPath(estrella(o, alto * 0.22f, 8, 0.55f), oro)
-            listOf(-1f, 1f).forEach { s ->
-                val p0 = Offset(o.x, o.y + s * alto / 2)
-                drawLine(oro, p0, p0 + Offset(0f, s * 6 * u), 1.2f * u)
-                drawPath(estrella(p0 + Offset(0f, s * 9 * u), 3.5f * u, 8, 0.5f), oro)
-            }
-            // Las cartelas lobuladas con el nombre (arriba) y la cuenta (abajo).
-            fun cartela(r: Rect) {
-                val forma = Path().apply {
-                    moveTo(r.left, r.center.y)
-                    quadraticTo(r.left, r.top, r.left + r.height * 0.6f, r.top); lineTo(r.right - r.height * 0.6f, r.top)
-                    quadraticTo(r.right, r.top, r.right, r.center.y); quadraticTo(r.right, r.bottom, r.right - r.height * 0.6f, r.bottom)
-                    lineTo(r.left + r.height * 0.6f, r.bottom); quadraticTo(r.left, r.bottom, r.left, r.center.y); close()
-                }
-                drawPath(forma, hoja)
-                drawPath(forma, oro, style = Stroke(1.2f * u))
-            }
-            val c1 = Rect(m2.left + 2 * u, m2.top + 5 * u, m2.right - 2 * u, m2.top + 5 * u + tapa.height * 0.2f)
-            cartela(c1)
-            textoEn(medidor, e.nombre, Rect(c1.left + 7 * u, c1.top + 3 * u, c1.right - 7 * u, c1.bottom - 3 * u), letra, c(TINTA), 13.5f, peso = FontWeight.Bold, minimo = 7f)
-            val c2 = Rect(m2.left + 10 * u, m2.bottom - 5 * u - tapa.height * 0.13f, m2.right - 10 * u, m2.bottom - 5 * u)
-            cartela(c2)
-            textoEn(medidor, e.cuenta, c2.deflate(4 * u), letra, c(TINTA).copy(alpha = 0.85f), 10.5f, minimo = 6f)
-            if (giro > 0f) drawRect(Color.Black.copy(alpha = 0.45f * giro), tapa.topLeft, tapa.size)
-        }
-        if (giro > 0.01f) {
-            val borde = tapa.left + tapa.width * sx
-            for (j in 0 until 3) drawRect(Color.Black.copy(alpha = 0.1f * (3 - j) / 3f), Offset(borde, tapa.top), Size((3 + 4 * j) * u, tapa.height))
-        }
-        // La solapa: cubre el canto y dobla su lengüeta sobre la tapa; al abrir se aparta hacia la derecha.
-        val fuera = (a / 0.3f).coerceIn(0f, 1f)
-        if (fuera < 1f) {
-            val dx = fuera * (g + 26 * u)
-            val canto = Rect(tapa.right + dx, tapa.top - g * 0.5f, tapa.right + g + dx, tapa.bottom - g * 0.5f)
-            drawRect(mezcla(piel, Color.Black, 0.15f), canto.topLeft, canto.size)
-            val leng = Path().apply {
-                moveTo(tapa.right + dx, tapa.top + tapa.height * 0.3f); lineTo(tapa.right - tapa.width * 0.16f + dx * 1.6f, tapa.center.y)
-                lineTo(tapa.right + dx, tapa.top + tapa.height * 0.7f); close()
-            }
-            drawPath(leng, Color.Black.copy(alpha = 0.3f), style = Stroke(3 * u))
-            drawPath(leng, mezcla(piel, Color.White, 0.05f))
-            drawPath(leng, oro.copy(alpha = 0.7f), style = Stroke(0.9f * u))
-            drawPath(estrella(Offset(tapa.right - tapa.width * 0.1f + dx * 1.4f, tapa.center.y), 3 * u, 8, 0.5f), oro)
-        }
-        drawRoundRect(mezcla(piel, Color.Black, 0.25f), Offset(tapa.left - 6 * u, tapa.top - 1 * u), Size(7 * u, tapa.height + 1 * u), CornerRadius(3 * u))
-
-        // ------------------------------------------------ el rahle: la hoja de delante, con la taracea
-        val frente = Path().apply {
-            moveTo(w * 0.3f, h * 0.6f); lineTo(w * 0.7f, h * 0.6f); lineTo(w * 0.8f, h * 0.97f); lineTo(w * 0.62f, h * 0.97f)
-            cubicTo(w * 0.62f, h * 0.84f, w * 0.38f, h * 0.84f, w * 0.38f, h * 0.97f)
-            lineTo(w * 0.2f, h * 0.97f); close()
-        }
-        drawPath(frente, c(CEDRO))
-        clipPath(frente) { vetas(Rect(w * 0.2f, h * 0.6f, w * 0.8f, h), c(VETA).copy(alpha = 0.4f), 9, densidad = 0.6f, vertical = true, grosor = 0.6f) }
-        drawPath(frente, c(HUESO), style = Stroke(1.4f * u))
-        drawLine(c(CEDRO_LUZ), Offset(w * 0.3f, h * 0.6f), Offset(w * 0.7f, h * 0.6f), 3 * u)
-        // La taracea: un zigzag de hueso y la estrella de ocho puntas en cada pata.
-        laceria(w * 0.31f, w * 0.69f, h * 0.64f, h * 0.69f, 12 * u, c(HUESO), c(VERDE), 1 * u)
-        listOf(w * 0.3f, w * 0.7f).forEach { x ->
-            drawPath(estrella(Offset(x, h * 0.82f), 9 * u, 8, 0.55f), c(HUESO))
-            drawPath(estrella(Offset(x, h * 0.82f), 5 * u, 8, 0.55f), c(VERDE))
-        }
-        drawPath(estrella(Offset(w * 0.5f, h * 0.76f), 5 * u, 8, 0.5f), oro)
-    }
-
-    /**
-     * La pestaña de un día: la lengüeta de una solapa de piel verde (punta abajo), con filete de oro, la letra de la semana
-     * arriba, el día en dorado y, en la punta, una estrella de ocho puntas del color del ánimo (sin ánimo, solo su contorno).
-     */
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density; val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        val piel = c(if (azar(e.semilla, 3) > 0.5f) PIEL_VERDE else PIELES[(e.semilla and 0x7fffffff) % PIELES.size])
-        val forma = Path().apply {
-            moveTo(3 * u, 2 * u); lineTo(w - 3 * u, 2 * u); lineTo(w - 3 * u, h - 20 * u); lineTo(w / 2, h - 2 * u); lineTo(3 * u, h - 20 * u); close()
-        }
-        drawPath(forma, Color.Black.copy(alpha = 0.25f), style = Stroke(2.4f * u))
-        drawPath(forma, piel)
-        val filo = Path().apply {
-            moveTo(6 * u, 5 * u); lineTo(w - 6 * u, 5 * u); lineTo(w - 6 * u, h - 21.5f * u); lineTo(w / 2, h - 6 * u); lineTo(6 * u, h - 21.5f * u); close()
-        }
-        drawPath(filo, c(ORO).copy(alpha = 0.8f), style = Stroke(0.8f * u))
-        val claro = mezcla(c(ORO_CLARO), ORO_CLARO, 0.5f)
-        textoEn(medidor, e.semana, Rect(6 * u, 6 * u, w - 6 * u, 15 * u), letra, claro, 9f, peso = FontWeight.Bold)
-        textoEn(medidor, e.dia, Rect(6 * u, 14 * u, w - 6 * u, 34 * u), letra, claro, 18f, peso = FontWeight.Bold, minimo = 10f)
-        val o = Offset(w / 2, h - 15 * u)
-        if (e.tono != null) {
-            drawPath(estrella(o, 7 * u, 8, 0.55f), e.tono)
-            drawPath(estrella(o, 7 * u, 8, 0.55f), claro, style = Stroke(0.8f * u))
-        } else {
-            drawPath(estrella(o, 5 * u, 8, 0.55f), claro.copy(alpha = 0.7f), style = Stroke(0.8f * u))
-        }
-    }
-
-    /**
-     * El rótulo de un mes: una banda azul con una cinta de lacería de oro arriba y abajo y, en medio, la cartela de yeso de
-     * puntas lobuladas con el mes; a los lados, dos estrellas de ocho puntas.
-     */
-    override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density; val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        drawRect(c(AZUL), Offset(0f, 2 * u), Size(w, h - 4 * u))
-        laceria(0f, w, 3 * u, 8 * u, 10 * u, c(ORO), c(ORO_CLARO), 0.8f * u)
-        laceria(0f, w, h - 8 * u, h - 3 * u, 10 * u, c(ORO), c(ORO_CLARO), 0.8f * u)
-        val r = Rect(w * 0.08f, 9 * u, w * 0.92f, h - 9 * u)
-        val forma = Path().apply {
-            moveTo(r.left, r.center.y)
-            quadraticTo(r.left, r.top, r.left + 10 * u, r.top); lineTo(r.right - 10 * u, r.top)
-            quadraticTo(r.right, r.top, r.right, r.center.y); quadraticTo(r.right, r.bottom, r.right - 10 * u, r.bottom)
-            lineTo(r.left + 10 * u, r.bottom); quadraticTo(r.left, r.bottom, r.left, r.center.y); close()
-        }
-        drawPath(forma, pergamino(oscuro, false))
-        drawPath(forma, c(ORO), style = Stroke(1 * u))
-        listOf(w * 0.04f, w * 0.96f).forEach { x -> drawPath(estrella(Offset(x, h / 2), 6 * u, 8, 0.5f), c(ORO_CLARO)) }
-        textoEn(medidor, texto, Rect(r.left + 12 * u, r.top, r.right - 12 * u, r.bottom), letra, c(TINTA), 14f, peso = FontWeight.Bold, minimo = 8f)
-    }
+    override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaAndalus) { rotuloMes(texto, medidor, oscuro) }
 
     // ---------------------------------------------------------------- las cartas
 
