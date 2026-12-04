@@ -3,6 +3,7 @@ package io.github.ruddy2003.vestigium.ui.biblioteca
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
@@ -7722,6 +7723,97 @@ object EstanteAbismo : DisenoBiblioteca {
         }
     }
 
+    /**
+     * Donde descansa la bitácora: el tablero de teca del pupitre de la libreta, con su canto, su chapa de latón y su filo de luz (de
+     * día, la escotilla; de noche, la luna a la izquierda y el farolillo a la derecha, con su charco; en el sueño, la luna).
+     */
+    private fun DrawScope.tableroTapa(cu: Rect, tablero: Float, oscuro: Boolean, noche: Boolean, colSombra: Color, luna: Color) {
+        val u = density
+        val w = size.width; val h = size.height
+        val pa = PaletaAbismo
+        val calida = oscuro && !noche
+        fun teca(x: Color) = if (noche) mezcla(x, pa.NOCHE_SUENOS, 0.62f) else if (oscuro) mezcla(x, pa.NOCHE, 0.5f) else x
+        drawRect(teca(mezcla(pa.TECA, pa.TECA_LUZ, 0.5f)), Offset(0f, cu.bottom - 4 * u), Size(w, tablero - cu.bottom + 4 * u))
+        drawRect(teca(pa.TECA), Offset(0f, tablero), Size(w, h - tablero))
+        drawRect(teca(pa.LATON), Offset(0f, tablero), Size(w, 1.6f * u))
+        drawRect(colSombra.copy(alpha = 0.45f), Offset(0f, h - 1.4f * u), Size(w, 1.4f * u))
+        val filoTablero = when {
+            noche -> Brush.horizontalGradient(listOf(luna.copy(alpha = 0.55f), luna.copy(alpha = 0f)), 0f, w * 0.7f)
+            calida -> Brush.horizontalGradient(listOf(luna.copy(alpha = 0.4f), luna.copy(alpha = 0f), pa.LLAMA.copy(alpha = 0f), pa.LLAMA.copy(alpha = 0.75f)), 0f, w)
+            else -> Brush.horizontalGradient(listOf(pa.LATON_LUZ.copy(alpha = 0.8f), pa.LATON_LUZ.copy(alpha = 0.3f)), 0f, w)
+        }
+        drawRect(filoTablero, Offset(0f, tablero), Size(w, 0.9f * u))
+        // De noche, el charco del farolillo en el tablero, a la derecha.
+        if (calida) drawRect(Brush.horizontalGradient(listOf(pa.LLAMA.copy(alpha = 0f), pa.LLAMA.copy(alpha = 0.3f)), w * 0.45f, w), Offset(w * 0.45f, cu.bottom - 4 * u), Size(w * 0.55f, tablero - cu.bottom + 4 * u))
+    }
+
+    /**
+     * La goma: de noche, hundida en el verde azulado del pañol lejos del farolillo y entibiada hacia él; en el sueño, al revés (la luna
+     * entra por la izquierda); de día, lisa. El degradado va solo en los dos lados, donde cambia; en medio la goma es lisa (casi todo
+     * lo tapan la placa y la pizarra): un degradado a toda la pieza costaba un tercio más al pintar.
+     */
+    private fun DrawScope.gomaTapa(cu: Rect, goma: Color, oscuro: Boolean, noche: Boolean) {
+        val r = CornerRadius(10 * density)
+        drawRoundRect(goma, cu.topLeft, cu.size, r)
+        if (!oscuro && !noche) return
+        val pa = PaletaAbismo
+        val izq = if (noche) mezcla(goma, pa.LUNA_RAS, 0.14f) else mezcla(goma, pa.NOCHE, 0.4f)
+        val der = if (noche) mezcla(goma, pa.NOCHE_SUENOS, 0.4f) else mezcla(goma, pa.LLAMA, 0.14f)
+        val a = cu.left + cu.width * 0.28f; val b = cu.left + cu.width * 0.74f
+        drawPath(Path().apply { addRoundRect(RoundRect(Rect(cu.left, cu.top, a, cu.bottom), topLeft = r, bottomLeft = r)) }, Brush.horizontalGradient(listOf(izq, goma), cu.left, a))
+        drawPath(Path().apply { addRoundRect(RoundRect(Rect(b, cu.top, cu.right, cu.bottom), topRight = r, bottomRight = r)) }, Brush.horizontalGradient(listOf(goma, der), b, cu.right))
+    }
+
+    /**
+     * Los cantos de la goma (sin velos sobre la pieza): de día, el filete de la escotilla arriba y a la izquierda, y la sombra propia,
+     * teñida, a la derecha; de noche, el frío de la luna a la izquierda y el cálido del farolillo a la derecha; en el sueño, la luna
+     * arriba y a la izquierda, y la derecha en sombra.
+     */
+    private fun DrawScope.cantosTapa(cu: Rect, oscuro: Boolean, noche: Boolean, colSombra: Color, luna: Color) {
+        val u = density
+        val pa = PaletaAbismo
+        val izq = Offset(cu.left + 1 * u, cu.top + 10 * u); val alto = Size(1.2f * u, cu.height - 20 * u)
+        val arriba = Offset(cu.left + 10 * u, cu.top + 0.4f * u); val ancho = Size(cu.width - 20 * u, 1.2f * u)
+        if (oscuro && !noche) {
+            drawRect(Brush.horizontalGradient(listOf(luna.copy(alpha = 0.5f), luna.copy(alpha = 0f), pa.LLAMA.copy(alpha = 0f), pa.LLAMA.copy(alpha = 0.7f)), cu.left, cu.right), arriba, ancho)
+            drawRect(luna.copy(alpha = 0.45f), izq, alto)
+            drawRect(pa.LLAMA.copy(alpha = 0.7f), Offset(cu.right - 2.2f * u, cu.top + 10 * u), alto)
+            return
+        }
+        if (noche) {
+            drawRect(Brush.horizontalGradient(listOf(luna.copy(alpha = 0.6f), luna.copy(alpha = 0.05f)), cu.left, cu.right), arriba, ancho)
+            drawRect(luna.copy(alpha = 0.55f), izq, alto)
+        } else {
+            drawRect(pa.LATON_LUZ.copy(alpha = 0.6f), arriba, ancho)
+            drawRect(pa.LATON_LUZ.copy(alpha = 0.45f), izq, alto)
+        }
+        drawRect(Brush.horizontalGradient(listOf(colSombra.copy(alpha = 0f), colSombra.copy(alpha = 0.32f)), cu.right - 7 * u, cu.right), Offset(cu.right - 7 * u, cu.top + 6 * u), Size(7 * u, cu.height - 12 * u))
+    }
+
+    /**
+     * El farolillo de latón del pañol, de pie en el tablero junto a la bitácora (solo de noche): el depósito, el cristal con sus
+     * costillas y la llama, el sombrerete y el asa, con su luz corta. [pie]: el centro de su base.
+     */
+    private fun DrawScope.farolTapa(pie: Offset) {
+        val u = density
+        val pa = PaletaAbismo
+        val fw = 12 * u
+        val ll = Offset(pie.x, pie.y - 13 * u)
+        mancha(ll, 8 * u, pa.LLAMA.copy(alpha = 0.45f))
+        drawOval(pa.NOCHE.copy(alpha = 0.5f), Offset(pie.x - fw * 0.9f, pie.y - 1.2f * u), Size(fw * 1.3f, 2.4f * u))
+        val dep = Rect(pie.x - fw * 0.5f, pie.y - 5 * u, pie.x + fw * 0.5f, pie.y)
+        drawRect(mezcla(pa.LATON, pa.NOCHE, 0.3f), dep.topLeft, dep.size)
+        drawRect(pa.LLAMA.copy(alpha = 0.6f), Offset(dep.right - 1.2f * u, dep.top), Size(1.2f * u, dep.height))
+        val cr = Rect(pie.x - fw * 0.4f, dep.top - 14 * u, pie.x + fw * 0.4f, dep.top)
+        drawRoundRect(Color(0xFFFFD98E), cr.topLeft, cr.size, CornerRadius(fw * 0.1f))
+        drawOval(Color(0xFFFFB24A), Offset(ll.x - fw * 0.1f, ll.y - fw * 0.22f), Size(fw * 0.2f, fw * 0.36f))
+        drawOval(pa.FUEGO, Offset(ll.x - fw * 0.05f, ll.y - fw * 0.12f), Size(fw * 0.1f, fw * 0.22f))
+        listOf(-0.4f, 0f, 0.4f).forEach { fx -> drawLine(mezcla(pa.LATON, pa.TINTA, 0.4f), Offset(pie.x + fw * fx, cr.top), Offset(pie.x + fw * fx, cr.bottom), 0.9f * u) }
+        drawPath(Path().apply { moveTo(cr.left - 1 * u, cr.top); lineTo(cr.right + 1 * u, cr.top); lineTo(pie.x + fw * 0.15f, cr.top - 4 * u); lineTo(pie.x - fw * 0.15f, cr.top - 4 * u); close() }, mezcla(pa.LATON, pa.NOCHE, 0.3f))
+        drawLine(pa.LLAMA.copy(alpha = 0.7f), Offset(pie.x + fw * 0.15f, cr.top - 4 * u), Offset(cr.right + 1 * u, cr.top), 0.9f * u)
+        drawArc(mezcla(pa.LATON, pa.NOCHE, 0.4f), 180f, 180f, false, Offset(pie.x - 3 * u, cr.top - 8 * u), Size(6 * u, 7 * u), style = Stroke(1.1f * u))
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect {
         val u = density
         val w = size.width; val h = size.height
@@ -7730,9 +7822,22 @@ object EstanteAbismo : DisenoBiblioteca {
         val goma = c(GOMAS[(e.semilla and 0x7fffffff) % GOMAS.size])
         val lleno = (e.palabras / 800f).coerceIn(0f, 1f)
         val cu = Rect(w * 0.02f, h * 0.085f, w * 0.955f, h * 0.965f)
+        // Donde descansa: el tablero de teca del pupitre de la libreta, con su canto y su chapa de latón. La luz: de día, la
+        // escotilla, arriba a la izquierda; de noche, el farol a la derecha y la luna por la escotilla a la izquierda; en el sueño
+        // manda la luna, por la izquierda. La sombra, con color, va al lado contrario.
+        val pa = PaletaAbismo
+        val calida = oscuro && !e.noche
+        val colSombra = if (e.noche) pa.NOCHE_SUENOS else if (oscuro) pa.NOCHE else Color(0xFF3A2C48)
+        val luna = if (e.noche) pa.LUNA else pa.LUNA_RAS
+        val tablero = h - 6 * u
+        tableroTapa(cu, tablero, oscuro, e.noche, colSombra, luna)
         // De noche, con la cabina apagada, la bioluminiscencia sube desde abajo (el único degradado).
         if (e.noche) mancha(Offset(w * 0.04f, h), w * 0.6f, BIOLUZ.copy(alpha = 0.14f))
-        drawRoundRect(Color.Black.copy(alpha = 0.25f), cu.topLeft + Offset(3 * u, 5 * u), cu.size, CornerRadius(10 * u))
+        // La sombra en la pared y en el tablero (de día y en el sueño, a la derecha; de noche, lejos del farol, a la izquierda), y la
+        // de contacto, justo debajo.
+        val dx = if (calida) -4 * u else 3 * u
+        drawRoundRect(colSombra.copy(alpha = if (oscuro || e.noche) 0.6f else 0.28f), cu.topLeft + Offset(dx, 5 * u), cu.size, CornerRadius(10 * u))
+        drawRect(colSombra.copy(alpha = if (oscuro || e.noche) 0.6f else 0.35f), Offset(cu.left + 6 * u, cu.bottom - 1 * u), Size(cu.width - 12 * u, 2.2f * u))
         // La tapa de atrás y las hojas de la libreta que asoman por el canto: más cuanto más escribiste.
         drawRoundRect(mezcla(goma, Color.Black, 0.25f), cu.topLeft + Offset(1.5f * u, 2.5f * u), cu.size, CornerRadius(10 * u))
         val hojas = 1 + (lleno * 4).toInt()
@@ -7754,15 +7859,16 @@ object EstanteAbismo : DisenoBiblioteca {
         // La tapa de goma, que se levanta desde la pinza al abrirse.
         val sy = 1f - a
         if (sy > 0.02f) scale(1f, sy, Offset(cu.center.x, cu.top)) {
-            drawRoundRect(goma, cu.topLeft, cu.size, CornerRadius(10 * u))
+            gomaTapa(cu, goma, oscuro, e.noche)
             var py = cu.top + 4 * u
             while (py < cu.bottom - 2 * u) {
                 var px = cu.left + 4 * u
                 while (px < cu.right - 2 * u) { drawCircle(Color.Black.copy(alpha = 0.08f), 0.6f * u, Offset(px, py)); px += 6 * u }
                 py += 6 * u
             }
-            drawRect(Color.Black.copy(alpha = 0.16f), Offset(cu.left, cu.top + 8 * u), Size(5 * u, cu.height - 16 * u))
+            drawRect(colSombra.copy(alpha = 0.2f), Offset(cu.left, cu.top + 8 * u), Size(5 * u, cu.height - 16 * u))
             drawRect(Color.White.copy(alpha = 0.1f), Offset(cu.left + 10 * u, cu.top + 1 * u), Size(cu.width - 20 * u, 2 * u))
+            cantosTapa(cu, oscuro, e.noche, colSombra, luna)
             // La placa de aluminio remachada con el rótulo de la bitácora.
             val pl = Rect(w * 0.07f, h * 0.18f, w * 0.78f, h * 0.3f)
             drawRect(Color.Black.copy(alpha = 0.25f), pl.topLeft + Offset(1 * u, 1.5f * u), pl.size)
@@ -7774,11 +7880,14 @@ object EstanteAbismo : DisenoBiblioteca {
                 drawCircle(Color.White.copy(alpha = 0.5f), 0.6f * u, Offset(x - 0.5f * u, pl.center.y - 0.5f * u))
             }
             textoEn(medidor, "BITÁCORA DE INMERSIÓN", Rect(pl.left + 12 * u, pl.top, pl.right - 12 * u, pl.bottom), letra, c(TINTA), 11f, peso = FontWeight.Bold, espaciado = 1.4f, minimo = 6.5f)
+            if (oscuro || e.noche) drawRect(Brush.horizontalGradient(listOf(luna.copy(alpha = 0.55f), luna.copy(alpha = 0f)), pl.left, pl.right), pl.topLeft, Size(pl.width, 1 * u))
             // La pizarra blanca atornillada: el extracto, la fecha de la inmersión y las palabras al pie.
             val sl = Rect(w * 0.07f, h * 0.33f, w * 0.78f, h * 0.915f)
             drawRoundRect(Color.Black.copy(alpha = 0.25f), sl.topLeft + Offset(1 * u, 1.5f * u), sl.size, CornerRadius(4 * u))
             drawRoundRect(pizarraTapa(oscuro, e.noche), sl.topLeft, sl.size, CornerRadius(4 * u))
             drawRoundRect(c(TINTA).copy(alpha = 0.3f), sl.topLeft, sl.size, CornerRadius(4 * u), style = Stroke(0.7f * u))
+            if (oscuro || e.noche) drawRect(Brush.horizontalGradient(listOf(luna.copy(alpha = 0.5f), luna.copy(alpha = 0f)), sl.left, sl.right), Offset(sl.left + 4 * u, sl.top), Size(sl.width - 8 * u, 1 * u))
+            if (calida) drawRect(pa.LLAMA.copy(alpha = 0.55f), Offset(sl.right - 1 * u, sl.top + 4 * u), Size(1 * u, sl.height - 8 * u))
             listOf(Offset(sl.left + 5 * u, sl.top + 5 * u), Offset(sl.right - 5 * u, sl.top + 5 * u), Offset(sl.left + 5 * u, sl.bottom - 5 * u), Offset(sl.right - 5 * u, sl.bottom - 5 * u)).forEach { o ->
                 drawCircle(c(ALUMINIO), 2 * u, o)
                 drawCircle(c(TINTA).copy(alpha = 0.4f), 2 * u, o, style = Stroke(0.5f * u))
@@ -7807,6 +7916,9 @@ object EstanteAbismo : DisenoBiblioteca {
                 medusa(Offset(pc.x, pc.y - vidrio * 0.1f), vidrio * 0.95f, if (e.noche) BIOLUZ else c(CASCO).copy(alpha = 0.8f), e.noche)
             }
             drawArc(Color.White.copy(alpha = 0.3f), 200f, 55f, false, Offset(pc.x - vidrio * 0.8f, pc.y - vidrio * 0.8f), Size(vidrio * 1.6f, vidrio * 1.6f), style = Stroke(1 * u))
+            // El aro: el frío de la luna del lado de la escotilla y, de noche, el cálido del farol del otro.
+            if (oscuro || e.noche) drawArc(luna.copy(alpha = 0.6f), 150f, 110f, false, Offset(pc.x - pr, pc.y - pr), Size(pr * 2, pr * 2), style = Stroke(1.2f * u))
+            if (calida) drawArc(pa.LLAMA.copy(alpha = 0.75f), -60f, 110f, false, Offset(pc.x - pr, pc.y - pr), Size(pr * 2, pr * 2), style = Stroke(1.2f * u))
             // La regla de profundidad: una raya cada tramo, más larga cada cinco, con sus metros.
             val xr = w * 0.835f
             for (k in 0..10) {
@@ -7834,8 +7946,10 @@ object EstanteAbismo : DisenoBiblioteca {
         }
         // La pinza de metal arriba, con su rodillo, sus remaches y el ojal para colgarla.
         val pinza = Rect(w * 0.38f, h * 0.005f, w * 0.62f, h * 0.12f)
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), pinza.topLeft + Offset(1 * u, 2 * u), pinza.size, CornerRadius(3 * u))
+        drawRoundRect(colSombra.copy(alpha = if (oscuro || e.noche) 0.55f else 0.32f), pinza.topLeft + Offset(if (calida) -1.5f * u else 1.5f * u, 2 * u), pinza.size, CornerRadius(3 * u))
         drawRoundRect(c(ALUMINIO), pinza.topLeft, pinza.size, CornerRadius(3 * u))
+        if (oscuro || e.noche) drawRect(luna.copy(alpha = 0.5f), Offset(pinza.left + 0.4f * u, pinza.top + 2 * u), Size(1 * u, pinza.height - 4 * u))
+        if (calida) drawRect(pa.LLAMA.copy(alpha = 0.7f), Offset(pinza.right - 1.4f * u, pinza.top + 2 * u), Size(1 * u, pinza.height - 4 * u))
         drawRect(Color.White.copy(alpha = 0.35f), Offset(pinza.left + 3 * u, pinza.top + 1 * u), Size(pinza.width - 6 * u, 1.2f * u))
         drawRoundRect(Color.Black.copy(alpha = 0.4f), Offset(pinza.center.x - w * 0.03f, pinza.top + pinza.height * 0.25f), Size(w * 0.06f, pinza.height * 0.28f), CornerRadius(2 * u))
         val rodillo = Rect(w * 0.34f, h * 0.085f, w * 0.66f, h * 0.135f)
@@ -7843,6 +7957,8 @@ object EstanteAbismo : DisenoBiblioteca {
         drawLine(Color.White.copy(alpha = 0.45f), Offset(rodillo.left + 3 * u, rodillo.top + rodillo.height * 0.3f), Offset(rodillo.right - 3 * u, rodillo.top + rodillo.height * 0.3f), 0.9f * u)
         drawLine(Color.Black.copy(alpha = 0.25f), Offset(rodillo.left + 3 * u, rodillo.top + rodillo.height * 0.8f), Offset(rodillo.right - 3 * u, rodillo.top + rodillo.height * 0.8f), 0.9f * u)
         listOf(0.4f, 0.6f).forEach { f -> drawCircle(c(TINTA).copy(alpha = 0.5f), 1.5f * u, Offset(w * f, rodillo.center.y)) }
+        // De noche, el farolillo del pañol, de pie en el tablero a la derecha: su llama es la luz cálida de la tapa.
+        if (calida) farolTapa(Offset(w - 9 * u, tablero - 1.5f * u))
         // De noche, destellos de bioluminiscencia alrededor de la bitácora.
         if (e.noche) {
             listOf(0.04f to 0.05f, 0.22f to 0.04f, 0.8f to 0.05f, 0.985f to 0.4f, 0.975f to 0.78f, 0.01f to 0.6f, 0.5f to 0.985f).forEachIndexed { j, (fx, fy) ->
