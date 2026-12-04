@@ -82,7 +82,7 @@ fun DrawScope.bullaArcontes(c: Offset, r: Float, barro: Color, alfa: Float = 1f,
  * Arcontes: la biblioteca de la comunidad escondida, en la misma cueva de Galilea del Ideario. El estante del diario es el
  * armario de libros de la comunidad, de olivo, metido en un entrante de la roca, con sus códices, rollos y envoltorios de lana
  * (lo dibuja [MuebleEstanteArcontes]).
- * La tapa del diario es el códice del día, cerrado sobre la mesa: la solapa en punta que lo envuelve, el lazo de cuero con su
+ * La tapa del diario es el códice del día, cerrado sobre el poyo: la solapa en punta que lo envuelve, el lazo de cuero con su
  * pasador de hueso y la hoja suelta de papiro donde se lee lo escrito; al abrirse, se suelta la solapa y la tapa gira sobre
  * el lomo hasta dejar ver la primera hoja escrita, con su título enmarcado al pie.
  */
@@ -122,13 +122,13 @@ object EstanteArcontes : DisenoBiblioteca {
     /** El cordel de lino torcido y el hueso de los pasadores y las cuentas. */
     private val CORDEL = Color(0xFFCDBB8E)
     private val HUESO = Color(0xFFE8DEC6)
-    /** La tierra apisonada del suelo. */
-    private val TIERRA = Color(0xFF85704F)
     /** La cueva de noche (modo oscuro): el azul negro del cielo antiguo, donde se hunde la piedra lejos de la lámpara. */
     private val PENUMBRA = Color(0xFF090B1D)
     /** La tinta de noche: el lino a la luz de la lámpara, sobre el papiro a oscuras. */
     private val TINTA_NOCHE = Color(0xFFF1E2C2)
     private val TENUE_NOCHE = Color(0xFFA09CB0)
+    /** La luna de los sueños: su luz fría en los cantos del códice y en la arista del poyo. */
+    private val LUNA = Color(0xFFC7D0F2)
 
     private val TITULO: FontFamily = LetraExtra.caudex
     private val TEXTO: FontFamily = LetraExtra.literata
@@ -344,10 +344,10 @@ object EstanteArcontes : DisenoBiblioteca {
     }
 
     /** El cuero de una tapa dentro de [r]: su curtido, el grano, los rozones y el canto gastado y más claro. */
-    private fun DrawScope.cuero(r: Rect, color: Color, semilla: Int, rad: Float) {
+    private fun DrawScope.cuero(r: Rect, color: Color, semilla: Int, rad: Float, relleno: Brush? = null) {
         val u = density
         val forma = Path().apply { addRoundRect(RoundRect(r, CornerRadius(rad))) }
-        drawPath(forma, Brush.verticalGradient(listOf(mezcla(color, Color.White, 0.08f), color, mezcla(color, Color.Black, 0.18f)), r.top, r.bottom))
+        drawPath(forma, relleno ?: Brush.verticalGradient(listOf(mezcla(color, Color.White, 0.08f), color, mezcla(color, Color.Black, 0.18f)), r.top, r.bottom))
         clipPath(forma) {
             val n = (r.width * r.height / (u * u * 10f)).toInt().coerceIn(10, 500)
             for (k in 0 until n) drawCircle((if (k % 3 == 0) Color.White else Color.Black).copy(alpha = 0.06f + 0.06f * azar(semilla, k)), (0.3f + 0.5f * azar(semilla + 1, k)) * u,
@@ -470,7 +470,7 @@ object EstanteArcontes : DisenoBiblioteca {
         with(MuebleEstanteArcontes) { volumen(v, medidor, oscuro) }
 
     // =================================================================
-    //  La tapa: el códice del día, cerrado sobre la mesa
+    //  La tapa: el códice del día, cerrado sobre el poyo
     // =================================================================
 
     override val altoTapa: Dp = 196.dp
@@ -483,18 +483,26 @@ object EstanteArcontes : DisenoBiblioteca {
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra en el códice" else "$n palabras en el códice"
 
     /**
-     * El códice del día, cerrado sobre la mesa: el cuero pardo con el filete doble y la red de diagonales grabados en seco, el
+     * El códice del día, cerrado sobre el poyo: el cuero pardo con el filete doble y la red de diagonales grabados en seco, el
      * canto de papiro que asoma y, encima, la hoja suelta de papiro donde se lee lo escrito, con la fecha del tema arriba y una
      * fila de diplés. La solapa de la tapa de atrás envuelve el canto y se cierra en punta, con su filete y las siete esferas
      * grabadas; de la punta sale el lazo de cuero, que da dos vueltas al códice, y el pasador de hueso. Al pie, el ouroboros
      * grabado y cuántas palabras hay. Al abrirse, la solapa se suelta y se va hacia la derecha; luego la tapa gira sobre el
-     * lomo y deja ver la primera hoja escrita, con su título enmarcado de diplés al pie. De noche, la lámpara la alumbra desde
-     * una esquina.
+     * lomo y deja ver la primera hoja escrita, con su título enmarcado de diplés al pie.
+     *
+     * Descansa en el poyo de caliza de la cueva (la cara de arriba detrás y su canto abajo), con la lámpara de barro a la
+     * derecha y la sombra con color del lado contrario a la luz. De día el sol entra por arriba a la izquierda: filete en los
+     * cantos que lo miran y sombra propia teñida. De noche arde la lámpara: ese lado cálido, el otro con el frío de la grieta,
+     * y el poyo lejos de la llama hundido en la noche de la cueva. En el sueño manda la luna, de arriba a la izquierda: la
+     * lámpara arde baja y la sombra se va, azul, abajo a la derecha.
      */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
-        fun c(x: Color) = luz(x, oscuro, e.noche, 0.5f)
+        val lumbre = oscuro && !e.noche
+        // En el sueño en modo claro, la luna: la pieza un poco hacia el cielo de la noche (menos que antes) y su luz fría en los
+        // cantos; en modo oscuro, la lámpara alcanza menos.
+        fun c(x: Color) = if (e.noche && !oscuro) mezcla(mezcla(x, CIELO, 0.28f), LUNA, 0.05f) else luz(x, oscuro, e.noche, if (e.noche) 0.42f else 0.5f)
         val a = e.abierto.coerceIn(0f, 1f)
         val aSol = (a / 0.35f).coerceIn(0f, 1f)
         val aTapa = ((a - 0.3f) / 0.7f).coerceIn(0f, 1f)
@@ -505,8 +513,18 @@ object EstanteArcontes : DisenoBiblioteca {
         val cara = Rect(x0, cuerpo.top, cuerpo.right, cuerpo.bottom)
         val rad = 5 * u
         val correa = c(CORREA)
-        // La sombra sobre la mesa y las hojas de papiro que asoman por el canto.
-        drawRoundRect(Color.Black.copy(alpha = if (oscuro) 0.45f else 0.25f), Offset(cuerpo.left + 3 * u, cuerpo.top + 5 * u), cuerpo.size, CornerRadius(rad))
+        // La lámpara del poyo, a la derecha (se dibuja al final): su ancho y dónde arde la llama.
+        val lw = (w * 0.095f).coerceIn(22 * u, 34 * u)
+        val lc = Offset(w * 0.952f, h * 0.92f - lw * 0.16f)
+        val fuego = Offset(lc.x - lw * 0.39f, lc.y - lw * 0.2f)
+        // De noche, el cuero que alcanza la lámpara: el mismo curtido, encendido; la tapa y la solapa lo llevan en su propio
+        // degradado (cálido abajo a la derecha, junto a la llama, y cayendo hacia el lomo), no en un velo encima.
+        val calido = mezcla(luz(CUEROS[Math.floorMod(e.semilla, CUEROS.size)], true, false, 0.92f), LLAMA, 0.12f)
+        poyoTapa(w, h, oscuro, e.noche, ::c, fuego)
+        // La sombra con color sobre el poyo: de día y en el sueño, abajo a la derecha (violeta; azul con la luna); de noche, a
+        // la izquierda, lejos de la lámpara. Luego, las hojas de papiro que asoman por el canto.
+        val sombraTapa = when { e.noche -> Color(0xFF141B36).copy(alpha = if (oscuro) 0.62f else 0.4f); lumbre -> PENUMBRA.copy(alpha = 0.66f); else -> SOMBRA.copy(alpha = 0.3f) }
+        drawRoundRect(sombraTapa, cuerpo.topLeft + if (lumbre) Offset(-6 * u, 4 * u) else Offset(4 * u, 5 * u), cuerpo.size, CornerRadius(rad))
         for (j in 3 downTo 1) drawRoundRect(mezcla(hojaCol, FIBRA, 0.14f * j), Offset(cara.left + j * 0.9f * u, cara.top + j * 1.2f * u), cara.size, CornerRadius(rad))
         // Debajo de la tapa: la tapa de atrás y la primera hoja escrita.
         if (aTapa > 0.01f) {
@@ -520,7 +538,8 @@ object EstanteArcontes : DisenoBiblioteca {
         val puntaX = cara.right - cara.width * 0.3f
         val puntaY = cara.center.y
         afin(co, -si * 0.1f, 0f, 1f, x0 - x0 * co, x0 * si * 0.1f) {
-            cuero(cara, cuero, e.semilla, rad)
+            cuero(cara, cuero, e.semilla, rad, if (lumbre) Brush.linearGradient(0f to mezcla(cuero, Color.Black, 0.36f), 0.55f to cuero,
+                1f to mezcla(cuero, calido, 0.6f), start = Offset(cara.left, cara.top + cara.height * 0.3f), end = Offset(cara.right, cara.bottom)) else null)
             grabado(cara.deflate(4 * u), cuero, 15 * u)
             // El lazo, que da dos vueltas al códice (por debajo de la hoja suelta) mientras la solapa está cerrada.
             if (aSol < 0.04f) listOf(puntaY - 1.8f * u, puntaY + 2.8f * u).forEach { y ->
@@ -554,7 +573,10 @@ object EstanteArcontes : DisenoBiblioteca {
             withTransform({ scale(esc, 1f, Offset(bis, 0f)) }) {
                 if (k >= 0f) {
                     translate(-1.5f * u, 1.5f * u) { drawPath(solapa, Color.Black.copy(alpha = 0.35f)) }
-                    drawPath(solapa, Brush.horizontalGradient(listOf(mezcla(cuero, Color.White, 0.1f), cuero, mezcla(cuero, Color.Black, 0.2f)), puntaX, bis))
+                    // De noche, la solapa es lo más cercano a la llama: su cuero encendido junto al canto y que se apaga hacia la punta.
+                    drawPath(solapa, if (lumbre) Brush.linearGradient(listOf(mezcla(cuero, Color.Black, 0.12f), mezcla(cuero, calido, 0.6f), calido),
+                        start = Offset(puntaX, cara.top), end = Offset(bis, cara.bottom))
+                        else Brush.horizontalGradient(listOf(mezcla(cuero, Color.White, 0.1f), cuero, mezcla(cuero, Color.Black, 0.2f)), puntaX, bis))
                     clipPath(solapa) {
                         for (n in 0 until 140) drawCircle(Color.Black.copy(alpha = 0.07f), (0.3f + 0.5f * azar(e.semilla + 9, n)) * u,
                             Offset(puntaX + (bis - puntaX) * azar(e.semilla + 10, n), cara.top + cara.height * azar(e.semilla + 11, n)))
@@ -590,11 +612,80 @@ object EstanteArcontes : DisenoBiblioteca {
         // El lomo, que no se mueve.
         val lomo = Rect(cuerpo.left, cuerpo.top, x0, cuerpo.bottom)
         drawRoundRect(mezcla(cuero, Color.Black, 0.2f), lomo.topLeft, lomo.size, CornerRadius(3.5f * u))
-        drawRect(Color.White.copy(alpha = 0.08f), Offset(lomo.left + lomo.width * 0.3f, lomo.top + 2 * u), Size(lomo.width * 0.2f, lomo.height - 4 * u))
+        drawRect(if (e.noche) LUNA.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.08f), Offset(lomo.left + lomo.width * 0.3f, lomo.top + 2 * u), Size(lomo.width * 0.2f, lomo.height - 4 * u))
         drawLine(Color.Black.copy(alpha = 0.4f), Offset(x0, cuerpo.top + 2 * u), Offset(x0, cuerpo.bottom - 2 * u), 1.1f * u)
         if (aSol < 0.04f) listOf(puntaY - 1.8f * u, puntaY + 2.8f * u).forEach { y -> drawLine(correa, Offset(cuerpo.left - 1 * u, y), Offset(x0, y), 2.4f * u) }
-        // De noche, la lámpara alumbra el códice desde la esquina de arriba.
-        if (e.noche || oscuro) clipPath(Path().apply { addRoundRect(RoundRect(cuerpo, CornerRadius(rad))) }) { mancha(Offset(cuerpo.right, cuerpo.top), w * 0.5f, LLAMA_HALO.copy(alpha = 0.2f)) }
+        if (aTapa < 0.05f) cantosTapa(cuerpo, oscuro, e.noche)
+        // La lámpara de barro en el poyo, con el pico hacia el códice: de día apagada; de noche, encendida; en el sueño, baja.
+        drawOval(SOMBRA.copy(alpha = if (oscuro) 0.5f else 0.3f), Offset(lc.x - lw * 0.34f, h * 0.92f - 1.3f * u), Size(lw * 0.66f, 2.6f * u))
+        val barro = when { lumbre -> luz(BARRO_CLARO, true, false, 0.95f); else -> c(BARRO_CLARO) }
+        withTransform({ scale(-1f, 1f, lc) }) { with(TrazosArcontes) { lampara(lc, lw, barro, if (lumbre) 1f else if (e.noche) 0.5f else 0f) } }
+        // En el sueño, la lámpara baja alcanza poco el códice (de noche, su luz ya va en el cuero de la tapa y de la solapa).
+        if (e.noche) clipPath(Path().apply { addRoundRect(RoundRect(cuerpo, CornerRadius(rad))) }) {
+            mancha(fuego, w * 0.3f, LLAMA_HALO.copy(alpha = 0.1f))
+        }
+    }
+
+    /**
+     * El poyo de caliza donde descansa el códice: la franja de la cara de arriba que asoma abajo y a la derecha, con la sombra
+     * de la pared al fondo, y el canto de delante con su arista y dos juntas de los sillares; los dos extremos se pierden en la
+     * cueva. De día, más claro del lado del sol; de noche, encendido junto a la lámpara y hundido lejos; con la luna, frío.
+     */
+    private fun DrawScope.poyoTapa(w: Float, h: Float, oscuro: Boolean, noche: Boolean, c: (Color) -> Color, fuego: Offset) {
+        val u = density
+        val arriba = Rect(0f, h * 0.87f, w, h * 0.955f)
+        val (izq, der) = when {
+            oscuro && !noche -> luz(CALIZA, true, false, 0.06f) to luz(CALIZA, true, false, 0.9f)
+            noche -> mezcla(c(CALIZA), LUNA, if (oscuro) 0.14f else 0.2f) to c(mezcla(CALIZA, CALIZA_SOMBRA, 0.5f))
+            else -> mezcla(CALIZA, CALIZA_LUZ, 0.15f) to mezcla(CALIZA, CALIZA_SOMBRA, 0.4f)
+        }
+        fun tramo(a: Color, b: Color) = Brush.horizontalGradient(0f to a.copy(alpha = 0f), 0.06f to a, 0.94f to b, 1f to b.copy(alpha = 0f), startX = 0f, endX = w)
+        drawRect(tramo(izq, der), arriba.topLeft, arriba.size)
+        val fondo = SOMBRA.copy(alpha = if (oscuro) 0.4f else 0.2f)
+        drawRect(tramo(fondo, fondo), arriba.topLeft, Size(w, 4 * u))
+        val canto = Rect(0f, arriba.bottom, w, h)
+        // De noche, el canto bajo la lámpara toma su luz (la piedra misma, encendida) y se hunde lejos de ella.
+        val fx = (fuego.x / w).coerceIn(0.4f, 0.97f)
+        val hondoCanto = mezcla(izq, SOMBRA, 0.3f)
+        drawRect(if (oscuro && !noche) Brush.horizontalGradient(0f to hondoCanto.copy(alpha = 0f), 0.06f to hondoCanto, fx - 0.3f to mezcla(der, SOMBRA, 0.45f),
+            fx to mezcla(luz(CALIZA, true, false, 0.85f), LLAMA, 0.16f), 1f to mezcla(der, SOMBRA, 0.2f).copy(alpha = 0f), startX = 0f, endX = w)
+            else tramo(hondoCanto, mezcla(der, SOMBRA, 0.3f)), canto.topLeft, canto.size)
+        for (f in listOf(0.24f, 0.7f)) drawLine(SOMBRA.copy(alpha = 0.32f), Offset(w * f, canto.top + 1.2f * u), Offset(w * f, canto.bottom), 0.8f * u)
+        val arista = when { oscuro && !noche -> LLAMA.copy(alpha = 0.55f); noche -> LUNA.copy(alpha = 0.5f); else -> Color(0xFFFFF0CA).copy(alpha = 0.6f) }
+        drawRect(if (oscuro && !noche) tramo(arista.copy(alpha = 0.04f), arista) else tramo(arista, arista.copy(alpha = 0.08f)), canto.topLeft, Size(w, 1.1f * u))
+        // De noche, el charco de la lámpara a lo largo de la piedra, que se apaga hacia los dos lados (en el sueño, chico).
+        if (oscuro || noche) {
+            val charco = LLAMA_HALO.copy(alpha = if (oscuro && !noche) 0.42f else 0.24f)
+            val desde = if (oscuro && !noche) w * 0.45f else w * 0.7f
+            drawRect(Brush.horizontalGradient(0f to charco.copy(alpha = 0f), (fuego.x - desde) / (w - desde) to charco, 1f to charco.copy(alpha = 0f), startX = desde, endX = w),
+                Offset(desde, arriba.top), Size(w - desde, h - arriba.top))
+        }
+    }
+
+    /**
+     * Los cantos del códice cerrado según la luz: de día, el filete claro arriba y en el lomo y la sombra propia teñida a la
+     * derecha y abajo; de noche, el filo de la lámpara a la derecha y abajo, y el frío de la grieta a la izquierda y arriba; en
+     * el sueño, la luna arriba y a la izquierda, y la sombra azul del otro lado.
+     */
+    private fun DrawScope.cantosTapa(r: Rect, oscuro: Boolean, noche: Boolean) {
+        val u = density
+        val g = (if (noche) 1.7f else 1.3f) * u
+        val (luzA, luzB, hondo) = when {
+            oscuro && !noche -> Triple(GRIETA_HALO.copy(alpha = 0.4f), GRIETA_HALO.copy(alpha = 0.06f), PENUMBRA.copy(alpha = 0f))
+            noche -> Triple(LUNA.copy(alpha = if (oscuro) 0.55f else 0.62f), LUNA.copy(alpha = 0.12f), Color(0xFF141B36).copy(alpha = 0.4f))
+            else -> Triple(Color(0xFFFFF0CA).copy(alpha = 0.58f), Color(0xFFFFF0CA).copy(alpha = 0.14f), SOMBRA.copy(alpha = 0.26f))
+        }
+        // Lo que mira a la luz (de noche, a la grieta): arriba y a la izquierda.
+        drawRect(Brush.horizontalGradient(listOf(luzA, luzB), r.left, r.right), Offset(r.left + 3 * u, r.top), Size(r.width - 6 * u, g))
+        drawRect(Brush.verticalGradient(listOf(luzA, luzB), r.top, r.bottom), Offset(r.left, r.top + 3 * u), Size(g, r.height - 6 * u))
+        if (oscuro && !noche) {
+            // El lado de la lámpara: el filo cálido a la derecha, más fuerte abajo, y el del pie, hacia la derecha.
+            drawRect(Brush.verticalGradient(listOf(LLAMA.copy(alpha = 0.15f), LLAMA.copy(alpha = 0.75f)), r.top, r.bottom), Offset(r.right - g, r.top + 3 * u), Size(g, r.height - 6 * u))
+            drawRect(Brush.horizontalGradient(listOf(LLAMA.copy(alpha = 0f), LLAMA.copy(alpha = 0.55f)), r.left + r.width * 0.4f, r.right), Offset(r.left + r.width * 0.4f, r.bottom - g), Size(r.width * 0.6f - 3 * u, g))
+        } else {
+            drawRect(hondo, Offset(r.right - 2.2f * u, r.top + 3 * u), Size(2.2f * u, r.height - 6 * u))
+            drawRect(hondo.copy(alpha = hondo.alpha * 0.85f), Offset(r.left + 3 * u, r.bottom - 2.2f * u), Size(r.width - 6 * u, 2.2f * u))
+        }
     }
 
     /**
@@ -739,220 +830,22 @@ object EstanteArcontes : DisenoBiblioteca {
     override fun tintaBoton(p: Pagina, oscuro: Boolean, noche: Boolean): Color = Color(0xFFFFF1D6)
 
     // =================================================================
-    //  La libreta de momentos: la jarra sellada con el códice
+    //  La libreta de momentos: la jarra de los destellos
     // =================================================================
 
-    override val altoLibreta: Dp = 268.dp
+    override val altoLibreta: Dp = MuebleLibretaArcontes.ALTO
 
     /**
-     * La jarra sellada, en la cueva, como la que guardó los códices de Nag Hammadi: la caliza de la pared con el nicho tallado
-     * donde está la jarra alta de barro, con sus asas, las marcas del torno y la franja peinada del hombro; la boca tapada con
-     * un cuenco boca abajo, sellado con barro y atado con dos vueltas de cordel, y la bula con el ouroboros sobre el nudo. Del
-     * cuello cuelga la tira de papiro con el nombre y la cuenta. En el nicho, la lámpara en su repisa de roca; en la pared,
-     * la grieta de luz; en el suelo, sobre la tierra, los códices que van saliendo de la jarra (más cuantas más hojas). De día
-     * entra el sol con su polvo dorado; de noche, la lámpara encendida. Al abrirse, la bula se parte, el cordel se suelta, la
-     * tapa se levanta y sale de la boca una luz blanca y violeta, poca, y asoman los lomos de los códices.
+     * La jarra de los destellos, en otro rincón de la misma cueva: la jarra alta de guardar escritos con su letrero a tinta y los
+     * rollos de papiro que asoman de la boca, en su rodete; el velo, el nicho con la lámpara, el poyo con la tablilla y la grieta
+     * (lo dibuja [MuebleLibretaArcontes]).
      */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        // Lo que alcanza la lámpara del nicho: la jarra, su tapa y su sello; la repisa, más.
-        fun j(x: Color) = luz(x, oscuro, false, 0.45f)
-        val a = e.abierto.coerceIn(0f, 1f)
-        val romper = (a / 0.3f).coerceIn(0f, 1f)
-        val alzar = ((a - 0.25f) / 0.75f).coerceIn(0f, 1f)
-        // La pared de la cueva y el nicho tallado.
-        piedra(Rect(0f, 0f, w, h), c(CALIZA), 131)
-        val ni = Rect(w * 0.07f, h * 0.06f, w * 0.6f, h * 0.86f)
-        val boca = nicho(ni)
-        clipPath(boca) {
-            piedra(ni.inflate(2 * u), c(HUECO), 137, 0.7f)
-            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = if (oscuro) 0.5f else 0.35f), Color.Transparent), ni.top, ni.top + ni.height * 0.45f), ni.topLeft, ni.size)
-            drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.25f), Color.Transparent), ni.left, ni.left + 12 * u), ni.topLeft, Size(12 * u, ni.height))
-        }
-        drawPath(boca, Color.Black.copy(alpha = 0.28f), style = Stroke(0.8f * u))
-        translate(0.7f * u, 0.7f * u) { drawPath(nicho(ni.inflate(5 * u)), Color.White.copy(alpha = if (oscuro) 0.06f else 0.25f), style = Stroke(0.7f * u)) }
-        drawPath(nicho(ni.inflate(5 * u)), c(CALIZA_SOMBRA), style = Stroke(0.8f * u))
-        // La grieta de la pared, que se enciende más al abrirse la jarra.
-        grietaLuz(Offset(w * 0.86f, h * 0.05f), Offset(w * 0.88f, h * 0.2f), 1f * u, ((if (oscuro) 0.7f else 0.35f) + 0.4f * alzar).coerceAtMost(1f), 21)
-        // El suelo de tierra.
-        val suelo = h * 0.86f
-        drawRect(Brush.verticalGradient(listOf(c(mezcla(TIERRA, Color.Black, 0.3f)), c(TIERRA)), suelo, h), Offset(0f, suelo), Size(w, h - suelo))
-        drawRect(Color.Black.copy(alpha = 0.3f), Offset(0f, suelo), Size(w, 2 * u))
-        for (k in 0 until 50) drawCircle(c(mezcla(TIERRA, if (k % 3 == 0) Color.White else Color.Black, 0.3f)).copy(alpha = 0.4f), (0.3f + 0.6f * azar(139, k)) * u,
-            Offset(w * azar(141, k), suelo + (h - suelo) * azar(143, k)))
-        // La lámpara, en su repisa de roca dentro del nicho.
-        val rep = Rect(ni.left + 4 * u, ni.top + ni.height * 0.44f, ni.left + 40 * u, ni.top + ni.height * 0.44f + 5 * u)
-        drawRect(Color.Black.copy(alpha = 0.3f), Offset(rep.left + 1.5f * u, rep.bottom), Size(rep.width, 4 * u))
-        drawRect(luz(CALIZA_LUZ, oscuro, false, 0.85f), rep.topLeft, Size(rep.width, 2 * u))
-        drawRect(luz(CALIZA, oscuro, false, 0.85f), Offset(rep.left, rep.top + 2 * u), Size(rep.width, rep.height - 2 * u))
-        lamparaRoca(Offset(rep.center.x, rep.top - 30 * u * 0.17f), 30 * u, oscuro, false, oscuro)
-        // Los códices que ya salieron de la jarra, en el suelo: más cuantas más hojas.
-        val n = (1 + e.hojas / 15).coerceIn(1, 4)
-        val g = ((6f + 1.6f * sqrt(e.hojas.coerceAtLeast(0).toFloat())) / n).coerceIn(7f, 14f) * u
-        var y = h * 0.95f
-        for (j in 0 until n) {
-            val x0 = w * (0.6f + 0.03f * azar(e.semilla, j)); val x1 = x0 + w * 0.3f
-            val r = Rect(x0, y - g, x1, y)
-            drawRect(Color.Black.copy(alpha = 0.3f), Offset(r.left + 2 * u, r.top + 2 * u), r.size)
-            val cuero = luz(CUEROS[Math.floorMod(e.semilla + j, CUEROS.size)], oscuro, false, 0.25f)
-            drawRoundRect(cuero, r.topLeft, r.size, CornerRadius(1.5f * u))
-            val hojas = Rect(r.left + 3 * u, r.top + 1.6f * u, r.right - 1 * u, r.bottom - 1.6f * u)
-            drawRect(papel(oscuro, false, 0.25f), hojas.topLeft, hojas.size)
-            var yy = hojas.top + 1 * u
-            while (yy < hojas.bottom) { drawLine(FIBRA.copy(alpha = 0.3f), Offset(hojas.left, yy), Offset(hojas.right, yy), 0.4f * u); yy += 1.1f * u }
-            drawLine(Color.White.copy(alpha = 0.15f), Offset(r.left, r.top + 0.4f * u), Offset(r.right, r.top + 0.4f * u), 0.5f * u)
-            // El lazo que ata cada códice, con su cabo.
-            val xl = r.left + r.width * (0.3f + 0.3f * azar(e.semilla + 2, j))
-            drawLine(luz(CORREA, oscuro, false, 0.25f), Offset(xl, r.top - 0.5f * u), Offset(xl, r.bottom + 0.5f * u), 2.2f * u)
-            if (j == n - 1) cordel(Path().apply { moveTo(xl, r.top); quadraticTo(xl + 6 * u, r.top - 5 * u, xl + 12 * u, r.top - 1 * u) }, luz(CORREA, oscuro, false, 0.25f), 1.4f * u)
-            y -= g + 0.6f * u
-        }
-        // La jarra.
-        val jc = w * 0.34f
-        val pie = h * 0.92f
-        val alto = h * 0.7f
-        val hw = minOf(w * 0.115f, alto * 0.25f)
-        val cuello = hw * 0.5f
-        val bocaY = pie - alto
-        val barro = j(mezcla(BARRO_CLARO, CALIZA_SOMBRA, 0.22f))
-        drawOval(Color.Black.copy(alpha = 0.35f), Offset(jc - hw * 1.05f, pie - 4 * u), Size(hw * 2.4f, 9 * u))
-        val cuerpo = Path().apply {
-            moveTo(jc - hw * 0.3f, pie)
-            cubicTo(jc - hw * 1.02f, pie - alto * 0.1f, jc - hw * 1.1f, pie - alto * 0.56f, jc - hw * 0.8f, pie - alto * 0.8f)
-            cubicTo(jc - hw * 0.6f, pie - alto * 0.9f, jc - cuello, pie - alto * 0.9f, jc - cuello, pie - alto * 0.95f)
-            lineTo(jc - cuello * 1.18f, bocaY)
-            lineTo(jc + cuello * 1.18f, bocaY)
-            lineTo(jc + cuello, pie - alto * 0.95f)
-            cubicTo(jc + cuello, pie - alto * 0.9f, jc + hw * 0.6f, pie - alto * 0.9f, jc + hw * 0.8f, pie - alto * 0.8f)
-            cubicTo(jc + hw * 1.1f, pie - alto * 0.56f, jc + hw * 1.02f, pie - alto * 0.1f, jc + hw * 0.3f, pie)
-            close()
-        }
-        // Las asas, del hombro al cuerpo.
-        listOf(-1f, 1f).forEach { s ->
-            drawPath(Path().apply {
-                moveTo(jc + s * hw * 0.62f, pie - alto * 0.86f)
-                cubicTo(jc + s * hw * 1.18f, pie - alto * 0.88f, jc + s * hw * 1.2f, pie - alto * 0.7f, jc + s * hw * 0.98f, pie - alto * 0.66f)
-            }, mezcla(barro, Color.Black, 0.25f), style = Stroke(hw * 0.12f, cap = StrokeCap.Round))
-        }
-        drawPath(cuerpo, Brush.horizontalGradient(listOf(mezcla(barro, Color.White, 0.12f), barro, mezcla(barro, Color.Black, 0.2f), mezcla(barro, Color.Black, 0.45f)), jc - hw * 1.1f, jc + hw * 1.1f))
-        clipPath(cuerpo) {
-            for (k in 1..16) {
-                val yy = pie - alto * (0.05f * k)
-                drawLine(Color.Black.copy(alpha = 0.06f), Offset(jc - hw * 1.2f, yy), Offset(jc + hw * 1.2f, yy + 1 * u), 0.6f * u)
-            }
-            // La franja peinada del hombro: dos ondas paralelas.
-            for (j in 0 until 2) {
-                val y0 = pie - alto * (0.72f - 0.03f * j)
-                val onda = Path().apply {
-                    moveTo(jc - hw * 1.1f, y0)
-                    var x = jc - hw * 1.1f
-                    while (x < jc + hw * 1.1f) { quadraticTo(x + hw * 0.1f, y0 - 2.4f * u, x + hw * 0.2f, y0); quadraticTo(x + hw * 0.3f, y0 + 2.4f * u, x + hw * 0.4f, y0); x += hw * 0.4f }
-                }
-                drawPath(onda, mezcla(barro, Color.Black, 0.4f).copy(alpha = 0.55f), style = Stroke(0.8f * u))
-            }
-            // Las manchas y los desconchones de los años.
-            for (k in 0 until 7) mancha(Offset(jc + hw * (azar(147, k) * 1.8f - 0.9f), pie - alto * (0.1f + 0.6f * azar(149, k))), (4f + 8f * azar(151, k)) * u, Color.Black.copy(alpha = 0.08f))
-            for (k in 0 until 3) {
-                val o = Offset(jc + hw * (azar(153, k) * 1.4f - 0.7f), pie - alto * (0.15f + 0.5f * azar(155, k)))
-                drawPath(contornoIrregular(Rect(o.x, o.y, o.x + 6 * u, o.y + 3.5f * u), 157 + k, 8, 0.25f), mezcla(barro, Color.White, 0.3f).copy(alpha = 0.6f))
-            }
-        }
-        drawPath(cuerpo, Color.Black.copy(alpha = 0.3f), style = Stroke(0.8f * u))
-        // Por dentro de la boca, al abrirse: la oscuridad, los lomos de los códices y la luz que sale.
-        val bocaR = Rect(jc - cuello * 1.18f, bocaY - cuello * 0.32f, jc + cuello * 1.18f, bocaY + cuello * 0.32f)
-        if (alzar > 0f) {
-            drawOval(c(Color(0xFF1C140E)), bocaR.topLeft, bocaR.size)
-            clipPath(Path().apply { addOval(bocaR) }) {
-                listOf(-0.5f, 0.05f, 0.55f).forEachIndexed { k, f ->
-                    val x = jc + cuello * f
-                    drawRoundRect(j(CUEROS[k]), Offset(x - cuello * 0.24f, bocaY - cuello * 0.1f - k * 0.8f * u), Size(cuello * 0.48f, cuello * 1.2f), CornerRadius(1.5f * u))
-                    drawLine(j(CORREA), Offset(x - cuello * 0.24f, bocaY + cuello * 0.14f), Offset(x + cuello * 0.24f, bocaY + cuello * 0.14f), 1.2f * u)
-                }
-                mancha(Offset(jc, bocaY), cuello * 1.4f, GRIETA.copy(alpha = 0.6f * alzar))
-            }
-            val luz = Path().apply {
-                moveTo(bocaR.left + cuello * 0.3f, bocaY); lineTo(bocaR.right - cuello * 0.3f, bocaY)
-                lineTo(jc + cuello * 2.2f, bocaY - h * 0.3f); lineTo(jc - cuello * 2.2f, bocaY - h * 0.3f); close()
-            }
-            drawPath(luz, Brush.verticalGradient(listOf(GRIETA_HALO.copy(alpha = 0.32f * alzar), Color.Transparent), bocaY, bocaY - h * 0.3f))
-            mancha(Offset(jc, bocaY - cuello * 0.6f), cuello * 4.5f, GRIETA_HALO.copy(alpha = 0.24f * alzar))
-        }
-        // El cordel: dos vueltas al cuello que sujetan la tapa; se afloja al partirse la bula.
-        val cordelA = (1f - romper * 1.3f).coerceIn(0f, 1f)
-        if (cordelA > 0f) listOf(bocaY + 8 * u, bocaY + 12 * u).forEach { yy ->
-            cordel(Path().apply { moveTo(jc - cuello * 1.1f, yy - 1 * u); quadraticTo(jc, yy + 2.5f * u, jc + cuello * 1.1f, yy - 1 * u) }, j(CORDEL).copy(alpha = cordelA), 1.3f * u)
-        }
-        // La tapa: el cuenco boca abajo con el barro del sello alrededor; al abrirse se levanta y se ladea.
-        withTransform({
-            translate(hw * 0.9f * alzar, -h * 0.17f * alzar)
-            rotate(32f * alzar, Offset(jc, bocaY))
-        }) {
-            val sello = Path().apply {
-                moveTo(jc - cuello * 1.45f, bocaY + 6 * u)
-                var x = jc - cuello * 1.45f; var j = 0
-                while (x < jc + cuello * 1.45f) { lineTo(x, bocaY + (5f + 2.5f * azar(161, j)) * u); x += 3 * u; j++ }
-                lineTo(jc + cuello * 1.45f, bocaY + 5 * u); lineTo(jc + cuello * 1.3f, bocaY - 2 * u); lineTo(jc - cuello * 1.3f, bocaY - 2 * u); close()
-            }
-            // El sello de barro oscuro, apretado a mano alrededor de la tapa, con las marcas de los dedos.
-            val selloCol = j(mezcla(BARRO, Color(0xFF2E2620), 0.45f))
-            drawPath(sello, Brush.horizontalGradient(listOf(mezcla(selloCol, Color.White, 0.12f), selloCol, mezcla(selloCol, Color.Black, 0.35f)), jc - cuello * 1.45f, jc + cuello * 1.45f))
-            for (k in 0 until 4) drawOval(Color.White.copy(alpha = 0.08f), Offset(jc - cuello * 1.1f + k * cuello * 0.6f, bocaY - 0.5f * u), Size(cuello * 0.4f, 3 * u))
-            val tapa = Path().apply {
-                moveTo(jc - cuello * 1.5f, bocaY - 1 * u)
-                cubicTo(jc - cuello * 1.45f, bocaY - cuello * 1.25f, jc + cuello * 1.45f, bocaY - cuello * 1.25f, jc + cuello * 1.5f, bocaY - 1 * u)
-                close()
-            }
-            drawPath(tapa, Brush.horizontalGradient(listOf(mezcla(barro, Color.White, 0.14f), barro, mezcla(barro, Color.Black, 0.35f)), jc - cuello * 1.5f, jc + cuello * 1.5f))
-            drawPath(tapa, Color.Black.copy(alpha = 0.3f), style = Stroke(0.7f * u))
-            drawOval(mezcla(barro, Color.Black, 0.3f), Offset(jc - cuello * 0.32f, bocaY - cuello * 1.02f), Size(cuello * 0.64f, cuello * 0.22f))
-        }
-        // La bula sobre el nudo: entera, o partida en dos.
-        val pc = Offset(jc, bocaY + 12 * u)
-        val rb = minOf(cuello * 0.7f, 9 * u)
-        if (romper <= 0f) bullaArcontes(pc, rb, j(BARRO_CLARO), 1f, e.semilla)
-        else if (romper < 1f || alzar < 0.6f) {
-            val pr = Rect(pc.x - rb * 1.15f, pc.y - rb * 1.15f, pc.x + rb * 1.15f, pc.y + rb * 1.15f)
-            withTransform({ translate(-2 * u * romper, -1 * u * romper); rotate(-10f * romper, pc) }) { clipPath(mitad(pr, pc.y, true, e.semilla)) { bullaArcontes(pc, rb, j(BARRO_CLARO), 1f, e.semilla) } }
-            withTransform({ translate(2 * u * romper, 4 * u * romper); rotate(8f * romper, pc) }) { clipPath(mitad(pr, pc.y, false, e.semilla)) { bullaArcontes(pc, rb, j(BARRO_CLARO), 1f, e.semilla) } }
-        }
-        // La tira de papiro con el nombre y la cuenta, colgada del cuello.
-        val tira = Rect(w * 0.55f, h * 0.3f, w * 0.96f, h * 0.55f)
-        cordel(Path().apply { moveTo(jc + cuello, bocaY + 10 * u); quadraticTo(w * 0.5f, bocaY + 2 * u, tira.left + 6 * u, tira.top + 3 * u) }, j(CORDEL), 1.1f * u)
-        rotate(-2f, tira.center) {
-            hoja(tira, papel(oscuro, false, 0.4f), e.semilla + 3, 0.3f, 0.02f)
-            drawCircle(Color.Black.copy(alpha = 0.4f), 1.6f * u, Offset(tira.left + 6 * u, tira.top + 4 * u))
-            textoEn(medidor, e.nombre, Rect(tira.left + 10 * u, tira.top + tira.height * 0.08f, tira.right - 8 * u, tira.top + tira.height * 0.52f), TITULO, tinta(oscuro), 15f, peso = FontWeight.Bold, minimo = 8f)
-            diples(tira.left + 14 * u, tira.right - 12 * u, tira.top + tira.height * 0.57f, 3.2f * u, ocre(oscuro).copy(alpha = 0.7f), 0.6f * u, haciaCentro = true, hueco = 5 * u)
-            textoEn(medidor, e.cuenta, Rect(tira.left + 8 * u, tira.top + tira.height * 0.63f, tira.right - 8 * u, tira.bottom - tira.height * 0.08f), TEXTO, tinta(oscuro).copy(alpha = 0.85f), 10f, minimo = 6f)
-        }
-        // La luz: de día, el sol que entra desde la boca de la cueva; de noche, el resplandor de la lámpara.
-        if (!oscuro) rayo(Offset(-w * 0.1f, 0f) to Offset(w * 0.16f, 0f), Offset(w * 0.22f, suelo) to Offset(w * 0.7f, suelo), 0.85f, 41)
-        else resplandor(Offset(rep.center.x + 14 * u, rep.top - 15 * u), w * 0.7f)
-    }
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaArcontes) { libreta(e, medidor, oscuro) }
 
-    /**
-     * La pestaña de un día: la etiqueta de papiro que se ataba a los rollos y a los códices, de orillas roídas, con su agujero y
-     * el cordel; en el cordel, la cuenta del color del ánimo (de hueso, si no hay). La letra hebrea del día de la semana va
-     * arriba y el número del día en grande.
-     */
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        rotate(-2f + 4f * azar(e.semilla, 1), Offset(w / 2, h / 2)) {
-            val tira = Rect(4 * u, 10 * u, w - 4 * u, h - 3 * u)
-            hoja(tira, papel(oscuro, false), e.semilla, 0.3f, 0.025f)
-            val agujero = Offset(w / 2, tira.top + 4 * u)
-            cordel(Path().apply { moveTo(agujero.x - 0.6f * u, agujero.y); lineTo(w / 2 - 3 * u, 0f) }, t(CORDEL, oscuro, false), 0.9f * u)
-            cordel(Path().apply { moveTo(agujero.x + 0.6f * u, agujero.y); lineTo(w / 2 + 3 * u, 0f) }, t(CORDEL, oscuro, false), 0.9f * u)
-            drawCircle(Color.Black.copy(alpha = 0.45f), 1.4f * u, agujero)
-            cuenta(Offset(w / 2, 4.5f * u), 2.6f * u, e.tono, oscuro)
-            textoEn(medidor, e.semana, Rect(tira.right - 16 * u, tira.top + 1.5f * u, tira.right - 2 * u, tira.top + 11 * u), TITULO, ocre(oscuro), 8f, minimo = 5f)
-            textoEn(medidor, e.dia, Rect(tira.left, tira.top + 10 * u, tira.right, tira.bottom - 8 * u), TITULO, tinta(oscuro), 17f, peso = FontWeight.Bold, minimo = 8f)
-            diples(tira.left + 5 * u, tira.right - 5 * u, tira.bottom - 4.5f * u, 2.6f * u, ocre(oscuro).copy(alpha = 0.6f), 0.5f * u, haciaCentro = true, hueco = 2 * u)
-        }
-    }
+    /** La pestaña de un día: un rollo de papiro de pie, con el día arriba y la camisa del color del ánimo (ver [IndiceLibretaArcontes]). */
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaArcontes) { pestana(e, medidor, oscuro) }
 
     /** El rótulo de un mes: la tira de papiro con el nombre, entre dos filas de diplés que apuntan hacia ella. */
     override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
