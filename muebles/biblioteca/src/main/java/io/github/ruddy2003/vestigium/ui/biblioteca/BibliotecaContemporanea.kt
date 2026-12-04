@@ -159,12 +159,21 @@ object EstanteUrbe : DisenoBiblioteca {
         val papel = papelTapa(oscuro, e.noche)
         val cu = Rect(w * 0.03f, h * 0.1f, w * 0.95f, h * 0.95f)
         val bisagra = cu.left + w * 0.06f
-        // La sombra en la mesa y el canto de las hojas, que asoma abajo y a la derecha.
-        drawRoundRect(Color.Black.copy(alpha = 0.18f), cu.topLeft + Offset(3 * u, 5 * u), cu.size, CornerRadius(6 * u))
+        // De noche (fuera del sueño), la velita encendida en su vaso de vidrio ámbar, abajo a la izquierda: su luz pinta la tapa y el lomo.
+        val vela = Offset(cu.left + w * 0.045f, cu.bottom + 2.6f * u)
+        val arde = oscuro && !e.noche
+        val p = pinturaTapa(tapa, oscuro, e.noche, cu, vela)
+        val alcance = maxOf(cu.top, vela.y - w * 0.27f)
+        // Donde descansa: la repisa de mármol del bar, con su canto y su filo; encima, la sombra con color del quaderno.
+        repisaTapa(cu, vela, p, arde, e.noche)
+        val sombra = if (oscuro || e.noche) SOMBRA_TAPA_NOCHE.copy(alpha = 0.55f) else SOMBRA_TAPA.copy(alpha = 0.3f)
+        drawRoundRect(sombra, cu.topLeft + (if (arde) Offset(6 * u, 2.5f * u) else Offset(4.5f * u, 4 * u)), cu.size, CornerRadius(6 * u))
         drawRoundRect(c(PAPEL), cu.topLeft + Offset(2.5f * u, 2.5f * u), cu.size, CornerRadius(6 * u))
+        // El canto de las hojas, abajo y a la derecha (de noche, el de la derecha con el frío del bar).
+        val rayaDerecha = if (arde) FRIO_TAPA.copy(alpha = 0.3f) else c(TINTA).copy(alpha = 0.14f)
         for (k in 1..3) {
             drawLine(c(TINTA).copy(alpha = 0.14f), Offset(cu.left + 8 * u, cu.bottom + k * 0.7f * u), Offset(cu.right + 1 * u, cu.bottom + k * 0.7f * u), 0.5f * u)
-            drawLine(c(TINTA).copy(alpha = 0.14f), Offset(cu.right + k * 0.7f * u, cu.top + 6 * u), Offset(cu.right + k * 0.7f * u, cu.bottom + 1 * u), 0.5f * u)
+            drawLine(rayaDerecha, Offset(cu.right + k * 0.7f * u, cu.top + 6 * u), Offset(cu.right + k * 0.7f * u, cu.bottom + 1 * u), 0.5f * u)
         }
         // Los boletos de autobús guardados entre las hojas, que asoman por arriba: más cuanto más escribiste.
         val lleno = (e.palabras / 800f).coerceIn(0f, 1f)
@@ -197,12 +206,17 @@ object EstanteUrbe : DisenoBiblioteca {
         val sx = 1f - a
         if (sx > 0.02f) scale(sx, 1f, Offset(bisagra, cu.center.y)) {
             drawRoundRect(tapa, cu.topLeft, cu.size, CornerRadius(6 * u))
+            // (La luz de la velita solo se pinta donde se ve, junto al lomo y bajo la etiqueta; a su radio ya es la tapa misma: sin costura.)
+            if (arde) {
+                drawRect(p.luz, Offset(bisagra - 1 * u, alcance), Size(w * 0.15f + 8 * u - bisagra, cu.bottom - alcance))
+                drawRect(p.luz, Offset(w * 0.15f, h * 0.905f - 8 * u), Size(vela.x + w * 0.27f - w * 0.15f, cu.bottom - h * 0.905f + 8 * u))
+            }
             var y = cu.top + 2 * u
             while (y < cu.bottom) { drawLine(Color.Black.copy(alpha = 0.04f), Offset(cu.left, y), Offset(cu.right, y), 0.6f * u); y += 3 * u }
-            // De noche, la luz de los faroles entra por las lamas de la persiana y raya la tapa.
+            // En el sueño, la luna entra por las lamas de la persiana y raya la tapa: cada raya es la misma cartulina, más clara y fría.
             if (e.noche) clipRect(cu.left, cu.top, cu.right, cu.bottom) {
                 rotate(-20f, cu.center) {
-                    for (k in 0 until 5) drawRect(FAROL.copy(alpha = 0.07f), Offset(cu.left + cu.width * (0.08f + 0.2f * k), cu.top - cu.height), Size(cu.width * 0.06f, cu.height * 3))
+                    for (k in 0 until 5) drawRect(p.rayo, Offset(cu.left + cu.width * (0.08f + 0.2f * k), cu.top - cu.height), Size(cu.width * 0.06f, cu.height * 3))
                 }
             }
             // La franja de arriba con «QUADERNO» y el sello en seco; de noche, una luna.
@@ -244,6 +258,9 @@ object EstanteUrbe : DisenoBiblioteca {
                 val desgaste = Path().apply { moveTo(o.x, o.y + s0 * 9 * u); lineTo(o.x, o.y); lineTo(o.x - 9 * u, o.y); close() }
                 drawPath(desgaste, Color.White.copy(alpha = 0.08f))
             }
+            if (!arde) drawLine(if (e.noche) LUNA_FRIA.copy(alpha = 0.45f) else SOL_TAPA.copy(alpha = 0.32f), Offset(bisagra, cu.top + 0.6f * u), Offset(cu.right - 6 * u, cu.top + 0.6f * u), 0.9f * u)
+            if (arde || e.noche) drawLine((if (arde) FRIO_TAPA else LUNA_FRIA).copy(alpha = 0.5f), Offset(cu.right - 0.6f * u, cu.top + 6 * u), Offset(cu.right - 0.6f * u, cu.bottom - 6 * u), 0.9f * u)
+            if (arde) drawLine(p.halo, Offset(cu.left + 4 * u, cu.bottom - 0.6f * u), Offset(cu.left + w * 0.45f, cu.bottom - 0.6f * u), 1 * u)
             // Al girar, la tapa se ve de canto y se oscurece.
             if (a > 0f) drawRoundRect(Color.Black.copy(alpha = 0.35f * a), cu.topLeft, cu.size, CornerRadius(6 * u))
         }
@@ -255,21 +272,122 @@ object EstanteUrbe : DisenoBiblioteca {
         }
         // El lomo de tela, a la izquierda, con su trama y su brillo.
         drawRoundRect(tapa, cu.topLeft, Size(bisagra - cu.left + 2 * u, cu.height), CornerRadius(6 * u))
+        if (arde) drawRoundRect(p.luz, Offset(cu.left, alcance), Size(bisagra - cu.left + 2 * u, cu.bottom - alcance), CornerRadius(6 * u))
         drawRect(Color.Black.copy(alpha = 0.3f), cu.topLeft, Size(bisagra - cu.left, cu.height))
         var lx = cu.left + 1.5f * u
         while (lx < bisagra) { drawLine(Color.White.copy(alpha = 0.05f), Offset(lx, cu.top), Offset(lx, cu.bottom), 0.5f * u); lx += 1.8f * u }
         drawLine(Color.White.copy(alpha = 0.16f), Offset(bisagra, cu.top), Offset(bisagra, cu.bottom), 0.8f * u)
         drawLine(Color.Black.copy(alpha = 0.25f), Offset(bisagra + 1 * u, cu.top), Offset(bisagra + 1 * u, cu.bottom), 0.6f * u)
+        if (arde) drawLine(p.halo, Offset(cu.left + 1 * u, cu.top + 6 * u), Offset(cu.left + 1 * u, cu.bottom - 3 * u), 1.1f * u)
+        else if (!e.noche) drawLine(SOL_TAPA.copy(alpha = 0.3f), Offset(cu.left + 1 * u, cu.top + 6 * u), Offset(cu.left + 1 * u, cu.bottom - 6 * u), 0.9f * u)
         // La liga elástica que lo cierra: al abrirse, se suelta hacia la derecha.
         val liga = (1f - a * 2.2f).coerceAtLeast(0f)
         if (liga > 0f) {
             val xl = w * 0.865f + a * w * 0.12f
-            drawRect(Color.Black.copy(alpha = 0.25f * liga), Offset(xl + 1.4f * u, cu.top), Size(w * 0.028f, cu.height))
+            drawRect((if (oscuro || e.noche) SOMBRA_TAPA_NOCHE else SOMBRA_TAPA).copy(alpha = 0.35f * liga), Offset(xl + 1.4f * u, cu.top), Size(w * 0.028f, cu.height))
             drawRect(c(Color(0xFF17181A)).copy(alpha = liga), Offset(xl, cu.top - 1.5f * u), Size(w * 0.028f, cu.height + 3 * u))
             drawLine(Color.White.copy(alpha = 0.2f * liga), Offset(xl + w * 0.007f, cu.top), Offset(xl + w * 0.007f, cu.bottom), 0.7f * u)
             var ty = cu.top + 2 * u
             while (ty < cu.bottom) { drawLine(Color.White.copy(alpha = 0.05f * liga), Offset(xl, ty), Offset(xl + w * 0.028f, ty), 0.5f * u); ty += 2 * u }
+            if (arde) drawLine(FRIO_TAPA.copy(alpha = 0.45f * liga), Offset(xl + w * 0.028f - 0.5f * u, cu.top), Offset(xl + w * 0.028f - 0.5f * u, cu.bottom), 0.7f * u)
         }
+        if (arde) velaTapa(vela, p.brillo)
+    }
+
+    /**
+     * Lo que la tapa pinta igual de un cuadro a otro: los tonos de la repisa y los degradados (la luz de la velita en la tapa, su
+     * halo en los filos, el brillo de la llama, las dos puntas de la repisa de noche, la luna del sueño). Se arma una vez por
+     * tamaño, tono de la tapa y modo, y se guarda.
+     */
+    private class PinturaTapa(val w: Float, val h: Float, val tapa: Color, val oscuro: Boolean, val noche: Boolean, u: Float, cu: Rect, vela: Offset) {
+        private val hondo = hundidoUrbe(MARMOL)
+        private val luna = mezcla(hondo, frioUrbe(MARMOL), 0.55f)
+        val veta = (if (oscuro || noche) hondo else MARMOL_VETA).copy(alpha = 0.35f)
+        // De día y en el sueño, la repisa en tonos lisos: la cara de arriba, el canto y el pie del canto.
+        val cara = if (noche) luna else mezcla(MARMOL, SOL_TAPA, 0.3f)
+        val canto = if (noche) mezcla(luna, hondo, 0.45f) else MARMOL_CANTO_TAPA
+        val pie = if (noche) mezcla(luna, hondo, 0.7f) else mezcla(MARMOL_CANTO_TAPA, SOMBRA_TAPA, 0.22f)
+        // De noche, el tono hundido del medio y los degradados cortos de las dos puntas: la de la velita y la del bar.
+        val medio = mezcla(hondo, Color.Black, 0.12f)
+        val izq = vela.x + w * 0.3f
+        val der = w * 0.988f - w * 0.14f
+        val puntaVela = Brush.horizontalGradient(listOf(mezcla(calidoUrbe(MARMOL), hondo, 0.1f), medio), vela.x, izq)
+        val puntaBar = Brush.horizontalGradient(listOf(medio, mezcla(mezcla(hondo, frioUrbe(MARMOL), 0.7f), hondo, 0.25f)), der, w * 0.988f)
+        val luz = Brush.radialGradient(0f to mezcla(tapa, VELA_TAPA, 0.34f), 0.4f to mezcla(tapa, VELA_TAPA, 0.1f), 1f to tapa, center = vela, radius = w * 0.27f)
+        val halo = Brush.radialGradient(0f to VELA_TAPA.copy(alpha = 0.75f), 0.4f to VELA_TAPA.copy(alpha = 0.3f), 1f to Color.Transparent,
+            center = Offset(vela.x, vela.y - 12 * u), radius = w * 0.42f)
+        val brillo = Brush.radialGradient(listOf(VELA_TAPA.copy(alpha = 0.3f), Color.Transparent), Offset(vela.x, vela.y - 12 * u), 16 * u)
+        // La luna del sueño, más fuerte arriba a la derecha, por donde entra.
+        val rayo = Brush.linearGradient(listOf(mezcla(tapa, LUNA_FRIA, 0.2f), mezcla(tapa, LUNA_FRIA, 0.07f)), Offset(cu.right, cu.top), Offset(cu.left, cu.bottom))
+    }
+
+    private var guardadaTapa: PinturaTapa? = null
+
+    private fun DrawScope.pinturaTapa(tapa: Color, oscuro: Boolean, noche: Boolean, cu: Rect, vela: Offset): PinturaTapa =
+        guardadaTapa?.takeIf { it.w == size.width && it.h == size.height && it.tapa == tapa && it.oscuro == oscuro && it.noche == noche }
+            ?: PinturaTapa(size.width, size.height, tapa, oscuro, noche, density, cu, vela).also { guardadaTapa = it }
+
+    /** Las luces y sombras de la tapa: el sol, la sombra violeta parda, el vino violeta de la noche, la velita, el bar y la luna. */
+    private val SOL_TAPA = Color(0xFFFFF0D2)
+    private val SOMBRA_TAPA = Color(0xFF5C4058)
+    private val SOMBRA_TAPA_NOCHE = Color(0xFF1C1420)
+    private val VELA_TAPA = Color(0xFFFFC56E)
+    private val FRIO_TAPA = Color(0xFFD6ECFF)
+    private val LUNA_FRIA = Color(0xFFC9DAF2)
+
+    /**
+     * La repisa de mármol del bar bajo el quaderno: la cara de arriba, que asoma un poco, y el canto redondo con su filo de luz y
+     * sus vetas. De día, al sol; de noche, encendida por la velita a la izquierda, hundida en el medio y con el frío del bar en el
+     * extremo de la derecha; en el sueño, a la luz de la luna.
+     */
+    private fun DrawScope.repisaTapa(cu: Rect, vela: Offset, p: PinturaTapa, arde: Boolean, noche: Boolean) {
+        val u = density
+        val w = size.width; val h = size.height
+        val x0 = w * 0.012f; val x1 = w * 0.988f
+        val arriba = Rect(x0, cu.bottom - 8 * u, x1, cu.bottom + 3 * u)
+        val canto = Rect(x0, arriba.bottom, x1, minOf(h - 0.5f * u, arriba.bottom + 5.5f * u))
+        if (arde) {
+            val alto = canto.bottom - arriba.top
+            drawRect(p.medio, Offset(p.izq, arriba.top), Size(p.der - p.izq, alto))
+            drawRect(p.puntaVela, arriba.topLeft, Size(p.izq - x0, alto))
+            drawRect(p.puntaBar, Offset(p.der, arriba.top), Size(x1 - p.der, alto))
+        } else {
+            drawRect(p.cara, arriba.topLeft, arriba.size)
+            drawRect(p.canto, canto.topLeft, canto.size)
+            drawRect(p.pie, Offset(x0, canto.bottom - 1.8f * u), Size(x1 - x0, 1.8f * u))
+        }
+        // Las vetas, en el canto; el filo de luz del borde redondo; la sombra que echa abajo.
+        for (k in 0 until 3) {
+            val vx = x0 + (x1 - x0) * (0.17f + 0.31f * k)
+            drawLine(p.veta, Offset(vx, canto.top + 1 * u), Offset(vx + 9 * u, canto.bottom - 1 * u), 0.6f * u)
+        }
+        if (arde) drawLine(p.halo, Offset(x0, canto.top + 0.4f * u), Offset(vela.x + w * 0.42f, canto.top + 0.4f * u), 0.8f * u)
+        else drawLine(if (noche) LUNA_FRIA.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.7f), Offset(x0, canto.top + 0.4f * u), Offset(x1, canto.top + 0.4f * u), 0.8f * u)
+        drawLine((if (p.oscuro || noche) SOMBRA_TAPA_NOCHE else SOMBRA_TAPA).copy(alpha = 0.3f), Offset(x0, canto.bottom), Offset(x1, canto.bottom), 0.9f * u)
+        // De noche, la punta de la derecha mira al bar.
+        if (arde) drawLine(FRIO_TAPA.copy(alpha = 0.5f), Offset(x1 - 0.4f * u, arriba.top + 8 * u), Offset(x1 - 0.4f * u, canto.bottom), 0.8f * u)
+    }
+
+    private val MARMOL_CANTO_TAPA = Color(0xFFD9D3C6)
+
+    /**
+     * La velita encendida en su vaso de vidrio ámbar, en la repisa delante del lomo: el vaso que brilla por dentro, con su borde y su
+     * culo grueso, la cazoleta de aluminio con la cera, la mecha y la llama con su corazón blanco.
+     */
+    private fun DrawScope.velaTapa(p: Offset, brillo: Brush) {
+        val u = density
+        val r = Rect(p.x - 6.5f * u, p.y - 11 * u, p.x + 6.5f * u, p.y)
+        drawOval(SOMBRA_TAPA_NOCHE.copy(alpha = 0.4f), Offset(r.left - 1 * u, r.bottom - 1.6f * u), Size(r.width + 5 * u, 3 * u))
+        drawCircle(brillo, 16 * u, Offset(p.x, r.top - 1 * u))
+        drawRoundRect(Color(0xFFD5853A), r.topLeft, r.size, CornerRadius(2 * u))
+        drawRoundRect(Color(0xFFF2A54A), r.topLeft, Size(r.width, 4.5f * u), CornerRadius(2 * u))
+        drawRect(Color(0xFFE8DCC8).copy(alpha = 0.75f), Offset(r.left + 2 * u, r.bottom - 5.5f * u), Size(r.width - 4 * u, 2.6f * u))
+        drawRoundRect(Color(0xFF7A3E18), Offset(r.left, r.bottom - 2.2f * u), Size(r.width, 2.2f * u), CornerRadius(1 * u))
+        drawOval(Color(0xFFFFD28A), Offset(r.left, r.top - 1.2f * u), Size(r.width, 2.4f * u), style = Stroke(0.7f * u))
+        drawLine(Color.White.copy(alpha = 0.5f), Offset(r.left + 2 * u, r.top + 2 * u), Offset(r.left + 2 * u, r.bottom - 3 * u), 0.8f * u)
+        // La llama: una gota alta con su corazón blanco, por encima del borde del vaso.
+        drawOval(VELA_TAPA, Offset(p.x - 1.6f * u, r.top - 5.4f * u), Size(3.2f * u, 7 * u))
+        drawOval(Color(0xFFFFF4DC), Offset(p.x - 0.8f * u, r.top - 3.4f * u), Size(1.6f * u, 3.6f * u))
     }
 
     // ---------------------------------------------------------------- la página y el escritor
