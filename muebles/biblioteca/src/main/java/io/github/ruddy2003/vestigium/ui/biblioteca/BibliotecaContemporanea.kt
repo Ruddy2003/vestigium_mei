@@ -5,12 +5,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -25,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +46,7 @@ import io.github.ruddy2003.vestigium.ui.ideario.vetas
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
 
@@ -8730,7 +8735,9 @@ object EstanteAbismo : DisenoBiblioteca {
  * pared del mismo cuarto que el fichero del Ideario (`MuebleEstanteUrss.kt`: la pared a dos tonos, el proyector de cine, la lámpara
  * colgada de vidrio verde; cada entrada es un libro de tela, un rollo de carteles o un bote de pintura de carteles).
  * La tapa es el libro de tela de frente, con la cuña negra, la estrella en su círculo, la etiqueta «ОТЧЁТ · INFORME»
- * con la fecha, el sello violeta (de noche, la luna), la signatura y la ficha de préstamo asomando.
+ * con la fecha, el sello violeta (de noche, la luna), la signatura y la ficha de préstamo asomando, de pie en la mesa de lectura
+ * de roble de la libreta: de noche la alumbra una vela en su platillo de esmalte, abajo a la derecha, y, en el sueño, la luna
+ * desde la izquierda.
  */
 object EstanteUrss : DisenoBiblioteca {
     private val NOGAL = Color(0xFF5B3A26)
@@ -8802,23 +8809,91 @@ object EstanteUrss : DisenoBiblioteca {
         return r
     }
 
-    override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
+    /**
+     * El color de la tapa con la luz del momento. En el sueño, la misma pieza más tarde, a la luz de la luna: hundida en el azul de
+     * la noche del cuarto (el de los Sueños), no en gris.
+     */
+    private fun tonoTapa(x: Color, oscuro: Boolean, noche: Boolean): Color =
+        if (noche) mezcla(t(x, oscuro, false), PaletaUrss.NOCHE_SUENOS, 0.46f) else t(x, oscuro, false)
+
+    /** Los tonos de la tapa ya mezclados, uno por color y momento (claro, oscuro, sueño claro, sueño oscuro): mezclar en cada dibujo pesaba. */
+    private val tonosTapa = Array(4) { HashMap<Color, Color>() }
+    private fun tonoGuardado(x: Color, oscuro: Boolean, noche: Boolean): Color =
+        tonosTapa[(if (oscuro) 1 else 0) + (if (noche) 2 else 0)].getOrPut(x) { tonoTapa(x, oscuro, noche) }
+
+    /** El roble de la mesa de lectura: el tablero, que recibe la luz de arriba, y el canto, de frente. */
+    private val MESA_TABLERO = mezcla(PaletaUrss.ROBLE, PaletaUrss.ROBLE_LUZ, 0.45f)
+    private val MESA_CANTO = mezcla(PaletaUrss.ROBLE, PaletaUrss.ROBLE_OSC, 0.35f)
+    /** De noche, la ficha y el canto de las hojas encendidos por la vela, y la veta del canto de la mesa (fijos: se mezclan una vez). */
+    private val FICHA_VELA = mezcla(t(CREMA, true, false), PaletaUrss.LLAMA, 0.2f)
+    private val CANTO_VELA = mezcla(t(CREMA, true, false), PaletaUrss.LLAMA, 0.25f)
+    private val VETA_VELA = tonoTapa(PaletaUrss.VETA, true, false).copy(alpha = 0.6f)
+
+    /**
+     * Donde descansa el libro: la mesa de lectura de roble de la libreta, con el tablero, la arista y el canto, y la sombra arrojada
+     * con el color del cuarto, del lado contrario a la luz. De día, la luz fría de arriba a la izquierda; de noche, la vela de la
+     * esquina de abajo a la derecha ([velaTapa]: el tablero se enciende de ese lado y se hunde en el azul verdoso del otro, con el
+     * filo frío de la ventana); en el sueño, la luna por la izquierda. Nada se pinta en la pared: el lienzo es transparente y una
+     * luz en él se cortaría en su borde.
+     */
+    private fun DrawScope.mesaTapa(cu: Rect, oscuro: Boolean, noche: Boolean) {
+        val u = density
+        val w = size.width; val h = size.height
+        val P = PaletaUrss
+        val aire = AireUrss(oscuro, noche)
+        val lampara = oscuro && !noche
+        val y0 = cu.bottom - 3f * u; val y1 = h - 5f * u
+        if (lampara) {
+            drawRect(degradado(0) {
+                val tablero = tonoTapa(MESA_TABLERO, true, false)
+                Brush.horizontalGradient(listOf(mezcla(tablero, P.NOCHE_CUERPO, 0.6f), tablero, mezcla(P.ROBLE_LUZ, P.LLAMA, 0.3f)), 0f, w)
+            }, Offset(0f, y0), Size(w, y1 - y0))
+            drawRect(degradado(1) {
+                val canto = tonoTapa(MESA_CANTO, true, false)
+                Brush.horizontalGradient(listOf(mezcla(canto, P.NOCHE_CUERPO, 0.65f), canto, mezcla(P.ROBLE, P.LLAMA, 0.18f)), 0f, w)
+            }, Offset(0f, y1), Size(w, h - y1))
+            drawRect(degradado(2) { Brush.horizontalGradient(listOf(P.LUNA.copy(alpha = 0.32f), P.LUNA.copy(alpha = 0f), P.LLAMA.copy(alpha = 0f), P.LLAMA.copy(alpha = 0.8f)), 0f, w) }, Offset(0f, y1), Size(w, 0.9f * u))
+        } else {
+            val tablero = tonoTapa(MESA_TABLERO, oscuro, noche)
+            val canto = tonoTapa(MESA_CANTO, oscuro, noche)
+            if (noche) {
+                drawRect(Brush.horizontalGradient(listOf(mezcla(tablero, P.LUNA, 0.24f), tablero, mezcla(tablero, P.NOCHE_SUENOS, 0.5f)), 0f, w), Offset(0f, y0), Size(w, y1 - y0))
+                drawRect(Brush.horizontalGradient(listOf(mezcla(canto, P.LUNA, 0.12f), canto, mezcla(canto, P.NOCHE_SUENOS, 0.55f)), 0f, w), Offset(0f, y1), Size(w, h - y1))
+                drawRect(Brush.horizontalGradient(listOf(P.LUNA.copy(alpha = 0.65f), P.LUNA.copy(alpha = 0f)), 0f, w * 0.8f), Offset(0f, y1), Size(w, 0.9f * u))
+            } else {
+                drawRect(tablero, Offset(0f, y0), Size(w, y1 - y0))
+                drawRect(canto, Offset(0f, y1), Size(w, h - y1))
+                drawRect(P.DIA.copy(alpha = 0.6f), Offset(0f, y1), Size(w, 0.9f * u))
+            }
+        }
+        drawRect(if (lampara) VETA_VELA else tonoTapa(P.VETA, oscuro, noche).copy(alpha = 0.6f), Offset(0f, h - 1.2f * u), Size(w, 1.2f * u))
+        // La sombra en la pared y en el tablero, y la de contacto, justo debajo del canto de las hojas.
+        val dx = if (lampara) -5f * u else 4f * u
+        drawRect(aire.sombra(if (oscuro || noche) 0.42f else 0.24f), cu.topLeft + Offset(dx, 4f * u), cu.size)
+        drawRect(aire.sombra(if (oscuro || noche) 0.5f else 0.3f), Offset(cu.left + dx * 0.5f, cu.bottom + 2.5f * u), Size(cu.width + 3f * u, 2.2f * u))
+    }
+
+    override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect {
         val u = density
         val w = size.width; val h = size.height
         val a = e.abierto.coerceIn(0f, 1f)
-        fun c(x: Color) = t(x, oscuro, e.noche)
+        fun c(x: Color) = tonoGuardado(x, oscuro, e.noche)
+        val P = PaletaUrss
+        val aire = AireUrss(oscuro, e.noche)
+        val lampara = oscuro && !e.noche
         val tela = c(TELAS[(e.semilla and 0x7fffffff) % TELAS.size])
         val crema = cremaTapa(oscuro, e.noche)
         val lleno = (e.palabras / 800f).coerceIn(0f, 1f)
         val cu = Rect(w * 0.02f, h * 0.11f, w * 0.965f, h * 0.95f)
         val bisagra = cu.left + w * 0.06f
-        // De noche, la lámpara de pantalla verde alumbra desde arriba a la izquierda (el único degradado).
-        if (e.noche) mancha(Offset(w * 0.05f, 0f), w * 0.55f, LUZ.copy(alpha = 0.24f))
-        drawRect(Color.Black.copy(alpha = 0.22f), cu.topLeft + Offset(3 * u, 5 * u), cu.size)
+        mesaTapa(cu, oscuro, e.noche)
+        // El filo de luz en los cantos que miran a ella: de día, la luz blanca de arriba; de noche, la vela; en el sueño, la luna.
+        val filo = when { lampara -> P.LLAMA.copy(alpha = 0.7f); e.noche -> P.LUNA.copy(alpha = 0.6f); else -> P.DIA.copy(alpha = 0.6f) }
         // La ficha de préstamo que asoma de su bolsillo por arriba, con los sellos de fecha: más cuanto más escribiste.
         val fc = Rect(w * 0.6f, h * 0.015f, w * 0.84f, h * 0.2f)
-        drawRect(Color.Black.copy(alpha = 0.15f), fc.topLeft + Offset(1 * u, 1 * u), fc.size)
-        drawRect(c(CREMA), fc.topLeft, fc.size)
+        drawRect(aire.sombra(0.2f), fc.topLeft + Offset(if (lampara) -1.5f * u else 1 * u, 1 * u), fc.size)
+        drawRect(if (lampara) FICHA_VELA else c(CREMA), fc.topLeft, fc.size)
+        drawRect(filo, fc.topLeft, Size(fc.width, 0.8f * u))
         drawLine(c(ROJO).copy(alpha = 0.7f), Offset(fc.left, fc.top + 3 * u), Offset(fc.right, fc.top + 3 * u), 0.7f * u)
         textoEn(medidor, "ФОРМУЛЯР", Rect(fc.left + 3 * u, fc.top + 4 * u, fc.right - 3 * u, fc.top + 10 * u), letra, c(TINTA).copy(alpha = 0.7f), 6.5f, espaciado = 1f, minimo = 4.5f)
         val sellos = 1 + (lleno * 3).toInt()
@@ -8829,9 +8904,10 @@ object EstanteUrss : DisenoBiblioteca {
                 drawLine(c(VIOLETA).copy(alpha = 0.6f), Offset(o.x + 2 * u, o.y + 2 * u), Offset(o.x + fc.width * 0.2f - 2 * u, o.y + 2 * u), 0.8f * u)
             }
         }
-        // El canto de las hojas.
-        drawRect(c(CREMA), Offset(cu.left + 3 * u, cu.top + 3 * u), cu.size)
+        // El canto de las hojas; de noche, encendido del lado de la vela.
+        drawRect(if (lampara) CANTO_VELA else c(CREMA), Offset(cu.left + 3 * u, cu.top + 3 * u), cu.size)
         for (k in 1..3) drawLine(c(NOGAL).copy(alpha = 0.3f), Offset(cu.left + 8 * u, cu.bottom + k * 0.7f * u), Offset(cu.right + 2 * u, cu.bottom + k * 0.7f * u), 0.4f * u)
+        if (lampara) drawRect(filo, Offset(cu.right + 2f * u, cu.top + 4f * u), Size(1f * u, cu.height - 2f * u))
         // Por dentro (se ve al abrirse): el formulario de lectura, con su cuadrícula de casillas y un sello violeta.
         val hoja = Rect(bisagra, cu.top, cu.right, cu.bottom)
         if (a > 0.01f) {
@@ -8851,7 +8927,24 @@ object EstanteUrss : DisenoBiblioteca {
             drawRect(tela, cu.topLeft, cu.size)
             var k = cu.top
             while (k < cu.bottom) { drawLine(Color.White.copy(alpha = 0.04f), Offset(cu.left, k), Offset(cu.right, k), 0.5f * u); k += 2 * u }
-            drawRect(Color.Black.copy(alpha = 0.18f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
+            // En el sueño, la luna roza la tela desde arriba a la izquierda.
+            val rozaLuna = if (e.noche) Brush.linearGradient(listOf(P.LUNA.copy(alpha = 0.22f), P.LUNA.copy(alpha = 0f)), cu.topLeft, Offset(w * 0.42f, cu.bottom)) else null
+            // (solo donde asoma la tela: a la izquierda de la etiqueta y por encima de ella; más allá, el degradado ya no pinta)
+            if (rozaLuna != null) {
+                drawRect(rozaLuna, cu.topLeft, Size(w * 0.34f - cu.left, cu.height))
+                drawRect(rozaLuna, Offset(w * 0.34f, cu.top), Size(cu.right - w * 0.34f, h * 0.175f - cu.top + 1 * u))
+            }
+            // La sombra propia, teñida, en el canto de la derecha y en el de abajo (de noche, el de la derecha mira a la vela), y el
+            // filo de luz en el de arriba, del lado de la luz.
+            if (lampara) drawRect(P.LLAMA.copy(alpha = 0.2f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
+            else drawRect(aire.sombra(0.3f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
+            drawRect(aire.sombra(0.2f), Offset(bisagra, cu.bottom - 3 * u), Size(cu.right - bisagra, 3 * u))
+            if (lampara) {
+                drawRect(degradado(3) { Brush.horizontalGradient(listOf(filo.copy(alpha = 0f), filo), w * 0.45f, cu.right) }, Offset(bisagra, cu.top), Size(cu.right - bisagra, 1.1f * u))
+                drawRect(filo, Offset(cu.right - 1.2f * u, cu.top), Size(1.2f * u, cu.height))
+            } else {
+                drawRect(Brush.horizontalGradient(listOf(filo, filo.copy(alpha = 0.1f)), bisagra, cu.right), Offset(bisagra, cu.top), Size(cu.right - bisagra, 1.1f * u))
+            }
             // La cuña negra que cruza la tapa en diagonal.
             clipRect(cu.left, cu.top, cu.right, cu.bottom) {
                 drawPath(Path().apply {
@@ -8862,7 +8955,8 @@ object EstanteUrss : DisenoBiblioteca {
             // La estrella roja en su círculo blanco.
             val ce = Offset(w * 0.185f, h * 0.36f)
             val rc = minOf(h * 0.13f, w * 0.1f)
-            drawCircle(Color.Black.copy(alpha = 0.25f), rc, Offset(ce.x + 1 * u, ce.y + 1.5f * u))
+            val ladoSombra = if (lampara) -1f else 1f
+            drawCircle(aire.sombra(0.32f), rc, Offset(ce.x + ladoSombra * 1.2f * u, ce.y + 1.5f * u))
             drawCircle(crema, rc, ce)
             drawCircle(c(TINTA), rc, ce, style = Stroke(1.6f * u))
             drawCircle(c(TINTA).copy(alpha = 0.5f), rc * 0.86f, ce, style = Stroke(0.6f * u))
@@ -8874,6 +8968,7 @@ object EstanteUrss : DisenoBiblioteca {
             if (e.noche) {
                 drawCircle(LUNA, rs * 0.75f, cs)
                 drawCircle(tela, rs * 0.64f, Offset(cs.x + rs * 0.34f, cs.y - rs * 0.2f))
+                if (rozaLuna != null) drawCircle(rozaLuna, rs * 0.64f, Offset(cs.x + rs * 0.34f, cs.y - rs * 0.2f))
                 drawCircle(LUNA.copy(alpha = 0.7f), 0.9f * u, Offset(cs.x - rs * 0.9f, cs.y - rs * 0.8f))
             } else {
                 rotate(-12f, cs) {
@@ -8894,7 +8989,7 @@ object EstanteUrss : DisenoBiblioteca {
             textoEn(medidor, "Д-${(e.semilla and 0x7fffffff) % 900 + 100}", Rect(tj.left + 2 * u, tj.top + tj.height * 0.3f, tj.right - 2 * u, tj.bottom - 1 * u), letra, c(TINTA), 9f, minimo = 5.5f)
             // La etiqueta con su banda negra: el informe, el extracto, la fecha y las palabras en sus renglones.
             val et = Rect(w * 0.34f, h * 0.175f, w * 0.92f, h * 0.855f)
-            drawRect(Color.Black.copy(alpha = 0.3f), et.topLeft + Offset(1.2f * u, 1.8f * u), et.size)
+            drawRect(aire.sombra(0.36f), et.topLeft + Offset(ladoSombra * 1.4f * u, 1.8f * u), et.size)
             drawRect(crema, et.topLeft, et.size)
             drawRect(c(TINTA), et.topLeft, et.size, style = Stroke(1.8f * u))
             val banda = Rect(et.left, et.top, et.right, h * 0.27f)
@@ -8922,6 +9017,97 @@ object EstanteUrss : DisenoBiblioteca {
             drawRect(Color.White.copy(alpha = 0.4f), Offset(gx - 1.2f * u, cu.top + cu.height * f - h * 0.05f), Size(0.8f * u, h * 0.1f))
         }
         drawLine(Color.White.copy(alpha = 0.12f), Offset(bisagra, cu.top), Offset(bisagra, cu.bottom), 0.8f * u)
+        // El filo del lomo, del lado de la ventana: de día, la luz; de noche, el frío de fuera; en el sueño, la luna.
+        val frio = if (lampara) P.LUNA.copy(alpha = 0.36f) else filo
+        drawRect(frio, cu.topLeft, Size(1.1f * u, cu.height))
+        drawRect(frio, cu.topLeft, Size(bisagra - cu.left, 1f * u))
+        if (lampara) velaTapa(cu)
+    }
+
+    /**
+     * Lo de la tapa de noche que solo cambia con el tamaño, hecho una vez: los degradados de la mesa y de la luz de la vela (0 a 5,
+     * de colores fijos) y la vela misma en una imagen (6). Rehacerlos en cada dibujo era lo que más pesaba al grabarlo. Se tiran
+     * cuando cambia el tamaño o la densidad.
+     */
+    private val guardados = arrayOfNulls<Any>(7)
+    private val guardadosDe = FloatArray(3)
+    private fun DrawScope.guardado(n: Int, hacer: () -> Any): Any {
+        if (guardadosDe[0] != size.width || guardadosDe[1] != size.height || guardadosDe[2] != density) {
+            guardados.fill(null); guardadosDe[0] = size.width; guardadosDe[1] = size.height; guardadosDe[2] = density
+        }
+        return guardados[n] ?: hacer().also { guardados[n] = it }
+    }
+    private fun DrawScope.degradado(n: Int, hacer: () -> Brush): Brush = guardado(n, hacer) as Brush
+
+    /** La cera de la vela, el esmalte blanco del platillo y su filo azul; el asa, el chorreón y la cera encendida de arriba. */
+    private val CERA = Color(0xFFF1E4C6)
+    private val ESMALTE = Color(0xFFE9E4D6)
+    private val ESMALTE_FILO = Color(0xFF2C4A7A)
+    private val ASA = mezcla(ESMALTE_FILO, PaletaUrss.NOCHE_CUERPO, 0.2f)
+    private val CHORREON = mezcla(CERA, PaletaUrss.LLAMA, 0.3f)
+    private val CERA_ARRIBA = mezcla(CERA, PaletaUrss.LLAMA, 0.7f)
+
+    /**
+     * De noche, la vela de donde viene la luz cálida: un cabo en su platillo de esmalte blanco con el filo azul y el asa de anillo,
+     * de pie en el tablero junto a la esquina de abajo a la derecha del libro (la pisa un poco, sin tapar la etiqueta). Su luz se
+     * pinta en lo que toca: la tela, la etiqueta y el tablero, más cerca más clara; en el aire, solo el halo chico de la llama.
+     */
+    private fun DrawScope.velaTapa(cu: Rect) {
+        val u = density
+        val w = size.width; val h = size.height
+        val P = PaletaUrss
+        val x = minOf(w * 0.955f, w - 10f * u)
+        val yb = h - 6.5f * u
+        val llama = Offset(x + 0.2f * u, yb - 20.5f * u)
+        // La luz en el libro y en el tablero, cada una en su rectángulo (el lienzo es transparente alrededor).
+        val enLibro = Rect(maxOf(cu.left, llama.x - 74f * u), maxOf(cu.top, llama.y - 74f * u), cu.right, cu.bottom)
+        drawRect(degradado(4) { Brush.radialGradient(listOf(P.LLAMA.copy(alpha = 0.3f), P.LLAMA.copy(alpha = 0.1f), P.LLAMA.copy(alpha = 0f)), llama, 74f * u) }, enLibro.topLeft, enLibro.size)
+        val pie = Offset(x, yb - 2f * u)
+        val enMesa = Rect(pie.x - 52f * u, cu.bottom - 3f * u, w, h)
+        drawRect(degradado(5) { Brush.radialGradient(listOf(P.LLAMA.copy(alpha = 0.42f), P.LLAMA.copy(alpha = 0f)), pie, 52f * u) }, enMesa.topLeft, enMesa.size)
+        // La vela, pintada una vez en su imagen (del asa al pie del platillo y a la punta del halo), en píxeles enteros.
+        val caja = Rect(floor(x - 13f * u), floor(yb - 29f * u), ceil(x + 10f * u), ceil(yb + 2.5f * u))
+        val img = guardado(6) {
+            ImageBitmap(caja.width.toInt(), caja.height.toInt()).also { im ->
+                CanvasDrawScope().draw(Density(density), layoutDirection, Canvas(im), caja.size) {
+                    translate(-caja.left, -caja.top) { cuerpoVela(x, yb, llama, u) }
+                }
+            }
+        } as ImageBitmap
+        drawImage(img, caja.topLeft)
+    }
+
+    /** El cuerpo de la vela: el platillo con su asa y su sombra, el cabo de cera, la mecha, el halo y la llama. */
+    private fun DrawScope.cuerpoVela(x: Float, yb: Float, llama: Offset, u: Float) {
+        val P = PaletaUrss
+        // La sombra de contacto del platillo.
+        drawOval(Color.Black.copy(alpha = 0.42f), Offset(x - 9.5f * u, yb - 1.6f * u), Size(19f * u, 3.6f * u))
+        // El asa de anillo, del lado del libro.
+        drawCircle(ASA, 2.1f * u, Offset(x - 9.6f * u, yb - 2.4f * u), style = Stroke(1.1f * u))
+        // El platillo: el canto azul por debajo y la cara de esmalte, encendida junto a la vela.
+        drawOval(ESMALTE_FILO, Offset(x - 8f * u, yb - 2.8f * u), Size(16f * u, 3.4f * u))
+        drawOval(Brush.horizontalGradient(listOf(mezcla(ESMALTE, P.NOCHE_CUERPO, 0.45f), mezcla(ESMALTE, P.LLAMA, 0.35f), mezcla(ESMALTE, P.NOCHE_CUERPO, 0.3f)), x - 7.6f * u, x + 7.6f * u),
+            Offset(x - 7.6f * u, yb - 4.2f * u), Size(15.2f * u, 3f * u))
+        drawOval(ESMALTE_FILO.copy(alpha = 0.8f), Offset(x - 7.6f * u, yb - 4.2f * u), Size(15.2f * u, 3f * u), style = Stroke(0.6f * u))
+        // El cabo de cera: más claro arriba (la llama lo traspasa), en sombra del lado del libro, con su chorreón y el charquito de
+        // cera derretida.
+        val c0 = x - 2.6f * u; val top = yb - 17f * u
+        drawRect(Brush.verticalGradient(listOf(mezcla(CERA, P.LLAMA, 0.55f), CERA, mezcla(CERA, P.NOCHE_CUERPO, 0.35f)), top, yb - 2.8f * u), Offset(c0, top), Size(5.2f * u, yb - 2.8f * u - top))
+        drawRect(mezcla(CERA, P.NOCHE_CUERPO, 0.4f).copy(alpha = 0.5f), Offset(c0, top), Size(1.2f * u, yb - 2.8f * u - top))
+        drawRoundRect(CHORREON, Offset(x + 1.3f * u, top + 0.6f * u), Size(1.5f * u, 5.5f * u), CornerRadius(0.75f * u))
+        drawOval(CERA_ARRIBA, Offset(c0, top - 0.8f * u), Size(5.2f * u, 1.6f * u))
+        // La mecha y la llama: el halo chico, la llama naranja, el corazón claro y el pie azul.
+        drawLine(Color(0xFF2A1E16), Offset(x, top), Offset(x + 0.3f * u, top - 1.8f * u), 0.6f * u)
+        drawCircle(Brush.radialGradient(listOf(P.LLAMA.copy(alpha = 0.55f), P.LLAMA.copy(alpha = 0f)), llama, 8f * u), 8f * u, llama)
+        val f = Path().apply {
+            moveTo(x + 0.3f * u, top - 7.6f * u)
+            cubicTo(x + 1.9f * u, top - 4.6f * u, x + 2f * u, top - 1.6f * u, x + 0.2f * u, top - 0.8f * u)
+            cubicTo(x - 1.6f * u, top - 1.6f * u, x - 1.5f * u, top - 4.4f * u, x + 0.3f * u, top - 7.6f * u)
+            close()
+        }
+        drawPath(f, Color(0xFFFFB648))
+        drawOval(Color(0xFFFFF3CF), Offset(x - 0.6f * u, top - 4.6f * u), Size(1.7f * u, 3.4f * u))
+        drawOval(Color(0xFF4A6AB8).copy(alpha = 0.6f), Offset(x - 0.7f * u, top - 1.7f * u), Size(1.8f * u, 1.1f * u))
     }
 
     // ---------------------------------------------------------------- la página y el escritor
