@@ -151,9 +151,13 @@ internal object LibroLibretaSeda {
             drawPath(poliLibretaSeda(s.br.x + 6f * U, 177f * U, x0, s.tapaAtras + 3f * U, x0 + 26f * U, s.tapaAtras + 2f * U, s.br.x + 30f * U, 178f * U),
                 l.sombra(0.22f))
         } else {
+            // Solo en la tapa, y se apaga al alejarse del libro: más allá la lámpara ya casi no llega y alumbra la luna, a la que
+            // el libro no le tapa nada (no un velo encima de la madera en luna).
             val y0 = s.enTapa(3f, 1.5f)
-            drawPath(poliLibretaSeda(s.bx - 6f * U, 168f * U, s.bx - 6f * U, 177f * U, s.bx - 52f * U, y0 + 2f * U, s.bx - 70f * U, 169f * U),
-                l.sombra(0.36f))
+            clipPath(s.caraTapa()) {
+                drawPath(poliLibretaSeda(s.bx - 6f * U, 168f * U, s.bx - 6f * U, 177f * U, s.bx - 52f * U, y0 + 2f * U, s.bx - 70f * U, 169f * U),
+                    Brush.horizontalGradient(listOf(l.sombra(0f), l.sombra(0.12f), l.sombra(0.32f)), s.bx - 46f * U, s.bx - 6f * U))
+            }
         }
     }
 
@@ -395,7 +399,8 @@ internal object LibroLibretaSeda {
     private fun DrawScope.cuenco(s: SitioLibretaSeda, l: LuzLibretaSeda) {
         val U = s.U; val p = s.cuenco
         val boca = Rect(p.x - 11f * U, p.y - 13f * U, p.x + 11f * U, p.y - 7f * U)
-        drawOval(l.sombra(0.4f), Offset(p.x - (if (l.oscuro) 15f else 9f) * U, p.y - 2.6f * U), Size(24f * U, 5f * U))
+        // Su sombra, a la derecha: de día la echa el sol de la reja; de noche, la luna de la misma reja (la lámpara aquí ya no llega).
+        drawOval(l.sombra(0.4f), Offset(p.x - 9f * U, p.y - 2.6f * U), Size(24f * U, 5f * U))
         // El cálamo, por detrás, apoyado en el borde: de la tinta hacia arriba a la izquierda.
         val pluma0 = Offset(p.x + 3f * U, p.y - 9f * U); val pluma1 = Offset(p.x - 13f * U, p.y - 35f * U)
         drawLine(l.sombra(0.3f), pluma0 + Offset(1.4f * U, 0.6f * U), pluma1 + Offset(1.4f * U, 0.6f * U), 2.2f * U)

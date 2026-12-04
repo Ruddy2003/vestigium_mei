@@ -103,6 +103,12 @@ internal class SitioLibretaSeda(val w: Float, val h: Float, u: Float, val hojas:
     /** La altura de la tapa del arcón (con el fieltro encima, [sobre] dp) a [d] dp de su borde de delante. */
     fun enTapa(d: Float, sobre: Float = 0f) = tapaDelante - (0.5f * d + sobre) * U
 
+    /** La cara de arriba de la tapa del arcón, que se va hacia atrás (con su vuelo de 2 dp a la derecha). */
+    fun caraTapa(): Path {
+        val dx = 0.55f * hondoTapa * U
+        return poliLibretaSeda(arconIzq, tapaDelante, arconDer + 2f * U, tapaDelante, arconDer + dx + 2f * U, tapaAtras, arconIzq + dx, tapaAtras)
+    }
+
     // ---------------------------------------------------------------- el libro y su atril
 
     /** El ancho de la tapa del libro abajo, su borde izquierdo y lo que se angosta arriba a cada lado (el escorzo). */
@@ -296,7 +302,56 @@ internal class LuzLibretaSeda(val s: SitioLibretaSeda, val oscuro: Boolean) {
             drawPath(reja(delante), luz.copy(alpha = a))
         }
     }
+
+    // ---------------------------------------------------------------- la luna en el arcón
+
+    /**
+     * Cuánto le da en [p] la luna de la reja en el arcón, de noche (de 0 a 1; de día, nada): lo de abajo de la mancha del muro,
+     * corrido hacia delante. Llega desde arriba a la izquierda; abajo la corta la misma diagonal del muro (el borde de abajo de la
+     * mancha, que baja hacia la derecha) y a la derecha se apaga en otra diagonal, más empinada. Los dos bordes, blandos.
+     */
+    fun lunaArcon(p: Offset): Float {
+        if (!oscuro) return 0f
+        val x = p.x / U; val y = p.y / U
+        val lado = ((LUNA_LADO - (x - LUNA_TALUD * (y - s.tapaCanto / U))) / LUNA_BLANDO).coerceIn(0f, 1f)
+        val pie = ((LUNA_PIE + LUNA_PIE_TALUD * x - y + 3f) / 7f).coerceIn(0f, 1f)
+        return lado * lado * (3f - 2f * lado) * pie * pie * (3f - 2f * pie)
+    }
+
+    /** El color del [material] donde le da de lleno la luna en el arcón: el mismo material, más claro y virado al frío (no un velo gris). */
+    fun lunaMadera(material: Color): Color =
+        mezcla(Color(material.red * 0.52f, material.green * 0.52f, material.blue * 0.65f), TintaLibretaSeda.LUNA, 0.17f)
+
+    /**
+     * La luna del arcón como degradado: [luz] con la fuerza [a] donde le da de lleno, que se apaga hacia la derecha en la diagonal
+     * empinada de [lunaArcon] (el borde de abajo va aparte, con [pieLuna]).
+     */
+    fun ladoLuna(luz: Color, a: Float): Brush {
+        val d = LUNA_BLANDO * U / (1f + LUNA_TALUD * LUNA_TALUD)
+        val p0 = Offset((LUNA_LADO - LUNA_BLANDO) * U, s.tapaCanto)
+        return Brush.linearGradient(0f to luz.copy(alpha = a), 0.25f to luz.copy(alpha = a * 0.84f), 0.5f to luz.copy(alpha = a * 0.5f),
+            0.75f to luz.copy(alpha = a * 0.16f), 1f to luz.copy(alpha = 0f), start = p0, end = Offset(p0.x + d, p0.y - LUNA_TALUD * d))
+    }
+
+    /** La máscara del borde de abajo de la luna en el arcón (la diagonal del muro): opaca arriba, transparente abajo, blanda. */
+    fun pieLuna(): Brush {
+        val d = 7f * U / (1f + LUNA_PIE_TALUD * LUNA_PIE_TALUD)
+        val q0 = Offset(60f * U, (LUNA_PIE + LUNA_PIE_TALUD * 60f + 3f) * U)
+        return Brush.linearGradient(0f to Color.Black.copy(alpha = 0f), 0.25f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.5f),
+            0.75f to Color.Black.copy(alpha = 0.84f), 1f to Color.Black, start = q0, end = Offset(q0.x + LUNA_PIE_TALUD * d, q0.y - d))
+    }
 }
+
+/**
+ * La luna de la reja en el arcón, en dp: dónde se apaga del todo a la derecha (a la altura del canto de la tapa), en cuánto y lo
+ * que se corre esa diagonal hacia la derecha por cada dp que baja; y su borde de abajo, el de la mancha de la reja de noche en el
+ * frente del arcón (34 dp delante del muro: 58 − 17 + 150 + 0.3 · 32.5), con la inclinación de la mancha del muro.
+ */
+private const val LUNA_LADO = 130f
+private const val LUNA_BLANDO = 36f
+private const val LUNA_TALUD = 0.45f
+private const val LUNA_PIE = 200.75f
+private const val LUNA_PIE_TALUD = 0.3f
 
 /**
  * La libreta de momentos de la Ruta de la Seda: el libro plegado de momentos, en el rincón donde escribe Nanai-vandak, en el

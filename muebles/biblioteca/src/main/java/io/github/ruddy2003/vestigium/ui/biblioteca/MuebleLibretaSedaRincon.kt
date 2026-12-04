@@ -4,8 +4,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -426,7 +428,9 @@ internal object RinconLibretaSeda {
         val cara = poliLibretaSeda(x0, s.tapaDelante, x1 + 2f * U, s.tapaDelante, x1 + dx + 2f * U, s.tapaAtras, x0 + dx, s.tapaAtras)
         drawPath(cara, l.aLoAncho(x0, x1 + dx, s.tapaAtras, col = mezcla(T.ALAMO, T.ALAMO_LUZ, 0.35f)))
         clipPath(cara) {
-            with(l) { rejaEn(cara, 22f, mezcla(T.ALAMO, T.ALAMO_LUZ, 0.35f), Offset(x0, s.tapaDelante), 0.9f) }
+            // De día, la mancha del sol de la reja; de noche, la luna, que en la tapa (mira arriba) da más que en el frente.
+            if (l.oscuro) drawRect(l.ladoLuna(l.lunaMadera(mezcla(T.ALAMO, T.ALAMO_LUZ, 0.35f)), 0.85f), Offset(x0, s.tapaAtras), Size(160f * U - x0, s.tapaDelante - s.tapaAtras))
+            else with(l) { rejaEn(cara, 22f, mezcla(T.ALAMO, T.ALAMO_LUZ, 0.35f), Offset(x0, s.tapaDelante), 0.9f) }
             var y = s.tapaAtras + 1.6f * U; var j = 0
             while (y < s.tapaDelante) {
                 drawLine(l.sombra(0.12f + 0.1f * azar(6160, j)), Offset(x0, y), Offset(x1 + dx, y + (azar(6161, j) - 0.5f) * 1.2f * U), 0.6f * U)
@@ -436,12 +440,15 @@ internal object RinconLibretaSeda {
         // El canto de la tapa, que vuela un poco sobre el frente.
         val canto = Rect(x0 - 2f * U, s.tapaDelante, x1 + 2f * U, s.tapaCanto)
         drawRect(l.aLoAncho(canto.left, canto.right, canto.center.y, col = T.ALAMO), canto.topLeft, canto.size)
+        if (l.oscuro) drawRect(l.ladoLuna(l.lunaMadera(T.ALAMO), 0.7f), canto.topLeft, Size(160f * U - canto.left, canto.height))
         drawRect(l.filo(0.5f, Offset(x1, canto.top)), canto.topLeft, Size(canto.width, 0.9f * U))
+        // De noche, el borde de la tapa recibe la luna de lleno: su filo frío.
+        if (l.oscuro) drawRect(filoLuna(l, 0.5f, canto.left, 160f * U, canto.top), canto.topLeft, Size(160f * U - canto.left, 0.9f * U))
         drawRect(l.sombra(0.4f), Offset(canto.left, canto.bottom), Size(canto.width, 1.6f * U))
         // El frente.
         val frente = Rect(x0, s.tapaCanto, x1, s.frente1)
         drawRect(l.aLoAncho(x0, x1, frente.center.y, 0.15f, T.ALAMO), frente.topLeft, frente.size)
-        with(l) { rejaEn(Path().apply { addRect(frente) }, 34f, T.ALAMO, Offset(x0, frente.center.y), 0.9f) }
+        if (l.oscuro) lunaFrente(s, l, frente) else with(l) { rejaEn(Path().apply { addRect(frente) }, 34f, T.ALAMO, Offset(x0, frente.center.y), 0.9f) }
         clipRect(frente.left, frente.top, frente.right, frente.bottom) {
             // Las tablas, a lo largo, con su veta.
             var y = frente.top; var j = 0
@@ -462,7 +469,8 @@ internal object RinconLibretaSeda {
         drawLine(l.t(mezcla(T.ALAMO, T.ALAMO_LUZ, 0.6f), Offset(x0, fy)), Offset(x0 + 6f * U, fy), Offset(x1 - 6f * U, fy), 2.4f * U, cap = StrokeCap.Round,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.4f * U)))
         val mitad = (x0 + x1) / 2
-        listOf(Rect(x0 + 14f * U, frente.top + 12f * U, mitad - 16f * U, frente.bottom - 6f * U), Rect(mitad + 16f * U, frente.top + 12f * U, x1 - 14f * U, frente.bottom - 6f * U)).forEach { t ->
+        val tableros = listOf(Rect(x0 + 14f * U, frente.top + 12f * U, mitad - 16f * U, frente.bottom - 6f * U), Rect(mitad + 16f * U, frente.top + 12f * U, x1 - 14f * U, frente.bottom - 6f * U))
+        tableros.forEach { t ->
             if (t.width > 8f * U) {
                 drawRect(l.sombra(0.3f), t.topLeft, Size(t.width, 1.6f * U))
                 drawRect(l.sombra(0.22f), t.topLeft, Size(1.6f * U, t.height))
@@ -489,6 +497,7 @@ internal object RinconLibretaSeda {
                 drawCircle(l.t(mezcla(T.BRONCE, T.HOLLIN, 0.5f), p), 0.9f * U, p + o)
             }
         }
+        if (l.oscuro) lunaRelieve(s, l, frente, fy, tableros)
         // Los pies de taco.
         listOf(x0 + 2f * U, mitad - 6f * U, x1 - 14f * U).forEach { x ->
             val pie = Rect(x, s.frente1, x + 12f * U, s.pies)
@@ -497,6 +506,78 @@ internal object RinconLibretaSeda {
             drawRect(l.sombra(0.4f), pie.topLeft, Size(pie.width, 1.5f * U))
         }
         aldaba(s, l, Offset(mitad, frente.top))
+    }
+
+    /** De noche, el filo frío de la luna a lo largo de [y], de [x0] a [x1], con la fuerza [a] donde le da de lleno. */
+    private fun filoLuna(l: LuzLibretaSeda, a: Float, x0: Float, x1: Float, y: Float): Brush =
+        Brush.horizontalGradient(List(12) { i -> T.LUNA.copy(alpha = (a * l.lunaArcon(Offset(x0 + (x1 - x0) * i / 11f, y))).coerceIn(0f, 1f)) }, x0, x1)
+
+    /** De noche, el color [col] a lo largo de [y], de [x0] a [x1], con la luna que le da en cada punto (con la fuerza [a]). */
+    private fun conLuna(l: LuzLibretaSeda, col: Color, a: Float, x0: Float, x1: Float, y: Float): Brush =
+        Brush.horizontalGradient(List(12) { i ->
+            val p = Offset(x0 + (x1 - x0) * i / 11f, y)
+            mezcla(l.t(col, p), l.lunaMadera(col), (a * l.lunaArcon(p)).coerceIn(0f, 1f))
+        }, x0, x1)
+
+    /**
+     * De noche, la luna de la reja en el frente del arcón, como superficie: el álamo alumbrado en frío, más flojo que en la tapa
+     * (el frente no mira arriba), con el borde de abajo en la diagonal del muro y el de la derecha en la diagonal empinada, los
+     * dos blandos: el degradado del lado, en una capa, recortado por el del borde de abajo.
+     */
+    private fun DrawScope.lunaFrente(s: SitioLibretaSeda, l: LuzLibretaSeda, frente: Rect) {
+        val caja = Rect(frente.left, frente.top, minOf(frente.right, 160f * s.U), frente.bottom)
+        if (caja.width <= 1f) return
+        drawContext.canvas.saveLayer(caja, Paint())
+        drawRect(l.ladoLuna(l.lunaMadera(T.ALAMO), 0.55f), caja.topLeft, caja.size)
+        drawRect(l.pieLuna(), caja.topLeft, caja.size, blendMode = BlendMode.DstIn)
+        drawContext.canvas.restore()
+    }
+
+    /**
+     * De noche, el relieve del frente recibe la luna de la reja donde le da: el labio de arriba de cada tabla bajo su junta, la
+     * moldura de perlas (cada perla, alumbrada, con su brillo frío arriba), el labio de abajo de cada tablero rehundido, su roseta
+     * de perlas y la cantonera de arriba a la izquierda. La sombrita de abajo de cada cosa ya la tienen.
+     */
+    private fun DrawScope.lunaRelieve(s: SitioLibretaSeda, l: LuzLibretaSeda, frente: Rect, fy: Float, tableros: List<Rect>) {
+        val U = s.U
+        val x0 = frente.left; val x1 = minOf(frente.right, 160f * U)
+        if (x1 <= x0 + 1f) return
+        clipRect(frente.left, frente.top, frente.right, frente.bottom) {
+            var y = frente.top + 15.5f * U
+            while (y < frente.bottom) {
+                drawLine(filoLuna(l, 0.22f, x0, x1, y + 0.8f * U), Offset(x0, y + 0.8f * U), Offset(x1, y + 0.8f * U), 0.5f * U)
+                y += 15.5f * U
+            }
+        }
+        // La moldura: las perlas desde el mismo punto que las de noche, para que caigan encima.
+        val a = Offset(x0 + 6f * U, fy); val b = Offset(minOf(frente.right - 6f * U, x1), fy)
+        if (b.x > a.x) {
+            val perlas = PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.4f * U))
+            drawLine(conLuna(l, mezcla(T.ALAMO, T.ALAMO_LUZ, 0.6f), 0.85f, a.x, b.x, fy), a, b, 2.4f * U, cap = StrokeCap.Round, pathEffect = perlas)
+            drawLine(filoLuna(l, 0.6f, a.x, b.x, fy), a - Offset(0f, 0.55f * U), b - Offset(0f, 0.55f * U), 1.1f * U, cap = StrokeCap.Round, pathEffect = perlas)
+        }
+        tableros.forEach { t ->
+            if (t.width > 8f * U && t.left < x1) {
+                drawRect(filoLuna(l, 0.28f, t.left, minOf(t.right, x1), t.bottom), Offset(t.left, t.bottom - 0.9f * U), Size(minOf(t.right, x1) - t.left, 0.9f * U))
+                val c = t.center; val r = minOf(t.height, t.width) * 0.3f
+                val m = l.lunaArcon(c)
+                if (m > 0.02f) {
+                    val perla = mezcla(T.ALAMO, T.ALAMO_LUZ, 0.5f); val boton = mezcla(T.ALAMO, T.ALAMO_LUZ, 0.4f)
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(0.01f, 3f * U))
+                    drawCircle(mezcla(l.t(perla, c), l.lunaMadera(perla), 0.85f * m), r, c, style = Stroke(1.6f * U, cap = StrokeCap.Round, pathEffect = dash))
+                    drawCircle(T.LUNA.copy(alpha = 0.6f * m), r, c - Offset(0.3f * U, 0.35f * U), style = Stroke(0.8f * U, cap = StrokeCap.Round, pathEffect = dash))
+                    drawCircle(mezcla(l.t(boton, c), l.lunaMadera(boton), 0.85f * m), r * 0.3f, c)
+                    drawArc(T.LUNA.copy(alpha = 0.6f * m), 180f, 90f, false, c - Offset(r * 0.3f, r * 0.3f), Size(r * 0.6f, r * 0.6f), style = Stroke(0.6f * U))
+                }
+            }
+        }
+        // La cantonera de arriba a la izquierda: el filo frío en su canto de arriba y en el de la izquierda.
+        val p = Offset(x0, frente.top)
+        val m = l.lunaArcon(p + Offset(4f * U, 4f * U))
+        if (m > 0.02f) {
+            drawLine(T.LUNA.copy(alpha = 0.4f * m), p + Offset(0f, 0.35f * U), p + Offset(13f * U, 0.35f * U), 0.7f * U)
+            drawLine(T.LUNA.copy(alpha = 0.22f * m), p + Offset(0.35f * U, 0f), p + Offset(0.35f * U, 13f * U), 0.7f * U)
+        }
     }
 
     /** La aldaba de bronce, que baja de la tapa al frente, con su cordón trenzado y la bula de arcilla sellada. */
@@ -574,6 +655,22 @@ internal object RinconLibretaSeda {
         }
         drawPath(cuerpo, l.t(T.AZAFRAN, r.center), style = Stroke(1.4f * U))
         drawPath(cuerpo, l.filo(0.4f, r.topLeft), style = Stroke(0.5f * U))
+        // De noche, el lomo recibe la luna de la reja (de la izquierda): el verde alumbrado en frío bajo el lomo y su filo.
+        if (l.oscuro) {
+            val lomo = Path().apply {
+                moveTo(r.left, r.top + 10f * U)
+                cubicTo(r.left + r.width * 0.3f, r.top - 2f * U, r.right - r.width * 0.25f, r.top + 1f * U, r.right - 3f * U, r.top + 9f * U)
+            }
+            val verde = l.lunaMadera(T.VERDE)
+            clipPath(cuerpo) {
+                translate(0f, 2.4f * U) {
+                    drawPath(lomo, Brush.horizontalGradient(listOf(verde.copy(alpha = 0.5f), verde.copy(alpha = 0.3f), verde.copy(alpha = 0f)), r.left + 6f * U, r.right),
+                        style = Stroke(4.5f * U))
+                }
+            }
+            drawPath(lomo, Brush.horizontalGradient(listOf(T.LUNA.copy(alpha = 0.7f), T.LUNA.copy(alpha = 0.45f), T.LUNA.copy(alpha = 0f)), r.left + 8f * U, r.right - 2f * U),
+                style = Stroke(0.9f * U, cap = StrokeCap.Round))
+        }
         // El botón del medio, hundido.
         val b = Offset(r.center.x + 4f * U, r.top + 18f * U)
         drawCircle(l.sombra(0.35f), 2.6f * U, b)
