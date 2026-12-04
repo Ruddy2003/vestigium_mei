@@ -26,12 +26,17 @@ import kotlin.math.sin
 
 /**
  * Lo fijo del rincón de la libreta de Abismo ([MuebleLibretaAbismo]), pintado una vez por tamaño y modo: la pared de tablas con la
- * mancha de la escotilla, el bao con su curva, la tubería de cobre de la bomba, el reloj de bolsillo en su clavo, el farol, el
+ * mancha del ojo de buey, el bao con su curva, la tubería de cobre de la bomba, el reloj de bolsillo en su clavo, el farol, el
  * pupitre (el tablero, su canto y los cajones), el tintero de barco con su pluma, la pizarra de buceo con su lápiz y los
  * candeleros de la barandilla de mar (la varilla, que pasa por delante del libro, va con él).
  */
 internal object RinconLibretaAbismo {
     private val P = PaletaAbismo
+    /** Lo que crece el óvalo en los tres pasos de la penumbra, en U, de noche (la luna, más neta) y de día (el sol, más suave)... */
+    private val PENUMBRA_NOCHE = floatArrayOf(9f, 5.5f, 2.5f)
+    private val PENUMBRA_DIA = floatArrayOf(15f, 9f, 4f)
+    /** ...y la luz de cada paso. */
+    private val PASOS = floatArrayOf(0.15f, 0.4f, 0.7f)
 
     fun DrawScope.rincon(s: SitioLibretaAbismo, l: LuzLibretaAbismo) {
         pared(s, l)
@@ -48,11 +53,28 @@ internal object RinconLibretaAbismo {
 
     // ---------------------------------------------------------------- la pared
 
-    /** La pared entera y, donde cae la mancha de la escotilla, la misma pared pintada con esa luz (y su penumbra). */
+    /** La pared entera y, donde cae la mancha del ojo de buey, la misma pared pintada con esa luz (y su penumbra, más ancha de día). */
     private fun DrawScope.pared(s: SitioLibretaAbismo, l: LuzLibretaAbismo) {
         paredCon(s, l, 0f)
-        clipPath(s.pano(l.oscuro, 0f, 3f)) { paredCon(s, l, 0.4f) }
+        val pen = if (l.oscuro) PENUMBRA_NOCHE else PENUMBRA_DIA
+        for (i in pen.indices) clipPath(s.pano(l.oscuro, 0f, pen[i])) { paredCon(s, l, PASOS[i]) }
         clipPath(s.pano(l.oscuro)) { paredCon(s, l, 1f) }
+    }
+
+    /**
+     * Pinta [cuerpo] (un plano y lo que lleva) como lo deja la mancha del ojo de buey corrida [corrido]: fuera de ella, en los tres
+     * pasos de su penumbra y dentro, estos recortados a [zona] y al óvalo. Así la luz pinta la superficie con su propio color y el
+     * borde es el del óvalo en ese plano. [cuerpo] tiene que empezar por algo opaco que cubra [zona].
+     */
+    private inline fun DrawScope.conMancha(s: SitioLibretaAbismo, l: LuzLibretaAbismo, zona: Rect, corrido: Float, cuerpo: () -> Unit) {
+        l.forzar = 0f
+        cuerpo()
+        val pen = if (l.oscuro) PENUMBRA_NOCHE else PENUMBRA_DIA
+        clipRect(zona.left, zona.top, zona.right, zona.bottom) {
+            for (i in pen.indices) clipPath(s.pano(l.oscuro, corrido, pen[i])) { l.forzar = PASOS[i]; cuerpo() }
+            clipPath(s.pano(l.oscuro, corrido)) { l.forzar = 1f; cuerpo() }
+        }
+        l.forzar = -1f
     }
 
     /** El forro de tablas pintadas de blanco roto (el mamparo del Ideario), con la luz [lit] de la mancha. */
@@ -176,12 +198,11 @@ internal object RinconLibretaAbismo {
             lineTo(x0, y1); close()
         }
         sombraPared(s, l, forma, Offset((x0 + x1) / 2f, (y0 + y1) / 2f), 7f, 0.22f)
-        val t = l.t(Offset(x0 + 20f * U, y0 + 30f * U), -4f * U)
-        drawPath(forma, t.c(P.TECA, -0.04f))
-        clipPath(forma) {
-            vetas(Rect(x0, y0, x1, y1), l.a.dia(P.TECA_OSC, 0f, 0.5f).copy(alpha = 0.35f), 8831, densidad = 0.8f, vertical = true, grosor = 0.6f)
-            if (!l.oscuro) clipPath(s.pano(false, -4f * U)) { drawPath(forma, t.c(P.TECA, 0.1f)) }
+        conMancha(s, l, Rect(x0, y0, x1, y1), -4f * U) {
+            drawPath(forma, l.t(Offset(x0 + 20f * U, y0 + 30f * U), -4f * U).c(P.TECA, -0.04f))
+            clipPath(forma) { vetas(Rect(x0, y0, x1, y1), l.a.dia(P.TECA_OSC, 0f, 0.5f).copy(alpha = 0.35f), 8831, densidad = 0.8f, vertical = true, grosor = 0.6f) }
         }
+        val t = l.t(Offset(x0 + 20f * U, y0 + 30f * U), -4f * U)
         // El canto de la curva, con su luz o su filo frío.
         val canto = Path().apply { moveTo(x1, y0); cubicTo(x1 - 24f * U, y0 + 6f * U, x0 + 22f * U, y1 - 40f * U, x0 + 8f * U, y1) }
         drawPath(canto, t.s(0.4f), style = Stroke(2.2f * u))
@@ -287,34 +308,36 @@ internal object RinconLibretaAbismo {
         val x0 = s.mesaIzq; val x1 = s.mesaDer
         // La sombra del pupitre en la pared: de día a la derecha; de noche, a la izquierda (el farol está a la derecha).
         if (!l.oscuro) drawRect(l.a.sombra(0.2f), Offset(x1, s.mesa + 2f * U), Size(12f * U, h))
-        else drawRect(P.NOCHE.copy(alpha = 0.5f), Offset(x0 - 14f * U, s.mesa + 4f * U), Size(14f * U, h))
-        // El tablero, en escorzo: más ancho delante.
+        else drawRect(Brush.horizontalGradient(listOf(P.NOCHE.copy(alpha = 0f), P.NOCHE.copy(alpha = 0.4f)), x0 - 14f * U, x0), Offset(x0 - 14f * U, s.mesa + 4f * U), Size(14f * U, h))
+        // El tablero, en escorzo: más ancho delante. La mancha le llega corrida (está delante de la pared) y su borde se quiebra.
         val tablero = poligonoAbismo(x0, s.mesa, x1, s.mesa, x1 + 4f * U, s.frente, x0 - 4f * U, s.frente)
-        val paradas = Array(5) { i -> (i / 4f) to l.t(Offset(x0 + (x1 - x0) * i / 4f, s.mesa + 4f * U), -10f * U).c(mezcla(P.TECA, P.TECA_LUZ, 0.45f), 0.02f) }
-        drawPath(tablero, Brush.horizontalGradient(*paradas, startX = x0, endX = x1))
-        clipPath(tablero) {
-            vetas(Rect(x0 - 4f * U, s.mesa, x1 + 4f * U, s.frente), l.a.dia(P.TECA_OSC, 0f, 0.5f).copy(alpha = 0.3f), 8850, densidad = 0.9f, grosor = 0.5f)
-            if (!l.oscuro) clipPath(s.pano(false, -10f * U)) { drawRect(l.t(Offset(s.cx - 80f * U, s.mesa), -10f * U).c(mezcla(P.TECA, P.TECA_LUZ, 0.45f), 0.1f), Offset(x0, s.mesa), Size(x1 - x0, s.frente - s.mesa)) }
-            else clipPath(s.pano(true, -10f * U)) { drawRect(l.t(Offset(s.cx - 90f * U, s.mesa), -10f * U).c(mezcla(P.TECA, P.TECA_LUZ, 0.45f)), Offset(x0, s.mesa), Size(x1 - x0, s.frente - s.mesa)) }
+        conMancha(s, l, Rect(x0 - 4f * U, s.mesa, x1 + 4f * U, s.frente), -14f * U) {
+            val paradas = Array(5) { i -> (i / 4f) to l.t(Offset(x0 + (x1 - x0) * i / 4f, s.mesa + 4f * U), -14f * U).c(mezcla(P.TECA, P.TECA_LUZ, 0.45f), 0.02f) }
+            drawPath(tablero, Brush.horizontalGradient(*paradas, startX = x0, endX = x1))
+            clipPath(tablero) { vetas(Rect(x0 - 4f * U, s.mesa, x1 + 4f * U, s.frente), l.a.dia(P.TECA_OSC, 0f, 0.5f).copy(alpha = 0.3f), 8850, densidad = 0.9f, grosor = 0.5f) }
         }
         drawRect(l.a.sombra(0.3f), Offset(x0, s.mesa), Size(x1 - x0, 1.4f * U))
-        // El canto del tablero, con su chapa de latón arriba.
+        // El canto del tablero, con su chapa de latón arriba, y el cuerpo con los cajones: el plano de delante, más corrido aún.
         val ca = Rect(x0 - 4f * U, s.frente, x1 + 4f * U, s.canto)
-        franja(s, l, ca, P.TECA, 0f, -14f * U)
-        drawRect(l.a.sombra(0.35f), Offset(ca.left, ca.bottom - 1.2f * u), Size(ca.width, 1.2f * u))
-        franja(s, l, Rect(ca.left, ca.top, ca.right, ca.top + 2f * U), P.LATON, 0.04f, -14f * U)
-        drawRect(l.a.brillo(0.6f, l.k(Offset(x1, s.frente))), Offset(ca.left, ca.top), Size(ca.width, 0.8f * u))
-        // El cuerpo: el marco de teca y los cajones.
+        conMancha(s, l, ca, -26f * U) {
+            franja(s, l, ca, P.TECA, 0f, -26f * U)
+            drawRect(l.a.sombra(0.35f), Offset(ca.left, ca.bottom - 1.2f * u), Size(ca.width, 1.2f * u))
+            franja(s, l, Rect(ca.left, ca.top, ca.right, ca.top + 2f * U), P.LATON, 0.04f, -26f * U)
+            drawRect(l.t(Offset(x0, s.frente), -26f * U).let { t -> if (l.oscuro) t.frio(0.7f) else t.b(0.6f) }, Offset(ca.left, ca.top), Size(ca.width * 0.5f, 0.8f * u))
+            drawRect(l.a.brillo(0.6f, l.k(Offset(x1, s.frente))), Offset(ca.center.x, ca.top), Size(ca.width * 0.5f, 0.8f * u))
+        }
         val cu = Rect(x0, s.canto, x1, h + 2f * U)
-        franja(s, l, cu, P.TECA_OSC, 0.05f, -16f * U)
         val medio = s.cx + 12f * U
-        listOf(Rect(x0 + 7f * U, s.cajones, medio - 3f * U, s.cajones + 36f * U), Rect(medio + 3f * U, s.cajones, x1 - 7f * U, s.cajones + 36f * U),
-            Rect(x0 + 7f * U, s.cajones + 42f * U, medio - 3f * U, h + 6f * U), Rect(medio + 3f * U, s.cajones + 42f * U, x1 - 7f * U, h + 6f * U)).forEachIndexed { j, r ->
-            cajon(s, l, r, j)
+        conMancha(s, l, Rect(x0, s.canto, x1, h), -26f * U) {
+            franja(s, l, cu, P.TECA_OSC, 0.05f, -26f * U)
+            listOf(Rect(x0 + 7f * U, s.cajones, medio - 3f * U, s.cajones + 36f * U), Rect(medio + 3f * U, s.cajones, x1 - 7f * U, s.cajones + 36f * U),
+                Rect(x0 + 7f * U, s.cajones + 42f * U, medio - 3f * U, h + 6f * U), Rect(medio + 3f * U, s.cajones + 42f * U, x1 - 7f * U, h + 6f * U)).forEachIndexed { j, r ->
+                cajon(s, l, r, j)
+            }
         }
         // Las cantoneras de latón de las esquinas de arriba.
         listOf(x0 - 4f * U, x1 + 4f * U).forEachIndexed { j, x ->
-            val t = l.t(Offset(x, s.canto), -14f * U)
+            val t = l.t(Offset(x, s.canto), -26f * U)
             val sg = if (j == 0) 1f else -1f
             drawPath(poligonoAbismo(x, s.frente, x + sg * 9f * U, s.frente, x + sg * 9f * U, s.frente + 3f * U, x + sg * 3f * U, s.frente + 3f * U, x + sg * 3f * U, s.canto + 12f * U, x, s.canto + 12f * U), t.c(P.LATON, -0.02f))
             clavoAbismo(Offset(x + sg * 1.6f * U, s.canto + 7f * U), 0.9f * u, l.a, t.k, P.LATON_OSC)
@@ -334,9 +357,9 @@ internal object RinconLibretaAbismo {
     private fun DrawScope.cajon(s: SitioLibretaAbismo, l: LuzLibretaAbismo, r: Rect, j: Int) {
         val U = s.U; val u = density
         drawRect(l.a.sombra(0.45f), Offset(r.left - 1f * u, r.top - 1f * u), Size(r.width + 2f * u, r.height + 2f * u))
-        franja(s, l, r, P.TECA, -0.02f, -16f * U)
+        franja(s, l, r, P.TECA, -0.02f, -26f * U)
         vetas(r, l.a.dia(P.TECA_OSC, 0f, 0.5f).copy(alpha = 0.3f), 8860 + j, densidad = 0.7f, grosor = 0.5f)
-        val tA = l.t(Offset(r.center.x, r.top), -16f * U)
+        val tA = l.t(Offset(r.center.x, r.top), -26f * U)
         drawRect(tA.b(0.45f), r.topLeft, Size(r.width, 1f * u))
         drawRect(tA.b(0.25f), r.topLeft, Size(1f * u, r.height))
         drawRect(tA.s(0.35f), Offset(r.left, r.bottom - 1.6f * u), Size(r.width, 1.6f * u))
@@ -350,7 +373,7 @@ internal object RinconLibretaAbismo {
         // El tirador de concha.
         val c = Offset(r.center.x, r.top + 17f * U)
         if (c.y > r.bottom - 4f * U) return
-        val t = l.t(c, -16f * U)
+        val t = l.t(c, -26f * U)
         drawArc(t.s(0.4f), 0f, 180f, true, Offset(c.x - 9f * U + 1.2f * u, c.y - 5f * U + 2f * u), Size(18f * U, 11f * U))
         drawArc(t.c(P.LATON), 0f, 180f, true, Offset(c.x - 9f * U, c.y - 5f * U), Size(18f * U, 11f * U))
         drawRect(t.c(P.LATON, 0.04f), Offset(c.x - 11f * U, c.y - 2f * U), Size(22f * U, 3f * U))

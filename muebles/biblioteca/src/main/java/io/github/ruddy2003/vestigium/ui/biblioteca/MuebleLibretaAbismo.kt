@@ -14,9 +14,12 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.ruddy2003.vestigium.ui.ideario.mezcla
 import io.github.ruddy2003.vestigium.ui.muebles.granoMueble
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -38,18 +41,25 @@ internal class SitioLibretaAbismo(val w: Float, val h: Float, u: Float, hojas: I
     val mesaIzq = cx - 142f * U
     val mesaDer = cx + 164f * U
     /**
-     * El grueso del libro (de 6 a 32 dp, con las hojas) y su escorzo: el libro está de pie en el tablero, apoyado en la pared, y se
-     * le ven el lomo a la izquierda y el canto de las hojas arriba ([d] va de la tapa de delante a la de atrás).
+     * El grueso del libro (de 6 a 32 dp, con las hojas) y su escorzo: el libro está de pie en el atril de latón del tablero,
+     * recostado en él, y se le ven el lomo a la izquierda y el canto de las hojas arriba ([d] va de la tapa de delante a la de atrás).
      */
     val g = (6f + 26f * sqrt(hojas.coerceIn(0, 240) / 240f)) * U
     val d = Offset(-0.62f * g, -0.34f * g)
-    /** Dónde pisa el libro en el tablero y su tapa de delante; [lomo], el cuero que la envuelve por la izquierda. */
+    /** Dónde pisa el atril en el tablero ([pie]) y dónde el libro en el atril ([apoyo], el suelo de su repisa). */
     val pie = mesa + 4f * U
-    val tapa = Rect(cx - 44f * U, pie - 150f * U, cx + 72f * U, pie)
+    val apoyo = pie - 9f * U
+    /** La tapa de delante (sin recostar) y [lomo], el cuero que la envuelve por la izquierda. */
+    val tapa = Rect(cx - 44f * U, apoyo - 141f * U, cx + 72f * U, apoyo)
     val lomo = 12f * U
-    /** Lo que ocupa el libro más grueso (lo que la barandilla deja libre de candeleros). */
-    val libroIzq = cx - 70f * U
-    val libroDer = cx + 80f * U
+    /**
+     * Lo recostado del libro y del atril: la cabeza va hacia atrás (arriba a la izquierda, como el canto de las hojas), [recuesto]
+     * por cada píxel de alto.
+     */
+    val recuesto = 0.035f
+    /** Lo que ocupan el atril y el libro más grueso (lo que la barandilla deja libre de candeleros). */
+    val libroIzq = cx - 84f * U
+    val libroDer = cx + 96f * U
     /** El farol de latón del Ideario, colgado del bao a la derecha del libro: el gancho y el centro de la llama. */
     val farolX = cx + 126f * U
     val llama = Offset(farolX, 72f * U)
@@ -71,39 +81,47 @@ internal class SitioLibretaAbismo(val w: Float, val h: Float, u: Float, hojas: I
     }
 
     /**
-     * La mancha de la escotilla en la pared (fuera del cuadro, arriba a la izquierda): de día, el sol; de noche, la luna. [corrido]
-     * la corre a la izquierda en lo que está más adelante que la pared; [crece], la penumbra.
+     * La mancha del ojo de buey del costado (fuera del cuadro, arriba a la izquierda) en la pared: el redondo del ojo de buey tendido
+     * en óvalo por la luz, que baja de lado hacia la derecha; de día el sol, de noche la luna. Lo que está más adelante que la pared
+     * la recibe corrida hacia la luz ([corrido], negativo: a la izquierda y arriba), y por eso el borde se quiebra al pasar de la
+     * pared al tablero y del tablero al frente del pupitre. [crece], la penumbra, en U.
      */
     fun pano(oscuro: Boolean, corrido: Float = 0f, crece: Float = 0f): Path {
-        val q = esquinas(oscuro)
-        val y0 = bao - 2f * U; val y1 = h + 4f * U
-        val c = crece * U
+        val o = ovalo(oscuro)
+        val c = Offset(cx + o[0] * U + corrido, o[1] * U + corrido * SUBE)
+        val a = (o[2] + crece) * U; val b = (o[3] + crece) * U
+        val r = Math.toRadians(o[4].toDouble()); val co = cos(r).toFloat(); val si = sin(r).toFloat()
+        val k = 0.5523f
+        fun x(px: Float, py: Float) = c.x + px * co - py * si
+        fun y(px: Float, py: Float) = c.y + px * si + py * co
         return Path().apply {
-            moveTo(cx + q[0] * U + corrido - c, y0)
-            lineTo(cx + q[1] * U + corrido + c, y0)
-            lineTo(cx + q[2] * U + corrido + c, y1)
-            lineTo(cx + q[3] * U + corrido - c, y1)
+            moveTo(x(a, 0f), y(a, 0f))
+            cubicTo(x(a, k * b), y(a, k * b), x(k * a, b), y(k * a, b), x(0f, b), y(0f, b))
+            cubicTo(x(-k * a, b), y(-k * a, b), x(-a, k * b), y(-a, k * b), x(-a, 0f), y(-a, 0f))
+            cubicTo(x(-a, -k * b), y(-a, -k * b), x(-k * a, -b), y(-k * a, -b), x(0f, -b), y(0f, -b))
+            cubicTo(x(k * a, -b), y(k * a, -b), x(a, -k * b), y(a, -k * b), x(a, 0f), y(a, 0f))
             close()
         }
     }
 
-    /** Dónde empieza y acaba la mancha arriba (izquierda, derecha) y abajo (derecha, izquierda), en U desde el centro. */
-    private fun esquinas(oscuro: Boolean) = if (oscuro) PANO_LUNA else PANO_SOL
+    /** El óvalo de la mancha: el centro (en U desde el centro del lienzo y desde arriba), los dos semiejes y el giro, en grados. */
+    private fun ovalo(oscuro: Boolean) = if (oscuro) PANO_LUNA else PANO_SOL
 
-    /** Cuánto le toca a [p] de la mancha de la escotilla (en el plano corrido [corrido]): 1 dentro, 0 fuera, con un borde corto. */
+    /** Cuánto le toca a [p] de la mancha del ojo de buey (en el plano corrido [corrido]): 1 dentro, 0 fuera, con un borde corto. */
     fun enPano(p: Offset, oscuro: Boolean, corrido: Float = 0f): Float {
-        val q = esquinas(oscuro)
-        val y0 = bao - 2f * U; val y1 = h + 4f * U
-        val f = ((p.y - y0) / (y1 - y0)).coerceIn(0f, 1f)
-        val izq = cx + (q[0] + (q[3] - q[0]) * f) * U + corrido
-        val der = cx + (q[1] + (q[2] - q[1]) * f) * U + corrido
-        val borde = 4f * U
-        return (minOf(p.x - izq, der - p.x) / borde + 0.5f).coerceIn(0f, 1f)
+        val o = ovalo(oscuro)
+        val qx = p.x - (cx + o[0] * U + corrido); val qy = p.y - (o[1] * U + corrido * SUBE)
+        val r = Math.toRadians(o[4].toDouble()); val co = cos(r).toFloat(); val si = sin(r).toFloat()
+        val lx = (qx * co + qy * si) / (o[2] * U); val ly = (-qx * si + qy * co) / (o[3] * U)
+        val n = sqrt(lx * lx + ly * ly)
+        return ((1f - n) * o[2] / 4f + 0.5f).coerceIn(0f, 1f)
     }
 
     private companion object {
-        val PANO_SOL = floatArrayOf(-190f, -84f, -12f, -122f)
-        val PANO_LUNA = floatArrayOf(-178f, -116f, -48f, -118f)
+        /** Lo que sube la mancha por cada píxel que se corre a la izquierda (la luz baja más de lo que avanza). */
+        const val SUBE = 1.2f
+        val PANO_SOL = floatArrayOf(-128f, 136f, 66f, 112f, -20f)
+        val PANO_LUNA = floatArrayOf(-120f, 150f, 62f, 118f, -26f)
     }
 }
 
@@ -116,17 +134,30 @@ internal class SitioLibretaAbismo(val w: Float, val h: Float, u: Float, hojas: I
 internal class LuzLibretaAbismo(val s: SitioLibretaAbismo, val oscuro: Boolean) {
     val a = AireAbismo(oscuro, false)
     /** Lo que aclara la mancha: el sol de día, la luna de noche. */
-    val fuerza = if (oscuro) 0.72f else 0.62f
+    val fuerza = if (oscuro) 0.9f else 0.55f
+    /** Si pasa de 0, lo que le toca de la mancha a todo lo que se pinte (para pintar un plano entero dentro o fuera de ella). */
+    var forzar = -1f
 
     fun k(p: Offset): Float = if (!oscuro) 1f else s.kFarol(p)
 
     fun color(c: Color, f: Float, k: Float, lit: Float): Color {
         val base = a.dia(c, f, k)
-        return if (lit > 0f) a.sol(c, base, lit * fuerza) else base
+        if (lit <= 0f) return base
+        return if (oscuro) mezcla(base, lunar(c, f), (lit * fuerza).coerceAtMost(1f)) else a.sol(c, base, lit * fuerza)
+    }
+
+    /**
+     * De noche, [c] bajo la luna: su propio color (no el verde azulado de la noche, que lo iguala todo), más apagado y virado al
+     * frío, un paso más claro que lo hundido. Las tablas blancas salen azul gris pálido; la teca, un pardo frío; el latón, gris dorado.
+     */
+    private fun lunar(c: Color, f: Float): Color {
+        val v = if (f < 0f) mezcla(c, Color.Black, -f * 0.5f) else mezcla(c, Color.White, f * 0.3f)
+        val gris = 0.3f * v.red + 0.59f * v.green + 0.11f * v.blue
+        return Color((v.red * 0.65f + gris * 0.35f) * 0.44f, (v.green * 0.65f + gris * 0.35f) * 0.55f, ((v.blue * 0.65f + gris * 0.35f) * 0.66f + 0.03f).coerceAtMost(1f), c.alpha)
     }
 
     /** El tono de [p], en el plano corrido [corrido] respecto de la pared (para la mancha). */
-    fun t(p: Offset, corrido: Float = 0f): TonoLibretaAbismo = TonoLibretaAbismo(this, k(p), s.enPano(p, oscuro, corrido))
+    fun t(p: Offset, corrido: Float = 0f): TonoLibretaAbismo = TonoLibretaAbismo(this, k(p), if (forzar >= 0f) forzar else s.enPano(p, oscuro, corrido))
 
     /** El mismo punto sin la mancha (lo que está en la sombra de otra cosa). */
     fun tSin(p: Offset): TonoLibretaAbismo = TonoLibretaAbismo(this, k(p), 0f)
@@ -137,6 +168,8 @@ internal class TonoLibretaAbismo(val l: LuzLibretaAbismo, val k: Float, val lit:
     fun c(col: Color, f: Float = 0f): Color = l.color(col, f, k, lit)
     /** Sin la mancha, aunque esté dentro (lo que queda a la sombra). */
     fun cs(col: Color, f: Float = 0f): Color = l.color(col, f, k, 0f)
+    /** El mismo sitio, de lleno en la mancha (para la pasada que se recorta a ella). */
+    fun lleno(): TonoLibretaAbismo = TonoLibretaAbismo(l, k, 1f)
     fun s(a: Float): Color = l.a.sombra(a)
     /** El brillo de lo que mira a la luz: de día, crema (más en la mancha); de noche, el filo del farol. */
     fun b(a: Float): Color = if (l.oscuro) l.a.brillo(a, k) else l.a.brillo(a * (0.75f + 0.5f * lit), k)
