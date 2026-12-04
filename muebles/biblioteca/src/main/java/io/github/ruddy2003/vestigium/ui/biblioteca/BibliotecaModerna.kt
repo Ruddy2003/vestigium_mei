@@ -304,14 +304,20 @@ object EstanteEdo : DisenoBiblioteca {
             else -> drawRect(Brush.horizontalGradient(listOf(LUZ_TAPA.copy(alpha = 0.35f), Color.Transparent), 0f, w * 0.7f), Offset(0f, bajo), Size(w * 0.7f, frente - bajo))
         }
         drawLine(if (lado) L.LLAMA.copy(alpha = 0.5f) else if (frio) L.LUNA.copy(alpha = 0.5f) else LUZ_TAPA.copy(alpha = 0.6f), Offset(0f, frente), Offset(w, frente), 0.6f * u)
-        // La sombra del estuche, blanda (dos capas), del lado contrario a la luz y solo en la cara de arriba: lo que asoma a un
-        // lado y por delante (lo demás lo tapa el estuche); y su grueso, de frente.
-        val corre = (if (lado) -1f else 1f) * u
-        for ((d, a) in listOf(7f to 0.13f, 3.5f to 0.2f)) {
-            val dx = d * corre; val arriba = estuche.top + (d + 0.5f) * u; val col = sombraTapa(frio, a)
-            drawRect(col, Offset(if (dx > 0) estuche.right else estuche.left + dx, arriba), Size(d * u, frente - arriba))
-            drawRect(col, Offset(estuche.left + maxOf(dx, 0f), bajo), Size(estuche.width - d * u, frente - bajo))
-        }
+        // La sombra del estuche: una sola, blanda y con color, del lado contrario a la luz y solo en la cara de arriba. Lo que
+        // asoma a un lado (se apaga hacia fuera, con la punta de arriba en diagonal) y por delante (se apaga hacia el canto); lo
+        // demás lo tapa el estuche. Y su grueso, de frente.
+        val d = 8f * u; val der = !lado
+        val col = sombraTapa(frio, 0.3f); val nada = col.copy(alpha = 0f)
+        val borde = if (der) estuche.right else estuche.left; val fuera = if (der) borde + d else borde - d
+        drawPath(Path().apply {
+            moveTo(borde, estuche.top + 2 * u); lineTo(fuera, estuche.top + d); lineTo(fuera, frente); lineTo(borde, frente); close()
+        }, Brush.horizontalGradient(listOf(col, nada), borde, fuera))
+        drawPath(Path().apply {
+            if (der) { moveTo(estuche.left + 2 * u, bajo); lineTo(estuche.right, bajo); lineTo(estuche.right, frente); lineTo(estuche.left + d, frente) }
+            else { moveTo(estuche.left, bajo); lineTo(estuche.right - 2 * u, bajo); lineTo(estuche.right - d, frente); lineTo(estuche.left, frente) }
+            close()
+        }, Brush.verticalGradient(listOf(col, nada), bajo, frente))
         drawRect(mezcla(tela, if (frio) NOCHE else SOMBRA_TAPA, 0.45f), Offset(estuche.left, bajo), Size(estuche.width, 3 * u))
     }
 
