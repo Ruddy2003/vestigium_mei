@@ -61,7 +61,7 @@ enum class Contenedor(val nombre: String, val hoja: String) {
     TETRAD("Cuaderno escolar", "hoja"),
     /** Frente exterior: el cartucho de datos de la célula, un bloque de baquelita con su etiqueta y su muesca. */
     CARTUCHO("Cartucho de datos", "bloque"),
-    /** Arcontes: la jarra alta de barro, sellada, con el códice de papiro dentro, como la que guardó los de Nag Hammadi. */
+    /** Arcontes: la jarra alta de barro, abierta y con su tapa en el suelo, con los rollos de papiro asomando por la boca (la idea viene de la de Nag Hammadi). */
     JARRA("Jarra de los destellos", "hoja de papiro"),
     /** Galia: el haz de tablillas enceradas en su estuche de cuero (que fueran de cera es recurso: César no dice el material). */
     HAZ("Haz de tablillas", "tablilla encerada"),
