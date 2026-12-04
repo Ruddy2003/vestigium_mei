@@ -115,7 +115,12 @@ internal object CarnetLibretaDeco {
         val silueta = Path().apply { addPath(respaldoForma(s)); addPath(trasera(s, s.v + tablero(s))) }
         // Una sola sombra blanda en la pared: de día, abajo a la derecha; de noche, hacia fuera del aplique.
         val hasta = if (!l.oscuro) Offset(15f * u, 9f * u) else Offset(-20f * u, 6f * u)
-        clipRect(0f, s.cornisa, s.w, s.mesaFondo) {
+        // Solo se ve del lado al que cae (lo de dentro lo tapan el atril y la libreta, y ambos se angostan hacia arriba): se pinta
+        // nada más esa franja, desde el borde más adentro de ese lado, y cuesta mucho menos.
+        val d = s.v + tablero(s); val vu = 1.6f * u; val grada = GRADAS.last().first * u
+        val x0 = if (!l.oscuro) minOf(s.der + s.atras.x + grada, s.tr.x + d.x + vu, s.br.x + d.x + vu) - u else 0f
+        val x1 = if (!l.oscuro) s.w else maxOf(s.izq + s.atras.x - grada, s.tl.x + d.x, s.bl.x + d.x) + u
+        clipRect(x0, s.cornisa, x1, s.mesaFondo) {
             sombraBlandaLibretaDeco(silueta, hasta, l.sombra(if (!l.oscuro) 0.36f else 0.41f), 12)
         }
         // En la cubierta, la sombra de la peana.
