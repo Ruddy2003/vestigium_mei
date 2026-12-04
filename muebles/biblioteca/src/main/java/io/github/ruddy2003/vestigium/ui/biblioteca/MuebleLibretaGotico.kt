@@ -75,6 +75,8 @@ internal object PaletaLibretaGotico {
     val AMBAR = Color(0xFFE8A458)
     val FUEGO = Color(0xFFFFE2A8)
     val LUNA = Color(0xFFB4C2E2)
+    /** El azul de las sombras grandes de noche: lo que la vela no alcanza, teñido por la luna. */
+    val FRIA = Color(0xFF1B2643)
     val SOMBRA = SOMBRA_MUEBLE
     /** Los tintes leves que deja la vidriera en la mancha de sol: azul, grana y oro. */
     val VIDRIO_AZUL = Color(0xFF5A78C0)
@@ -171,22 +173,23 @@ internal class SitioLibretaGotico(val w: Float, val h: Float, u: Float) {
     val cuerno = Offset(cx - 75f * U, 112f * U)
     val jarra = Offset(cx - 152f * U, bancoArriba + 1f * U)
 
-    /** Una lanceta de la mancha de la ventana, torcida por la luz que entra de arriba a la izquierda. */
-    private fun lanceta(x0: Float, ancho: Float): Path = Path().apply {
+    /**
+     * La mancha de la ventana de la izquierda (de día el sol, de noche la luna): una lanceta torcida en el muro por la luz que
+     * entra de arriba a la izquierda, encogida [d] por cada lado (la mancha se pinta en capas de afuera adentro, así su borde
+     * se funde).
+     */
+    fun mancha(d: Float): Path = Path().apply {
         val corre = 0.38f
-        val alto = 134f * U; val y0 = 2f * U; val flecha = 26f * U
-        fun q(x: Float, y: Float) = Offset(x + (y - y0) * corre, y)
-        val a = q(x0, y0 + alto); val b = q(x0, y0 + flecha); val c = q(x0 + ancho / 2f, y0); val d = q(x0 + ancho, y0 + flecha); val e = q(x0 + ancho, y0 + alto)
+        val base = 2f * U
+        val x0 = cx - 173f * U + d; val ancho = 31f * U - 2f * d
+        val y0 = base + d; val alto = 134f * U - 2f * d; val flecha = 28f * U - 0.5f * d
+        fun q(x: Float, y: Float) = Offset(x + (y - base) * corre, y)
+        val a = q(x0, y0 + alto); val b = q(x0, y0 + flecha); val c = q(x0 + ancho / 2f, y0); val e = q(x0 + ancho, y0 + flecha); val f = q(x0 + ancho, y0 + alto)
         moveTo(a.x, a.y); lineTo(b.x, b.y)
         val c1 = q(x0, y0 + flecha * 0.4f); val c2 = q(x0 + ancho, y0 + flecha * 0.4f)
-        quadraticTo(c1.x, c1.y, c.x, c.y); quadraticTo(c2.x, c2.y, d.x, d.y)
-        lineTo(e.x, e.y); close()
+        quadraticTo(c1.x, c1.y, c.x, c.y); quadraticTo(c2.x, c2.y, e.x, e.y)
+        lineTo(f.x, f.y); close()
     }
-
-    /** La mancha de la ventana de la izquierda (de día el sol, de noche la luna): dos lancetas torcidas en el muro, con su parteluz. */
-    val manchaA: Path = lanceta(cx - 206f * U, 27f * U)
-    val manchaB: Path = lanceta(cx - 171f * U, 27f * U)
-    val mancha: Path = Path().apply { addPath(manchaA); addPath(manchaB) }
 
     /** Cuánto alumbra la vela un punto (de noche): de golpe cerca, poco lejos; abajo llega más estirada. */
     fun kVela(p: Offset): Float {

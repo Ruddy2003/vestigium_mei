@@ -295,7 +295,13 @@ internal object LibroLibretaGotico {
             translate(d.x, d.y) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.5f else 0.34f)) }
             translate(d.x * 0.45f, d.y * 0.45f) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.25f else 0.16f)) }
         }
-        clipRect(0f, 0f, size.width, tb.top) { translate(d.x * 2.4f, d.y * 1.8f) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.16f else 0.15f)) } }
+        clipRect(0f, 0f, size.width, tb.top) {
+            if (a.oscuro) {
+                // De noche, la vela está cerca y baja: la sombra del libro en el muro es grande, sube y se funde; cuatro pasadas
+                // tenues, cada una más corrida, y fría, como la del pupitre.
+                for (k in 0 until 4) translate(d.x * (1.7f + 0.45f * k), d.y * (1.4f + 0.3f * k) - 1.5f * k * U) { drawPath(f.silueta, P.FRIA.copy(alpha = 0.08f)) }
+            } else translate(d.x * 2.4f, d.y * 1.8f) { drawPath(f.silueta, a.sombra(0.15f)) }
+        }
     }
 
     /** La contratapa: su cara de dentro (se ve en las cejas) y sus cantos de terciopelo, el de arriba y el de la derecha. */

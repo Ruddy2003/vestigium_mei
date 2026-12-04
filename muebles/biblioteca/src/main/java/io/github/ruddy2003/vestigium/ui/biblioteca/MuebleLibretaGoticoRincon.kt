@@ -4,14 +4,17 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaGotico as P
 import io.github.ruddy2003.vestigium.ui.ideario.arcoApuntado
@@ -239,27 +242,37 @@ internal object RinconLibretaGotico {
     // ---------------------------------------------------------------- la ventana
 
     /**
-     * La mancha de la ventana de la izquierda (fuera del cuadro): dos lancetas torcidas en el muro, con su parteluz. De día, el
-     * sol con un tinte leve de la vidriera (azul en una, oro en la otra); de noche, la luna. Se pinta otra vez el muro con la luz,
-     * dentro de la mancha; en las columnillas, que están delante del muro, la mancha va corrida hacia la ventana (se quiebra), y
-     * cada columnilla deja su sombra en la piedra encendida.
+     * La mancha de la ventana de la izquierda (fuera del cuadro): una lanceta torcida en el muro. De día, el sol; de noche, la
+     * luna, fría y más discreta (no compite con la vela). No es un panel encima: se pinta otra vez el muro, con sus nichos, sus
+     * juntas, sus molduras y sus columnillas, con esa luz, y se deja ver a través de una máscara de lancetas anidadas, tenues,
+     * que suman luz de afuera adentro: el borde se funde. El relieve la recibe a su modo: el bocel de los arcos y el fuste de
+     * las columnillas, con su canto claro del lado de la ventana, y cada columnilla deja su sombrita en la piedra encendida, del
+     * otro lado.
      */
     private fun DrawScope.manchaVentana(s: SitioLibretaGotico, a: AireGotico) {
         val U = s.U
-        clipPath(s.mancha) {
+        val afuera = s.mancha(-8f * U)
+        val limites = afuera.getBounds().inflate(2f * U)
+        drawContext.canvas.saveLayer(limites, Paint())
+        clipPath(afuera) {
             muro(s, a, true)
             columnasX(s).forEach { x ->
-                // La sombra de la columnilla en la piedra encendida: una franja derecha, corrida a la derecha (la luz viene
-                // de la izquierda), del ancho del fuste.
-                drawRect(piedra(s, a, P.CALIZA, Offset(x, 150f * U), -0.3f, false), Offset(x + s.columna * 0.5f + 1.5f * U, s.arranque + 3f * U),
-                    Size(s.columna * 0.9f, s.bancoArriba - s.arranque - 3f * U))
+                // La sombrita de la columnilla en la piedra encendida, a su derecha (la luz viene de la izquierda): la piedra sin
+                // la luz de la ventana, que se gasta hacia afuera.
+                val x0 = x + s.columna * 0.5f + 0.6f * U
+                val sombra = piedra(s, a, P.CALIZA, Offset(x, 150f * U), -0.3f, false)
+                drawRect(Brush.horizontalGradient(listOf(sombra, sombra.copy(alpha = 0f)), x0, x0 + s.columna * 1.3f),
+                    Offset(x0, s.arranque + 3f * U), Size(s.columna * 1.3f, s.bancoArriba - s.arranque - 3f * U))
             }
-            if (!a.oscuro) {
-                clipPath(s.manchaA) { drawRect(P.VIDRIO_AZUL.copy(alpha = 0.09f), Offset.Zero, Size(s.w, s.bancoArriba)) }
-                clipPath(s.manchaB) { drawRect(P.VIDRIO_ORO.copy(alpha = 0.1f), Offset.Zero, Size(s.w, s.bancoArriba)) }
-            }
+            columnas(s, a, true)
         }
-        clipPath(Path().apply { addPath(s.mancha, Offset(-2.4f * U, -2f * U)) }) { columnas(s, a, true) }
+        // La máscara: nueve lancetas, de 8 dp afuera a 8 dp adentro; en el centro la luz llega a tres cuartos (de día) o a
+        // menos de la mitad (de noche, la luna, que no compite con la vela).
+        drawContext.canvas.saveLayer(limites, Paint().apply { blendMode = BlendMode.DstIn })
+        val capa = Color.Black.copy(alpha = if (a.oscuro) 0.062f else 0.135f)
+        for (k in 0 until 9) drawPath(s.mancha((-8f + 2f * k) * U), capa)
+        drawContext.canvas.restore()
+        drawContext.canvas.restore()
     }
 
     /** Las sombras del pupitre y de la vela en el muro (de día, a la derecha; de noche, lejos de la vela). */
@@ -270,9 +283,17 @@ internal object RinconLibretaGotico {
             drawPath(poligonoGotico(t.right, t.top + 4f * U, t.right + 12f * U, t.top + 10f * U, t.right + 14f * U, s.bancoArriba, t.right, s.bancoArriba), a.sombra(0.2f))
             drawRect(a.sombra(0.14f), Offset(s.velaX + 6f * U, s.cirioArriba + 6f * U), Size(9f * U, s.bancoArriba - s.cirioArriba - 6f * U))
         } else {
-            // El tablero y el libro tapan la vela al muro de la izquierda: una sombra larga y suave.
-            drawPath(poligonoGotico(t.left, t.top + 8f * U, t.left - 26f * U, t.top + 6f * U, t.left - 40f * U, s.bancoArriba, t.left, s.bancoArriba), a.sombra(0.16f))
-            drawPath(poligonoGotico(t.left, t.top + 30f * U, t.left - 14f * U, t.top + 29f * U, t.left - 20f * U, s.bancoArriba, t.left, s.bancoArriba), a.sombra(0.12f))
+            // El tablero y el libro tapan la vela al muro de la izquierda: una sombra blanda, sin bordes, que nace debajo del
+            // pupitre y se gasta hacia la izquierda; fría, porque lo que queda en ella es la luz de la luna.
+            sombraFria(Offset(t.left + 14f * U, s.bancoArriba), 112f * U, 1.3f, 0.3f)
+        }
+    }
+
+    /** Una sombra blanda de noche: un óvalo [ancho] veces más ancho que alto, de radio [r], que se funde del centro afuera. */
+    private fun DrawScope.sombraFria(c: Offset, r: Float, ancho: Float, a: Float) {
+        scale(ancho, 1f, c) {
+            drawCircle(Brush.radialGradient(0f to P.FRIA.copy(alpha = a), 0.45f to P.FRIA.copy(alpha = a * 0.6f), 1f to P.FRIA.copy(alpha = 0f),
+                center = c, radius = r), r, c)
         }
     }
 
@@ -326,9 +347,9 @@ internal object RinconLibretaGotico {
         if (!a.oscuro) {
             drawPath(poligonoGotico(c.right, s.bancoArriba, c.right + 30f * U, s.bancoArriba, z.right + 34f * U, z.bottom, z.right, z.bottom), a.sombra(0.26f))
         } else {
-            // La vela está en el banco, detrás del pupitre: la sombra del pupitre cae hacia delante y a la izquierda, en las losas.
-            drawPath(poligonoGotico(z.left + 4f * U, s.suelo, z.left - 26f * U, s.suelo, z.left - 58f * U, s.h, z.left + 4f * U, s.h), a.sombra(0.22f))
-            drawPath(poligonoGotico(z.left + 4f * U, s.suelo, z.left - 12f * U, s.suelo, z.left - 28f * U, s.h, z.left + 4f * U, s.h), a.sombra(0.16f))
+            // La vela está en el banco, a la derecha del pupitre: la sombra del pupitre cae a la izquierda en el banco y en las
+            // losas, blanda y fría como la del muro.
+            clipRect(0f, s.bancoArriba, s.w, s.h) { sombraFria(Offset(c.left + 4f * U, s.h - 4f * U), 64f * U, 1.5f, 0.3f) }
         }
         clipRect(0f, s.suelo, s.w, s.h) { drawOval(a.sombra(0.4f), Offset(z.left - 4f * U, z.bottom - 4f * U), Size(z.width + 14f * U, 8f * U)) }
     }
