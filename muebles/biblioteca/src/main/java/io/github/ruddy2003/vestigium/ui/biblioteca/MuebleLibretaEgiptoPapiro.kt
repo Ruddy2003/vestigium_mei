@@ -32,6 +32,7 @@ import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.ROJO
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.TINTA
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.TINTA_ROJA
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.YESO
+import io.github.ruddy2003.vestigium.ui.biblioteca.RinconLibretaEgipto.porTiras
 import io.github.ruddy2003.vestigium.ui.biblioteca.RinconLibretaEgipto.sombraBlanda
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
@@ -50,36 +51,41 @@ internal object PapiroLibretaEgipto {
 
     // ---------------------------------------------------------------- la hoja
 
-    /** Un trozo de la hoja tendida, de [x0] a [x1] (dp desde el medio): el papiro con su luz, el paño de la puerta y sus fibras. */
-    fun DrawScope.trozoHoja(s: SitioLibretaEgipto, l: LuzLibretaEgipto, x0: Float, x1: Float) {
+    /**
+     * Un trozo de la hoja tendida, de [x0] a [x1] (dp desde el medio): el papiro con su luz, el paño de la puerta y sus fibras
+     * (de noche, con [tiras], cada tira de la hoja con la luz de su sitio).
+     */
+    fun DrawScope.trozoHoja(s: SitioLibretaEgipto, l: LuzLibretaEgipto, x0: Float, x1: Float, tiras: Boolean = false) {
         val U = s.U
         val forma = s.trozo(x0, x1, s.tN, s.tF)
         val caja = forma.getBounds()
         planoEgipto(l, forma, PAPIRO, caja, vela = 1f, pano = true)
+        // Las fibras de la cara escrita: a lo ancho, a trozos.
+        val fibras = Path()
+        var t = s.tN + 0.012f; var k = 0
+        while (t < s.tF) {
+            var xa = x0 - 20f * azar(914, k)
+            while (xa < x1) {
+                val largo = 18f + 40f * azar(915, k + (xa * 7).toInt())
+                val a = s.mesa(xa, t); val b = s.mesa(xa + largo, t + (azar(916, k) - 0.5f) * 0.006f)
+                fibras.moveTo(a.x, a.y); fibras.lineTo(b.x, b.y)
+                xa += largo + 6f + 14f * azar(917, k + (xa * 3).toInt())
+            }
+            t += 0.014f + 0.018f * azar(913, k); k++
+        }
+        // Las juntas de las hojas pegadas: una franja apenas más honda cada tanto.
+        val juntas = ArrayList<Path>()
+        var j = s.xR - 31f
+        while (j > x0) {
+            if (j < x1) juntas.add(s.trozo(j - 1.6f, j + 1.6f, s.tN, s.tF))
+            j -= 64f
+        }
         clipPath(forma) {
-            // Las fibras de la cara escrita: a lo ancho, a trozos.
-            val fibras = Path()
-            var t = s.tN + 0.012f; var k = 0
-            while (t < s.tF) {
-                var xa = x0 - 20f * azar(914, k)
-                while (xa < x1) {
-                    val largo = 18f + 40f * azar(915, k + (xa * 7).toInt())
-                    val a = s.mesa(xa, t); val b = s.mesa(xa + largo, t + (azar(916, k) - 0.5f) * 0.006f)
-                    fibras.moveTo(a.x, a.y); fibras.lineTo(b.x, b.y)
-                    xa += largo + 6f + 14f * azar(917, k + (xa * 3).toInt())
-                }
-                t += 0.014f + 0.018f * azar(913, k); k++
+            val pintar: DrawScope.(Offset) -> Unit = { p ->
+                drawPath(fibras, l.c(PAPIRO_HONDO, p).copy(alpha = 0.13f), style = Stroke(0.45f * U))
+                for (junta in juntas) drawPath(junta, l.c(PAPIRO_HONDO, p).copy(alpha = 0.16f))
             }
-            drawPath(fibras, l.c(PAPIRO_HONDO, caja.center).copy(alpha = 0.13f), style = Stroke(0.45f * U))
-            // Las juntas de las hojas pegadas: una franja apenas más honda cada tanto.
-            var j = s.xR - 31f
-            while (j > x0) {
-                if (j < x1) {
-                    val junta = s.trozo(j - 1.6f, j + 1.6f, s.tN, s.tF)
-                    drawPath(junta, l.c(PAPIRO_HONDO, caja.center).copy(alpha = 0.16f))
-                }
-                j -= 64f
-            }
+            if (tiras) porTiras(l, caja.center, pintar) else pintar(caja.center)
         }
         // El canto de delante, más claro; el de atrás, con su sombrita en el tablero.
         val a = s.mesa(x0, s.tN); val b = s.mesa(x1, s.tN)
@@ -96,7 +102,7 @@ internal object PapiroLibretaEgipto {
      */
     fun DrawScope.hoja(s: SitioLibretaEgipto, l: LuzLibretaEgipto, desde: Float) {
         val U = s.U
-        trozoHoja(s, l, desde, s.xR + 6f)
+        trozoHoja(s, l, desde, s.xR + 6f, tiras = true)
         // Las columnas: renglones de rasgos de cálamo (ligaduras con su remate y rasgos tendidos, sin forma de signo), a tinta negra
         // que se va gastando y se vuelve a mojar cada pocos renglones; la rúbrica roja, al empezar una columna de cada tres.
         val tintas = Array(3) { Path() }; val rojo = Path()
@@ -171,19 +177,42 @@ internal object PapiroLibretaEgipto {
             val c = s.mesa(x0 + 0.9f * d, s.tF); val e = s.mesa(x0 + 0.9f * d, s.tN - 0.02f)
             moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); lineTo(e.x, e.y); close()
         }
-        val (dx, dy, a) = if (l.oscuro) Triple((if (sombraIzq) -0.62f else 0.5f) * d * U, 2.4f * U, 0.6f) else Triple(0.45f * d * U, 1f * U, 0.42f)
-        for (k in 1..3) translate(dx * k / 3f, dy * k / 3f) { drawPath(pie, l.sombra(a / 3f)) }
-        drawPath(pie, l.sombra(0.4f))
-        // El cuerpo: el color de cada franja según a qué mira (la puerta arriba a la izquierda, la lámpara a la derecha).
         val pm = s.mesa(x0 + r, (s.tN + s.tF) / 2f, r)
-        val paradas = Array(7) { i ->
-            val fi = i / 6f
-            val ang = (fi * PI).toFloat()
+        if (l.oscuro && sombraIzq) {
+            // De noche, la del rollo escrito cae a la izquierda, lejos de la llama: blanda (se abre y se aclara al alejarse) y con
+            // color (la hoja sin la lámpara, no negro).
+            // Una cuña: corta atrás (junto a la lámpara) y larga delante.
+            val sombra = l.c(PAPIRO_HONDO, pm, 0.5f, 0f)
+            for (k in 6 downTo 1) {
+                val e = 0.09f * k * d
+                val cuna = Path().apply {
+                    val a = s.mesa(x0 + 0.1f * d - e, s.tN - 0.03f); val b = s.mesa(x0 + 0.1f * d - 0.25f * e, s.tF)
+                    val c = s.mesa(x0 + 0.9f * d, s.tF); val f = s.mesa(x0 + 0.9f * d, s.tN - 0.03f)
+                    moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); lineTo(f.x, f.y); close()
+                }
+                drawPath(cuna, sombra.copy(alpha = 0.12f))
+            }
+            drawPath(pie, sombra.copy(alpha = 0.35f))
+        } else {
+            val (dx, dy, a) = if (l.oscuro) Triple(0.5f * d * U, 2.4f * U, 0.6f) else Triple(0.45f * d * U, 1f * U, 0.42f)
+            for (k in 1..3) translate(dx * k / 3f, dy * k / 3f) { drawPath(pie, l.sombra(a / 3f)) }
+            drawPath(pie, l.sombra(0.4f))
+        }
+        // El cuerpo: el color de cada franja según a qué mira. De día, la puerta arriba a la izquierda; de noche, un cilindro entre
+        // dos luces: el flanco derecho, cálido de la llama; el izquierdo, frío de luna; y entre los dos, su sombra propia.
+        val n = if (l.oscuro) 9 else 7
+        val paradas = Array(n) { i ->
+            val ang = (i / (n - 1f) * PI).toFloat()
             val nx = -cos(ang); val nz = sin(ang)
-            val sol = (-0.6f * nx + 0.8f * nz).coerceIn(0f, 1f)
-            val vela = 0.15f + 0.85f * (0.7f * nx + 0.7f * nz).coerceIn(0f, 1f)
             val x = pm.x + nx * r * U
-            ((1f - cos(ang)) / 2f) to l.c(PAPIRO, Offset(x, pm.y), 0.15f + 0.85f * sol, vela)
+            val col = if (l.oscuro) {
+                val vela = (0.9f * nx + 0.6f * nz + 0.1f).coerceIn(0f, 1f)
+                l.noche(PAPIRO, s.k(Offset(x, pm.y)) * vela, LUNA_ROLLO * (-1.2f * nx - 0.35f).coerceIn(0f, 1f), 0.6f)
+            } else {
+                val sol = (-0.6f * nx + 0.8f * nz).coerceIn(0f, 1f)
+                l.c(PAPIRO, Offset(x, pm.y), 0.15f + 0.85f * sol, 0.15f + 0.85f * (0.7f * nx + 0.7f * nz).coerceIn(0f, 1f))
+            }
+            ((1f - cos(ang)) / 2f) to col
         }
         drawPath(cuerpo, Brush.horizontalGradient(*paradas, startX = cf.x - rxN, endX = cf.x + rxN))
         clipPath(cuerpo) {
@@ -195,7 +224,9 @@ internal object PapiroLibretaEgipto {
             }
             drawPath(fib, l.c(PAPIRO_HONDO, pm).copy(alpha = 0.28f), style = Stroke(0.5f * U))
         }
-        drawLine(l.filo(0.45f, cb), Offset(cf.x - rxN * 0.6f, cf.y - ryN * 0.8f), Offset(cb.x - rxF * 0.6f, cb.y - ryF * 0.8f), 0.8f * U)
+        // El filo de luz: de día, arriba a la izquierda (la puerta); de noche, en el flanco de la llama.
+        val (fx, fy) = if (l.oscuro) 0.74f to 0.67f else -0.6f to 0.8f
+        drawLine(l.filo(0.45f, cb), Offset(cf.x + rxN * fx, cf.y - ryN * fy), Offset(cb.x + rxF * fx, cb.y - ryF * fy), 0.8f * U)
         drawLine(l.frio(0.55f, cb), Offset(cf.x - rxN * 0.92f, cf.y - ryN * 0.38f), Offset(cb.x - rxF * 0.92f, cb.y - ryF * 0.38f), 0.9f * U)
         // El canto de delante: la espiral de las vueltas del papiro y el hueco del medio.
         val canto = Rect(cf.x - rxN, cf.y - ryN, cf.x + rxN, cf.y + ryN)
@@ -211,7 +242,7 @@ internal object PapiroLibretaEgipto {
         }
         drawPath(espiral, l.c(mezcla(PAPIRO_HONDO, ACACIA_HONDA, 0.5f), cf, 0.6f, 0.25f).copy(alpha = 0.75f), style = Stroke(0.55f * U))
         drawOval(l.c(mezcla(ACACIA_HONDA, NEGRO, 0.4f), cf, 0.4f), Offset(cf.x - rxN * 0.15f, cf.y - ryN * 0.15f), Size(rxN * 0.3f, ryN * 0.3f))
-        drawArc(l.filo(0.6f, cf), 160f, 110f, false, canto.topLeft, canto.size, style = Stroke(0.9f * U))
+        drawArc(l.filo(0.6f, cf), if (l.oscuro) 275f else 160f, 110f, false, canto.topLeft, canto.size, style = Stroke(0.9f * U))
         drawArc(l.frio(0.6f, cf), 150f, 90f, false, canto.topLeft, canto.size, style = Stroke(0.9f * U))
         drawOval(l.c(PAPIRO_HONDO, cf, 0.4f).copy(alpha = 0.7f), canto.topLeft, canto.size, style = Stroke(0.5f * U))
     }
@@ -315,8 +346,9 @@ internal object PapiroLibretaEgipto {
         rotate(-1.6f, Offset(t.center.x, t.top)) {
             sombraBlanda(forma, (if (l.oscuro) 2f else 3.4f) * U, 3f * U, l.sombra(0.4f))
             drawRoundRect(l.c(ACACIA_HONDA, p, 0.4f, 0.4f), Offset(t.left + 1.4f * U, t.top + 1.4f * U), t.size, CornerRadius(2.4f * U))
-            val yeso = if (l.oscuro) mezcla(mezcla(YESO, LuzLibretaEgipto.NOCHE, 0.3f), PaletaLibretaEgipto.LLAMA, 0.1f) else l.c(YESO, p, 0.95f)
-            val yesoHondo = if (l.oscuro) mezcla(yeso, LuzLibretaEgipto.NOCHE, 0.18f) else l.c(YESO, Offset(t.right, t.bottom), 0.7f)
+            // De noche, lo más claro después de la llama, con algo de su calor.
+            val yeso = if (l.oscuro) mezcla(mezcla(YESO, LuzLibretaEgipto.NOCHE, 0.04f), PaletaLibretaEgipto.LLAMA, 0.05f + 0.08f * s.k(p)) else l.c(YESO, p, 0.95f)
+            val yesoHondo = if (l.oscuro) mezcla(yeso, LuzLibretaEgipto.NOCHE, 0.14f) else l.c(YESO, Offset(t.right, t.bottom), 0.7f)
             drawPath(forma, Brush.linearGradient(listOf(yeso, yesoHondo), t.topLeft, t.bottomRight))
             // El yeso gastado en las esquinas: asoma la madera.
             drawOval(l.c(ACACIA, p, 0.7f).copy(alpha = 0.28f), Offset(t.right - 9f * U, t.bottom - 3.4f * U), Size(7f * U, 2.6f * U))
@@ -358,4 +390,6 @@ internal object PapiroLibretaEgipto {
 
     /** El ancho de una columna con su calle, en dp del tablero. */
     const val PASO = 14.5f
+    /** Cuánta luna le da de noche al flanco izquierdo de un rollo. */
+    private const val LUNA_ROLLO = 0.9f
 }

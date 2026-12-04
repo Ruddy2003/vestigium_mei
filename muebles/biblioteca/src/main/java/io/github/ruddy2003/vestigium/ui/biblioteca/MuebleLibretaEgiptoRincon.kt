@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.ACACIA
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.ACACIA_HONDA
@@ -47,6 +48,19 @@ internal object RinconLibretaEgipto {
         if (oscuro) mezcla(c(col, p, sol, pano = false), lunaLibretaEgipto(col), 1.1f * LuzLibretaEgipto.LUNA * f * sol)
         else mezcla(c(col, p, sol, pano = false), alSol(col), LuzLibretaEgipto.SOL * f * sol)
 
+    /**
+     * Lo que lleva un solo color de lado a lado (pinceladas, vetas, festones): de día, con el color de [p]; de noche, por tiras,
+     * cada una con la luz de su sitio (si no, la veta tomada junto a la lámpara se vería clara en el lado de la luna).
+     */
+    fun DrawScope.porTiras(l: LuzLibretaEgipto, p: Offset, pintar: DrawScope.(Offset) -> Unit) {
+        if (!l.oscuro) { pintar(p); return }
+        val n = 10
+        for (i in 0 until n) {
+            val a = l.s.w * i / n; val b = l.s.w * (i + 1) / n
+            clipRect(a, 0f, b, l.s.h) { pintar(Offset((a + b) / 2f, p.y)) }
+        }
+    }
+
     /** Una sombra blanda: [forma] corrida ([dx], [dy]) en dos capas, la de fuera más corrida y más tenue. */
     fun DrawScope.sombraBlanda(forma: Path, dx: Float, dy: Float, color: Color) {
         translate(dx * 1.5f, dy * 1.5f) { drawPath(forma, color.copy(alpha = color.alpha * 0.45f)) }
@@ -78,14 +92,14 @@ internal object RinconLibretaEgipto {
     private fun DrawScope.paredes(s: SitioLibretaEgipto, l: LuzLibretaEgipto, f: Float) {
         val U = s.U; val w = s.w; val cx = s.cx
         val xp = cx - 150f * U
-        fun capa(r: Rect, col: Color) {
-            if (f == 0f) planoEgipto(l, r, col) else drawRect(l.enPano(col, Offset(xp, r.center.y), f), r.topLeft, r.size)
+        fun capa(r: Rect, col: Color, vela: Float = 1f) {
+            if (f == 0f) planoEgipto(l, r, col, vela = vela) else drawRect(l.enPano(col, Offset(xp, r.center.y), f), r.topLeft, r.size)
         }
-        fun tono(col: Color, p: Offset) = if (f == 0f) l.c(col, p, pano = false) else l.enPano(col, p, f)
-        // La cal, con sus pinceladas.
+        fun tono(col: Color, p: Offset, vela: Float = 1f) = if (f == 0f) l.c(col, p, vela = vela, pano = false) else l.enPano(col, p, f)
+        // La cal, con sus pinceladas (de noche, la lámpara la alumbra algo menos que al tablero: queda su charco, no un día).
         val cal = Rect(0f, 0f, w, s.banda)
-        capa(cal, CAL)
-        pinceladas(cal, tono(CAL_HONDA, Offset(cx, 40f * U)), 7101, 30, U, 0.12f)
+        capa(cal, CAL, VELA_CAL)
+        porTiras(l, Offset(cx, 40f * U)) { pinceladas(cal, tono(CAL_HONDA, it, VELA_CAL), 7101, 30, U, 0.12f) }
         // La banda: ocre, azul, negro, rojo y negro, como la del Ideario.
         var y = s.banda
         for (i in 0 until 5) {
@@ -95,11 +109,11 @@ internal object RinconLibretaEgipto {
         // El zócalo ocre con sus festones pintados y su pie, más hondo.
         val zoc = Rect(0f, y, w, s.sueloMuro)
         capa(zoc, OCRE)
-        pinceladas(zoc, tono(mezcla(OCRE, ACACIA_HONDA, 0.4f), Offset(cx, zoc.center.y)), 7202, 16, U, 0.1f)
+        porTiras(l, Offset(cx, zoc.center.y)) { pinceladas(zoc, tono(mezcla(OCRE, ACACIA_HONDA, 0.4f), it), 7202, 16, U, 0.1f) }
         val festones = Path()
         var x = cx - 12f * U - 24f * U * 9
         while (x < w + 12f * U) { festones.moveTo(x - 10f * U, y + 13f * U); festones.arcTo(Rect(x - 10f * U, y + 2.5f * U, x + 10f * U, y + 23.5f * U), 180f, 180f, false); x += 24f * U }
-        drawPath(festones, tono(mezcla(OCRE, ROJO, 0.45f), Offset(cx, y + 8f * U)).copy(alpha = 0.6f), style = Stroke(0.9f * U))
+        porTiras(l, Offset(cx, y + 8f * U)) { drawPath(festones, tono(mezcla(OCRE, ROJO, 0.45f), it).copy(alpha = 0.6f), style = Stroke(0.9f * U)) }
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, l.sombra(0.3f)), s.sueloMuro - 9f * U, s.sueloMuro), Offset(0f, s.sueloMuro - 9f * U), Size(w, 9f * U))
         // Las grietas de la cal, con su labio de luz.
         val g = Path().apply {
@@ -107,8 +121,10 @@ internal object RinconLibretaEgipto {
             moveTo(cx - 124f * U, 9f * U); lineTo(cx - 115f * U, 12.5f * U)
             moveTo(cx + 58f * U, 55f * U); lineTo(cx + 63f * U, 57.5f * U); lineTo(cx + 66f * U, 56f * U); lineTo(cx + 71f * U, 59f * U)
         }
-        translate(0.7f * U, 0.7f * U) { drawPath(g, tono(CAL_LUZ, Offset(cx, 40f * U)).copy(alpha = 0.7f), style = Stroke(0.7f * U)) }
-        drawPath(g, mezcla(tono(CAL_HONDA, Offset(cx, 40f * U)), NEGRO, 0.5f).copy(alpha = 0.6f), style = Stroke(0.75f * U))
+        porTiras(l, Offset(cx, 40f * U)) {
+            translate(0.7f * U, 0.7f * U) { drawPath(g, tono(CAL_LUZ, it, VELA_CAL).copy(alpha = 0.7f), style = Stroke(0.7f * U)) }
+            drawPath(g, mezcla(tono(CAL_HONDA, it, VELA_CAL), NEGRO, 0.5f).copy(alpha = 0.6f), style = Stroke(0.75f * U))
+        }
         if (f == 0f) desconchon(s, l)
     }
 
@@ -160,8 +176,8 @@ internal object RinconLibretaEgipto {
         val U = s.U
         val r = Rect(s.cx + 24f * U, 44f * U, s.cx + 58f * U, 62f * U)
         val hueco = contornoIrregular(r, 4417, 18, 0.24f)
-        drawPath(hueco, l.c(ADOBE, r.center, pano = false))
-        if (l.oscuro) drawPath(hueco, l.charco(ADOBE))
+        drawPath(hueco, l.c(ADOBE, r.center, vela = 0f, pano = false))
+        if (l.oscuro) drawPath(hueco, l.charco(ADOBE, vela = VELA_CAL))
         clipPath(hueco) {
             val p = Path()
             var y = r.top + 1.5f * U; var fila = 0
@@ -182,7 +198,7 @@ internal object RinconLibretaEgipto {
         val U = s.U; val w = s.w
         val r = Rect(0f, s.sueloMuro, w, s.h)
         planoEgipto(l, r, TIERRA, vela = 0.55f)
-        pinceladas(r, l.c(mezcla(TIERRA, ACACIA_HONDA, 0.5f), r.center), 7303, 14, U, 0.12f)
+        porTiras(l, r.center) { pinceladas(r, l.c(mezcla(TIERRA, ACACIA_HONDA, 0.5f), it), 7303, 14, U, 0.12f) }
         drawRect(Brush.verticalGradient(listOf(l.sombra(0.4f), Color.Transparent), r.top, r.top + 7f * U), r.topLeft, Size(w, 7f * U))
         val t0 = -0.16f; val t1 = 0.8f; val x0 = -182f; val x1 = 182f
         val forma = s.trozo(x0, x1, t0, t1, s.bajo)
@@ -198,11 +214,13 @@ internal object RinconLibretaEgipto {
         }
         var t = t0 + 0.05f
         while (t < t1) { val a = s.mesa(x0, t, s.bajo); val b = s.mesa(x1, t, s.bajo); trama.moveTo(a.x, a.y); trama.lineTo(b.x, b.y); t += 0.09f }
-        val hondo = l.c(mezcla(JUNCO, ACACIA_HONDA, 0.5f), caja.center)
-        drawPath(juncos, hondo.copy(alpha = 0.4f), style = Stroke(0.6f * U))
-        drawPath(trama, hondo.copy(alpha = 0.22f), style = Stroke(0.5f * U))
-        drawPath(rojos, l.c(ROJO, caja.center, vela = 0.45f).copy(alpha = 0.8f), style = Stroke(1.1f * U))
-        drawPath(forma, hondo, style = Stroke(1.8f * U))
+        porTiras(l, caja.center) {
+            val hondo = l.c(mezcla(JUNCO, ACACIA_HONDA, 0.5f), it)
+            drawPath(juncos, hondo.copy(alpha = 0.4f), style = Stroke(0.6f * U))
+            drawPath(trama, hondo.copy(alpha = 0.22f), style = Stroke(0.5f * U))
+            drawPath(rojos, l.c(ROJO, it, vela = 0.45f).copy(alpha = 0.8f), style = Stroke(1.1f * U))
+            drawPath(forma, hondo, style = Stroke(1.8f * U))
+        }
     }
 
     // ---------------------------------------------------------------- la repisa
@@ -228,7 +246,7 @@ internal object RinconLibretaEgipto {
         val frente = Rect(0f, s.repisaFrente, w, s.repisaBajo)
         planoEgipto(l, frente, ACACIA, sol = 0.7f, vela = 0.7f)
         if (!l.oscuro) clipPath(s.pano(0f, s.h)) { drawRect(l.enPano(ACACIA, Offset(cx - 150f * U, frente.center.y), 0.9f, 0.8f), frente.topLeft, frente.size) }
-        vetas(frente, l.c(ACACIA_HONDA, frente.center).copy(alpha = 0.4f), 5521, densidad = 0.7f)
+        porTiras(l, frente.center) { vetas(frente, l.c(ACACIA_HONDA, it).copy(alpha = 0.4f), 5521, densidad = 0.7f) }
         drawRect(l.filo(0.4f, Offset(cx + 90f * U, s.repisaFrente)), Offset(0f, s.repisaFrente), Size(w, 0.8f * U))
         drawRect(l.frio(0.35f, Offset(cx - 150f * U, s.repisaFrente)), Offset(0f, s.repisaFrente), Size(cx - 60f * U, 0.8f * U))
         drawRect(l.sombra(0.4f), Offset(0f, s.repisaBajo - 1f * U), Size(w, 1f * U))
@@ -297,7 +315,7 @@ internal object RinconLibretaEgipto {
             val r = Rect(b.x - (15f - k * 1.5f) * U, b.y - (k + 1) * 4.4f * U, b.x + (15f - k * 1.2f) * U, b.y - k * 4.4f * U)
             val f = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(r, CornerRadius(1.4f * U))) }
             if (k == 0) sombraBlanda(f, (if (l.oscuro) 3f else 5f) * U, 1f * U, l.sombra(0.3f))
-            drawPath(f, Brush.verticalGradient(listOf(l.c(LINO, r.center, 1f), l.c(LINO, r.center, 0.55f)), r.top, r.bottom))
+            drawPath(f, Brush.verticalGradient(listOf(l.c(LINO, r.center, 1f, 0.75f), l.c(LINO, r.center, 0.55f, 0.75f)), r.top, r.bottom))
             drawLine(l.sombra(0.2f), Offset(r.left + 3f * U, r.center.y + 0.6f * U), Offset(r.right - 4f * U, r.center.y + 0.6f * U), 0.5f * U)
         }
     }
@@ -346,7 +364,7 @@ internal object RinconLibretaEgipto {
         // El faldón, a la sombra del tablero, con la banda de las pinturas (rectángulos de colores entre filetes negros).
         val fal = Rect(iz + 8f * U, s.canto, de - 8f * U, s.faldon)
         planoEgipto(l, fal, ACACIA, sol = 0.45f, vela = 0.12f)
-        vetas(fal, l.c(ACACIA_HONDA, fal.center, 0.45f).copy(alpha = 0.35f), 3307, densidad = 0.5f)
+        porTiras(l, fal.center) { vetas(fal, l.c(ACACIA_HONDA, it, 0.45f).copy(alpha = 0.35f), 3307, densidad = 0.5f) }
         val bt = s.canto + 4.5f * U; val bb = s.canto + 10.5f * U
         var x = fal.left + 2f * U; var k = 0
         while (x < fal.right - 2f * U) {
@@ -376,11 +394,11 @@ internal object RinconLibretaEgipto {
         val c0 = s.mesa(-s.medio, 0f)
         val canto = Rect(c0.x, c0.y, s.mesa(s.medio, 0f).x, s.canto)
         planoEgipto(l, Path().apply { addRect(canto) }, ACACIA, canto, sol = 0.62f, vela = 0.3f, pano = true)
-        vetas(canto, l.c(ACACIA_HONDA, canto.center).copy(alpha = 0.3f), 3509, densidad = 0.4f)
+        porTiras(l, canto.center) { vetas(canto, l.c(ACACIA_HONDA, it).copy(alpha = 0.3f), 3509, densidad = 0.4f) }
         val tab = s.trozo(-s.medio, s.medio, 0f, 1f)
         val caja = tab.getBounds()
         planoEgipto(l, tab, ACACIA_LUZ, caja, pano = true)
-        clipPath(tab) { vetas(caja, l.c(ACACIA_HONDA, caja.center).copy(alpha = 0.22f), 9931, densidad = 0.55f, ondulacion = 0.6f) }
+        clipPath(tab) { porTiras(l, caja.center) { vetas(caja, l.c(ACACIA_HONDA, it).copy(alpha = 0.22f), 9931, densidad = 0.55f, ondulacion = 0.6f) } }
         drawRect(l.filo(0.55f, canto.topCenter), canto.topLeft, Size(canto.width, 0.9f * U))
         drawRect(l.frio(0.5f, canto.topLeft), canto.topLeft, Size(canto.width * 0.45f, 0.9f * U))
         val a = s.mesa(-s.medio, 1f); val b = s.mesa(s.medio, 1f)
@@ -474,4 +492,6 @@ internal object RinconLibretaEgipto {
     private val BANDA = listOf(OCRE, AZUL, NEGRO, ROJO, NEGRO)
     private val BANDA_ALTO = floatArrayOf(2.1f, 1.6f, 0.8f, 2.4f, 0.8f)
     private val BANDA_MESA = listOf(AZUL, ROJO, Color(0xFF3E7A4A), ROJO)
+    /** Cuánto alumbra la lámpara la cal (de noche): algo menos que al tablero, para que quede su charco y no un día. */
+    private const val VELA_CAL = 0.82f
 }

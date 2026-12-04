@@ -21,7 +21,6 @@ import io.github.ruddy2003.vestigium.ui.muebles.LUZ_MUEBLE
 import io.github.ruddy2003.vestigium.ui.muebles.SOMBRA_MUEBLE
 import io.github.ruddy2003.vestigium.ui.muebles.granoMueble
 import kotlin.math.ceil
-import kotlin.math.exp
 import kotlin.math.sqrt
 
 /**
@@ -175,8 +174,13 @@ internal class SitioLibretaEgipto(val w: Float, val h: Float, u: Float, hojas: I
         const val PUERTA_ARRIBA = 8f
         const val PUERTA_CAIDA = 0.34f
 
-        /** El charco de la lámpara a [d] dp de la llama. */
-        fun kDist(d: Float): Float = (1.7f * exp(-d / 72f)).coerceAtMost(1f)
+        /** El charco de la lámpara a [d] dp de la llama: lleno hasta [LLENO] dp, se apaga blando y llega a nada a [ALCANCE]. */
+        fun kDist(d: Float): Float {
+            val x = ((ALCANCE - d) / (ALCANCE - LLENO)).coerceIn(0f, 1f)
+            return x * x * (3f - 2f * x)
+        }
+        const val ALCANCE = 280f
+        const val LLENO = 50f
     }
 }
 
@@ -206,23 +210,31 @@ internal class LuzLibretaEgipto(val oscuro: Boolean, val s: SitioLibretaEgipto) 
             return if (pu > 0.01f) mezcla(base, alSol(col), SOL * pu) else base
         }
         val kk = s.k(p) * vela
-        val b = mezcla(mezcla(col, NOCHE, 0.82f - 0.62f * kk + 0.05f * (1f - sol)), LLAMA, 0.22f * kk)
-        val lu = (0.3f * s.luna(p) + (if (pano) LUNA * s.puerta(p) else 0f)) * sol * (1f - kk).coerceAtLeast(0f)
-        return if (lu > 0.01f) mezcla(b, lunaLibretaEgipto(col), lu) else b
+        val lu = (LUNA_CUARTO * s.luna(p) + (if (pano) LUNA * s.puerta(p) else 0f)) * sol
+        return noche(col, kk, lu, sol)
     }
 
-    /** Lo pálido que se lee (el yeso de la tablilla, la hoja): de noche se apaga menos. */
+    /** Lo pálido que se lee (el canto de la hoja): de noche se apaga menos. */
     fun claro(col: Color, p: Offset, sol: Float = 1f, vela: Float = 1f): Color {
         if (!oscuro) return c(col, p, sol, vela)
         val kk = s.k(p) * vela
-        val b = mezcla(mezcla(col, NOCHE, 0.52f - 0.42f * kk), LLAMA, 0.2f * kk)
-        val lu = 0.3f * s.luna(p) * sol * (1f - kk)
-        return if (lu > 0.01f) mezcla(b, lunaLibretaEgipto(col), lu) else b
+        return noche(col, 0.3f + 0.7f * kk, LUNA_CUARTO * s.luna(p) * sol, sol, kk)
     }
 
-    /** El color de [col] a plena luz de la lámpara (lo que pinta su charco en los planos grandes). */
-    fun encendido(col: Color, vela: Float = 1f): Color =
-        mezcla(mezcla(col, NOCHE, 0.2f + 0.05f * (1f - vela)), LLAMA, 0.22f)
+    /**
+     * De noche, [col] con la luz que le llega: donde no alumbra la lámpara, la del cuarto (violeta; algo menos en las caras de
+     * espaldas a la puerta, según [sol]) y [lu] de luna fría; donde alumbra ([kk]), la suya, casi blanca de cerca y más roja al
+     * apagarse ([tinte]: cuánto alumbra donde se toma su color). La luz multiplica el color, así cada cosa guarda el suyo (el
+     * papiro, crema; la acacia, madera) aunque se hunda en la noche.
+     */
+    fun noche(col: Color, kk: Float, lu: Float, sol: Float = 1f, tinte: Float = kk): Color {
+        val a = 0.75f + 0.25f * sol
+        val t = tinte.coerceIn(0f, 1f)
+        val q = kk.coerceIn(0f, 1f)
+        fun canal(v: Float, i: Int) =
+            (v * ((CUARTO[i] * a + LUNA_LUZ[i] * lu) * (1f - q) + (LEJOS[i] + (CERCA[i] - LEJOS[i]) * t) * q)).coerceIn(0f, 1f)
+        return Color(canal(col.red, 0), canal(col.green, 1), canal(col.blue, 2), col.alpha)
+    }
 
     /** La sombra con color: de día, el violeta de los muebles; de noche, el azul hondo del cuarto. */
     fun sombra(a: Float): Color =
@@ -246,12 +258,16 @@ internal class LuzLibretaEgipto(val oscuro: Boolean, val s: SitioLibretaEgipto) 
         return Brush.horizontalGradient(cs, x0, x1)
     }
 
-    /** El charco de la lámpara en un plano de [col] (de noche): el color encendido, cada vez más transparente al alejarse. */
-    fun charco(col: Color, vela: Float = 1f): Brush {
-        val e = encendido(col, vela)
-        val r = 330f * s.U
-        val paradas = PARADAS.map { f -> f to e.copy(alpha = (SitioLibretaEgipto.kDist(f * 330f) * vela).coerceIn(0f, 1f)) }
-        return Brush.radialGradient(*paradas.toTypedArray(), center = s.llama, radius = r)
+    /**
+     * El charco de la lámpara en un plano de [col] (de noche), encima del plano sin ella: en cada parada, el color a plena luz
+     * con el tinte de esa distancia, tan opaco como alumbra; así queda igual que [c] punto por punto.
+     */
+    fun charco(col: Color, sol: Float = 1f, vela: Float = 1f): Brush {
+        val paradas = PARADAS.map { f ->
+            val k = (SitioLibretaEgipto.kDist(f * SitioLibretaEgipto.ALCANCE) * vela).coerceIn(0f, 1f)
+            f to noche(col, 1f, 0f, sol, k).copy(alpha = k)
+        }
+        return Brush.radialGradient(*paradas.toTypedArray(), center = s.llama, radius = SitioLibretaEgipto.ALCANCE * s.U)
     }
 
     /** Un color al sol: más claro sin perder su color (el ocre se enciende, no se vuelve rosa). */
@@ -262,11 +278,18 @@ internal class LuzLibretaEgipto(val oscuro: Boolean, val s: SitioLibretaEgipto) 
         /** Cuánto pinta el paño de la puerta: el sol de día y la luna de noche. */
         const val SOL = 0.6f
         const val LUNA = 0.32f
+        /** La luna que llena el cuarto por la izquierda, sin el paño. */
+        const val LUNA_CUARTO = 0.9f
         val NOCHE = PaletaLibretaEgipto.NOCHE
         val LLAMA = PaletaLibretaEgipto.LLAMA
-        val SOMBRA_NOCHE = Color(0xFF0A0818)
+        /** La luz de noche, por canal (rojo, verde, azul): la del cuarto, la de la luna, la de la lámpara de cerca y al apagarse. */
+        private val CUARTO = floatArrayOf(0.20f, 0.19f, 0.30f)
+        private val LUNA_LUZ = floatArrayOf(0.02f, 0.06f, 0.24f)
+        private val CERCA = floatArrayOf(0.96f, 0.89f, 0.78f)
+        private val LEJOS = floatArrayOf(0.96f, 0.72f, 0.50f)
+        val SOMBRA_NOCHE = Color(0xFF140E30)
         val LUNA_FILO = Color(0xFFB4C2E8)
-        private val PARADAS = listOf(0f, 0.03f, 0.07f, 0.12f, 0.18f, 0.26f, 0.36f, 0.5f, 0.7f, 1f)
+        private val PARADAS = listOf(0f, 0.1f, 0.18f, 0.26f, 0.34f, 0.42f, 0.5f, 0.58f, 0.66f, 0.74f, 0.82f, 0.9f, 1f)
     }
 }
 
@@ -276,13 +299,13 @@ internal class LuzLibretaEgipto(val oscuro: Boolean, val s: SitioLibretaEgipto) 
  */
 internal fun DrawScope.planoEgipto(l: LuzLibretaEgipto, forma: Path, col: Color, caja: Rect, sol: Float = 1f, vela: Float = 1f, pano: Boolean = false) {
     drawPath(forma, l.plano(col, caja.left, caja.right, caja.center.y, sol, vela, pano))
-    if (l.oscuro && vela > 0.01f) drawPath(forma, l.charco(col, vela))
+    if (l.oscuro && vela > 0.01f) drawPath(forma, l.charco(col, sol, vela))
 }
 
 /** Lo mismo para un rectángulo. */
 internal fun DrawScope.planoEgipto(l: LuzLibretaEgipto, r: Rect, col: Color, sol: Float = 1f, vela: Float = 1f) {
     drawRect(l.plano(col, r.left, r.right, r.center.y, sol, vela), r.topLeft, r.size)
-    if (l.oscuro && vela > 0.01f) drawRect(l.charco(col, vela), r.topLeft, r.size)
+    if (l.oscuro && vela > 0.01f) drawRect(l.charco(col, sol, vela), r.topLeft, r.size)
 }
 
 /**
