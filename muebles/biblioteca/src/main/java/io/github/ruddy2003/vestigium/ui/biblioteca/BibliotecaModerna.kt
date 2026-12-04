@@ -1298,14 +1298,16 @@ object EstanteRenacimiento : DisenoBiblioteca {
     override val tamTapa = 14.5f
     override val lineasTapa = 3
     override val centradoTapa = false
-    override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = if (noche) mezcla(TINTA, NOCHE, 0.15f) else TINTA
+    /** Una tinta más honda que la del resto del tema: la pista va al 62 % y, así, se lee también sobre la vitela hundida. */
+    private val TINTA_TAPA = Color(0xFF120B06)
+    override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = if (noche) mezcla(TINTA_TAPA, NOCHE, 0.1f) else TINTA_TAPA
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra" else "$n palabras"
 
     /** La vitela de la tapa y el papel de las hojas: se hunden menos que el resto, para que el extracto se lea siempre. */
     private fun vitela(x: Color, oscuro: Boolean, noche: Boolean): Color {
         var r = x
-        if (oscuro) r = mezcla(r, Color(0xFF100C08), 0.2f)
-        if (noche) r = mezcla(r, NOCHE, 0.24f)
+        if (oscuro) r = mezcla(r, Color(0xFF100C08), 0.15f)
+        if (noche) r = mezcla(r, NOCHE, 0.12f)
         return r
     }
 
@@ -1333,8 +1335,15 @@ object EstanteRenacimiento : DisenoBiblioteca {
         val papel = vitela(PERGAMINO, oscuro, n)
         val sanguina = c(ROJO).copy(alpha = 0.32f)
         val cinta = c(CINTAS[((e.semilla and 0x7fffffff) / 7) % CINTAS.size])
-        // Las hojas sueltas que asoman, un poco torcidas, y la sombra del cuaderno.
-        drawRect(Color.Black.copy(alpha = 0.22f), Offset(w * 0.05f, h * 0.09f), Size(w * 0.9f, h * 0.87f))
+        // Modo oscuro (no el sueño): una bugía de latón en la regla, abajo a la derecha, lo alumbra de ese lado.
+        val vela = oscuro && !n
+        val llama = Offset(w * 0.915f, h * 0.885f)
+        reglaTapa(w, h, oscuro, n, vela, llama)
+        // La sombra del cuaderno, con color: de día y en el sueño (la luna) abajo a la derecha; con la bugía, arriba a la izquierda.
+        val sombraTapa = if (oscuro || n) Color(0xFF0C0E1C) else Color(0xFF2A2436)
+        val ds = if (vela) Offset(-w * 0.012f, -h * 0.03f) else Offset(w * 0.012f, h * 0.02f)
+        drawRect(sombraTapa.copy(alpha = 0.26f), Offset(w * 0.04f + ds.x, h * 0.07f + ds.y), Size(w * 0.92f, h * 0.86f))
+        // Las hojas sueltas que asoman, un poco torcidas.
         rotate(-1.4f, Offset(w * 0.5f, h * 0.5f)) { drawRect(mezcla(papel, c(SEPIA), 0.12f), Offset(w * 0.045f, h * 0.075f), Size(w * 0.88f, h * 0.87f)) }
         rotate(1f, Offset(w * 0.5f, h * 0.5f)) { drawRect(papel, Offset(w * 0.04f, h * 0.07f), Size(w * 0.88f, h * 0.86f)) }
         // La hoja de dentro, que se ve al abrir: estudios de sanguina (un ala, un engranaje, una espiral de agua) y notas
@@ -1372,7 +1381,16 @@ object EstanteRenacimiento : DisenoBiblioteca {
                 lineTo(w * 0.8f, h * 0.93f); quadraticTo(w * 0.4f, h * 0.96f, w * 0.03f, h * 0.93f)
                 quadraticTo(w * 0.015f, h * 0.5f, w * 0.03f, h * 0.06f); close()
             }
-            drawPath(tapa, Brush.verticalGradient(listOf(mezcla(piel, Color.White, 0.2f), piel, mezcla(piel, c(SEPIA), 0.12f)), h * 0.03f, h * 0.96f))
+            // La luz pintada en la vitela: de día, de arriba a la izquierda, con la sombra propia hacia la solapa; con la bugía, cálida
+            // de su lado y fría del lomo; la luna, plateada arriba a la izquierda y azul honda abajo a la derecha.
+            drawPath(tapa, when {
+                vela -> Brush.linearGradient(0f to mezcla(piel, LLAMA, 0.34f), 0.3f to mezcla(piel, LLAMA, 0.14f), 0.62f to piel,
+                    1f to mezcla(piel, NOCHE, 0.4f), start = Offset(llama.x - w * 0.06f, llama.y + h * 0.04f), end = Offset(w * 0.03f, h * 0.05f))
+                n -> Brush.linearGradient(0f to mezcla(piel, LUNA_TAPA, 0.42f), 0.55f to piel, 1f to mezcla(piel, NOCHE, 0.42f),
+                    start = Offset(w * 0.03f, h * 0.04f), end = Offset(w * 0.8f, h * 0.96f))
+                else -> Brush.linearGradient(listOf(mezcla(piel, Color.White, 0.2f), piel, mezcla(piel, c(SEPIA), 0.16f)),
+                    start = Offset(w * 0.2f, h * 0.03f), end = Offset(w * 0.62f, h * 0.96f))
+            })
             clipPath(tapa) {
                 for (j in 0 until 5) {
                     val o = Offset(w * (0.05f + 0.7f * azar(e.semilla, 40 + j)), h * (0.1f + 0.8f * azar(e.semilla, 50 + j)))
@@ -1384,6 +1402,12 @@ object EstanteRenacimiento : DisenoBiblioteca {
                 for (j in 0 until 4) drawLine(c(SEPIA).copy(alpha = 0.12f), Offset(w * (0.05f + 0.012f * j), h * 0.08f), Offset(w * (0.055f + 0.012f * j), h * 0.92f), 0.8f * u)
             }
             drawPath(tapa, c(SEPIA).copy(alpha = 0.55f), style = Stroke(1.2f * u))
+            // El filete de luz en los bordes que miran a ella: arriba y a la izquierda (el día, la luna), o el de abajo (la bugía).
+            val filete = if (vela) LLAMA.copy(alpha = 0.45f) else if (n) LUNA_TAPA.copy(alpha = 0.7f) else Color(0xFFFFF1D2).copy(alpha = 0.75f)
+            if (vela) drawPath(Path().apply { moveTo(w * 0.35f, h * 0.935f); quadraticTo(w * 0.6f, h * 0.948f, w * 0.795f, h * 0.928f) }, filete, style = Stroke(1.2f * u))
+            else drawPath(Path().apply {
+                moveTo(w * 0.04f, h * 0.88f); quadraticTo(w * 0.027f, h * 0.5f, w * 0.038f, h * 0.075f); quadraticTo(w * 0.4f, h * 0.045f, w * 0.79f, h * 0.064f)
+            }, filete, style = Stroke(1.1f * u))
             // La fecha escrita a mano, con su raya.
             textoEn(medidor, e.fecha, Rect(w * 0.07f, h * 0.1f, w * 0.5f, h * 0.24f), letra, c(TINTA), 15f, peso = FontWeight.SemiBold, minimo = 8f)
             drawPath(Path().apply { moveTo(w * 0.1f, h * 0.262f); quadraticTo(w * 0.28f, h * 0.25f, w * 0.47f, h * 0.258f) }, c(TINTA).copy(alpha = 0.6f), style = Stroke(0.8f * u))
@@ -1422,7 +1446,10 @@ object EstanteRenacimiento : DisenoBiblioteca {
             val solapa = Path().apply {
                 moveTo(w * 0.79f, h * 0.05f); lineTo(w * 0.95f, h * 0.12f); quadraticTo(w * 0.97f, h * 0.5f, w * 0.95f, h * 0.88f); lineTo(w * 0.79f, h * 0.93f); close()
             }
-            drawPath(solapa, mezcla(piel, c(SEPIA), 0.28f))
+            // De día y con la luna, la solapa (a la derecha) queda en su sombra propia; con la bugía, que está debajo, se enciende.
+            val cuero = mezcla(piel, c(SEPIA), 0.28f)
+            drawPath(solapa, if (vela) Brush.verticalGradient(listOf(cuero, mezcla(cuero, LLAMA, 0.3f)), h * 0.3f, h * 0.95f)
+                else Brush.horizontalGradient(listOf(cuero, mezcla(cuero, if (n) NOCHE else Color(0xFF2A2436), 0.18f)), w * 0.8f, w * 0.97f))
             drawPath(solapa, c(SEPIA).copy(alpha = 0.55f), style = Stroke(1.2f * u))
             drawLine(Color.Black.copy(alpha = 0.25f), Offset(w * 0.792f, h * 0.06f), Offset(w * 0.792f, h * 0.92f), 2 * u)
             for (j in 0 until 3) drawLine(c(SEPIA).copy(alpha = 0.15f), Offset(w * (0.83f + 0.03f * j), h * 0.1f), Offset(w * (0.835f + 0.03f * j), h * 0.9f), 0.8f * u)
@@ -1440,8 +1467,46 @@ object EstanteRenacimiento : DisenoBiblioteca {
                 drawLine(cinta, Offset(w * 0.985f, y + (if (j == 0) 4 else -4) * u), Offset(w * 0.97f, y + (if (j == 0) 22 else 14) * u), 2f * u)
             }
         }
-        // De noche, la vela alumbra desde un lado.
-        if (n) clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.1f, -h * 0.05f), h * 1.1f, LLAMA.copy(alpha = 0.2f)) }
+        if (vela) bugiaTapa(llama)
+    }
+
+    /** La luna del sueño en la tapa: un frío plateado. */
+    private val LUNA_TAPA = Color(0xFFC9D4EC)
+
+    /**
+     * La regla de nogal del tablero en que se apoya el cuaderno de la tapa: su cara de arriba, su canto con el filo de luz y su
+     * sombra; con la bugía, encendida de su lado y fría del otro.
+     */
+    private fun DrawScope.reglaTapa(w: Float, h: Float, oscuro: Boolean, n: Boolean, vela: Boolean, llama: Offset) {
+        val u = density
+        fun c(x: Color) = t(x, oscuro, n)
+        val y0 = h * 0.9f; val y1 = h * 0.948f
+        if (vela) {
+            // Con la bugía, la cara y el canto, cada uno encendido de su lado y frío del otro.
+            fun luz(x: Color) = Brush.horizontalGradient(0f to mezcla(x, Color(0xFF0C0E1C), 0.35f), 0.65f to mezcla(x, LLAMA, 0.1f), 1f to mezcla(x, LLAMA, 0.32f),
+                startX = llama.x - w * 0.8f, endX = llama.x)
+            drawRect(luz(c(NOGAL_OSC)), Offset(0f, y0), Size(w, y1 - y0))
+            drawRect(luz(c(NOGAL)), Offset(0f, y1), Size(w, h - y1))
+        } else drawRect(Brush.verticalGradient(0f to c(NOGAL_OSC), (y1 - y0) / (h - y0) to c(NOGAL), 1f to c(NOGAL_OSC), startY = y0, endY = h), Offset(0f, y0), Size(w, h - y0))
+        drawLine((if (n) LUNA_TAPA else if (vela) LLAMA else Color(0xFFFFF1D2)).copy(alpha = if (vela) 0.25f else 0.45f), Offset(0f, y1 + 0.5f * u), Offset(w, y1 + 0.5f * u), 0.9f * u)
+    }
+
+    /** La bugía de latón, abajo a la derecha, en la regla: el platillo con su asa, el cabo de vela y la llama con su halo. */
+    private fun DrawScope.bugiaTapa(llama: Offset) {
+        val u = density
+        val x = llama.x; val pie = llama.y + 13f * u
+        mancha(Offset(x, llama.y - 1f * u), 26f * u, LLAMA.copy(alpha = 0.22f))
+        drawOval(Color(0xFF0C0E1C).copy(alpha = 0.5f), Offset(x - 10f * u, pie - 1.5f * u), Size(20f * u, 3.4f * u))
+        drawCircle(mezcla(LATON, LLAMA, 0.3f), 3f * u, Offset(x + 9.5f * u, pie - 3.2f * u), style = Stroke(1.1f * u))
+        drawOval(Brush.horizontalGradient(listOf(mezcla(LATON_OSC, NOCHE, 0.3f), mezcla(LATON, LLAMA, 0.45f), LATON_OSC), x - 8f * u, x + 8f * u), Offset(x - 8f * u, pie - 3.6f * u), Size(16f * u, 3.6f * u))
+        drawRect(Brush.horizontalGradient(listOf(mezcla(CERA, NOCHE, 0.3f), mezcla(CERA, LLAMA, 0.35f), mezcla(CERA, LLAMA, 0.2f)), x - 2.2f * u, x + 2.2f * u), Offset(x - 2.2f * u, llama.y + 3.5f * u), Size(4.4f * u, pie - 2.4f * u - llama.y - 3.5f * u))
+        drawLine(Color(0xFF241A14), Offset(x, llama.y + 3.6f * u), Offset(x, llama.y + 2f * u), 0.8f * u)
+        drawCircle(LLAMA.copy(alpha = 0.35f), 5f * u, Offset(x, llama.y - 1f * u))
+        drawPath(Path().apply {
+            moveTo(x, llama.y + 2.6f * u); cubicTo(x + 2.2f * u, llama.y + 1.4f * u, x + 1.4f * u, llama.y - 2.6f * u, x + 0.2f * u, llama.y - 5.6f * u)
+            cubicTo(x - 1.2f * u, llama.y - 2.6f * u, x - 2.2f * u, llama.y + 1.4f * u, x, llama.y + 2.6f * u); close()
+        }, LLAMA)
+        drawOval(Color(0xFFFFF6DC), Offset(x - 0.8f * u, llama.y - 2.2f * u), Size(1.6f * u, 4f * u))
     }
 
     // ---------------------------------------------------------------- la página y el escritor
