@@ -437,8 +437,9 @@ internal object CuadernoLibretaRenacimiento {
         val r = f.cartellino
         translate(if (a.oscuro) -1f * U else 1f * U, 1.2f * U) { drawPath(f.cartellinoForma, a.sombra(0.3f)) }
         val k = s.kVela(r.center)
-        val fondo = if (a.oscuro) Brush.horizontalGradient(listOf(mezcla(a.luz(P.CARTELLINO, 0.3f, 0f, maxOf(0.7f, k), 0.1f), P.CARTELLINO, 0.18f),
-            mezcla(a.luz(P.CARTELLINO, 0.3f, 0f, maxOf(0.86f, k), 0f), P.CARTELLINO, 0.28f)), r.left, r.right)
+        // De noche, el papel del cartellino es lo más claro después de la llama.
+        val fondo = if (a.oscuro) Brush.horizontalGradient(listOf(mezcla(a.luz(P.CARTELLINO, 0.3f, 0f, maxOf(0.85f, k), 0.05f), P.CARTELLINO, 0.32f),
+            mezcla(a.luz(P.CARTELLINO, 0.3f, 0f, maxOf(0.97f, k), 0f), P.CARTELLINO, 0.4f)), r.left, r.right)
         else Brush.linearGradient(listOf(mezcla(P.CARTELLINO, P.SOL, 0.3f), P.CARTELLINO, mezcla(P.CARTELLINO, P.VITELA_OSC, 0.12f)), r.topLeft, r.bottomRight)
         drawPath(f.cartellinoForma, fondo)
         // La cola que oscureció los bordes del papel.

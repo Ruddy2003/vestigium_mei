@@ -56,7 +56,8 @@ internal object RinconLibretaRenacimiento {
      * Pinta [r] del color [c] con la luz que le llega a cada punto: franjas de arriba abajo, cada una con un degradado a lo ancho
      * de [n] paradas. Así la luz de la vela y la de la luna (o la del día) se pintan juntas en la superficie, sin velos encima.
      */
-    fun DrawScope.superficie(s: SitioLibretaRenacimiento, a: AireLibretaRenacimiento, c: Color, r: Rect, f: Float = 0f, paso: Float = 3f, n: Int = 17) {
+    fun DrawScope.superficie(s: SitioLibretaRenacimiento, a: AireLibretaRenacimiento, c: Color, r: Rect, f: Float = 0f, paso: Float = 3f, n: Int = 17,
+                             tapa: ((Offset) -> Float)? = null) {
         // Las franjas van en filas enteras de píxeles, montadas una sobre otra, para que no queden costuras.
         val alto = kotlin.math.ceil(paso * s.U)
         var y = r.top
@@ -65,7 +66,8 @@ internal object RinconLibretaRenacimiento {
             val ym = (y + y1) / 2f
             val paradas = Array(n) { i ->
                 val k = i / (n - 1f)
-                k to s.en(a, c, Offset(r.left + r.width * k, ym), f)
+                val p = Offset(r.left + r.width * k, ym)
+                k to (if (tapa != null && a.oscuro) a.luz(c, f, 0f, s.kVela(p) * (1f - 0.85f * tapa(p)), s.kLuna(p)) else s.en(a, c, p, f))
             }
             drawRect(Brush.horizontalGradient(*paradas, startX = r.left, endX = r.right), Offset(r.left, y), Size(r.width, minOf(r.bottom, y1 + 1f) - y))
             y = y1
@@ -80,7 +82,9 @@ internal object RinconLibretaRenacimiento {
     private fun DrawScope.pared(s: SitioLibretaRenacimiento, a: AireLibretaRenacimiento) {
         val U = s.U; val w = s.w
         val r = Rect(0f, 0f, w, s.zocalo)
-        superficie(s, a, P.CAL, r, 0f, 3f, 21)
+        // De noche, la sombra del tablero de dibujo es parte de la luz de la cal: donde el tablero tapa la vela, queda el azul de
+        // la luna, fundido, sin raya.
+        if (a.oscuro) superficie(s, a, P.CAL, r, 0f, 3f, 41, s::sombraTablero) else superficie(s, a, P.CAL, r, 0f, 3f, 21)
         if (!a.oscuro) {
             // La luz alta de la izquierda: una mancha blanda en la cal, y lo de abajo (detrás de la mesa) más apagado.
             mancha(Offset(s.cx - 190f * U, -20f * U), 250f * U, P.SOL.copy(alpha = 0.42f))
@@ -94,11 +98,12 @@ internal object RinconLibretaRenacimiento {
             val c = Offset(w * azar(6301, j), s.zocalo * 0.9f * azar(6302, j))
             val rr = (24f + 50f * azar(6303, j)) * U
             val k = if (a.oscuro) s.kVela(c) else 1f
-            val col = if (j % 3 == 0) a.brillo(if (a.oscuro) 0.12f else 0.16f, k, s.kLuna(c) * 0.5f) else a.sombra(if (a.oscuro) 0.05f else 0.035f)
+            // De noche apenas se adivinan: textura, no arcos.
+            val col = if (j % 3 == 0) a.brillo(if (a.oscuro) 0.04f else 0.16f, k, 0f) else a.sombra(if (a.oscuro) 0.02f else 0.035f)
             drawArc(col, 180f + 150f * azar(6304, j), 40f + 70f * azar(6305, j), false, c - Offset(rr, rr * 0.6f), Size(2f * rr, 1.2f * rr),
                 style = Stroke((1.2f + 3f * azar(6306, j)) * U, cap = StrokeCap.Round))
         }
-        pinceladas(r, if (a.oscuro) P.NOCHE else P.CAL_OSC, 6307, 34, U, if (a.oscuro) 0.05f else 0.07f)
+        pinceladas(r, if (a.oscuro) P.NOCHE else P.CAL_OSC, 6307, 34, U, if (a.oscuro) 0.025f else 0.07f)
         if (!a.oscuro) pinceladas(r, mezcla(P.CAL, P.SOL, 0.6f), 6308, 14, U, 0.1f)
         // La humedad de la esquina de arriba a la derecha: manchas pardas con verdín, su cerco y una chorrera.
         val ph = Offset(w - 14f * U, 8f * U)
@@ -106,7 +111,7 @@ internal object RinconLibretaRenacimiento {
         listOf(Triple(-6f, -4f, 30f), Triple(-30f, -10f, 20f), Triple(4f, 22f, 16f)).forEachIndexed { i, (dx, dy, rr) ->
             val o = ph + Offset(dx * U, dy * U)
             mancha(o, rr * 1.1f * U, hum.copy(alpha = 0.22f))
-            if (i < 2) drawArc(s.en(a, mezcla(P.CAL_OSC, P.NOGAL, 0.35f), o).copy(alpha = 0.12f), 20f + 40f * i, 200f, false, o - Offset(rr * U, rr * 0.75f * U), Size(2f * rr * U, 1.5f * rr * U), style = Stroke(1f * U))
+            if (i < 2) drawArc(s.en(a, mezcla(P.CAL_OSC, P.NOGAL, 0.35f), o).copy(alpha = if (a.oscuro) 0.04f else 0.12f), 20f + 40f * i, 200f, false, o - Offset(rr * U, rr * 0.75f * U), Size(2f * rr * U, 1.5f * rr * U), style = Stroke(1f * U))
         }
         drawLine(hum.copy(alpha = 0.16f), ph + Offset(-10f * U, 14f * U), ph + Offset(-9.4f * U, 40f * U), 1.6f * U, StrokeCap.Round)
         // Grietas finas y agujeros de clavos viejos.
@@ -243,7 +248,7 @@ internal object RinconLibretaRenacimiento {
         translate(d.x, d.y) { drawPath(forma, a.sombra(if (a.oscuro) 0.36f else 0.22f)) }
         val arriba = Offset(r.center.x, r.top); val abajo = Offset(r.center.x, r.bottom)
         drawPath(forma, Brush.verticalGradient(listOf(s.en(a, P.AZZURRA, arriba, 0.1f), s.en(a, P.AZZURRA, r.center, 0.1f), s.en(a, P.AZZURRA, abajo, 0.2f)), r.top, r.bottom))
-        pinceladas(r, if (a.oscuro) P.NOCHE else mezcla(P.AZZURRA, P.CARBON, 0.3f), 6401, 6, U * 0.6f, 0.1f)
+        pinceladas(r, if (a.oscuro) P.NOCHE else mezcla(P.AZZURRA, P.CARBON, 0.3f), 6401, 6, U * 0.6f, if (a.oscuro) 0.05f else 0.1f)
         // El estudio a la tiza: el círculo, el hexágono inscrito, sus diagonales y los arcos del compás que lo partieron.
         val c = Offset(r.center.x - 1f * U, r.center.y + 3f * U)
         val rad = 15f * U
@@ -299,11 +304,14 @@ internal object RinconLibretaRenacimiento {
         val oscuro = s.en2(a, P.FRESNO, m, -0.4f, 0.4f, 1f, 0f)
         drawLine(oscuro, p0, p1, 2.6f * U, StrokeCap.Round)
         drawLine(claro, p0 - Offset(0.6f * U, 0.1f * U), p1 - Offset(0.6f * U, 0.1f * U), 1.1f * U, StrokeCap.Round)
+        // De noche, el filo frío de la luna en el lado de la izquierda, para que la vara no se pierda en la cal.
+        if (a.oscuro) drawLine(a.brillo(0.6f, 0f, s.kLuna(m)), p0 - Offset(1f * U, 0.15f * U), p1 - Offset(1f * U, 0.15f * U), 0.6f * U, StrokeCap.Round)
         // La bola de gamuza atada con hilo, con su sombra propia.
         val b = p1 + Offset(0f, -1f * U)
         drawCircle(s.en2(a, P.GAMUZA, b, -0.2f, -0.1f, 0.3f, 1f), 4.6f * U, b)
         drawCircle(s.en2(a, P.GAMUZA, b, 0.5f, 0.3f, 0.2f, 1.3f), 3f * U, b - Offset(1.2f * U, 1.3f * U))
         drawArc(a.sombra(0.3f), 10f, 160f, false, b - Offset(4.6f * U, 4.6f * U), Size(9.2f * U, 9.2f * U), style = Stroke(1.2f * U))
+        if (a.oscuro) drawArc(a.brillo(0.85f, 0f, s.kLuna(b)), 140f, 130f, false, b - Offset(4.1f * U, 4.1f * U), Size(8.2f * U, 8.2f * U), style = Stroke(0.9f * U))
         drawLine(s.en(a, P.SEPIA, b, 0f), b + Offset(-1.6f * U, 4f * U), b + Offset(2.4f * U, 3.4f * U), 0.8f * U)
         drawLine(s.en(a, P.SEPIA, b, 0f), b + Offset(-1.2f * U, 5.1f * U), b + Offset(2.2f * U, 4.6f * U), 0.7f * U)
     }
@@ -324,12 +332,8 @@ internal object RinconLibretaRenacimiento {
         // La sombra en la pared: de día, a la derecha y poco (el tablero está pegado arriba); de noche, la vela, baja y a la
         // derecha, la tira a la izquierda, grande y blanda.
         clipRect(0f, 0f, s.w, s.mesaAtras) {
-            if (a.oscuro) {
-                // La vela, baja y a la derecha, tira la sombra del tablero a la izquierda: honda junto al canto y blanda lejos.
-                val l = x0 + sg * 0.5f
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, P.FRIA.copy(alpha = 0.22f), P.FRIA.copy(alpha = 0.42f)), l - 54f * U, l),
-                    Offset(l - 54f * U, 0f), Size(54f * U, s.mesaAtras))
-            } else {
+            // De noche, la sombra del tablero en la cal va pintada en la cal misma (ver [SitioLibretaRenacimiento.sombraTablero]).
+            if (!a.oscuro) {
                 val r0 = x1 + dd.x - 1f * U
                 drawPath(poligonoLibretaRenacimiento(x1 - sg + dd.x, yA + dd.y + 3f * U, x1 - sg + dd.x + 14f * U, yA + dd.y + 6f * U, x1 + dd.x + 14f * U, yB, x1 + dd.x, yB),
                     Brush.horizontalGradient(listOf(a.sombra(0.2f), a.sombra(0.08f), Color.Transparent), r0, r0 + 15f * U))

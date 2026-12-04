@@ -87,6 +87,8 @@ internal object PaletaLibretaRenacimiento {
     val LUNA = Color(0xFFB6C3DE)
     /** El azul de las sombras de noche: lo que la vela no alcanza, teñido por la luna. */
     val FRIA = Color(0xFF1A2032)
+    /** El azul hondo en que la luna tiñe lo que la vela no alcanza (la luna no aclara: enfría y ahonda). */
+    val AZUL_NOCHE = Color(0xFF1E2E58)
     val SOMBRA = SOMBRA_MUEBLE
 
     val LETRA: FontFamily = LetraExtra.cormorant
@@ -112,13 +114,13 @@ internal class AireLibretaRenacimiento(val oscuro: Boolean) {
         }
         val k = vela.coerceIn(0f, 1f)
         val l = luna.coerceIn(0f, 1f)
-        var r = mezcla(c, P.NOCHE, 0.89f - 0.74f * k.pow(0.8f) - 0.1f * l)
+        var r = mezcla(c, P.NOCHE, 0.93f - 0.79f * k.pow(0.75f))
         // El ámbar de la llama tiñe más lo pálido (la cal, la vitela) que lo de color hondo (el nogal guarda su pardo).
         val alto = maxOf(c.red, c.green, c.blue)
         val sat = if (alto > 0f) (alto - minOf(c.red, c.green, c.blue)) / alto else 0f
         r = mezcla(r, P.AMBAR, 0.5f * k * (1f - 0.5f * sat))
-        // La luna no aclara: enfría lo que alcanza (lo vuelve azul gris), sin que la vela lo pierda.
-        if (l > 0f) r = mezcla(r, P.LUNA, 0.3f * l * (1f - k))
+        // La luna no aclara: tiñe de azul hondo lo que la vela no alcanza (sus filos, en los planos que la miran).
+        if (l > 0f) r = mezcla(r, P.AZUL_NOCHE, 1.25f * l * (1f - k))
         if (f > 0f) r = mezcla(r, if (k >= l) P.FUEGO else P.LUNA, 0.24f * f * maxOf(k, l))
         else if (f < 0f) r = mezcla(r, P.NOCHE, -0.4f * f)
         return r
@@ -131,7 +133,7 @@ internal class AireLibretaRenacimiento(val oscuro: Boolean) {
     fun brillo(a: Float, vela: Float = 0f, luna: Float = 0f): Color =
         if (!oscuro) P.SOL.copy(alpha = a.coerceIn(0f, 1f))
         else if (vela >= luna) P.FUEGO.copy(alpha = (a * vela).coerceIn(0f, 1f))
-        else P.LUNA.copy(alpha = (a * 0.8f * luna).coerceIn(0f, 1f))
+        else P.LUNA.copy(alpha = (a * (0.3f + luna)).coerceIn(0f, 1f))
 }
 
 /**
@@ -188,16 +190,40 @@ internal class SitioLibretaRenacimiento(val w: Float, val h: Float, u: Float) {
     /** La hoja de carta azul clavada en la cal, a la derecha, arriba de la vela. */
     val hojaAzul = Rect(cx + 104f * U, 20f * U, cx + 152f * U, 74f * U)
 
-    /** Cuánto alumbra la vela un punto (de noche): de golpe cerca, poco lejos; abajo llega más estirada. */
+    /** Cuánto alumbra la vela un punto (de noche): de golpe cerca y, más blando, hasta el cuaderno y la mesa; abajo llega más estirada. */
     fun kVela(p: Offset): Float {
         val dx = (p.x - llama.x) / U; val dy = (p.y - llama.y) / U * (if (p.y > llama.y) 0.8f else 1f)
-        return (1.55f * exp(-sqrt(dx * dx + dy * dy) / 88f)).coerceIn(0f, 1f)
+        return (1.6f * exp(-sqrt(dx * dx + dy * dy) / 105f)).coerceIn(0f, 1f)
     }
 
-    /** Cuánto le llega a [p] la luna de la ventana de fuera del cuadro, a la izquierda (de noche): la izquierda y lo alto. */
+    /**
+     * Cuánto le llega a [p] la luna de la ventana de fuera del cuadro, a la izquierda (de noche): la izquierda y lo alto. Se
+     * satura en blando (sin tope de golpe), para que en la cal no quede ningún quiebre.
+     */
     fun kLuna(p: Offset): Float {
         val dx = (p.x - (cx - 250f * U)) / U; val dy = (p.y + 30f * U) / U
-        return (0.8f * exp(-sqrt(dx * dx * 0.8f + dy * dy) / 220f)).coerceIn(0f, 0.55f)
+        val crudo = 0.8f * exp(-sqrt(dx * dx * 0.8f + dy * dy) / 220f)
+        return 0.7f * (1f - exp(-crudo / 0.7f))
+    }
+
+    /** Cuánto se angosta arriba el tablero de dibujo a la altura [y]: de 1 en su arista de arriba a 0 abajo. */
+    private fun angosto(y: Float): Float = 1f - ((y - tableroArriba) / (tableroAbajo - tableroArriba)).coerceIn(0f, 1f)
+
+    /**
+     * Cuánto tapa el tablero de dibujo la vela en la cal (de noche): la vela, baja y a la derecha, tira la sombra del tablero a
+     * la izquierda; angosta arriba, donde el tablero toca la pared, y ancha abajo, donde se separa; 1 junto al canto y nada lejos.
+     */
+    fun sombraTablero(p: Offset): Float {
+        val borde = cx - 92f * U + tableroSesgo * angosto(p.y)
+        // Arriba del tablero, la sombra se apaga en blando (el tablero toca la pared por arriba).
+        val v = ((p.y - (tableroArriba - 10f * U)) / (14f * U)).coerceIn(0f, 1f)
+        val arriba = v * v * (3f - 2f * v)
+        // Detrás del tablero (no se ve) cuenta como sombra; a su derecha la vela llega entera.
+        if (p.x >= borde) return if (p.x <= cx + 92f * U - tableroSesgo * angosto(p.y)) arriba else 0f
+        val f = ((p.y - tableroArriba) / (mesaAtras - tableroArriba)).coerceIn(0f, 1f)
+        val ancho = (8f + 48f * f) * U
+        val t = ((borde - p.x) / ancho).coerceIn(0f, 1f)
+        return (1f - t * t * (3f - 2f * t)) * arriba
     }
 
     /** La luz de día, alta, de arriba a la izquierda (fuera del cuadro). */
