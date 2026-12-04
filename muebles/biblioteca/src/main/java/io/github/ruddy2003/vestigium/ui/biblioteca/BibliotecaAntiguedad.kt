@@ -1737,226 +1737,22 @@ object EstanteRomano : DisenoBiblioteca {
         if (!oscuro) x else mezcla(mezcla(x, Color(0xFF0C0908), 0.7f - 0.42f * luz), LLAMA, 0.12f * luz)
 
     /**
-     * Un rollo de pie, visto de frente: el cilindro de papiro con sus franjas de luz y de sombra, las fibras, las vueltas
-     * arriba y las perillas del umbilicus arriba y abajo.
+     * La libreta de momentos: el «Rollo de momentos», un volumen de papiro abierto en el pupitre de nogal del tablinum, junto al
+     * vano del atrio, con el candelabro de la lucerna (`MuebleLibretaRomano*.kt`).
      */
-    private fun DrawScope.rolloDePie(cx: Float, arriba: Float, abajo: Float, diam: Float, papiro: Color, perilla: Color, vueltas: Int) {
-        val u = density
-        val elipse = diam * 0.28f
-        drawRoundRect(papiro, Offset(cx - diam / 2, arriba), Size(diam, abajo - arriba), CornerRadius(diam * 0.08f))
-        drawRect(Color.White.copy(alpha = 0.22f), Offset(cx - diam * 0.3f, arriba), Size(diam * 0.16f, abajo - arriba))
-        drawRect(Color.Black.copy(alpha = 0.12f), Offset(cx + diam * 0.14f, arriba), Size(diam * 0.18f, abajo - arriba))
-        drawRect(Color.Black.copy(alpha = 0.22f), Offset(cx + diam * 0.32f, arriba), Size(diam * 0.18f, abajo - arriba))
-        var y = arriba + 4 * u
-        while (y < abajo - 2 * u) { drawLine(Color(0x225A4020), Offset(cx - diam / 2, y), Offset(cx + diam / 2, y), 0.6f * u); y += 4.2f * u }
-        drawOval(mezcla(papiro, Color.Black, 0.25f), Offset(cx - diam / 2, abajo - elipse / 2), Size(diam, elipse))
-        drawOval(mezcla(papiro, Color.White, 0.12f), Offset(cx - diam / 2, arriba - elipse / 2), Size(diam, elipse))
-        for (k in 1..vueltas) {
-            val f = k / (vueltas + 1f)
-            drawOval(mezcla(papiro, Color.Black, 0.3f), Offset(cx - diam / 2 * (1 - f), arriba - elipse / 2 * (1 - f)), Size(diam * (1 - f), elipse * (1 - f)), style = Stroke(0.7f * u))
-        }
-        listOf(arriba - elipse * 0.2f - 9 * u, abajo + elipse * 0.1f).forEachIndexed { i, yy ->
-            drawRect(mezcla(perilla, Color.Black, 0.3f), Offset(cx - 2.2f * u, yy), Size(4.4f * u, 9 * u))
-            val bola = Offset(cx, if (i == 0) yy - 2 * u else yy + 11 * u)
-            drawCircle(perilla, 5.5f * u, bola)
-            drawCircle(Color.White.copy(alpha = 0.35f), 1.8f * u, Offset(bola.x - 1.8f * u, bola.y - 1.8f * u))
-        }
-    }
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaRomano) { libreta(e, medidor, oscuro) }
 
-    /**
-     * La libreta de momentos: el rollo en el atril de mármol del tablinum. El atril, de pie sobre su fuste estriado, lleva
-     * dos rollos: el de la derecha, grueso, guarda lo escrito y engorda con cada columna; el de la izquierda, delgado, es lo ya
-     * leído. Del rollo grueso cuelga el sillybos de pergamino con el nombre en minio y la cuenta en tinta; en la repisa del
-     * atril, el tintero de bronce con su cálamo; a la izquierda, la lucerna en su candelabro; a la derecha, la capsa con otros
-     * rollos. Al abrirse, el rollo delgado se aparta hacia la izquierda y el papiro se tiende entre los dos, con sus columnas
-     * escritas. En modo oscuro el cuarto se apaga y alumbra la lucerna. Un degradado: el resplandor de la lucerna.
-     */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val a = e.abierto.coerceIn(0f, 1f)
-        val gordo = (kotlin.math.sqrt(e.hojas.coerceAtLeast(1).toFloat()) / 14f).coerceIn(0.07f, 1f)
-        val s = e.semilla
-        fun c(x: Color, luz: Float = 0f) = lc(x, oscuro, luz)
-        // La pared: el panel rojo pompeyano con su marco ocre y un candelabro pintado; abajo, el zócalo negro con paneles.
-        val zocalo = h * 0.66f; val piso = h * 0.91f
-        drawRect(c(POMPEYANO, 0.15f), Offset.Zero, Size(w, zocalo))
-        drawRect(c(NEGRO, 0.15f), Offset.Zero, Size(w, h * 0.05f))
-        listOf(0.02f to 0.3f, 0.32f to 0.68f, 0.7f to 0.98f).forEach { (x0, x1) ->
-            drawRect(c(OCRE, 0.15f), Offset(w * x0, h * 0.09f), Size(w * (x1 - x0), zocalo - h * 0.13f), style = Stroke(1.6f * u))
-            drawRect(c(OCRE, 0.15f).copy(alpha = 0.5f), Offset(w * x0 + 4 * u, h * 0.09f + 4 * u), Size(w * (x1 - x0) - 8 * u, zocalo - h * 0.13f - 8 * u), style = Stroke(0.7f * u))
-        }
-        val pintado = c(OCRE, 0.15f).copy(alpha = 0.7f)
-        drawLine(pintado, Offset(w * 0.84f, h * 0.14f), Offset(w * 0.84f, zocalo - h * 0.07f), 1.4f * u)
-        for (k in 0 until 4) drawOval(pintado, Offset(w * 0.84f - 4 * u, h * (0.18f + 0.1f * k)), Size(8 * u, 4 * u))
-        drawPath(Path().apply { moveTo(w * 0.78f, h * 0.15f); quadraticTo(w * 0.84f, h * 0.22f, w * 0.9f, h * 0.15f) }, pintado, style = Stroke(1.2f * u))
-        drawRect(c(NEGRO, 0.15f), Offset(0f, zocalo), Size(w, piso - zocalo))
-        drawRect(c(OCRE, 0.15f), Offset(0f, zocalo), Size(w, 2 * u))
-        listOf(0.03f, 0.36f, 0.69f).forEach { x0 -> drawRect(c(OCRE, 0.15f).copy(alpha = 0.55f), Offset(w * x0, zocalo + h * 0.04f), Size(w * 0.28f, piso - zocalo - h * 0.08f), style = Stroke(1 * u)) }
-        // El piso de mosaico: teselas blancas con una cenefa negra.
-        drawRect(c(MARMOL, 0.3f), Offset(0f, piso), Size(w, h - piso))
-        var tx = 0f
-        while (tx < w) { var ty = piso; while (ty < h) { drawRect(Color.Black.copy(alpha = 0.08f), Offset(tx, ty), Size(4 * u, 4 * u), style = Stroke(0.4f * u)); ty += 4 * u }; tx += 4 * u }
-        drawRect(c(NEGRO, 0.3f), Offset(0f, piso + (h - piso) * 0.45f), Size(w, 3 * u))
-        // La lucerna en su candelabro de bronce, a la izquierda, y su resplandor (el único degradado).
-        val llama = Offset(w * 0.075f, h * 0.24f)
-        mancha(llama, if (oscuro) w * 0.9f else w * 0.3f, LLAMA.copy(alpha = if (oscuro) 0.4f else 0.28f))
-        val bronce = c(BRONCE, 0.8f)
-        drawLine(bronce, Offset(w * 0.075f, h * 0.31f), Offset(w * 0.075f, piso - 4 * u), 2.6f * u)
-        for (k in 0 until 3) drawCircle(bronce, 3 * u, Offset(w * 0.075f, h * (0.42f + 0.14f * k)))
-        listOf(-1f, 0f, 1f).forEach { d -> drawLine(bronce, Offset(w * 0.075f, piso - 6 * u), Offset(w * 0.075f + d * 9 * u, piso + 1 * u), 2 * u, StrokeCap.Round) }
-        drawOval(bronce, Offset(w * 0.075f - 9 * u, h * 0.3f), Size(18 * u, 5 * u))
-        drawPath(Path().apply { moveTo(llama.x - 9 * u, h * 0.29f); quadraticTo(llama.x - 2 * u, h * 0.255f, llama.x + 10 * u, h * 0.275f); lineTo(llama.x + 13 * u, h * 0.268f); lineTo(llama.x + 9 * u, h * 0.296f); close() }, c(BRONCE_LUZ, 1f))
-        drawPath(Path().apply { moveTo(llama.x + 9 * u, h * 0.27f); quadraticTo(llama.x + 7 * u, h * 0.22f, llama.x + 12 * u, h * 0.19f); quadraticTo(llama.x + 15 * u, h * 0.23f, llama.x + 13 * u, h * 0.27f); close() }, LLAMA)
-        drawCircle(MARMOL_LUZ, 1.6f * u, Offset(llama.x + 12 * u, h * 0.245f))
-        // El atril: el plinto, el fuste estriado, el capitel, el tablero inclinado y su repisa.
-        val marmol = c(MARMOL, 0.45f)
-        val veta = c(MARMOL_VETA, 0.45f)
-        drawRect(c(MARMOL_SOMBRA, 0.4f), Offset(w * 0.38f, h * 0.88f), Size(w * 0.26f, h * 0.07f))
-        drawRect(marmol, Offset(w * 0.4f, h * 0.86f), Size(w * 0.22f, h * 0.025f))
-        val fuste = Rect(w * 0.445f, h * 0.76f, w * 0.575f, h * 0.86f)
-        drawRect(marmol, fuste.topLeft, fuste.size)
-        for (k in 1..6) drawLine(veta, Offset(fuste.left + fuste.width * k / 7f, fuste.top), Offset(fuste.left + fuste.width * k / 7f, fuste.bottom), 1.2f * u)
-        drawRect(Color.Black.copy(alpha = 0.15f), Offset(fuste.right - fuste.width * 0.25f, fuste.top), Size(fuste.width * 0.25f, fuste.height))
-        drawRect(c(MARMOL_LUZ, 0.45f), Offset(w * 0.42f, h * 0.745f), Size(w * 0.18f, h * 0.02f))
-        drawOval(veta, Offset(w * 0.41f, h * 0.742f), Size(w * 0.04f, h * 0.025f), style = Stroke(1 * u))
-        drawOval(veta, Offset(w * 0.57f, h * 0.742f), Size(w * 0.04f, h * 0.025f), style = Stroke(1 * u))
-        val tablero = Path().apply { moveTo(w * 0.2f, h * 0.12f); lineTo(w * 0.84f, h * 0.12f); lineTo(w * 0.87f, h * 0.7f); lineTo(w * 0.17f, h * 0.7f); close() }
-        translate(4 * u, 5 * u) { drawPath(tablero, Color.Black.copy(alpha = 0.3f)) }
-        drawPath(tablero, marmol)
-        clipPath(tablero) {
-            vetas(Rect(w * 0.17f, h * 0.12f, w * 0.87f, h * 0.7f), veta.copy(alpha = 0.45f), s + 3, densidad = 0.35f, ondulacion = 2.4f)
-            drawRect(Color.Black.copy(alpha = 0.1f), Offset(w * 0.17f, h * 0.12f), Size(w * 0.7f, h * 0.025f))
-        }
-        drawPath(tablero, c(MARMOL_SOMBRA, 0.45f), style = Stroke(1.2f * u))
-        drawRect(c(MARMOL_LUZ, 0.45f), Offset(w * 0.15f, h * 0.69f), Size(w * 0.74f, h * 0.025f))
-        drawRect(c(MARMOL_SOMBRA, 0.45f), Offset(w * 0.15f, h * 0.715f), Size(w * 0.74f, h * 0.03f))
-        for (k in 0 until 26) drawCircle(veta, 1.2f * u, Offset(w * 0.16f + k * w * 0.028f, h * 0.73f))
-        // La capsa de cuero con otros rollos, a la derecha.
-        val capsa = Rect(w * 0.84f, h * 0.7f, w * 0.98f, h * 0.95f)
-        listOf(0.2f, 0.45f, 0.7f).forEachIndexed { k, f ->
-            val x = capsa.left + capsa.width * f
-            drawRect(c(PAPIROS[k + 1], 0.25f), Offset(x - 5 * u, capsa.top - (12 + 5 * k) * u), Size(10 * u, 20 * u))
-            drawOval(c(PAPIRO_OSC, 0.25f), Offset(x - 5 * u, capsa.top - (14 + 5 * k) * u), Size(10 * u, 4 * u))
-            drawRect(c(MINIO, 0.25f), Offset(x + 3 * u, capsa.top - (8 + 5 * k) * u), Size(5 * u, 7 * u))
-        }
-        drawRect(c(Color(0xFF6A3E22), 0.25f), capsa.topLeft, capsa.size)
-        drawRect(Color.Black.copy(alpha = 0.2f), Offset(capsa.right - capsa.width * 0.3f, capsa.top), Size(capsa.width * 0.3f, capsa.height))
-        listOf(0.15f, 0.85f).forEach { f -> drawRect(c(BRONCE, 0.25f), Offset(capsa.left, capsa.top + capsa.height * f - 1.5f * u), Size(capsa.width, 3 * u)) }
-        drawOval(c(Color(0xFF4A2A14), 0.25f), Offset(capsa.left, capsa.top - 3 * u), Size(capsa.width, 6 * u))
-        // Los dos rollos en el tablero: el grueso (lo escrito) y el delgado (lo leído), y entre ellos el papiro tendido.
-        val arriba = h * 0.17f; val abajo = h * 0.66f
-        val diam = w * (0.12f + 0.14f * gordo) * (1f - 0.12f * a)
-        val delgado = w * 0.065f
-        val xr = w * 0.5f
-        val xl0 = xr - diam / 2 - delgado / 2 + 2 * u
-        val xl = xl0 - (xl0 - w * 0.24f) * a
-        val papiro = c(PAPIROS[(s and 0x7fffffff) % PAPIROS.size], 0.55f)
-        val hoja = Rect(xl, arriba + 3 * u, xr, abajo - 3 * u)
-        if (hoja.width > diam / 2 + delgado / 2 + 1) {
-            drawRect(Color.Black.copy(alpha = 0.22f), Offset(hoja.left + 3 * u, hoja.top + 4 * u), hoja.size)
-            drawRect(papiro, hoja.topLeft, hoja.size)
-            clipRect(hoja.left, hoja.top, hoja.right - diam / 2, hoja.bottom) {
-                var y = hoja.top + 3 * u
-                while (y < hoja.bottom) { drawLine(Color(0x1A5A4020), Offset(hoja.left, y), Offset(hoja.right, y), 0.6f * u); y += 4.2f * u }
-                // Las columnas escritas, de derecha a izquierda desde el rollo grueso, con su intercolumnio.
-                val tinta = c(TINTA, 0.55f).copy(alpha = 0.7f)
-                var x1 = hoja.right - diam / 2 - 6 * u
-                var col = 0
-                while (x1 > hoja.left) {
-                    val x0 = x1 - 30 * u
-                    var ry = hoja.top + 12 * u; var r = 0
-                    while (ry < hoja.bottom - 10 * u) {
-                        val largo = (30 - 8 * azar(s + col, r)) * u
-                        drawLine(tinta, Offset(x0, ry), Offset(x0 + largo, ry), 1.3f * u)
-                        ry += 6 * u; r++
-                    }
-                    if (col == 0) drawRect(c(MINIO, 0.55f), Offset(x0, hoja.top + 5 * u), Size(18 * u, 3 * u))
-                    x1 = x0 - 9 * u; col++
-                }
-            }
-            drawLine(c(PAPIRO_OSC, 0.55f), Offset(hoja.left, hoja.top), Offset(hoja.right, hoja.top), 0.8f * u)
-            drawLine(c(PAPIRO_OSC, 0.55f), Offset(hoja.left, hoja.bottom), Offset(hoja.right, hoja.bottom), 0.8f * u)
-        }
-        val hueso = c(HUESO, 0.55f)
-        val perilla = if ((s and 1) == 0) hueso else c(EBANO, 0.55f)
-        translate(5 * u, 6 * u) {
-            drawRoundRect(Color.Black.copy(alpha = 0.22f), Offset(xr - diam / 2, arriba), Size(diam, abajo - arriba), CornerRadius(diam * 0.2f))
-        }
-        rolloDePie(xl, arriba, abajo, delgado, mezcla(papiro, Color.Black, 0.05f), perilla, 2)
-        rolloDePie(xr, arriba, abajo, diam, papiro, perilla, (3 + e.hojas / 20).coerceAtMost(9))
-        // La cinta de púrpura que lo ciñe: ceñida en el rollo cerrado; al abrir, suelta y colgando.
-        val purpura = c(PURPURA, 0.55f)
-        if (a < 0.2f) drawRect(purpura.copy(alpha = 1f - a * 5f), Offset(xl - delgado / 2 - 1 * u, h * 0.42f), Size(xr + diam / 2 - xl + delgado / 2 + 2 * u, 5 * u))
-        if (a > 0.05f) drawPath(Path().apply {
-            moveTo(xl, h * 0.705f); cubicTo(xl + w * 0.08f, h * 0.68f, xl + w * 0.12f, h * 0.73f, xl + w * 0.2f * a + w * 0.06f, h * 0.705f)
-        }, purpura.copy(alpha = minOf(1f, a * 4f)), style = Stroke(3 * u, cap = StrokeCap.Round))
-        // El sillybos: la etiqueta de pergamino colgada de la perilla de arriba, con el nombre y la cuenta.
-        val anclaje = Offset(xr, arriba - 12 * u)
-        val et = Rect(minOf(xr + diam / 2 + 8 * u, w * 0.6f), h * 0.26f, w * 0.985f, h * 0.26f + 46 * u)
-        drawPath(Path().apply { moveTo(anclaje.x, anclaje.y); quadraticTo(et.left - 4 * u, anclaje.y, et.left + 6 * u, et.top + 4 * u) }, c(MINIO, 0.55f), style = Stroke(1.4f * u))
-        rotate(2f - 3f * a, Offset(et.left, et.top)) {
-            drawRect(Color.Black.copy(alpha = 0.28f), Offset(et.left + 3 * u, et.top + 4 * u), et.size)
-            val perg = c(HUESO, 0.75f)
-            drawPath(Path().apply { moveTo(et.left, et.top); lineTo(et.right, et.top); lineTo(et.right - 5 * u, et.center.y); lineTo(et.right, et.bottom); lineTo(et.left, et.bottom); close() }, perg)
-            drawRect(c(MINIO, 0.75f), Offset(et.left, et.top), Size(et.width, 3 * u))
-            drawRect(c(MINIO, 0.75f), Offset(et.left, et.bottom - 3 * u), Size(et.width, 3 * u))
-            drawRect(c(MINIO, 0.75f).copy(alpha = 0.6f), Offset(et.left + 4 * u, et.top + 6 * u), Size(et.width - 14 * u, et.height - 12 * u), style = Stroke(0.7f * u))
-            drawCircle(c(MINIO, 0.75f), 2.2f * u, Offset(et.left + 6 * u, et.top + 9 * u))
-            textoEn(medidor, e.nombre, Rect(et.left + 10 * u, et.top + 6 * u, et.right - 8 * u, et.top + 26 * u), letra,
-                legibleAnt(perg, c(MINIO, 0.4f), MARMOL_LUZ), 13f, peso = FontWeight.Bold, minimo = 7f)
-            textoEn(medidor, e.cuenta, Rect(et.left + 8 * u, et.top + 26 * u, et.right - 10 * u, et.bottom - 6 * u), Letra.garamond,
-                legibleAnt(perg, c(TINTA, 0.4f), MARMOL_LUZ), 10.5f, minimo = 6.5f)
-        }
-        // El tintero de bronce en la repisa, con su tapa y su cadenita, y el cálamo apoyado.
-        val tx0 = w * 0.67f; val tw = w * 0.07f
-        drawLine(c(Color(0xFFB58A4A), 0.5f), Offset(tx0 + tw * 0.6f, h * 0.62f), Offset(tx0 + tw * 1.9f, h * 0.43f), 2.2f * u, StrokeCap.Round)
-        drawLine(c(TINTA, 0.5f), Offset(tx0 + tw * 1.85f, h * 0.44f), Offset(tx0 + tw * 1.95f, h * 0.425f), 2.2f * u, StrokeCap.Round)
-        drawRect(c(BRONCE, 0.5f), Offset(tx0, h * 0.6f), Size(tw, h * 0.095f))
-        drawRect(c(BRONCE_LUZ, 0.5f), Offset(tx0 + tw * 0.15f, h * 0.6f), Size(tw * 0.15f, h * 0.095f))
-        drawRect(c(BRONCE_OSC, 0.5f), Offset(tx0 + tw * 0.7f, h * 0.6f), Size(tw * 0.3f, h * 0.095f))
-        drawOval(c(BRONCE_OSC, 0.5f), Offset(tx0 - 1 * u, h * 0.59f), Size(tw + 2 * u, 5 * u))
-        drawOval(c(TINTA, 0.5f), Offset(tx0 + tw * 0.25f, h * 0.594f), Size(tw * 0.5f, 2.5f * u))
-        drawRect(c(BRONCE_OSC, 0.5f), Offset(tx0, h * 0.64f), Size(tw, 1.4f * u))
-        drawOval(c(BRONCE, 0.5f), Offset(tx0 + tw + 1 * u, h * 0.66f), Size(tw * 0.8f, 4 * u))
-        for (k in 0 until 4) drawCircle(c(BRONCE_OSC, 0.5f), 1 * u, Offset(tx0 + tw - k * 2.4f * u, h * 0.655f + k * 1.4f * u), style = Stroke(0.6f * u))
-    }
-
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val s = e.semilla
-        val perg = lc(PAPIROS[(s and 0x7fffffff) % PAPIROS.size], oscuro, 0.35f)
-        val minio = if (oscuro) mezcla(MINIO, LLAMA, 0.45f) else MINIO
-        val tinta = if (oscuro) MARMOL_LUZ.copy(alpha = 0.85f) else TINTA
-        // El cordel del que cuelga y un trozo de la perilla.
-        drawLine(lc(MINIO, oscuro, 0.5f), Offset(w / 2, 0f), Offset(w / 2, h * 0.12f), 1.4f * u)
-        drawCircle(lc(if ((s and 1) == 0) HUESO else EBANO, oscuro, 0.5f), 3 * u, Offset(w / 2, 3 * u))
-        rotate((azar(s, 2) - 0.5f) * 5f, Offset(w / 2, h * 0.1f)) {
-            val r = Rect(w * 0.1f, h * 0.1f, w * 0.9f, h * 0.86f)
-            val forma = Path().apply { moveTo(r.left, r.top); lineTo(r.right, r.top); lineTo(r.right, r.bottom); lineTo(r.center.x, r.bottom - 6 * u); lineTo(r.left, r.bottom); close() }
-            translate(1.5f * u, 2 * u) { drawPath(forma, Color.Black.copy(alpha = 0.28f)) }
-            drawPath(forma, perg)
-            drawRect(lc(MINIO, oscuro, 0.5f), r.topLeft, Size(r.width, 3 * u))
-            var y = r.top + 6 * u
-            while (y < r.bottom - 6 * u) { drawLine(Color(0x185A4020), Offset(r.left, y), Offset(r.right, y), 0.5f * u); y += 3.5f * u }
-            drawPath(forma, lc(PAPIRO_OSC, oscuro, 0.4f), style = Stroke(0.8f * u))
-            textoEn(medidor, e.dia, Rect(r.left, r.top + 4 * u, r.right, r.top + r.height * 0.56f), letra, minio, 20f, peso = FontWeight.Bold, minimo = 10f)
-            textoEn(medidor, e.semana.uppercase(), Rect(r.left, r.top + r.height * 0.54f, r.right, r.top + r.height * 0.74f), letra, tinta, 9f, minimo = 7f)
-            // El sello que cierra el cordel: de cera del color del ánimo; si no hay, de plomo.
-            val sello = Offset(r.center.x, r.bottom - 4 * u)
-            drawCircle(Color.Black.copy(alpha = 0.3f), 6.6f * u, sello + Offset(1 * u, 1.4f * u))
-            drawCircle(e.tono ?: lc(PLOMO, oscuro, 0.5f), 6.2f * u, sello)
-            drawCircle(Color.Black.copy(alpha = 0.22f), 4 * u, sello, style = Stroke(0.8f * u))
-            drawCircle(Color.White.copy(alpha = 0.35f), 1.6f * u, sello + Offset(-2.2f * u, -2.2f * u))
-        }
-    }
+    /** Cada día del índice: un sillybos teñido del color del ánimo, colgado de su perilla (`MuebleLibretaRomanoIndice.kt`). */
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaRomano) { pestana(e, medidor, oscuro) }
 
     override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
-        // La tabula ansata de mármol: la placa con sus dos asas en cola de milano, el marco moldurado y las letras en minio.
-        val marmol = lc(MARMOL, oscuro, 0.35f)
+        // La tabula ansata de mármol: la placa con sus dos asas en cola de milano, el marco moldurado y las letras en minio. De
+        // noche, la lucerna la alumbra lo bastante para que el mes se lea (4.5 a 1 o más).
+        val marmol = if (oscuro) mezcla(MARMOL, Color(0xFF2A2026), 0.46f) else MARMOL
         val oreja = h * 0.9f
         val r = Rect(oreja, 2 * u, w - oreja, h - 3 * u)
         val placa = Path().apply {
@@ -1970,7 +1766,7 @@ object EstanteRomano : DisenoBiblioteca {
         clipPath(placa) { vetas(Rect(0f, 0f, w, h), lc(MARMOL_VETA, oscuro, 0.35f).copy(alpha = 0.4f), texto.length + 7, densidad = 0.4f, ondulacion = 2f) }
         drawPath(placa, lc(MARMOL_SOMBRA, oscuro, 0.35f), style = Stroke(1 * u))
         bisel(r.deflate(3 * u), Color.Black.copy(alpha = 0.16f), Color.White.copy(alpha = 0.4f), 1.6f * u)
-        val minio = legibleAnt(marmol, lc(MINIO, oscuro, 0.2f), mezcla(MINIO, LLAMA, 0.55f))
+        val minio = legibleRomano(marmol, if (oscuro) mezcla(MINIO, Color(0xFF2A0806), 0.3f) else MINIO, Color(0xFF3A0B08))
         listOf(r.left - oreja * 0.08f, r.right + oreja * 0.08f).forEach { x -> drawCircle(lc(BRONCE, oscuro, 0.5f), 2.4f * u, Offset(x, r.center.y)) }
         drawPath(estrella(Offset(r.left + 12 * u, r.center.y), 4 * u, 4, 0.4f), minio)
         drawPath(estrella(Offset(r.right - 12 * u, r.center.y), 4 * u, 4, 0.4f), minio)
