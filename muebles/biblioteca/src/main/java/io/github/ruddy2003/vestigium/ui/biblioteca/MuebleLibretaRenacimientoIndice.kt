@@ -73,7 +73,7 @@ private class FormasPestanaRenacimiento(val w: Float, val h: Float, val oscuro: 
             if (y < 26f * u || y > 46f * u) { renglones.moveTo(q.left + 4f * u, y); renglones.lineTo(q.right - 4f * u, y) }
             y += 4.4f * u
         }
-        luzRecorte = if (oscuro) Brush.horizontalGradient(listOf(mezcla(P.PAPEL, P.FRIA, 0.3f), mezcla(P.PAPEL, P.AMBAR, 0.16f)), q.left, q.right)
+        luzRecorte = if (oscuro) Brush.horizontalGradient(listOf(mezcla(P.PAPEL, P.FRIA, 0.22f), mezcla(P.PAPEL, P.AMBAR, 0.16f)), q.left, q.right)
         else Brush.linearGradient(listOf(mezcla(P.PAPEL, P.SOL, 0.4f), P.PAPEL, mezcla(P.PAPEL, P.CAL_OSC, 0.3f)), q.topLeft, q.bottomRight)
     }
 
