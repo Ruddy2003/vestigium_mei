@@ -3347,6 +3347,72 @@ object EstanteGotico : DisenoBiblioteca {
         drawLine(color, Offset(o.x, o.y + s * 0.25f), Offset(o.x, o.y + s * 0.45f), s * 0.08f)
     }
 
+    /** La sombra con color del mueble (la de la guía de los muebles), la luz de la ventana y la llama de la vela. */
+    private val SOMBRA_TAPA = io.github.ruddy2003.vestigium.ui.muebles.SOMBRA_MUEBLE
+    private val LUZ_TAPA = io.github.ruddy2003.vestigium.ui.muebles.LUZ_MUEBLE
+    private val LLAMA_TAPA = Color(0xFFFFC56E)
+
+    /**
+     * El tablero de roble del pupitre en que descansa el libro del día: la cara de arriba con su veta, el canto con su filo de
+     * luz y la sombra del libro, con color: de día, corrida a la derecha (la ventana, arriba a la izquierda); de noche, a la
+     * izquierda (la vela, abajo a la derecha); en el sueño, bajo el libro (la luna, alta).
+     */
+    private fun DrawScope.atrilTapa(libro: Rect, oscuro: Boolean, n: Boolean) {
+        val u = density; val w = size.width; val h = size.height
+        fun c(x: Color) = t(x, oscuro, n)
+        val y0 = libro.bottom - 3 * u; val y1 = h - 7 * u
+        drawRect(Brush.verticalGradient(listOf(c(ROBLE_LUZ), c(ROBLE)), y0, y1), Offset(0f, y0), Size(w, y1 - y0))
+        listOf(0.35f, 0.62f, 0.86f).forEachIndexed { k, f -> drawLine(c(VETA).copy(alpha = 0.3f), Offset(0f, y0 + (y1 - y0) * f), Offset(w, y0 + (y1 - y0) * f + (k - 1) * 0.8f * u), 0.6f * u) }
+        drawRect(c(ROBLE_OSC), Offset(0f, y1), Size(w, h - y1))
+        drawRect(c(ROBLE_LUZ).copy(alpha = 0.8f), Offset(0f, y1), Size(w, 1f * u))
+        drawRect(Color.Black.copy(alpha = 0.3f), Offset(0f, h - 1.2f * u), Size(w, 1.2f * u))
+        val dx = if (n) 1.5f * u else if (oscuro) -8 * u else 7 * u
+        val sombra = if (oscuro || n) NOCHE.copy(alpha = 0.6f) else SOMBRA_TAPA.copy(alpha = 0.45f)
+        drawPath(Path().apply { moveTo(libro.left + 2 * u, libro.bottom - 1 * u); lineTo(libro.right, libro.bottom - 1 * u); lineTo(libro.right + dx, libro.bottom + 6 * u); lineTo(libro.left + 2 * u + dx, libro.bottom + 6 * u); close() },
+            Brush.verticalGradient(listOf(sombra, sombra.copy(alpha = 0f)), libro.bottom, libro.bottom + 6 * u))
+    }
+
+    /**
+     * De noche, la vela de horas chica en su platillo de latón, en el tablero abajo a la derecha: el charco en el tablero, el
+     * calor en la esquina de la tapa de ese lado y la llama.
+     */
+    private fun DrawScope.velaTapa(tapa: Rect, oscuro: Boolean) {
+        val u = density; val w = size.width; val h = size.height
+        val x = minOf(tapa.right - 26 * u, w * 0.9f)
+        val llama = Offset(x, h - 26.5f * u)
+        drawRect(Brush.radialGradient(listOf(LLAMA_TAPA.copy(alpha = 0.34f), LLAMA_TAPA.copy(alpha = 0f)), Offset(x, h - 9 * u), 64 * u), Offset(0f, tapa.bottom), Size(w, h - tapa.bottom))
+        clipRect(tapa.left, tapa.top, tapa.right + 3 * u, tapa.bottom) {
+            drawCircle(Brush.radialGradient(listOf(LLAMA_TAPA.copy(alpha = 0.26f), LLAMA_TAPA.copy(alpha = 0.08f), LLAMA_TAPA.copy(alpha = 0f)), llama, 96 * u), 96 * u, llama)
+        }
+        drawOval(NOCHE.copy(alpha = 0.5f), Offset(x - 12 * u, h - 9.5f * u), Size(20 * u, 4 * u))
+        drawOval(mezcla(t(LATON, oscuro, false), LLAMA_TAPA, 0.25f), Offset(x - 8 * u, h - 11 * u), Size(16 * u, 4.4f * u))
+        drawRect(Brush.horizontalGradient(listOf(mezcla(VITELA, LLAMA_TAPA, 0.35f), mezcla(VITELA, NOCHE, 0.5f)), x - 3 * u, x + 3 * u), Offset(x - 3 * u, h - 22 * u), Size(6 * u, 12 * u))
+        drawLine(VIDRIOS[1].copy(alpha = 0.6f), Offset(x - 3 * u, h - 16 * u), Offset(x + 3 * u, h - 16 * u), 0.6f * u)
+        drawLine(TINTA, Offset(x, h - 22 * u), Offset(x, h - 23.5f * u), 0.7f * u)
+        mancha(llama, 16 * u, LLAMA_TAPA.copy(alpha = 0.35f))
+        drawPath(Path().apply { moveTo(llama.x, llama.y - 4.5f * u); quadraticTo(llama.x + 2.4f * u, llama.y + 0.5f * u, llama.x, llama.y + 3 * u); quadraticTo(llama.x - 2.4f * u, llama.y + 0.5f * u, llama.x, llama.y - 4.5f * u); close() }, LLAMA_TAPA)
+        drawOval(LUZ_TAPA, Offset(llama.x - 0.9f * u, llama.y - 1 * u), Size(1.8f * u, 3 * u))
+    }
+
+    /**
+     * La luz en la cara de terciopelo (va dentro del giro de la tapa): de día, el filo de luz arriba; de noche, lo lejano (arriba
+     * a la izquierda) hundido en el azul negro; en el sueño, la luna desde arriba a la derecha: la cara más clara y fría hacia
+     * ella y honda hacia el lomo, con sus filos de plata.
+     */
+    private fun DrawScope.luzCaraTapa(tapa: Rect, oscuro: Boolean, n: Boolean) {
+        val u = density
+        if (n) {
+            drawRoundRect(Brush.linearGradient(listOf(LUNA.copy(alpha = 0.3f), LUNA.copy(alpha = 0.06f), NOCHE.copy(alpha = 0.4f)), Offset(tapa.right, tapa.top), Offset(tapa.left, tapa.bottom)),
+                tapa.topLeft, tapa.size, CornerRadius(4 * u))
+            drawLine(Brush.horizontalGradient(listOf(PLATA.copy(alpha = 0f), PLATA.copy(alpha = 0.7f)), tapa.left + tapa.width * 0.2f, tapa.right), Offset(tapa.left + tapa.width * 0.2f, tapa.top + 0.6f * u), Offset(tapa.right - 3 * u, tapa.top + 0.6f * u), 1f * u)
+            drawLine(PLATA.copy(alpha = 0.5f), Offset(tapa.right - 0.6f * u, tapa.top + 3 * u), Offset(tapa.right - 0.6f * u, tapa.top + tapa.height * 0.75f), 1f * u)
+        } else if (oscuro) {
+            drawRoundRect(Brush.linearGradient(listOf(NOCHE.copy(alpha = 0.34f), NOCHE.copy(alpha = 0f)), tapa.topLeft, tapa.center), tapa.topLeft, tapa.size, CornerRadius(4 * u))
+        } else {
+            drawLine(LUZ_TAPA.copy(alpha = 0.5f), Offset(tapa.left + 2 * u, tapa.top + 0.7f * u), Offset(tapa.right - 4 * u, tapa.top + 0.7f * u), 1f * u)
+        }
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -3359,7 +3425,7 @@ object EstanteGotico : DisenoBiblioteca {
         val libro = Rect(w * 0.025f, h * 0.04f, w * 0.965f, h * 0.885f)
         val lomo = Rect(libro.left, libro.top, libro.left + minOf(w * 0.07f, 28 * u), libro.bottom)
         val tapa = Rect(lomo.right, libro.top, libro.right, libro.bottom)
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(libro.left + 3 * u, libro.top + 5 * u), libro.size, CornerRadius(4 * u))
+        atrilTapa(libro, oscuro, n)
         // Los registros de seda que asoman abajo, más cuanto más escribiste.
         val registros = 1 + ((e.palabras / 800f).coerceIn(0f, 1f) * 2).toInt()
         for (j in 0 until registros) {
@@ -3373,6 +3439,7 @@ object EstanteGotico : DisenoBiblioteca {
         drawRect(mezcla(c(ORO), c(VITELA), 0.4f), bloque.topLeft, bloque.size)
         var cy = bloque.top + 2 * u
         while (cy < bloque.bottom - 1 * u) { drawLine(Color.Black.copy(alpha = 0.14f), Offset(tapa.right, cy), Offset(bloque.right, cy), 0.5f * u); cy += 1.5f * u }
+        if (!oscuro && !n) drawRect(SOMBRA_TAPA.copy(alpha = 0.3f), Offset(tapa.right, bloque.top), Size(bloque.right - tapa.right, bloque.height))
         // La primera hoja del libro de horas: la orla de follaje, la miniatura con su cielo, la capital y los renglones en
         // negro y en rojo.
         if (a > 0.01f) {
@@ -3411,6 +3478,7 @@ object EstanteGotico : DisenoBiblioteca {
             drawRoundRect(Brush.verticalGradient(listOf(mezcla(terciopelo, Color.White, 0.14f), terciopelo, mezcla(terciopelo, Color.Black, 0.4f)), tapa.top, tapa.bottom),
                 tapa.topLeft, tapa.size, CornerRadius(4 * u))
             drawOval(Color.White.copy(alpha = 0.05f), Offset(tapa.left + tapa.width * 0.1f, tapa.top + tapa.height * 0.08f), Size(tapa.width * 0.5f, tapa.height * 0.4f))
+            luzCaraTapa(tapa, oscuro, n)
             val r1 = tapa.deflate(8 * u)
             var fy = r1.top + 10 * u; var fila = 0
             while (fy < r1.bottom - 6 * u) {
@@ -3436,6 +3504,8 @@ object EstanteGotico : DisenoBiblioteca {
             listOf(cartela.topLeft, cartela.topRight, cartela.bottomLeft, cartela.bottomRight).forEach { p -> drawCircle(mezcla(c(LATON), Color.Black, 0.4f), 1.2f * u, Offset(p.x + (if (p.x < cartela.center.x) 2.4f else -2.4f) * u, p.y + (if (p.y < cartela.center.y) 2.4f else -2.4f) * u)) }
             val piel = cartela.deflate(5 * u)
             drawRect(hoja, piel.topLeft, piel.size)
+            // En el sueño, la luna aclara la vitela desde su lado (arriba a la derecha).
+            if (n) drawRect(Brush.linearGradient(listOf(LUNA.copy(alpha = 0.26f), LUNA.copy(alpha = 0.1f)), piel.topRight, piel.bottomLeft), piel.topLeft, piel.size)
             drawRect(Color.Black.copy(alpha = 0.35f), piel.topLeft, piel.size, style = Stroke(0.7f * u))
             textoEn(medidor, e.fecha, Rect(piel.left + 4 * u, piel.top + 1.5f * u, piel.right - 4 * u, h * 0.335f), letra, mezcla(c(VIDRIOS[1]), Color.Black, 0.1f), 13f, minimo = 7f)
             drawLine(c(VIDRIOS[1]).copy(alpha = 0.5f), Offset(piel.left + 12 * u, h * 0.342f), Offset(piel.right - 12 * u, h * 0.342f), 0.6f * u)
@@ -3479,15 +3549,13 @@ object EstanteGotico : DisenoBiblioteca {
             drawRect(Color.Black.copy(alpha = 0.3f), Offset(lomo.left + 1 * u, y + 1 * u), Size(lomo.width - 3 * u, 0.8f * u))
         }
         listOf(0.215f, 0.405f, 0.595f, 0.785f).forEach { f -> lis(Offset(lomo.center.x - 1 * u, lomo.top + lomo.height * f), minOf(lomo.width * 0.5f, 10 * u), oro.copy(alpha = 0.7f)) }
-        // De noche, la luna entra por el rosetón: haces de color sobre el libro y su luz fría.
-        if (n) clipRect(libro.left, libro.top, libro.right + 3 * u, libro.bottom + 3 * u) {
-            listOf(0.3f, 0.48f, 0.66f).forEachIndexed { k, f ->
-                val x = w * f
-                drawPath(Path().apply { moveTo(x, 0f); lineTo(x + w * 0.06f, 0f); lineTo(x - w * 0.12f, h); lineTo(x - w * 0.2f, h); close() }, VIDRIOS[(k * 2) % VIDRIOS.size].copy(alpha = 0.1f))
-            }
-        }
-        if (n) {
-            clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.8f, -h * 0.1f), h * 1.1f, LUNA.copy(alpha = 0.16f)) }
+        // El filo del lomo: de día, la luz de la ventana; de noche, el frío de la luna. De noche, la vela chica en el tablero;
+        // en el sueño, la luna entra por el rosetón y deja en el tablero sus manchitas de color.
+        drawLine(if (oscuro || n) LUNA.copy(alpha = 0.4f) else LUZ_TAPA.copy(alpha = 0.45f), Offset(lomo.left + 0.9f * u, lomo.top + 3 * u), Offset(lomo.left + 0.9f * u, lomo.bottom - 3 * u), 1f * u)
+        if (oscuro && !n) velaTapa(tapa, oscuro)
+        if (n) for (k in 0 until 7) {
+            val x = w * (0.42f + 0.07f * k) + (azar(e.semilla, k) - 0.5f) * 8 * u
+            drawOval(VIDRIOS[k % VIDRIOS.size].copy(alpha = 0.5f), Offset(x, libro.bottom + (1.5f + 5f * azar(e.semilla + 1, k)) * u), Size(4.5f * u, 2f * u))
         }
     }
 
