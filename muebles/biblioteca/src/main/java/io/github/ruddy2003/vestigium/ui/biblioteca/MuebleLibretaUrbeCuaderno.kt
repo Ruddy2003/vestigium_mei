@@ -78,25 +78,48 @@ internal object CuadernoLibretaUrbe {
                 }, l.sombra(0.3f))
             }
         } else {
-            val d = Offset(12f * U + 0.3f * s.g, 7f * U)
-            clipRect(muro.left, muro.top, muro.right, muro.bottom) {
-                drawPath(silueta(s, d + Offset(3f * U, 2f * U)), l.sombra(0.2f))
-                drawPath(silueta(s, d), l.sombra(0.42f))
-            }
-            clipRect(cara.left, cara.top, cara.right, cara.bottom) {
-                drawPath(Path().apply {
-                    moveTo(T.left + 2f * U, T.bottom); lineTo(T.right + 20f * U, T.bottom); lineTo(T.right + v.x + 30f * U, s.repisaFondo)
-                    lineTo(T.left + v.x + 6f * U, s.repisaFondo); close()
-                }, l.sombra(0.45f))
-                // La del bar, a la izquierda: corta y fría (el mármol de ese lado ya casi no tiene luz).
-                drawPath(Path().apply {
-                    moveTo(T.left, T.bottom); lineTo(T.left - 9f * U, T.bottom); lineTo(T.left - 9f * U + v.x, s.repisaFondo); lineTo(T.left + v.x, s.repisaFondo); close()
-                }, l.sombra(0.18f))
-            }
+            // La del farol: llega rasante y la bombilla no es un punto, así que la sombra es blanda, vino violeta, más honda junto
+            // al cuaderno y fundida al alejarse, con la penumbra que se abre a lo lejos; dobla del muro a la cara de la repisa. La del
+            // bar, a la izquierda en la repisa: corta y tenue. Se pinta con su alfa en cada punto (una imagen chica estirada): sin
+            // lados.
+            val xr = T.right + v.x
+            val largo = 24f * U + 0.9f * s.g
+            val tope = T.top + v.y + 3f * U
+            val zona = Rect(T.left - 16f * U, tope - 18f * U, minOf(xr + 2.3f * largo, s.w), cara.bottom)
+            mapaLuzUrbe(zona, 4f * U) { p -> SOMBRA_VINO.copy(alpha = sombraNoche(s, p, xr, largo, tope)) }
         }
         // El contacto con el mármol, bajo la tapa y bajo el canto.
         drawRect(l.sombra(0.5f), Offset(T.left - 1f * U, T.bottom - 0.6f * U), Size(T.width + 2f * U, 1.8f * U))
         drawLine(l.sombra(0.45f), Offset(T.right, T.bottom + 0.4f * U), Offset(T.right + v.x, T.bottom + v.y + 0.4f * U), 1.6f * U)
+    }
+
+    /** El vino violeta de la sombra del cuaderno de noche: la del muro de la calle sin la luz del farol. */
+    private val SOMBRA_VINO = Color(0xFF2C1428)
+
+    /**
+     * Cuánta sombra del cuaderno hay de noche en [p] (de 0 a 1, el alfa de [SOMBRA_VINO]). En el muro: a la derecha del canto de la
+     * tapa de atrás ([xr]), honda al principio y fundida en campana a lo largo de [largo]; su borde de arriba sale de la cabeza
+     * ([tope]), sube apenas y se ablanda al alejarse. En la cara de la repisa sigue igual desde el pie del canto (que se va hacia
+     * atrás), y no pasa delante del cuaderno. A la izquierda, en la repisa, la del bar: corta y tenue.
+     */
+    private fun sombraNoche(s: SitioLibretaUrbe, p: Offset, xr: Float, largo: Float, tope: Float): Float {
+        val U = s.U; val T = s.tapa; val v = s.v
+        fun suave(t: Float): Float { val c = t.coerceIn(0f, 1f); return c * c * (3f - 2f * c) }
+        if (p.y < s.repisaFondo) {
+            if (p.x < T.left + v.x) return 0f
+            val dx = ((p.x - xr) / largo).coerceAtLeast(0f)
+            val borde = tope - 3f * U * dx
+            val penumbra = (4f + 14f * dx) * U
+            return 0.68f * kotlin.math.exp(-dx * dx) * suave((p.y - borde) / penumbra + 0.5f)
+        }
+        // En la repisa: el pie del canto va de la esquina de delante (T.right, T.bottom) a la de atrás, arriba a la derecha.
+        val atras = ((T.bottom - p.y) / (-v.y).coerceAtLeast(0.5f * U)).coerceIn(0f, 1f)
+        val borde = T.right + v.x * atras
+        val delante = suave((T.bottom + 1.5f * U - p.y) / (3f * U))
+        val dx = ((p.x - borde) / (0.85f * largo)).coerceAtLeast(0f)
+        val farol = if (p.x >= T.left) 0.62f * kotlin.math.exp(-dx * dx) else 0f
+        val bar = 0.2f * kotlin.math.exp(-((T.left - p.x) / (7f * U)).let { if (it < 0f) 0f else it * it })
+        return maxOf(farol, if (p.x < T.left) bar else 0f) * delante
     }
 
     /** La tapa de atrás: se ve su canto arriba (detrás de la cabeza) y a la derecha (detrás del canto de las hojas). */
@@ -104,7 +127,8 @@ internal object CuadernoLibretaUrbe {
         val U = s.U; val T = s.tapa; val v = s.v
         val r = Rect(T.left + v.x, T.top + v.y, T.right + v.x, T.bottom + v.y)
         val base = mezcla(P.PRUSIA, P.TELA, 0.45f)
-        drawRect(Brush.verticalGradient(listOf(l.c(base, Offset(r.right, r.top), 8f), l.c(base, Offset(r.right, r.bottom), 8f)), r.top, r.bottom), r.topLeft, r.size)
+        fun color(p: Offset): Color = if (!l.oscuro) l.c(base, p, 8f) else azulNoche(base, luzTapa(s, p) * 0.7f)
+        drawRect(Brush.verticalGradient(listOf(color(Offset(r.right, r.top)), color(Offset(r.right, r.bottom))), r.top, r.bottom), r.topLeft, r.size)
         // El canto de la cartulina de atrás, que mira a la derecha (de noche, a la luz del bar).
         val canto = if (l.oscuro) l.noche(base, 0f, s.frio(Offset(r.right, r.center.y), 12f, true)) else mezcla(base, P.SOMBRA, 0.2f)
         drawRect(canto, Offset(r.right - 1.2f * U, r.top), Size(1.2f * U, r.height))
@@ -174,7 +198,7 @@ internal object CuadernoLibretaUrbe {
             moveTo(T.left, T.top); cubicTo(T.left - 0.2f * s.g, T.top + v.y * 0.1f, T.left - 0.18f * s.g + v.x * 0.6f, T.top + v.y, T.left + v.x, T.top + v.y)
             lineTo(T.left + v.x + s.lomo * 0.5f, T.top + v.y); lineTo(T.left + s.lomo * 0.5f, T.top); close()
         }
-        drawPath(lomo, if (l.oscuro) l.noche(mezcla(P.TELA, P.PRUSIA_LUZ, 0.3f), s.calido(T.topLeft), 0f) else l.c(mezcla(P.TELA, P.PRUSIA_LUZ, 0.45f), T.topLeft, 10f))
+        drawPath(lomo, if (l.oscuro) azulNoche(mezcla(P.TELA, P.PRUSIA_LUZ, 0.3f), luzTapa(s, T.topLeft + Offset(0f, 10f * s.U)) * 1.1f) else l.c(mezcla(P.TELA, P.PRUSIA_LUZ, 0.45f), T.topLeft, 10f))
         drawPath(lomo, l.filo(T.topLeft, 0.5f, 10f), style = Stroke(0.6f * U))
     }
 
@@ -251,47 +275,66 @@ internal object CuadernoLibretaUrbe {
         boletoBajoElastico(s, l)
     }
 
-    /** El azul de la tapa donde le da la luz del farol, antes de virarlo a cálido. */
-    private val CARTON_ENCENDIDO = Color(0xFF6A8CC4)
+    /**
+     * De noche, el azul de Prusia del cuaderno: hondo (no gris) donde no llega nada y, donde llega el farol, un paso más claro y
+     * apenas verdoso (el amarillo de la bombilla sobre el azul), sin virarlo a pardo. El bar no lo toca: su frío solo da en el canto
+     * de las hojas y en el elástico, que miran a la puerta.
+     */
+    private val PRUSIA_NOCHE = Color(0xFF0C1830)
+    private val PRUSIA_FAROL = Color(0xFF4A7499)
+
+    private fun azulNoche(base: Color, k: Float): Color =
+        mezcla(mezcla(base, PRUSIA_NOCHE, 0.66f), mezcla(base, PRUSIA_FAROL, 0.55f), k.coerceIn(0f, 1f))
+
+    /** Cuánto farol le llega a la tapa en [p]: entra por la izquierda (el lomo y lo alto de ese lado) y cae hacia la derecha. */
+    private fun luzTapa(s: SitioLibretaUrbe, p: Offset): Float = ((s.calido(p) - 0.28f) / 0.45f).coerceIn(0f, 1f)
 
     private fun DrawScope.carton(s: SitioLibretaUrbe, l: LuzLibretaUrbe) {
         val U = s.U; val T = s.tapa
         val forma = Path().apply { addRoundRect(RoundRect(T, CornerRadius(1.6f * U))) }
+        // Lo que no es azul (el cartón de las esquinas, el café): de noche, con el farol que le llega y sin el bar.
+        fun luz(c: Color, p: Offset): Color = if (!l.oscuro) l.c(c, p, 12f) else l.noche(c, s.calido(p), 0f)
         clipPath(forma) {
             // La cartulina, un poco más clara arriba (se inclina hacia la luz) y más honda al pie, contra el mármol.
             mapaLuzUrbe(T, 3f * U) { p ->
                 val fy = ((p.y - T.top) / T.height).coerceIn(0f, 1f)
                 val fx = ((p.x - T.left) / T.width).coerceIn(0f, 1f)
                 val base = mezcla(mezcla(P.PRUSIA_LUZ, P.PRUSIA, 0.35f + 0.65f * fy), P.TELA, 0.25f * fy * fy + 0.12f * fx)
-                if (!l.oscuro) l.c(base, p, 12f)
-                else {
-                    // Donde llega el farol, la cartulina toma su azul un paso más claro antes de virar a cálido (no se apaga a gris).
-                    val kc = s.calido(p)
-                    l.noche(mezcla(base, CARTON_ENCENDIDO, 0.5f * kc), kc, s.frio(p, 12f))
-                }
+                if (!l.oscuro) l.c(base, p, 12f) else azulNoche(base, luzTapa(s, p))
             }
-            pinceladas(T, if (l.oscuro) P.HONDO else P.TELA, 4240, 22, U * 1.2f, 0.06f)
-            pinceladas(T, if (l.oscuro) l.noche(P.PRUSIA_LUZ, 0.5f, 0f) else P.PRUSIA_LUZ, 4241, 16, U * 1.2f, 0.06f)
+            pinceladas(T, if (l.oscuro) PRUSIA_NOCHE else P.TELA, 4240, 22, U * 1.2f, 0.06f)
+            pinceladas(T, if (l.oscuro) PRUSIA_FAROL else P.PRUSIA_LUZ, 4241, 16, U * 1.2f, 0.06f)
+            if (l.oscuro) {
+                // El tibio de la bombilla que entra rasante por la izquierda y se apaga a media tapa.
+                val f = s.farol + Offset(0f, 8f * U)
+                val r0 = (T.left - f.x).coerceAtLeast(1f * U)
+                val radio = r0 + 70f * U
+                drawRect(Brush.radialGradient(0f to P.BOMBILLA.copy(alpha = 0.3f), r0 / radio to P.BOMBILLA.copy(alpha = 0.2f), 1f to Color.Transparent,
+                    center = f, radius = radio), T.topLeft, T.size)
+            }
             // Las esquinas gastadas: asoma el cartón gris de dentro.
-            val gris = l.c(mezcla(P.PRUSIA, Color(0xFFB9BDC4), 0.55f), Offset(T.right, T.top), 12f)
+            val gris = luz(mezcla(P.PRUSIA, Color(0xFFB9BDC4), 0.55f), Offset(T.right, T.top))
             drawPath(manchaUrbe(Offset(T.right - 1f * U, T.top + 1f * U), 4f * U, 3.4f * U, 4242, 9), gris)
-            drawPath(manchaUrbe(Offset(T.right - 1f * U, T.bottom - 1f * U), 5f * U, 3.8f * U, 4243, 9), l.c(mezcla(P.PRUSIA, Color(0xFFB9BDC4), 0.45f), Offset(T.right, T.bottom), 12f))
+            drawPath(manchaUrbe(Offset(T.right - 1f * U, T.bottom - 1f * U), 5f * U, 3.8f * U, 4243, 9), luz(mezcla(P.PRUSIA, Color(0xFFB9BDC4), 0.45f), Offset(T.right, T.bottom)))
             drawPath(manchaUrbe(Offset(T.left + s.lomo, T.bottom - 0.5f * U), 3f * U, 2f * U, 4244, 9), gris.copy(alpha = 0.6f))
             // El cerco de una taza, abajo a la derecha, y una raya de uso.
             val cerco = Offset(T.right - 34f * U, T.bottom - 22f * U)
-            drawCircle(l.c(P.CAFE, cerco, 12f).copy(alpha = 0.07f), 9.4f * U, cerco)
-            drawArc(l.c(P.CAFE, cerco, 12f).copy(alpha = 0.22f), 150f, 300f, false, Offset(cerco.x - 10f * U, cerco.y - 10f * U), Size(20f * U, 20f * U), style = Stroke(1.1f * U))
-            drawLine(l.c(P.TELA, T.center, 12f).copy(alpha = 0.4f), Offset(T.left + 30f * U, T.bottom - 9f * U), Offset(T.left + 58f * U, T.bottom - 12f * U), 0.6f * U)
+            drawCircle(luz(P.CAFE, cerco).copy(alpha = 0.07f), 9.4f * U, cerco)
+            drawArc(luz(P.CAFE, cerco).copy(alpha = 0.22f), 150f, 300f, false, Offset(cerco.x - 10f * U, cerco.y - 10f * U), Size(20f * U, 20f * U), style = Stroke(1.1f * U))
+            drawLine((if (l.oscuro) PRUSIA_NOCHE else l.c(P.TELA, T.center, 12f)).copy(alpha = 0.4f), Offset(T.left + 30f * U, T.bottom - 9f * U), Offset(T.left + 58f * U, T.bottom - 12f * U), 0.6f * U)
             // La sombra propia: el pie, más hondo junto al mármol; de día, con el rebote cálido del mármol abajo del todo.
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, l.sombra(if (l.oscuro) 0.35f else 0.2f)), T.bottom - 16f * U, T.bottom - 1.6f * U),
                 Offset(T.left, T.bottom - 16f * U), Size(T.width, 14.4f * U))
             if (!l.oscuro) drawRect(P.MARMOL.copy(alpha = 0.16f), Offset(T.left, T.bottom - 1.6f * U), Size(T.width, 1.6f * U))
         }
-        // Los cantos de la cartulina: arriba (mira al cielo: el filo de luz) y a la derecha (de noche, al bar).
-        drawLine(l.filo(Offset(T.left + 20f * U, T.top), 0.85f, 12f), Offset(T.left + 1.5f * U, T.top + 0.4f * U), Offset(T.right - 1.5f * U, T.top + 0.4f * U), 0.9f * U)
+        // Los cantos de la cartulina: arriba (mira al cielo: el filo de luz; de noche, el del farol, que se apaga hacia la derecha)
+        // y a la derecha (de noche, el filo de la cartulina junto al canto de las hojas, al bar).
+        if (!l.oscuro) drawLine(l.filo(Offset(T.left + 20f * U, T.top), 0.85f, 12f), Offset(T.left + 1.5f * U, T.top + 0.4f * U), Offset(T.right - 1.5f * U, T.top + 0.4f * U), 0.9f * U)
+        else drawLine(Brush.horizontalGradient(List(4) { k -> l.filo(Offset(T.left + 8f * U + (T.width - 16f * U) * k / 3f, T.top + 12f * U), 0.9f, 12f) }, T.left, T.right),
+            Offset(T.left + 1.5f * U, T.top + 0.4f * U), Offset(T.right - 1.5f * U, T.top + 0.4f * U), 0.9f * U)
         if (l.oscuro) {
             val p = Offset(T.right, T.center.y)
-            drawLine(P.FRIO.copy(alpha = (0.85f * s.frio(p, 14f, true)).coerceIn(0f, 1f)), Offset(T.right - 0.4f * U, T.top + 1.5f * U), Offset(T.right - 0.4f * U, T.bottom - 1.5f * U), 0.9f * U)
+            drawLine(P.FRIO.copy(alpha = (0.6f * s.frio(p, 14f, true)).coerceIn(0f, 1f)), Offset(T.right - 0.4f * U, T.top + 1.5f * U), Offset(T.right - 0.4f * U, T.bottom - 1.5f * U), 0.9f * U)
         } else drawLine(P.SOMBRA.copy(alpha = 0.35f), Offset(T.right - 0.4f * U, T.top + 1.5f * U), Offset(T.right - 0.4f * U, T.bottom - 1.5f * U), 0.8f * U)
     }
 
@@ -300,17 +343,23 @@ internal object CuadernoLibretaUrbe {
         val U = s.U; val T = s.tapa
         val r = Rect(T.left, T.top, T.left + s.lomo, T.bottom)
         val forma = Path().apply { addRoundRect(RoundRect(r, CornerRadius(1.6f * U, 1.6f * U))) }
-        val cols = List(3) { k -> l.c(mezcla(P.TELA, P.PRUSIA, 0.2f * k), Offset(r.left + r.width * k / 2f, r.center.y), 13f) }
         clipPath(forma) {
-            drawRect(Brush.horizontalGradient(cols, r.left, r.right), r.topLeft, r.size)
+            if (!l.oscuro) {
+                val cols = List(3) { k -> l.c(mezcla(P.TELA, P.PRUSIA, 0.2f * k), Offset(r.left + r.width * k / 2f, r.center.y), 13f) }
+                drawRect(Brush.horizontalGradient(cols, r.left, r.right), r.topLeft, r.size)
+            } else {
+                // De noche, la tela es lo que más farol recibe de la tapa: más encendida arriba, donde da de lleno, que al pie.
+                val cols = List(3) { k -> azulNoche(mezcla(P.TELA, P.PRUSIA, 0.35f), luzTapa(s, Offset(r.center.x, r.top + r.height * (0.15f + 0.4f * k))) * 1.1f) }
+                drawRect(Brush.verticalGradient(cols, r.top, r.bottom), r.topLeft, r.size)
+            }
             // El tejido: la trama, fina, y alguna hebra más clara.
-            val hilo = (if (l.oscuro) l.noche(P.PRUSIA_LUZ, 0.4f, 0f) else P.PRUSIA_LUZ).copy(alpha = 0.22f)
+            val hilo = (if (l.oscuro) PRUSIA_FAROL else P.PRUSIA_LUZ).copy(alpha = 0.22f)
             var y = r.top + 0.7f * U
             while (y < r.bottom) { drawLine(hilo, Offset(r.left, y), Offset(r.right, y), 0.35f * U); y += 1.3f * U }
             var x = r.left + 0.6f * U
             while (x < r.right) { drawLine(Color.Black.copy(alpha = 0.12f), Offset(x, r.top), Offset(x, r.bottom), 0.3f * U); x += 1.3f * U }
-            // Lo redondo del lomo: el filo de luz a la izquierda.
-            drawRect(Brush.horizontalGradient(listOf(l.filo(Offset(r.left, r.top + 30f * U), 0.55f, 14f), Color.Transparent), r.left, r.left + 4f * U),
+            // Lo redondo del lomo: el filo de luz a la izquierda (de noche, el farol, que da de lado en la tela).
+            drawRect(Brush.horizontalGradient(listOf(l.filo(Offset(r.left, r.top + 30f * U), if (l.oscuro) 0.8f else 0.55f, 14f), Color.Transparent), r.left, r.left + 4f * U),
                 r.topLeft, Size(4f * U, r.height))
         }
         // La orilla de la tela, levantada, y el surco donde dobla la tapa.
@@ -327,8 +376,8 @@ internal object CuadernoLibretaUrbe {
      */
     private fun DrawScope.etiqueta(e: EstadoLibreta, s: SitioLibretaUrbe, l: LuzLibretaUrbe, medidor: TextMeasurer) {
         val U = s.U; val E = s.etiqueta
-        fun papel(p: Offset): Color = if (!l.oscuro) l.c(P.PAPEL, p, 13f) else l.noche(P.PAPEL, maxOf(s.calido(p), 0.62f), s.frio(p, 13f) * 0.5f)
-        fun tinta(c: Color): Color = if (!l.oscuro) l.c(c, E.center, 13f) else l.noche(c, maxOf(s.calido(E.center), 0.62f), 0f)
+        fun papel(p: Offset): Color = if (!l.oscuro) l.c(P.PAPEL, p, 13f) else l.noche(P.PAPEL, maxOf(s.calido(p) * 1.3f, 0.94f), 0f)
+        fun tinta(c: Color): Color = if (!l.oscuro) l.c(c, E.center, 13f) else l.noche(c, maxOf(s.calido(E.center) * 1.3f, 0.94f), 0f)
         val forma = RoundRect(E, CornerRadius(2.6f * U))
         drawRoundRect(l.sombra(if (l.oscuro) 0.45f else 0.3f), E.topLeft + Offset(1f * U, 1.4f * U), E.size, CornerRadius(2.6f * U))
         drawRoundRect(Brush.horizontalGradient(listOf(papel(Offset(E.left, E.center.y)), papel(E.center), papel(Offset(E.right, E.center.y))), E.left, E.right),
@@ -454,7 +503,8 @@ internal object CuadernoLibretaUrbe {
         drawLine(l.filo(medio, 0.6f * a, 14f), Offset(x + 0.4f * U, T.top), Offset(x + 0.4f * U, T.bottom), 0.6f * U)
         drawLine(mezcla(color, Color.Black, 0.35f).copy(alpha = a), Offset(x + an - 0.4f * U, T.top), Offset(x + an - 0.4f * U, T.bottom), 0.6f * U)
         drawLine(mezcla(color, Color.Black, 0.2f).copy(alpha = 0.6f * a), Offset(x + an / 2f, T.top), Offset(x + an / 2f, T.bottom), 0.35f * U)
-        if (l.oscuro) drawLine(l.filoFrio(medio, 0.7f * a, 14f), Offset(x + an - 0.3f * U, T.top), Offset(x + an - 0.3f * U, T.bottom), 0.5f * U)
+        // De noche, su orilla de la derecha mira a la puerta: el frío del bar.
+        if (l.oscuro) drawLine(P.FRIO.copy(alpha = (0.75f * a * s.frio(medio, 14f, true)).coerceIn(0f, 1f)), Offset(x + an - 0.45f * U, T.top), Offset(x + an - 0.45f * U, T.bottom), 0.9f * U)
     }
 
     /** La primera hoja, que se ve al abrir: papel de cuadritos, el margen rojo y un boleto pegado con cinta. */

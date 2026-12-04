@@ -316,24 +316,31 @@ internal object RinconLibretaUrbe {
         // El vidrio: de día, la calle en sombra reflejada con un brillo; de noche, la luz blanca y fría de dentro.
         val v = Rect(s.vidrio, 0f, s.w + 1f, alto)
         if (l.oscuro) {
-            // Dentro, la luz blanca y fría del bar: la pared del fondo (más clara a media altura, donde da el tubo), los estantes
-            // con sus botellas sin etiqueta, la barra con su canto de luz y el suelo; todo un poco borroso detrás del vidrio.
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF8FA6BA), Color(0xFFC9DDEC), P.FRIO, Color(0xFFB2C6D6)), 0f, 150f * U), v.topLeft, Size(v.width, 150f * U))
+            // Dentro del bar, la luz blanca y fría está al fondo y abajo, sobre la barra: arriba el vidrio queda oscuro (la pared del
+            // fondo en penumbra, el estante alto y sus botellas apenas), se aclara hacia la barra y, más adentro, a la derecha, hay
+            // un charco de luz sobre ella; debajo, el frente de la barra y el suelo, otra vez en penumbra. Todo un poco borroso
+            // detrás del vidrio, y nada tan claro como la etiqueta del cuaderno.
+            val fondo = Size(v.width, 150f * U)
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF1D2430), Color(0xFF263241), Color(0xFF3A4B5E), Color(0xFF61788E)), 0f, 150f * U), v.topLeft, fondo)
+            drawRect(Brush.radialGradient(listOf(Color(0xFF9CB4C9).copy(alpha = 0.75f), Color(0xFF7E97AE).copy(alpha = 0.3f), Color.Transparent),
+                Offset(v.right + 8f * U, 140f * U), 52f * U), v.topLeft, fondo)
             listOf(58f, 90f).forEachIndexed { k, y ->
+                val a = if (k == 0) 0.22f else 0.42f
                 for (q in 0 until 6) {
                     val bx = v.left + 4f * U + q * 7f * U + 2f * U * azar(4300 + k, q)
                     val ba = (8f + 6f * azar(4302 + k, q)) * U
                     val tono = listOf(Color(0xFF7E9A8E), Color(0xFFA89276), Color(0xFF8FA3B6), Color(0xFF9A8AA0))[(q + k) % 4]
-                    drawRoundRect(tono.copy(alpha = 0.75f), Offset(bx, y * U - ba), Size(4.2f * U, ba), CornerRadius(1.6f * U))
+                    drawRoundRect(tono.copy(alpha = a), Offset(bx, y * U - ba), Size(4.2f * U, ba), CornerRadius(1.6f * U))
                 }
-                drawRect(Color(0xFF7D91A4), Offset(v.left, y * U), Size(v.width, 2.2f * U))
-                drawRect(Color(0xFF6E8296).copy(alpha = 0.5f), Offset(v.left, y * U + 2.2f * U), Size(v.width, 2.4f * U))
+                drawRect(Color(0xFF52667A).copy(alpha = a + 0.2f), Offset(v.left, y * U), Size(v.width, 2.2f * U))
+                drawRect(Color(0xFF151B24).copy(alpha = 0.4f), Offset(v.left, y * U + 2.2f * U), Size(v.width, 2.4f * U))
             }
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF7F95A8), Color(0xFF5F7387)), 150f * U, alto), Offset(v.left, 150f * U), Size(v.width, alto - 150f * U))
-            drawRect(Color(0xFFE6F2FB), Offset(v.left, 150f * U), Size(v.width, 1.8f * U))
-            drawRect(Color(0xFF93A8BB), Offset(v.left, 150f * U + 1.8f * U), Size(v.width, 3f * U))
-            // El reflejo de la calle en el vidrio: una raya en diagonal, apenas.
-            drawLine(Color.White.copy(alpha = 0.2f), Offset(v.left + 26f * U, 30f * U), Offset(v.left + 40f * U, 128f * U), 6f * U)
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF46596C), Color(0xFF232D39)), 150f * U, alto), Offset(v.left, 150f * U), Size(v.width, alto - 150f * U))
+            drawRect(Brush.horizontalGradient(listOf(Color(0xFF768C9F), Color(0xFF9CB2C4)), v.left, v.right), Offset(v.left, 150f * U), Size(v.width, 1.6f * U))
+            drawRect(Color(0xFF5E7489), Offset(v.left, 150f * U + 1.6f * U), Size(v.width, 3f * U))
+            // La sombra del marco en el vidrio, a la izquierda, y el reflejo de la calle: una raya en diagonal, apenas.
+            drawRect(Brush.horizontalGradient(listOf(Color(0xFF0E1218).copy(alpha = 0.45f), Color.Transparent), v.left, v.left + 9f * U), v.topLeft, Size(9f * U, alto))
+            drawLine(Color.White.copy(alpha = 0.06f), Offset(v.left + 26f * U, 30f * U), Offset(v.left + 40f * U, 128f * U), 6f * U)
         } else {
             drawRect(Brush.verticalGradient(listOf(mezcla(P.VIDRIO, P.VIDRIO_BRILLO, 0.35f), P.VIDRIO, mezcla(P.VIDRIO, P.HIERRO, 0.3f)), 0f, alto), v.topLeft, v.size)
             // El reflejo del muro de enfrente, al sol, arriba, y la sombra de la jamba en el vidrio.
@@ -352,26 +359,35 @@ internal object RinconLibretaUrbe {
         // El marco de aluminio: de noche, silueta con un filo frío.
         val m = Rect(s.marco, 0f, s.vidrio, alto)
         drawRect(if (l.oscuro) mezcla(P.ALUMINIO_OSC, P.HONDO, 0.5f) else P.ALUMINIO_OSC, m.topLeft, m.size)
-        drawLine(if (l.oscuro) P.FRIO.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.35f), Offset(m.right - 0.6f * U, 0f), Offset(m.right - 0.6f * U, alto), 0.8f * U)
+        // Su filo junto al vidrio: de noche, frío abajo, donde está la luz, y casi nada arriba.
+        if (l.oscuro) drawLine(Brush.verticalGradient(listOf(P.FRIO.copy(alpha = 0.08f), P.FRIO.copy(alpha = 0.5f)), 30f * U, alto), Offset(m.right - 0.6f * U, 0f), Offset(m.right - 0.6f * U, alto), 0.8f * U)
+        else drawLine(Color.White.copy(alpha = 0.35f), Offset(m.right - 0.6f * U, 0f), Offset(m.right - 0.6f * U, alto), 0.8f * U)
         drawRect(if (l.oscuro) mezcla(P.ALUMINIO, P.HONDO, 0.4f) else P.ALUMINIO, Offset(s.marco, alto - 9f * U), Size(s.w - s.marco + 1f, 9f * U))
-        // El derrame de la jamba (mira a la puerta): de día en sombra; de noche, el plano que más luz fría recibe.
+        // El derrame de la jamba (mira a la puerta): de día en sombra; de noche, el plano que más luz fría recibe (abajo, a la altura
+        // de la luz del bar; arriba se hunde).
         val d = Rect(s.derrame, 0f, s.marco, alto)
-        if (l.oscuro) drawRect(Brush.verticalGradient(listOf(frioUrbe(mezcla(P.TRAVERTINO, P.HONDO, 0.25f)), frioUrbe(P.TRAVERTINO)), 0f, alto), d.topLeft, d.size)
+        if (l.oscuro) drawRect(Brush.verticalGradient(listOf(mezcla(frioUrbe(mezcla(P.TRAVERTINO, P.HONDO, 0.25f)), P.HONDO, 0.55f), frioUrbe(mezcla(P.TRAVERTINO, P.HONDO, 0.25f)),
+            frioUrbe(P.TRAVERTINO)), 0f, alto), d.topLeft, d.size)
         else drawRect(mezcla(P.TRAVERTINO, P.SOMBRA, 0.42f), d.topLeft, d.size)
-        // La cara de la jamba, con sus poros, el filo de su canto y la sombra que echa en el muro.
+        // La cara de la jamba, con sus poros, el filo de su canto y la sombra que echa en el muro. De noche, la luz del bar la pinta
+        // de frío desde el canto de la derecha y desde abajo.
         val j = Rect(s.jamba, 0f, s.derrame, alto)
         if (!l.oscuro) {
             drawRect(l.sombra(0.12f), Offset(j.left - 4f * U, 0f), Size(4f * U, alto))
             drawRect(Brush.verticalGradient(listOf(l.c(P.TRAVERTINO, Offset(j.center.x, 10f * U), 5f), l.c(P.TRAVERTINO, Offset(j.center.x, 60f * U), 5f),
                 l.c(P.TRAVERTINO, Offset(j.center.x, alto), 5f)), 0f, alto), j.topLeft, j.size)
-        } else mapaLuzUrbe(j, 3f * U) { p -> l.c(P.TRAVERTINO, p, 5f) }
+        } else mapaLuzUrbe(j, 3f * U) { p ->
+            val abajo = ((p.y - 50f * U) / (130f * U)).coerceIn(0f, 1f)
+            val canto = ((p.x - j.left) / j.width).coerceIn(0f, 1f)
+            l.noche(P.TRAVERTINO, s.calido(p), (s.frio(p, 5f) * (0.35f + 0.9f * abajo) + 0.3f * canto * canto * abajo).coerceAtMost(0.75f))
+        }
         val poro = l.c(P.PORO, Offset(j.center.x, 120f * U), 5f).copy(alpha = 0.55f)
         for (k in 0 until 26) {
             val py = alto * azar(4160, k); val px = j.left + 1.5f * U + (j.width - 5f * U) * azar(4161, k)
             drawLine(poro, Offset(px, py), Offset(px + (1.2f + 2.4f * azar(4162, k)) * U, py), 0.7f * U)
         }
         drawLine(l.filo(Offset(j.left, 120f * U), 0.55f, 5f), Offset(j.left + 0.5f * U, 0f), Offset(j.left + 0.5f * U, alto), 0.8f * U)
-        if (l.oscuro) drawLine(P.FRIO.copy(alpha = 0.5f), Offset(j.right - 0.5f * U, 0f), Offset(j.right - 0.5f * U, alto), 0.8f * U)
+        if (l.oscuro) drawLine(Brush.verticalGradient(listOf(P.FRIO.copy(alpha = 0.1f), P.FRIO.copy(alpha = 0.5f)), 30f * U, alto), Offset(j.right - 0.5f * U, 0f), Offset(j.right - 0.5f * U, alto), 0.8f * U)
         // El escalón de travertino de la puerta.
         val esc = Rect(s.jamba - 2f * U, alto - 3f * U, s.w + 1f, alto + 3f * U)
         drawRect(if (l.oscuro) frioUrbe(mezcla(P.TRAVERTINO, P.HONDO, 0.2f)) else mezcla(P.TRAVERTINO, Color.White, 0.15f), esc.topLeft, esc.size)
@@ -451,6 +467,17 @@ internal object RinconLibretaUrbe {
             moveTo(x1, s.repisaFondo); lineTo(x1 + 2.6f * U, s.repisaFondo - 1.2f * U); lineTo(x1 + 2.6f * U, s.repisaPie - 1.6f * U); lineTo(x1, s.repisaPie); close()
         }
         drawPath(fin, if (l.oscuro) l.noche(P.MARMOL_CANTO, 0f, 0.95f) else mezcla(P.MARMOL_CANTO, P.SOMBRA, 0.25f))
+        if (l.oscuro) {
+            // La punta de la repisa, junto a la puerta: la luz del bar la pinta de frío (la cara de arriba más que el canto, y el
+            // bocel con su filo) y se apaga hacia el cuaderno.
+            val largo = 30f * U
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, frioUrbe(P.MARMOL).copy(alpha = 0.6f)), x1 - largo, x1), Offset(x1 - largo, s.repisaFondo),
+                Size(largo, s.repisaFrente - s.repisaFondo))
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, frioUrbe(P.MARMOL_CANTO).copy(alpha = 0.4f)), x1 - 0.7f * largo, x1), Offset(x1 - 0.7f * largo, s.repisaFrente),
+                Size(0.7f * largo, s.repisaPie - s.repisaFrente))
+            drawLine(Brush.horizontalGradient(listOf(Color.Transparent, P.FRIO.copy(alpha = 0.55f)), x1 - largo, x1), Offset(x1 - largo, s.repisaFrente + 0.3f * U),
+                Offset(x1, s.repisaFrente + 0.3f * U), 0.8f * U)
+        }
     }
 
     // ---------------------------------------------------------------- la caja de botellas
@@ -499,6 +526,15 @@ internal object RinconLibretaUrbe {
         val agarre = Rect(r.center.x - 9f * U, r.top + 4f * U, r.center.x + 9f * U, r.top + 9f * U)
         drawRoundRect(l.c(P.HONDO, r.center, d), agarre.topLeft, agarre.size, CornerRadius(2.5f * U))
         listOf(r.left, r.right - 4f * U).forEach { x -> drawRect(Brush.horizontalGradient(oscura, r.left, r.right), Offset(x, r.top), Size(4f * U, r.height)) }
+        if (l.oscuro) {
+            // El lado derecho de la caja mira a la puerta: la luz del bar pinta de frío el listón de ese costado y el extremo de
+            // las tablas, y se apaga hacia el medio.
+            val ancho = 24f * U
+            val frio = Brush.horizontalGradient(listOf(Color.Transparent, frioUrbe(P.MADERA).copy(alpha = 0.5f)), r.right - ancho, r.right)
+            listOf(r.top to 13f, r.top + 19f * U to 14f).forEach { (y, alto) -> drawRect(frio, Offset(r.right - ancho, y), Size(ancho, alto * U)) }
+            drawRect(Brush.verticalGradient(listOf(frioUrbe(P.MADERA_OSC).copy(alpha = 0.5f), frioUrbe(P.MADERA_OSC).copy(alpha = 0.75f)), r.top, r.bottom),
+                Offset(r.right - 4f * U, r.top), Size(4f * U, r.height))
+        }
         if (l.oscuro) drawLine(l.filoFrio(Offset(r.right, r.center.y), 0.8f, d), Offset(r.right - 0.5f * U, r.top), Offset(r.right - 0.5f * U, r.bottom), 0.9f * U)
     }
 
