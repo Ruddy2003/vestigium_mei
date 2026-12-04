@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaLab as P
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
+import io.github.ruddy2003.vestigium.ui.muebles.luzMueble
+import io.github.ruddy2003.vestigium.ui.muebles.sombraMueble
 
 /**
  * Los caminos del cuaderno de Laboratorio y de su atril, armados una vez por tamaño y por grueso: las dos tapas con sus cantos, el
@@ -228,6 +230,34 @@ private class FormasCuadernoLab(val s: SitioLibretaLab, val n: Int) {
         moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y)
     }
     val tiraPegada = cuadLab(p(0.2f, 0.6f, d0), p(0.7f, 0.59f, d0), p(0.71f, 0.82f, d0), p(0.21f, 0.83f, d0))
+
+    /** Las luces y sombras del cuaderno que no cambian con el estado, guardadas. */
+    val luces = LucesCuadernoLab(s, canto.getBounds(), respaldo.getBounds())
+    /** Dónde está cada pestaña (para la luz de cada una). */
+    val pestanaCentro: List<Offset> = pestanas.map { it.getBounds().center }
+}
+
+/**
+ * Los degradados de la luz del cuaderno de Laboratorio, por tamaño: la tapa recostada, más clara arriba (mira un poco al techo) y
+ * con la sombra de contacto abajo, contra el labio del atril; de noche, el flexo en la cara de la tapa (fuerte a la derecha y
+ * arriba, cayendo hacia el lomo), en el canto de las hojas (de cara a él) y en la tira derecha del respaldo.
+ */
+private class LucesCuadernoLab(s: SitioLibretaLab, canto: Rect, respaldo: Rect) {
+    private val t = s.tapa
+    private val U = s.U
+    private val luzFlexo = mezcla(mezcla(P.TAPA, Color.White, 0.22f), P.FLEXO, 0.3f)
+    val flexoTapa: Brush = Brush.radialGradient(
+        0f to luzFlexo.copy(alpha = 0.85f), 0.35f to luzFlexo.copy(alpha = 0.55f), 0.7f to luzFlexo.copy(alpha = 0.16f), 1f to luzFlexo.copy(alpha = 0f),
+        center = Offset(t.right + 8f * U, t.top + 30f * U), radius = t.width * 1.1f)
+    val arribaDia: Brush = Brush.verticalGradient(0f to luzMueble(0.3f), 0.2f to luzMueble(0.15f), 0.55f to Color.Transparent, startY = t.top, endY = t.bottom)
+    val arribaNoche: Brush = Brush.verticalGradient(0f to luzFlexo.copy(alpha = 0.16f), 0.4f to Color.Transparent, startY = t.top, endY = t.bottom)
+    val contactoDia: Brush = Brush.verticalGradient(0.78f to Color.Transparent, 1f to sombraMueble(0.34f), startY = t.top, endY = t.bottom)
+    val contactoNoche: Brush = Brush.verticalGradient(0.74f to Color.Transparent, 1f to P.NOCHE.copy(alpha = 0.5f), startY = t.top, endY = t.bottom)
+    val cantoNoche: Brush = Brush.verticalGradient(
+        0f to mezcla(P.PAPEL_CANTO, P.FLEXO, 0.5f), 0.55f to mezcla(mezcla(P.PAPEL_CANTO, P.FLEXO, 0.42f), P.NOCHE, 0.14f),
+        1f to mezcla(mezcla(P.PAPEL_CANTO, P.FLEXO, 0.32f), P.NOCHE, 0.4f), startY = canto.top, endY = canto.bottom)
+    val respaldoNoche: Brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to mezcla(P.INOX, P.FLEXO, 0.4f).copy(alpha = 0.42f),
+        startX = t.right - 2f * U, endX = respaldo.right)
 }
 
 /**
@@ -271,6 +301,8 @@ internal object CuadernoLibretaLab {
             tapaCara(s, a, f)
             etiqueta(e, s, a, f, medidor)
             cintas(s, a, f)
+            // La sombra de contacto abajo, donde la tapa se apoya en el labio del atril (encima de lo pegado, que está en el mismo plano).
+            drawPath(f.frente, if (a.oscuro) f.luces.contactoNoche else f.luces.contactoDia)
         }
         if (ab > 0.01f) drawRect(a.sombra(0.4f * ab), Offset(t.left + t.width * sx, t.top), Size(9f * s.U, t.height))
         atrilDelante(s, a, f)
@@ -278,14 +310,14 @@ internal object CuadernoLibretaLab {
 
     /**
      * La sombra del cuaderno: de día, abajo a la derecha, en la pared (lejos, más corrida y blanda) y en la encimera (cerca, honda);
-     * de noche, la que le da el flexo, a la izquierda.
+     * de noche, la que le da el flexo, a la izquierda, en la pared que su halo alumbra.
      */
     private fun DrawScope.sombras(s: SitioLibretaLab, a: AireLibretaLab, f: FormasCuadernoLab) {
         val U = s.U
         val d = if (a.oscuro) Offset(-12f * U, 5f * U) else Offset(10f * U, 6f * U)
         clipRect(0f, 0f, size.width, s.copete) {
-            translate(d.x, d.y) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.4f else 0.2f)) }
-            translate(d.x * 1.7f, d.y * 1.5f) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.2f else 0.1f)) }
+            translate(d.x, d.y) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.5f else 0.2f)) }
+            translate(d.x * 1.7f, d.y * 1.5f) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.26f else 0.1f)) }
         }
         clipRect(0f, s.copete, size.width, s.delante) {
             translate(d.x * 0.5f, 3f * U) { drawPath(f.silueta, a.sombra(if (a.oscuro) 0.5f else 0.32f)) }
@@ -297,6 +329,11 @@ internal object CuadernoLibretaLab {
         val r = f.respaldo.getBounds()
         drawPath(f.respaldo, s.pincel(a, P.INOX, r, -0.32f))
         drawPath(f.respaldoFilo, s.pincel(a, P.INOX, r, 0.1f))
+        if (a.oscuro) {
+            // De noche: la tira de la derecha, de cara al flexo, alumbrada; la de la izquierda, en la sombra del cuaderno.
+            drawPath(f.respaldo, f.luces.respaldoNoche)
+            clipPath(f.respaldo) { translate(-7f * s.U, 3f * s.U) { drawPath(f.silueta, a.sombra(0.5f)) } }
+        }
         val iz = f.mejillaIzq.getBounds()
         drawPath(f.mejillaIzq, s.en(a, P.INOX, iz.center, 0.1f))
         if (a.oscuro) drawPath(f.mejillaIzq, P.FRIO.copy(alpha = 0.6f * s.kFrio(iz.center) + 0.15f))
@@ -319,7 +356,7 @@ internal object CuadernoLibretaLab {
         val t = s.tapa
         val de = Offset(t.right, t.center.y)
         drawPath(f.cabeza, s.pincel(a, P.PAPEL, f.cabeza.getBounds(), 0.18f, 0.8f))
-        drawPath(f.canto, s.pincelAlto(a, P.PAPEL_CANTO, f.canto.getBounds(), if (a.oscuro) 0.3f else -0.12f, 0.6f))
+        drawPath(f.canto, if (a.oscuro) f.luces.cantoNoche else s.pincelAlto(a, P.PAPEL_CANTO, f.canto.getBounds(), -0.12f, 0.6f))
         drawPath(f.lineas, s.en(a, P.JUNTA, de, -0.1f).copy(alpha = 0.7f), style = Stroke(0.5f * s.U))
     }
 
@@ -330,18 +367,31 @@ internal object CuadernoLibretaLab {
         val de = Offset(t.right + 4f * U, t.center.y)
         for (i in f.pestanas.indices) {
             val c = P.PLASTICOS[f.coloresPestana[i]]
-            drawPath(f.pestanas[i], s.en(a, c, de, if (a.oscuro) 0.2f else -0.05f, 0.6f))
-            drawPath(f.pestanasLuz[i], s.en(a, mezcla(c, Color.White, 0.45f), de, 0.1f, 0.6f))
+            if (a.oscuro) {
+                // De noche, cada una con la luz de su sitio (las de arriba, más cerca del flexo), y el plástico entibiado.
+                val q = f.pestanaCentro[i]
+                drawPath(f.pestanas[i], mezcla(s.en(a, mezcla(c, Color.White, 0.12f), q, 0.25f, 0.6f), P.FLEXO, 0.14f))
+                drawPath(f.pestanasLuz[i], mezcla(s.en(a, mezcla(c, Color.White, 0.55f), q, 0.2f, 0.6f), P.FLEXO, 0.3f))
+            } else {
+                drawPath(f.pestanas[i], s.en(a, c, de, -0.05f, 0.6f))
+                drawPath(f.pestanasLuz[i], s.en(a, mezcla(c, Color.White, 0.45f), de, 0.1f, 0.6f))
+            }
         }
+        // El papel que asoma es opaco: deja su sombra detrás (de día, abajo a la derecha; de noche, a la izquierda) y tiene su filo.
         val ar = Offset(t.center.x, t.top - 12f * U)
+        val d = if (a.oscuro) Offset(-1.6f * U, 1.2f * U) else Offset(1.5f * U, 1.3f * U)
+        val sombra = a.sombra(if (a.oscuro) 0.45f else 0.3f)
         for (i in f.tiras.indices) {
+            translate(d.x, d.y) { drawPath(f.tiras[i], sombra) }
             drawPath(f.tiras[i], s.en(a, Color(0xFFF2F0E6), ar, 0.1f, 0.8f))
             drawPath(f.tiras[i], s.en(a, P.JUNTA, ar, -0.1f), style = Stroke(0.5f * U))
             drawPath(f.tirasLinea[i], s.en(a, P.GRIS_PLASTICO, ar, 0f).copy(alpha = 0.6f), style = Stroke(0.5f * U))
         }
         val h = f.hoja ?: return
-        drawPath(h, s.en(a, P.PAPEL, ar, 0.15f, 0.8f))
-        f.hojaReja?.let { clipPath(h) { drawPath(it, s.en(a, P.CIAN_CLARO, ar, 0f).copy(alpha = 0.55f), style = Stroke(0.45f * U)) } }
+        translate(d.x, d.y) { drawPath(h, sombra) }
+        drawPath(h, s.en(a, Color(0xFFF2EFE6), ar, 0.1f, 0.8f))
+        f.hojaReja?.let { clipPath(h) { drawPath(it, s.en(a, P.CIAN_CLARO, ar, -0.1f).copy(alpha = 0.45f), style = Stroke(0.45f * U)) } }
+        drawPath(h, s.en(a, P.JUNTA, ar, -0.2f), style = Stroke(0.5f * U))
         f.hojaDoblez?.let {
             drawPath(it, s.en(a, P.PAPEL_CANTO, ar, -0.15f, 0.8f))
             drawPath(it, a.sombra(0.25f), style = Stroke(0.5f * U))
@@ -365,25 +415,29 @@ internal object CuadernoLibretaLab {
         val t = s.tapa
         val ar = Offset(t.center.x, t.top); val de = Offset(t.right, t.center.y)
         drawPath(f.frenteArriba, s.en(a, P.TAPA_LUZ, ar, 0.15f, 1f))
-        drawPath(f.frenteDerecha, s.en(a, P.TAPA, de, if (a.oscuro) 0.3f else -0.2f, 0.6f))
+        // El canto derecho mira al flexo: de noche, de lo más encendido.
+        drawPath(f.frenteDerecha, if (a.oscuro) mezcla(s.en(a, P.TAPA_LUZ, de, 0.35f, 0.6f), P.FLEXO, 0.3f) else s.en(a, P.TAPA, de, -0.2f, 0.6f))
         drawPath(f.telaLomoArriba, s.en(a, P.TELA, ar, 0.25f, 1f))
-        drawPath(f.esquinasCanto, s.en(a, P.TELA, de, if (a.oscuro) 0.3f else 0.05f, 0.8f))
+        drawPath(f.esquinasCanto, if (a.oscuro) mezcla(s.en(a, P.TELA, de, 0.4f, 0.8f), P.FLEXO, 0.22f) else s.en(a, P.TELA, de, 0.05f, 0.8f))
     }
 
     /**
-     * La cara de la tapa: la tela violeta con su trama, el lomo y las esquinas de tela negra; de día, el filo de luz arriba y a la
-     * izquierda; de noche, el flexo enciende la mitad de la derecha y el frío del pasillo deja su filo en el lomo.
+     * La cara de la tapa: la tela violeta con su trama, el lomo y las esquinas de tela negra. Está recostada: más clara arriba,
+     * donde mira al techo (y la sombra de contacto abajo, después). De día, el filo de luz arriba y a la izquierda y la sombra propia
+     * a la derecha; de noche, el flexo la enciende desde la derecha y arriba, cayendo hacia el lomo, donde deja su filo el frío.
      */
     private fun DrawScope.tapaCara(s: SitioLibretaLab, a: AireLibretaLab, f: FormasCuadernoLab) {
         val U = s.U
         val t = s.tapa
         drawPath(f.frente, s.pincel(a, P.TAPA, t, 0f, 1f))
         clipPath(f.frente) { drawPath(f.trama, (if (a.oscuro) P.NOCHE else Color(0xFF3B2C78)).copy(alpha = 0.16f), style = Stroke(0.4f * U)) }
-        // De día, la tapa se va a su sombra propia hacia la derecha (los tubos están a la izquierda).
+        // De día, la tapa se va a su sombra propia hacia la derecha (los tubos están a la izquierda); de noche, el flexo.
         if (!a.oscuro) drawPath(f.frente, Brush.horizontalGradient(0.3f to Color.Transparent, 1f to a.sombra(0.2f), startX = t.left, endX = t.right))
+        else drawPath(f.frente, f.luces.flexoTapa)
         val lomo = Rect(t.left, t.top, t.left + t.width * f.lomo, t.bottom)
         drawPath(f.telaLomo, s.pincel(a, P.TELA, lomo, 0.05f, 1f))
-        drawPath(f.esquinas, s.en(a, P.TELA, Offset(t.right, t.center.y), 0.05f, 1f))
+        drawPath(f.esquinas, if (a.oscuro) mezcla(s.en(a, P.TELA, Offset(t.right, t.center.y), 0.3f, 1f), P.FLEXO, 0.16f) else s.en(a, P.TELA, Offset(t.right, t.center.y), 0.05f, 1f))
+        drawPath(f.frente, if (a.oscuro) f.luces.arribaNoche else f.luces.arribaDia)
         // El borde de la tela del lomo sobre el violeta, con su relieve.
         drawRect(a.sombra(0.3f), Offset(lomo.right, t.top + 1f * U), Size(1.2f * U, t.height - 1f * U))
         if (!a.oscuro) {

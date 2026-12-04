@@ -29,9 +29,9 @@ internal fun entreLab(a: Offset, b: Offset, f: Float) = Offset(a.x + (b.x - a.x)
 
 /**
  * Lo fijo del rincón de la libreta de Laboratorio, que se pinta una vez por tamaño y modo: la pared (la pintura gris verdosa con la
- * canaleta de los cables y sus enchufes, el remate y el azulejo blanco frío), de noche la mancha fría del ventanillo de la puerta
- * con la malla del vidrio armado, la poyata (el copete, la encimera de resina negra con su canto y el mueble de laminado blanco con
- * sus cajones), la balanza analítica, el flexo y el dispensador de la cinta de muestras.
+ * canaleta de los cables y sus cajas, el remate y el azulejo blanco frío; de noche, la luz blanda del pasillo y la del flexo pintadas
+ * en ella), la poyata (el copete, la encimera de resina negra con su canto y el mueble de laminado blanco con sus cajones), la
+ * balanza analítica, el flexo y el dispensador de la cinta de muestras.
  */
 internal object RinconLibretaLab {
 
@@ -40,7 +40,7 @@ internal object RinconLibretaLab {
         canaleta(s, a)
         azulejo(s, a)
         juntas(s, a)
-        if (a.oscuro) ventanillo(s, a)
+        if (a.oscuro) luzEnLaPared(s)
         sombrasEnLaPared(s, a)
         hojaPegada(s, a)
         cables(s, a)
@@ -110,9 +110,10 @@ internal object RinconLibretaLab {
     private fun DrawScope.pintura(s: SitioLibretaLab, a: AireLibretaLab) {
         val U = s.U
         val r = Rect(0f, 0f, s.w, s.remate)
-        drawRect(s.pincel(a, P.PINTURA, r, 0f, 1f), r.topLeft, r.size)
+        // De noche, la pared no toma la luz punto a punto (saldría a trozos): la pintan después, blandas, [luzEnLaPared].
+        drawRect(s.pincel(a, P.PINTURA, r, 0f, 1f, 0f), r.topLeft, r.size)
         val b = Rect(0f, r.top + r.height * 0.55f, s.w, r.bottom)
-        drawRect(s.pincel(a, P.PINTURA, b, -0.06f, 1f), b.topLeft, b.size)
+        drawRect(s.pincel(a, P.PINTURA, b, -0.06f, 1f, 0f), b.topLeft, b.size)
         pinceladas(r, if (a.oscuro) P.NOCHE else Color(0xFF7E928A), 811, 14, U, if (a.oscuro) 0.12f else 0.1f)
         pinceladas(r, if (a.oscuro) Color(0xFF2E4A50) else Color(0xFFC3D1CA), 812, 9, U, 0.08f)
     }
@@ -124,11 +125,11 @@ internal object RinconLibretaLab {
         // La sombra en la pared, abajo (de día) y la de contacto.
         drawRect(a.sombra(if (a.oscuro) 0.4f else 0.22f), Offset(0f, r.bottom), Size(s.w, 3.2f * U))
         drawRect(a.sombra(if (a.oscuro) 0.3f else 0.12f), Offset(0f, r.bottom + 3.2f * U), Size(s.w, 2.4f * U))
-        drawRect(s.pincel(a, P.PVC, r, 0f, 1f), r.topLeft, r.size)
+        drawRect(s.pincel(a, P.PVC, r, 0f, 1f, 0f), r.topLeft, r.size)
         val arriba = Rect(r.left, r.top, r.right, r.top + 2.6f * U)
-        drawRect(s.pincel(a, P.PVC, arriba, 0.35f, 1f), arriba.topLeft, arriba.size)
+        drawRect(s.pincel(a, P.PVC, arriba, 0.35f, 1f, 0f), arriba.topLeft, arriba.size)
         val abajo = Rect(r.left, r.bottom - 2.4f * U, r.right, r.bottom)
-        drawRect(s.pincel(a, P.CANTO_PVC, abajo, -0.1f, 1f), abajo.topLeft, abajo.size)
+        drawRect(s.pincel(a, P.CANTO_PVC, abajo, -0.1f, 1f, 0f), abajo.topLeft, abajo.size)
         // Las juntas de los tramos y las dos cajas de derivación por donde salen los cables.
         var x = s.cx - 157f * U
         while (x < s.w) {
@@ -152,14 +153,14 @@ internal object RinconLibretaLab {
 
     /**
      * El azulejo blanco frío, de 30 por 30, con el remate arriba: cada pieza con su color apenas distinto, el esmalte con su brillo
-     * arriba a la izquierda (de día) y su canto. De noche, el charco del flexo lo vira a crema y lo demás se hunde.
+     * arriba a la izquierda (de día) y su canto. De noche, todo hundido: las luces van encima, blandas ([luzEnLaPared]).
      */
     private fun DrawScope.azulejo(s: SitioLibretaLab, a: AireLibretaLab) {
         val U = s.U
         val rem = Rect(0f, s.remate, s.w, s.azulejo)
-        drawRect(s.pincel(a, P.AZULEJO, rem, 0.05f), rem.topLeft, rem.size)
-        drawRect(s.pincel(a, P.AZULEJO, Rect(0f, rem.top, s.w, rem.top + 1.6f * U), 0.4f), rem.topLeft, Size(s.w, 1.6f * U))
-        drawRect(s.pincel(a, P.JUNTA, Rect(0f, rem.bottom - 1.6f * U, s.w, rem.bottom), -0.1f), Offset(0f, rem.bottom - 1.6f * U), Size(s.w, 1.6f * U))
+        drawRect(s.pincel(a, P.AZULEJO, rem, 0.05f, 0.5f, 0f), rem.topLeft, rem.size)
+        drawRect(s.pincel(a, P.AZULEJO, Rect(0f, rem.top, s.w, rem.top + 1.6f * U), 0.4f, 0.5f, 0f), rem.topLeft, Size(s.w, 1.6f * U))
+        drawRect(s.pincel(a, P.JUNTA, Rect(0f, rem.bottom - 1.6f * U, s.w, rem.bottom), -0.1f, 0.5f, 0f), Offset(0f, rem.bottom - 1.6f * U), Size(s.w, 1.6f * U))
         val x0 = s.cx + 15f * U - s.lado * 7f
         var fila = 0
         var y = s.azulejo
@@ -171,13 +172,15 @@ internal object RinconLibretaLab {
                 if (t.width > 0.5f) {
                     val k = azar(fila * 31 + col, 7)
                     val c = mezcla(P.AZULEJO, if (k > 0.5f) P.VIDRIO else P.JUNTA, 0.12f * k)
-                    drawRect(s.pincel(a, c, t, 0f, 1f), t.topLeft, t.size)
-                    // El esmalte: el canto de arriba y el de la izquierda, más claros (de noche, solo cerca del flexo).
-                    val brillo = s.en(a, Color.White, t.topLeft, 0f, 1f).copy(alpha = if (a.oscuro) 0.5f * s.kFlexo(t.center) else 0.55f + 0.25f * k)
-                    drawRect(brillo, Offset(t.left + 0.6f * U, y + 0.6f * U), Size(t.width - 2.4f * U, 0.9f * U))
-                    drawRect(brillo, Offset(t.left + 0.6f * U, y + 0.6f * U), Size(0.9f * U, t.height - 2.4f * U))
-                    drawRect(s.en(a, P.JUNTA, t.center, -0.05f).copy(alpha = 0.55f), Offset(t.left, y1 - 1.6f * U), Size(t.width, 1.2f * U))
-                    drawRect(s.en(a, P.JUNTA, t.center, 0f).copy(alpha = 0.4f), Offset(minOf(x + s.lado, s.w) - 1.4f * U, y), Size(1f * U, y1 - y))
+                    drawRect(s.pincel(a, c, t, 0f, 1f, 0f), t.topLeft, t.size)
+                    // El esmalte: el canto de arriba y el de la izquierda, más claros (de noche, después, donde le da la luz).
+                    if (!a.oscuro) {
+                        val brillo = s.en(a, Color.White, t.topLeft, 0f, 1f).copy(alpha = 0.55f + 0.25f * k)
+                        drawRect(brillo, Offset(t.left + 0.6f * U, y + 0.6f * U), Size(t.width - 2.4f * U, 0.9f * U))
+                        drawRect(brillo, Offset(t.left + 0.6f * U, y + 0.6f * U), Size(0.9f * U, t.height - 2.4f * U))
+                    }
+                    drawRect(s.en(a, P.JUNTA, t.center, -0.05f, 0.5f, 0f).copy(alpha = 0.55f), Offset(t.left, y1 - 1.6f * U), Size(t.width, 1.2f * U))
+                    drawRect(s.en(a, P.JUNTA, t.center, 0f, 0.5f, 0f).copy(alpha = 0.4f), Offset(minOf(x + s.lado, s.w) - 1.4f * U, y), Size(1f * U, y1 - y))
                 }
                 x += s.lado; col++
             }
@@ -192,80 +195,74 @@ internal object RinconLibretaLab {
         var y = s.azulejo + s.lado
         while (y < s.copete) {
             val r = Rect(0f, y - 0.55f * U, s.w, y + 0.55f * U)
-            drawRect(s.pincel(a, P.JUNTA, r, -0.08f), r.topLeft, r.size)
+            drawRect(s.pincel(a, P.JUNTA, r, -0.08f, 0.5f, 0f), r.topLeft, r.size)
             y += s.lado
         }
         var x = s.cx + 15f * U - s.lado * 7f
         while (x < s.w) {
             if (x > 0f) {
                 val r = Rect(x - 0.55f * U, alto.top, x + 0.55f * U, alto.bottom)
-                drawRect(s.pincelAlto(a, P.JUNTA, r, -0.08f), r.topLeft, r.size)
+                drawRect(s.pincelAlto(a, P.JUNTA, r, -0.08f, 0.5f, 0f), r.topLeft, r.size)
             }
             x += s.lado
         }
     }
 
-    /**
-     * De noche, la luz fría del pasillo que entra por el ventanillo de vidrio armado de la puerta, fuera del cuadro a la izquierda:
-     * no un velo sino la pared misma, más clara y virada al frío donde le da, con la malla del alambre en su sombra fina, el borde
-     * que se quiebra en el remate y en la canaleta (que sale de la pared) y la penumbra de un paso.
-     */
-    private fun DrawScope.ventanillo(s: SitioLibretaLab, a: AireLibretaLab) {
+    /** Las juntas del azulejo como un solo camino, para pintarles encima la luz que les toca. */
+    private fun juntasCamino(s: SitioLibretaLab): Path {
         val U = s.U
-        val q = s.ventanillo
-        fun anillo(d: Float) = cuadLab(q[0] + Offset(-d * U, -d * U), q[1] + Offset(d * U, -d * U), q[2] + Offset(d * U, d * U), q[3] + Offset(-d * U, d * U))
-        val lejos = anillo(7f)
-        val fuera = anillo(3.5f)
-        val dentro = cuadLab(q[0], q[1], q[2], q[3])
-        val c = entreLab(q[0], q[2], 0.5f)
-        fun fria(col: Color, f: Float) = mezcla(mezcla(col, P.NOCHE, 0.6f), P.FRIO, f)
-        // La penumbra: dos pasos entre la pared a oscuras y la mancha.
-        fun media(col: Color, k: Float) = mezcla(s.en(a, col, c), fria(col, 0.26f), k)
-        // La luz, más viva del lado de la puerta (la izquierda).
-        val viva = Brush.horizontalGradient(listOf(P.FRIO.copy(alpha = 0.12f), P.FRIO.copy(alpha = 0f)), startX = q[0].x, endX = q[1].x)
-        // La pintura y el azulejo, cada uno en su plano.
-        clipRect(0f, s.canaletaAbajo, s.w, s.remate) {
-            drawPath(lejos, media(P.PINTURA, 0.2f)); drawPath(fuera, media(P.PINTURA, 0.5f)); drawPath(dentro, fria(P.PINTURA, 0.26f))
-            drawPath(dentro, viva)
+        val p = Path()
+        var y = s.azulejo + s.lado
+        while (y < s.copete) { p.addRect(Rect(0f, y - 0.55f * U, s.w, y + 0.55f * U)); y += s.lado }
+        var x = s.cx + 15f * U - s.lado * 7f
+        while (x < s.w) { if (x > 0f) p.addRect(Rect(x - 0.55f * U, s.azulejo, x + 0.55f * U, s.copete)); x += s.lado }
+        return p
+    }
+
+    /**
+     * De noche, las dos luces pintadas en la pared como superficie, blandas y sin borde: el frío del pasillo desde la izquierda
+     * (la puerta, fuera del cuadro) y la del flexo, un halo alrededor del cuaderno y el chorro que cae de la pantalla. Cada plano
+     * (la pintura, la canaleta, el remate, el azulejo) toma su propio color virado; las juntas siguen ahí, alumbradas, y el
+     * esmalte de cada pieza brilla donde le da.
+     */
+    private fun DrawScope.luzEnLaPared(s: SitioLibretaLab) {
+        val U = s.U
+        val juntas = juntasCamino(s)
+        val f = s.frioPared
+        fun frio(c: Color, k: Float) = mezcla(mezcla(c, P.FRIO, 0.5f), P.NOCHE, k)
+        clipRect(0f, 0f, s.w, s.canaletaArriba) { drawRect(f.pincel(frio(P.PINTURA, 0.5f))) }
+        clipRect(0f, s.canaletaAbajo, s.w, s.remate) { drawRect(f.pincel(frio(P.PINTURA, 0.5f))) }
+        clipRect(0f, s.canaletaArriba, s.w, s.canaletaAbajo) { drawRect(f.pincel(frio(P.PVC, 0.4f))) }
+        clipRect(0f, s.remate, s.w, s.azulejo) {
+            drawRect(f.pincel(frio(P.AZULEJO, 0.38f)))
+            for (l in s.flexoPared) drawRect(l.pincel(mezcla(P.AZULEJO, P.FLEXO, 0.3f)))
         }
         clipRect(0f, s.azulejo, s.w, s.copete) {
-            drawPath(lejos, media(P.AZULEJO, 0.2f)); drawPath(fuera, media(P.AZULEJO, 0.5f)); drawPath(dentro, fria(P.AZULEJO, 0.26f))
-            drawPath(dentro, viva)
-            clipPath(lejos) {
-                val junta = fria(P.JUNTA, 0.12f)
-                val esmalte = fria(Color.White, 0.3f)
-                var y = s.azulejo
-                while (y < s.copete) {
-                    if (y > s.azulejo) drawRect(junta, Offset(0f, y - 0.55f * U), Size(s.w, 1.1f * U))
-                    drawRect(esmalte, Offset(0f, y + 0.9f * U), Size(s.w, 0.8f * U))
-                    y += s.lado
+            drawRect(f.pincel(frio(P.AZULEJO, 0.46f)))
+            drawPath(juntas, f.pincel(frio(P.JUNTA, 0.56f)))
+            val tibio = mezcla(P.AZULEJO, P.FLEXO, 0.5f)
+            for (l in s.flexoPared) drawRect(l.pincel(tibio))
+            val junta = mezcla(mezcla(P.JUNTA, P.FLEXO, 0.38f), P.NOCHE, 0.14f)
+            for (l in s.flexoPared) drawPath(juntas, l.pincel(junta))
+            // El esmalte de cada pieza: el canto de arriba y el de la izquierda, donde le da cada luz.
+            val x0 = s.cx + 15f * U - s.lado * 7f
+            var y = s.azulejo
+            while (y < s.copete) {
+                var x = x0
+                while (x < s.w) {
+                    val p = Offset(x + s.lado * 0.3f, y + s.lado * 0.3f)
+                    val kc = s.kPared(p); val kf = f.en(p)
+                    if (kc + kf > 0.04f) {
+                        val c = mezcla(mezcla(Color.White, P.FRIO, 0.6f), mezcla(Color.White, P.FLEXO, 0.4f), kc / (kc + kf)).copy(alpha = (0.6f * (kc + kf)).coerceAtMost(0.6f))
+                        val l = maxOf(x, 0f)
+                        drawRect(c, Offset(l + 0.6f * U, y + 0.6f * U), Size(x + s.lado - l - 2.4f * U, 0.9f * U))
+                        if (x >= 0f) drawRect(c, Offset(x + 0.6f * U, y + 0.6f * U), Size(0.9f * U, s.lado - 2.4f * U))
+                    }
+                    x += s.lado
                 }
-                var x = s.cx + 15f * U - s.lado * 7f
-                while (x < s.w) { drawRect(junta, Offset(x - 0.55f * U, s.azulejo), Size(1.1f * U, s.copete - s.azulejo)); x += s.lado }
+                y += s.lado
             }
         }
-        // El remate y la canaleta salen de la pared: ahí la mancha se corre a la izquierda y se quiebra.
-        val corrida = Path().apply { addPath(dentro, Offset(-4f * U, -1.5f * U)) }
-        clipRect(0f, s.remate, s.w, s.azulejo) { drawPath(corrida, fria(P.AZULEJO, 0.32f)) }
-        val canal = Path().apply { addPath(dentro, Offset(-7f * U, -2.5f * U)) }
-        clipRect(0f, s.canaletaArriba, s.w, s.canaletaAbajo) {
-            drawPath(canal, fria(P.PVC, 0.3f))
-            clipPath(canal) { drawRect(fria(Color.White, 0.42f), Offset(0f, s.canaletaArriba), Size(s.w, 2.6f * U)) }
-        }
-        // La malla del alambre: su sombra, apenas más honda que la mancha (manda la luz, no la reja), en las dos direcciones del vidrio.
-        val malla = Path()
-        val n = 12
-        for (i in 1 until n) {
-            val f = i / n.toFloat()
-            val p0 = entreLab(q[0], q[1], f); val p1 = entreLab(q[3], q[2], f)
-            malla.moveTo(p0.x, p0.y); malla.lineTo(p1.x, p1.y)
-            val r0 = entreLab(q[0], q[3], f); val r1 = entreLab(q[1], q[2], f)
-            malla.moveTo(r0.x, r0.y); malla.lineTo(r1.x, r1.y)
-        }
-        clipRect(0f, s.canaletaAbajo, s.w, s.copete) {
-            clipPath(dentro) { drawPath(malla, P.NOCHE.copy(alpha = 0.16f), style = Stroke(0.5f * U)) }
-        }
-        mancha(c, 40f * U, P.FRIO.copy(alpha = 0.06f))
     }
 
     /**
@@ -327,7 +324,7 @@ internal object RinconLibretaLab {
 
     /**
      * La cara de la encimera de resina negra, semimate: de día el reflejo largo y blando de los tubos, a la izquierda; de noche el
-     * charco del flexo (que en la resina se ve como un brillo cálido) y, a la izquierda, la mancha fría del ventanillo; el canto
+     * charco del flexo (que en la resina se ve como un brillo cálido) y, a la izquierda, el frío del pasillo, sin borde; el canto
      * de delante con su filo.
      */
     private fun DrawScope.encimera(s: SitioLibretaLab, a: AireLibretaLab) {
@@ -338,14 +335,11 @@ internal object RinconLibretaLab {
             drawRect(Brush.horizontalGradient(listOf(P.RESINA_LUZ.copy(alpha = 0f), mezcla(P.RESINA_LUZ, P.INOX, 0.3f), P.RESINA_LUZ.copy(alpha = 0f)),
                 startX = s.cx - 260f * U, endX = s.cx + 20f * U), Offset(0f, r.top + 2f * U), Size(s.w, r.height - 5f * U))
         } else {
-            // El brillo del flexo en la resina, bajo la boca de la pantalla, y la mancha fría que entra por la izquierda.
+            // El brillo del flexo en la resina, bajo la boca de la pantalla, y el frío que entra por la izquierda, sin borde.
             val c = Offset(s.bombilla.x - 34f * U, r.center.y)
             drawOval(Brush.radialGradient(listOf(mezcla(P.RESINA_LUZ, P.FLEXO, 0.45f), mezcla(P.RESINA, P.FLEXO, 0.12f), s.en(a, P.RESINA, c)), c, 70f * U),
                 Offset(c.x - 70f * U, r.top), Size(140f * U, r.height))
-            val q = listOf(Offset(s.cx - 236f * U, r.top + 1f * U), Offset(s.cx - 142f * U, r.top + 1f * U), Offset(s.cx - 156f * U, r.bottom - 1f * U), Offset(s.cx - 254f * U, r.bottom - 1f * U))
-            val fria = mezcla(mezcla(P.RESINA_LUZ, P.NOCHE, 0.3f), P.FRIO, 0.16f)
-            drawPath(cuadLab(q[0] + Offset(-2f * U, 0f), q[1] + Offset(2f * U, 0f), q[2] + Offset(2f * U, 0f), q[3] + Offset(-2f * U, 0f)), mezcla(fria, s.en(a, P.RESINA, q[1]), 0.5f))
-            drawPath(cuadLab(q[0], q[1], q[2], q[3]), fria)
+            clipRect(r.left, r.top, r.right, r.bottom) { drawRect(s.frioPoyata.pincel(mezcla(mezcla(P.RESINA_LUZ, P.FRIO, 0.3f), P.NOCHE, 0.2f))) }
         }
         // El canto de delante: su cara, el filo de arriba y la sombra que deja en el mueble.
         val c = Rect(0f, s.delante, s.w, s.canto)
@@ -358,9 +352,8 @@ internal object RinconLibretaLab {
                 startX = x - 62f * U, endX = x + 62f * U), Offset(x - 62f * U, c.top), Size(124f * U, 1.6f * U))
             drawRect(Brush.horizontalGradient(listOf(P.FLEXO.copy(alpha = 0f), mezcla(P.RESINA, P.FLEXO, 0.16f), P.FLEXO.copy(alpha = 0f)),
                 startX = x - 70f * U, endX = x + 70f * U), Offset(x - 70f * U, c.top + 1.6f * U), Size(140f * U, c.height - 1.6f * U))
-            val fria = mezcla(mezcla(P.RESINA_LUZ, P.NOCHE, 0.3f), P.FRIO, 0.22f)
-            drawRect(fria, Offset(s.cx - 258f * U, c.top), Size(100f * U, 1.4f * U))
-            drawRect(mezcla(fria, s.en(a, P.RESINA, c.center), 0.6f), Offset(s.cx - 260f * U, c.top + 1.4f * U), Size(100f * U, c.height - 1.4f * U))
+            clipRect(0f, c.top, s.w, c.top + 1.4f * U) { drawRect(s.frioPoyata.pincel(mezcla(mezcla(P.RESINA_LUZ, P.FRIO, 0.4f), P.NOCHE, 0.1f))) }
+            clipRect(0f, c.top + 1.4f * U, s.w, c.bottom) { drawRect(s.frioPoyata.pincel(mezcla(mezcla(P.RESINA, P.FRIO, 0.25f), P.NOCHE, 0.1f).copy(alpha = 0.6f))) }
         }
         drawRect(a.sombra(if (a.oscuro) 0.85f else 0.55f), Offset(0f, s.canto), Size(s.w, s.mueble - s.canto))
     }
@@ -463,14 +456,14 @@ internal object RinconLibretaLab {
 
     /**
      * La urna de vidrio de la balanza: los perfiles de acero, el platillo con la navecilla de pesar, los vidrios con su reflejo y,
-     * de noche, el frío del ventanillo en el vidrio de la izquierda y en el de arriba.
+     * de noche, el frío del pasillo en el vidrio de la izquierda y en el de arriba, y la pared alumbrada que se ve a través.
      */
     private fun DrawScope.balanzaUrna(s: SitioLibretaLab, a: AireLibretaLab) {
         val U = s.U
         val b = s.balanza
         val u = Rect(b.left + 4f * U, b.top, b.right - 4f * U, b.bottom - 30f * U)
         val fondo = s.en(a, P.AZULEJO, u.center, -0.06f)
-        drawRect(mezcla(fondo, s.en(a, P.VIDRIO, u.center, 0.1f), 0.35f), u.topLeft, u.size)
+        drawRect(mezcla(fondo, s.en(a, P.VIDRIO, u.center, 0.1f), 0.35f).copy(alpha = if (a.oscuro) 0.62f else 1f), u.topLeft, u.size)
         // La cara de arriba de la urna (se ve desde arriba).
         val cima = cuadLab(Offset(u.left, u.top), Offset(u.right, u.top), Offset(u.right - 3f * U, u.top - 5f * U), Offset(u.left + 3f * U, u.top - 5f * U))
         drawPath(cima, mezcla(s.en(a, P.VIDRIO, u.topLeft, 0.2f), fondo, 0.3f))
@@ -489,7 +482,7 @@ internal object RinconLibretaLab {
             drawPath(cuadLab(Offset(u.left + 8f * U, u.top), Offset(u.left + 20f * U, u.top), Offset(u.left + 8f * U, u.bottom), Offset(u.left - 4f * U, u.bottom)), Color.White.copy(alpha = 0.32f))
             drawPath(cuadLab(Offset(u.left + 26f * U, u.top), Offset(u.left + 30f * U, u.top), Offset(u.left + 18f * U, u.bottom), Offset(u.left + 14f * U, u.bottom)), Color.White.copy(alpha = 0.22f))
         } else {
-            // El vidrio de la izquierda y el de arriba, de cara al ventanillo: el frío los pinta enteros, con el reflejo de la malla.
+            // El vidrio de la izquierda y el de arriba, de cara a la puerta: el frío los pinta enteros, con un filo.
             val pano = cuadLab(Offset(u.left, u.top), Offset(u.left + 22f * U, u.top), Offset(u.left + 8f * U, u.bottom), Offset(u.left, u.bottom))
             drawPath(pano, mezcla(mezcla(P.VIDRIO, P.NOCHE, 0.6f), P.FRIO, 0.16f))
             drawPath(cima, mezcla(mezcla(P.VIDRIO, P.NOCHE, 0.5f), P.FRIO, 0.22f))

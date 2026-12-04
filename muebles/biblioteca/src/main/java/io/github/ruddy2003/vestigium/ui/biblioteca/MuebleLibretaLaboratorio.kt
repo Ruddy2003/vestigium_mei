@@ -76,6 +76,32 @@ internal object PaletaLibretaLab {
     val LETRA: FontFamily = LetraExtra.jost
 }
 
+/**
+ * Una luz blanda y redonda sobre un plano: su centro [c], su radio [r] y su fuerza en el centro [k]. Se apaga sin borde hacia el
+ * radio; [pincel] la pinta con el color que toma el plano donde le da y [en] dice cuánto alumbra un punto (con la misma caída).
+ */
+internal class LuzBlandaLab(val c: Offset, val r: Float, val k: Float) {
+    fun en(p: Offset): Float {
+        val d = ((p - c).getDistance() / r).coerceIn(0f, 1f)
+        var i = 1
+        while (i < PASOS.size - 1 && PASOS[i] < d) i++
+        val f = (d - PASOS[i - 1]) / (PASOS[i] - PASOS[i - 1])
+        return k * (CAIDA[i - 1] + (CAIDA[i] - CAIDA[i - 1]) * f)
+    }
+
+    fun pincel(color: Color): Brush {
+        val a = color.alpha * k
+        return Brush.radialGradient(
+            PASOS[0] to color.copy(alpha = a * CAIDA[0]), PASOS[1] to color.copy(alpha = a * CAIDA[1]), PASOS[2] to color.copy(alpha = a * CAIDA[2]),
+            PASOS[3] to color.copy(alpha = a * CAIDA[3]), PASOS[4] to color.copy(alpha = 0f), center = c, radius = r)
+    }
+
+    private companion object {
+        val PASOS = floatArrayOf(0f, 0.3f, 0.6f, 0.85f, 1f)
+        val CAIDA = floatArrayOf(1f, 0.74f, 0.32f, 0.08f, 0f)
+    }
+}
+
 /** El aire del momento: de día o de noche (el modo oscuro), con su sombra y su claro. */
 internal class AireLibretaLab(val oscuro: Boolean) {
     /** La sombra con color: de día, el violeta apagado de los muebles; de noche, el azul petróleo. */
@@ -150,8 +176,28 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
     /** El dispensador de cinta de muestras, delante a la derecha. */
     val dispensador = Rect(cx + 128f * U, 180f * U, cx + 186f * U, 210f * U)
 
-    /** La mancha del pasillo de noche, en la pared: el ventanillo de vidrio armado de la puerta, fuera del cuadro a la izquierda. */
-    val ventanillo = listOf(Offset(cx - 184f * U, 27f * U), Offset(cx - 110f * U, 40f * U), Offset(cx - 104f * U, 124f * U), Offset(cx - 180f * U, 113f * U))
+    /**
+     * De noche, la luz del flexo en la pared, blanda: un halo ancho alrededor del cuaderno (donde cae su sombra) y el chorro que sale
+     * de la pantalla y cae hacia abajo y a la izquierda, en tres manchas, cada una más grande y más tenue.
+     */
+    val flexoPared = listOf(
+        LuzBlandaLab(Offset(cx - 8f * U, 132f * U), 160f * U, 0.4f),
+        LuzBlandaLab(Offset(boca.x - 6f * U, boca.y + 14f * U), 32f * U, 0.85f),
+        LuzBlandaLab(Offset(boca.x - 14f * U, boca.y + 44f * U), 50f * U, 0.75f),
+        LuzBlandaLab(Offset(boca.x - 22f * U, boca.y + 82f * U), 64f * U, 0.55f),
+    )
+    /** Cuánto alumbra el flexo la pared en [p] (de noche), con las manchas de [flexoPared]. */
+    fun kPared(p: Offset): Float {
+        var k = 0f
+        for (l in flexoPared) k += l.en(p)
+        return k.coerceAtMost(1f)
+    }
+    /**
+     * De noche, el frío del pasillo, que entra por la puerta (fuera del cuadro, a la izquierda): en la pared, una luz blanda desde
+     * el borde izquierdo; en la poyata, la misma, a la altura de la encimera.
+     */
+    val frioPared = LuzBlandaLab(Offset(-75f * U, 96f * U), 285f * U, 0.74f)
+    val frioPoyata = LuzBlandaLab(Offset(-75f * U, 205f * U), 250f * U, 0.62f)
 
     private fun dist(a: Offset, b: Offset, fy: Float): Float {
         val dx = (a.x - b.x) / U; val dy = (a.y - b.y) / U * fy
@@ -220,11 +266,11 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
     }
 
     /** Lo mismo a lo alto de [r]. */
-    fun pincelAlto(a: AireLibretaLab, c: Color, r: Rect, f: Float = 0f, dia: Float = 0.5f): Brush {
+    fun pincelAlto(a: AireLibretaLab, c: Color, r: Rect, f: Float = 0f, dia: Float = 0.5f, luz: Float = 1f): Brush {
         val x = r.center.x
         return Brush.verticalGradient(
-            0f to en(a, c, Offset(x, r.top), f, dia), 0.33f to en(a, c, Offset(x, r.top + r.height * 0.33f), f, dia),
-            0.66f to en(a, c, Offset(x, r.top + r.height * 0.66f), f, dia), 1f to en(a, c, Offset(x, r.bottom), f, dia),
+            0f to en(a, c, Offset(x, r.top), f, dia, luz), 0.33f to en(a, c, Offset(x, r.top + r.height * 0.33f), f, dia, luz),
+            0.66f to en(a, c, Offset(x, r.top + r.height * 0.66f), f, dia, luz), 1f to en(a, c, Offset(x, r.bottom), f, dia, luz),
             startY = r.top, endY = maxOf(r.top + 1f, r.bottom))
     }
 }
@@ -241,10 +287,10 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
  * navecilla en el platillo y la espátula; a la derecha, el flexo de base pesada y, delante, el dispensador de la cinta.
  *
  * La luz: de día, los tubos del techo, fuera del cuadro arriba a la izquierda (el flexo, apagado). De noche, el flexo encendido a la
- * derecha del cuaderno: su charco enciende la mitad derecha de la tapa, la etiqueta, el canto de las hojas con sus pestañas, la
- * encimera y el azulejo de ese lado; del otro, la luz fría del pasillo entra por el ventanillo de vidrio armado de la puerta (fuera
- * del cuadro, a la izquierda) y pinta su mancha, con la malla del alambre, en la pared, la canaleta y la balanza; lo demás se hunde
- * en el azul petróleo del Ideario. Lo fijo (la pared, la poyata, el respaldo del atril y lo de los lados) se pinta una vez por
+ * derecha del cuaderno: enciende la mitad derecha de la tapa, la etiqueta, el canto de las hojas con sus pestañas, la encimera y,
+ * blanda, la pared de ese lado, donde el cuaderno deja su sombra a la izquierda; del otro, la luz fría del pasillo, que entra por la
+ * puerta (fuera del cuadro, a la izquierda), pinta sin borde la pared, la poyata y la balanza; lo demás se hunde en el azul
+ * petróleo del Ideario. Lo fijo (la pared, la poyata, el respaldo del atril y lo de los lados) se pinta una vez por
  * tamaño y modo; el cuaderno, que engorda y se abre, en cada dibujo.
  */
 internal object MuebleLibretaLaboratorio {
