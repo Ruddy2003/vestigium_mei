@@ -3380,7 +3380,9 @@ object EstanteGotico : DisenoBiblioteca {
         val u = density; val w = size.width; val h = size.height
         val x = minOf(tapa.right - 26 * u, w * 0.9f)
         val llama = Offset(x, h - 26.5f * u)
-        drawRect(Brush.radialGradient(listOf(LLAMA_TAPA.copy(alpha = 0.34f), LLAMA_TAPA.copy(alpha = 0f)), Offset(x, h - 9 * u), 64 * u), Offset(0f, tapa.bottom), Size(w, h - tapa.bottom))
+        // El charco, solo donde llega (más allá de su radio no pinta nada).
+        val x0 = maxOf(0f, x - 64 * u); val x1 = minOf(w, x + 64 * u)
+        drawRect(Brush.radialGradient(listOf(LLAMA_TAPA.copy(alpha = 0.34f), LLAMA_TAPA.copy(alpha = 0f)), Offset(x, h - 9 * u), 64 * u), Offset(x0, tapa.bottom), Size(x1 - x0, h - tapa.bottom))
         clipRect(tapa.left, tapa.top, tapa.right + 3 * u, tapa.bottom) {
             drawCircle(Brush.radialGradient(listOf(LLAMA_TAPA.copy(alpha = 0.26f), LLAMA_TAPA.copy(alpha = 0.08f), LLAMA_TAPA.copy(alpha = 0f)), llama, 96 * u), 96 * u, llama)
         }
@@ -3407,7 +3409,11 @@ object EstanteGotico : DisenoBiblioteca {
             drawLine(Brush.horizontalGradient(listOf(PLATA.copy(alpha = 0f), PLATA.copy(alpha = 0.7f)), tapa.left + tapa.width * 0.2f, tapa.right), Offset(tapa.left + tapa.width * 0.2f, tapa.top + 0.6f * u), Offset(tapa.right - 3 * u, tapa.top + 0.6f * u), 1f * u)
             drawLine(PLATA.copy(alpha = 0.5f), Offset(tapa.right - 0.6f * u, tapa.top + 3 * u), Offset(tapa.right - 0.6f * u, tapa.top + tapa.height * 0.75f), 1f * u)
         } else if (oscuro) {
-            drawRoundRect(Brush.linearGradient(listOf(NOCHE.copy(alpha = 0.34f), NOCHE.copy(alpha = 0f)), tapa.topLeft, tapa.center), tapa.topLeft, tapa.size, CornerRadius(4 * u))
+            // Solo hasta donde el degradado se apaga (la recta por el centro, perpendicular a la diagonal): lo demás no pinta nada.
+            val dx = tapa.width / 2f; val dy = tapa.height / 2f
+            clipRect(tapa.left, tapa.top, minOf(tapa.right, tapa.left + dx + dy * dy / dx + 1f), tapa.bottom) {
+                drawRoundRect(Brush.linearGradient(listOf(NOCHE.copy(alpha = 0.34f), NOCHE.copy(alpha = 0f)), tapa.topLeft, tapa.center), tapa.topLeft, tapa.size, CornerRadius(4 * u))
+            }
         } else {
             drawLine(LUZ_TAPA.copy(alpha = 0.5f), Offset(tapa.left + 2 * u, tapa.top + 0.7f * u), Offset(tapa.right - 4 * u, tapa.top + 0.7f * u), 1f * u)
         }
