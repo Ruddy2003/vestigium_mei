@@ -240,7 +240,8 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
     /**
      * El color de [c] en [p] con la luz del momento: [f] lo aclara (positivo, hacia la luz) o lo hunde (negativo, hacia la sombra).
      * De día, los tubos del techo lo pintan según [dia]; de noche, el flexo y el pasillo según lo cerca, y lo demás se hunde en
-     * el azul petróleo sin perder su color.
+     * el azul petróleo sin perder su color. [luz] es cuánto del flexo se pinta aquí (de noche): con 0, nada; así se pintan los
+     * planos de la pared, que luego alumbra, blanda, `RinconLibretaLab.luzEnLaPared`.
      */
     fun en(a: AireLibretaLab, c: Color, p: Offset, f: Float = 0f, dia: Float = 0.5f, luz: Float = 1f): Color {
         if (!a.oscuro) {
@@ -256,7 +257,7 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
         return mezcla(hondo, luz, 0.88f * kf.pow(0.9f))
     }
 
-    /** Un degradado a lo ancho de [r] con el color de [c] en cinco puntos, con la luz de cada uno. */
+    /** Un degradado a lo ancho de [r] con el color de [c] en cinco puntos, con la luz de cada uno ([f], [dia] y [luz], como en [en]). */
     fun pincel(a: AireLibretaLab, c: Color, r: Rect, f: Float = 0f, dia: Float = 0.5f, luz: Float = 1f): Brush {
         val y = r.center.y
         return Brush.horizontalGradient(
@@ -265,7 +266,7 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
             1f to en(a, c, Offset(r.right, y), f, dia, luz), startX = r.left, endX = maxOf(r.left + 1f, r.right))
     }
 
-    /** Lo mismo a lo alto de [r]. */
+    /** Lo mismo a lo alto de [r], en cuatro puntos. */
     fun pincelAlto(a: AireLibretaLab, c: Color, r: Rect, f: Float = 0f, dia: Float = 0.5f, luz: Float = 1f): Brush {
         val x = r.center.x
         return Brush.verticalGradient(
@@ -290,8 +291,8 @@ internal class SitioLibretaLab(val w: Float, val h: Float, u: Float, hojas: Int)
  * derecha del cuaderno: enciende la mitad derecha de la tapa, la etiqueta, el canto de las hojas con sus pestañas, la encimera y,
  * blanda, la pared de ese lado, donde el cuaderno deja su sombra a la izquierda; del otro, la luz fría del pasillo, que entra por la
  * puerta (fuera del cuadro, a la izquierda), pinta sin borde la pared, la poyata y la balanza; lo demás se hunde en el azul
- * petróleo del Ideario. Lo fijo (la pared, la poyata, el respaldo del atril y lo de los lados) se pinta una vez por
- * tamaño y modo; el cuaderno, que engorda y se abre, en cada dibujo.
+ * petróleo del Ideario. Lo fijo (la pared, la poyata y lo de los lados) se pinta una vez por tamaño y modo; el cuaderno, que
+ * engorda y se abre, y el atril, que crece con su grueso (el respaldo, `CuadernoLibretaLab.atrilAtras`), en cada dibujo.
  */
 internal object MuebleLibretaLaboratorio {
     val ALTO: Dp = 262.dp

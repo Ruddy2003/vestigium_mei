@@ -198,7 +198,8 @@ internal class SitioLibretaUrbe(val w: Float, val h: Float, u: Float, hojas: Int
 
     /**
      * Cuánto alumbra la luz blanca del bar (de noche): sale del vidrio y da en lo que está delante del muro, cerca de la puerta
-     * ([delante] en dp: el muro casi nada, la repisa y el cuaderno más, el suelo y la caja de lleno).
+     * ([delante] en dp: el muro casi nada, la repisa más, el suelo y la caja de lleno). Al cuaderno no le da en la tapa: solo
+     * en el canto de las hojas y en el elástico.
      */
     fun frio(p: Offset, delante: Float = 0f, mira: Boolean = false): Float {
         val lejos = ((vidrio - p.x) / U).coerceAtLeast(0f)
@@ -254,8 +255,9 @@ internal class LuzLibretaUrbe(val s: SitioLibretaUrbe, val oscuro: Boolean) {
 internal fun hundidoUrbe(c: Color): Color = mezcla(c, PaletaLibretaUrbe.HONDO, 0.88f)
 
 /**
- * Un color bajo la bombilla del farol: el mismo, un paso más claro y virado a cálido, sin matar el local (el azul de la tapa
- * queda azul gris encendido, no pardo; el estuco, naranja encendido).
+ * Un color bajo la bombilla del farol: el mismo, un paso más claro y virado a cálido, sin matar el local (el estuco, naranja
+ * encendido). La tapa azul de Prusia del cuaderno no lo usa de noche: va con su propio `azulNoche`, en
+ * `MuebleLibretaUrbeCuaderno.kt`.
  */
 internal fun calidoUrbe(c: Color): Color {
     val r = c.red + (1f - c.red) * 0.12f; val g = c.green + (1f - c.green) * 0.12f; val b = c.blue + (1f - c.blue) * 0.12f

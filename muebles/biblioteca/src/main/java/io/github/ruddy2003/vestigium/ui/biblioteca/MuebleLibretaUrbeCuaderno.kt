@@ -47,7 +47,7 @@ internal object CuadernoLibretaUrbe {
         asomados(e, s, l)
     }
 
-    /** El contorno del cuaderno entero (la tapa de delante, la cabeza y el canto), para su sombra. */
+    /** El contorno del cuaderno entero (la tapa de delante, la cabeza y el canto), para su sombra de día. */
     private fun silueta(s: SitioLibretaUrbe, d: Offset): Path {
         val T = s.tapa; val v = s.v
         return Path().apply {
@@ -371,8 +371,8 @@ internal object CuadernoLibretaUrbe {
 
     /**
      * La etiqueta de colegio, blanca con su marco rojo, pegada en la tapa (un poco levantada en una esquina): el nombre escrito a
-     * mano en tinta azul, en uno o dos renglones, la raya roja y la cuenta debajo. De noche, el papel tiene la luz del farol que le
-     * llega (y no menos de la que lo deja leerse).
+     * mano en tinta azul, en uno o dos renglones, la raya roja y la cuenta debajo. De noche, el papel tiene casi toda la luz del
+     * farol: es lo más claro del cuadro después de él.
      */
     private fun DrawScope.etiqueta(e: EstadoLibreta, s: SitioLibretaUrbe, l: LuzLibretaUrbe, medidor: TextMeasurer) {
         val U = s.U; val E = s.etiqueta
@@ -396,7 +396,7 @@ internal object CuadernoLibretaUrbe {
         val azul = tinta(P.TINTA_AZUL)
         val x0 = E.left + 6f * U; val x1 = E.right - 6f * U
         val renglones = partir(medidor, e.nombre, x1 - x0, 18f)
-        // (Todo dentro del marco fino, que va de E.top + 4 a E.bottom - 4: 68 de alto.)
+        // (Todo dentro del marco fino, que va de E.top + 4 a E.bottom - 4: 60 de alto; la etiqueta mide 68.)
         if (renglones.size == 1) linea(medidor, renglones[0], Rect(x0, E.top + 9f * U, x1, E.top + 33f * U), azul, 18f)
         else {
             linea(medidor, renglones[0], Rect(x0, E.top + 5.5f * U, x1, E.top + 22.5f * U), azul, 18f)

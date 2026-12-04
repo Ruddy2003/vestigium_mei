@@ -171,8 +171,9 @@ internal class SitioLibretaSeda(val w: Float, val h: Float, u: Float, val hojas:
  * La luz del rincón. De día, el sol que entra por la reja de palos de la ventana de la izquierda (fuera del cuadro; la de la
  * biblioteca) deja en el muro su mancha con la sombra de los palos y del travesaño, y la mancha se corre y se quiebra en cada
  * plano que está delante del muro (el libro, el arcón, el fieltro); lo demás, con la luz de fondo, más hondo abajo a la derecha.
- * De noche, la lámpara de barro del nicho (el charco cálido a la derecha) y, del otro lado, la luna por la misma reja; lo
- * demás, en el azul hondo con pardo del Ideario.
+ * De noche, la lámpara de barro del nicho (el charco cálido a la derecha) y, del otro lado, la luna por la misma reja: en el muro
+ * y en el atril, su mancha con los palos; en el arcón, sin palos, como superficie ([lunaArcon]), con dos bordes diagonales
+ * blandos; lo demás, en el azul hondo con pardo del Ideario.
  */
 internal class LuzLibretaSeda(val s: SitioLibretaSeda, val oscuro: Boolean) {
     private val U = s.U

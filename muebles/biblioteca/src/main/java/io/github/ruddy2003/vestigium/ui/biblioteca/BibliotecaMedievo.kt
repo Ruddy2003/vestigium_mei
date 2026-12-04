@@ -3095,10 +3095,12 @@ object EstanteSeda : DisenoBiblioteca {
  * halo en la piedra, el filo dorado en el esmalte, los bullones y los broches, y la luz que baja por el mueble hasta perderse
  * en el azul negro, donde solo se leen las etiquetas; en los Sueños el farol lleva vidrios de colores que tiñen la piedra. El
  * dibujo del mueble y de las entradas está en [MuebleEstanteGotico]. Distinto del Ideario, que es la cajonera de la sacristía.
- * La tapa es el libro de horas de frente
-: terciopelo sembrado de lises, bullones, broches y la cartela de latón con
- * vitela (la fecha como rúbrica roja, lo escrito en medio); al abrirse gira y deja ver la hoja con su orla y su miniatura
- * (de noche, una luna de plata y los haces de color del rosetón).
+ * La tapa es el libro de horas de frente: terciopelo sembrado de lises, bullones, broches y la cartela de latón con
+ * vitela (la fecha como rúbrica roja, lo escrito en medio); al abrirse gira y deja ver la hoja con su orla y su miniatura.
+ * Descansa en el tablero de roble de un pupitre, con su sombra con color; en modo oscuro, una vela chica en su platillo,
+ * abajo a la derecha, deja su charco; en el sueño manda la luna desde arriba a la derecha, con filos de plata, y el rosetón
+ * deja manchitas de color en el tablero. La libreta de momentos (el libro de horas carmesí en su pupitre, en otro tramo de la
+ * sala capitular) está en [MuebleLibretaGotico].
  */
 object EstanteGotico : DisenoBiblioteca {
     private val ROBLE = Color(0xFF4F3826)

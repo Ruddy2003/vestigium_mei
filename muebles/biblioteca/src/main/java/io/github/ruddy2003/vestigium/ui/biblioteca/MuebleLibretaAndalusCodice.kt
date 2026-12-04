@@ -95,6 +95,7 @@ internal object CodiceLibretaAndalus {
         val U = s.U; val r = s.liston
         val p0 = PincelAndalus(l)
         drawRect(p0.sombra(0.35f), Offset(r.left + (if (l.oscuro) -4f else 3f) * U, r.bottom - 0.5f * U), Size(r.width, 2.6f * U))
+        // (El `let` es lo que quedó de la antigua llamada a [conPanoAndalus]; no cambia nada y se puede quitar.)
         p0.let { p ->
             drawRect(brochaAndalus(p, CEDRO, r, sol = 0.75f, vela = 0.95f), r.topLeft, r.size)
             drawRect(brochaAndalus(p, CEDRO_LUZ, r, sol = 1f, vela = 0.7f), r.topLeft, Size(r.width, 2.4f * U))
@@ -254,6 +255,7 @@ internal object CodiceLibretaAndalus {
             val fuerza = if (p.oscuro) 0.8f else 0.95f
             drawRect(Brush.radialGradient(listOf(brillo.copy(alpha = fuerza), brillo.copy(alpha = fuerza * 0.5f), brillo.copy(alpha = 0f)), foco, 86f * U), s.tapa.topLeft, s.tapa.size)
             // El canto de la tabla, redondo: de día, luz arriba y a la izquierda; de noche, el candil a la derecha y la luna fría a la izquierda.
+            // (El códice ya no tiene pasada bajo el paño, así que aquí [p] nunca va al sol: `p.alSol` siempre es falso y sobra.)
             if (!p.oscuro || p.alSol) {
                 drawPath(TrazoAndalus.borde(cara, 1.3f * U, 1.3f * U), p.filo(0.42f, s.tapa.topLeft))
                 drawPath(TrazoAndalus.borde(cara, -1.6f * U, -1.6f * U), p.sombra(0.3f))

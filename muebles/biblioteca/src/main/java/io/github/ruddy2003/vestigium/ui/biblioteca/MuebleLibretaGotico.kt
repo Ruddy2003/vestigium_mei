@@ -245,9 +245,11 @@ internal class SitioLibretaGotico(val w: Float, val h: Float, u: Float) {
  * portezuela y sus bisagras en flor de lis. A la izquierda, el cuerno de tinta con su pluma en el tablero y el estuche de las
  * plumas colgado; en el banco, la jarra de loza verde. A la derecha, la vela de horas en su candelero de púa.
  *
- * La luz: de día, la ventana de fuera del cuadro, arriba a la izquierda, deja en el muro la mancha de dos lancetas; la vela está
- * apagada. De noche arde la vela de horas: su charco enciende el canto dorado, la mitad derecha de la tapa, la etiqueta y el lado
- * derecho del pupitre; la luna, por la misma ventana, deja su mancha fría a la izquierda; lo demás, en el azul negro. Lo fijo (el
+ * La luz: de día, la ventana de fuera del cuadro, arriba a la izquierda, deja en el muro una sola lanceta, pintada como piedra
+ * encendida y de borde fundido (se ve a través de una máscara de lancetas anidadas y tenues); la vela está apagada. De noche arde
+ * la vela de horas: su charco enciende el canto dorado, la mitad derecha de la tapa, la etiqueta y el lado derecho del pupitre;
+ * la luna, por la misma ventana, deja su mancha fría y más discreta a la izquierda; las sombras del pupitre y del libro son
+ * blandas y de un azul frío; lo demás, en el azul negro. Lo fijo (el
  * muro, la arquería, el banco, el suelo, el pupitre y lo de los lados) se pinta una vez por tamaño y modo; el libro, que engorda y
  * se abre, en cada dibujo.
  */

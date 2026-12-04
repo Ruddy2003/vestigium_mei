@@ -301,7 +301,7 @@ internal class PincelAndalus(val l: LuzLibretaAndalus, val alSol: Boolean = fals
  *
  * Con [zona] (todo lo que pinta [dibujo] cabe en ella), el recorte del paño se hace solo ahí, que es mucho más barato que en todo
  * el paño, y la pasada se salta si la cosa queda fuera del paño: se ve igual (algún píxel suelto de la trama cambia, a lo sumo,
- * 6 de 255, por el redondeo del recorte). Las pasadas del paño le dan al pincel la caja que se llega a ver ([PincelAndalus.zona]),
+ * unos 10 de 255, por el redondeo del recorte; medido: 10 a 320 dp y 9 a 420 dp). Las pasadas del paño le dan al pincel la caja que se llega a ver ([PincelAndalus.zona]),
  * para que [dibujo] se salte lo que cae fuera.
  */
 internal inline fun DrawScope.conPanoAndalus(l: LuzLibretaAndalus, recorte: (Int) -> Path, zona: Rect? = null, dibujo: DrawScope.(PincelAndalus) -> Unit) {

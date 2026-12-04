@@ -76,6 +76,7 @@ internal object RinconLibretaSeda {
             // La luz de fondo de arriba a la izquierda y la penumbra de abajo a la derecha.
             drawRect(Brush.radialGradient(listOf(LUZ_MUEBLE.copy(alpha = 0.3f), LUZ_MUEBLE.copy(alpha = 0f)), center = Offset(0f, 20f * U), radius = w * 0.7f), pared.topLeft, pared.size)
         }
+        // La mancha de la reja en el muro: de día el sol, de noche la luna.
         with(l) { rejaEn(Path().apply { addRect(pared) }, 0f, T.ADOBE, Offset(40f * U, 110f * U), 1f) }
         // Pinceladas del barro, unas hondas y otras claras, y la paja.
         pinceladas(pared, l.t(T.ADOBE_OSC, Offset(w * 0.5f, 120f * U)), 6101, 40, U, 0.1f)
@@ -91,7 +92,6 @@ internal object RinconLibretaSeda {
         // Grietas del enlucido.
         grieta(Offset(w * 0.06f, 40f * U), 0, s, l)
         grieta(Offset(w - 86f * U, 141f * U), 1, s, l)
-        // La mancha de la reja en el muro: de día el sol, de noche la luna.
         // Un desconchón donde asoma el ladrillo cocido (a la derecha, entre el libro y el nicho).
         desconchon(Rect(w - 122f * U, 124f * U, w - 86f * U, 143f * U), 6120, s, l)
         // El muro se oscurece al bajar hacia el suelo (el arcón le quita luz).
@@ -484,7 +484,6 @@ internal object RinconLibretaSeda {
                 drawCircle(l.t(mezcla(T.ALAMO, T.ALAMO_LUZ, 0.4f), c), r * 0.3f, c)
             }
         }
-        // La luz de la reja en el frente (la izquierda).
         // Las cantoneras de bronce, en las cuatro esquinas, con sus clavos.
         listOf(Offset(x0, frente.top) to 0, Offset(x1, frente.top) to 1, Offset(x0, frente.bottom) to 2, Offset(x1, frente.bottom) to 3).forEach { (p, i) ->
             val sx = if (i % 2 == 0) 1f else -1f; val sy = if (i < 2) 1f else -1f

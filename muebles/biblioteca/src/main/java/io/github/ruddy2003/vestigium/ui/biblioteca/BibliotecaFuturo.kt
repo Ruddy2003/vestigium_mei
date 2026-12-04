@@ -4272,8 +4272,10 @@ object EstanteOrden : DisenoBiblioteca {
  * pierde salvo las etiquetas con el día. En los Sueños se enciende la luz negra: las etiquetas, las pestañas y los tapones
  * fluorescen y el rombo cede su lugar a una luna. El dibujo del mueble y de las entradas está en [MuebleEstanteLaboratorio].
  * Distinto del Ideario, que es el armario clínico de muestras con el microscopio.
- * La tapa del diario es el cuaderno de frente, con su etiqueta impresa, la de riesgo y la cinta de precaución; al
- * abrirse, deja ver la hoja cuadriculada.
+ * La tapa del diario es el cuaderno de frente, con su etiqueta impresa, la de riesgo y la cinta de precaución, de pie en
+ * una poyata de resina negra con su sombra con color; en oscuro, el flexo de fuera del cuadro le calienta la mitad derecha y
+ * el frío del pasillo va en el lomo. Al abrirse, deja ver la hoja cuadriculada. La libreta de momentos (el cuaderno en su
+ * atril, en otro rincón del laboratorio) está en [MuebleLibretaLaboratorio].
  */
 object EstanteLaboratorio : DisenoBiblioteca {
     private val AZULEJO = Color(0xFFE6ECEF)
@@ -4354,7 +4356,10 @@ object EstanteLaboratorio : DisenoBiblioteca {
      * negra, las pestañas de índice que asoman por el canto (más cuanto más escribiste) y la etiqueta impresa con su franja
      * cian: el nombre del cuaderno, la fecha, lo escrito, el código de barras y las palabras. Debajo, la etiqueta de riesgo y
      * la cinta de precaución. Al abrirse, la tapa gira sobre el lomo y deja ver la hoja cuadriculada con un anillo dibujado.
-     * De noche, bajo la luz ultravioleta, la etiqueta y las salpicaduras fluorescen y el rombo cede su lugar a una luna.
+     * Descansa de pie en la poyata de resina negra, con su canto y la sombra con color ([poyataTapa]). En oscuro, el flexo,
+     * fuera del cuadro a la derecha, calienta la mitad derecha de la tapa y sus filos, y el frío del pasillo va en el lomo
+     * ([cantosTapaLab]). En el sueño ([EstadoTapa.noche]), bajo la luz ultravioleta que baja desde arriba, la etiqueta y las
+     * salpicaduras fluorescen y el rombo cede su lugar a una luna.
      */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
