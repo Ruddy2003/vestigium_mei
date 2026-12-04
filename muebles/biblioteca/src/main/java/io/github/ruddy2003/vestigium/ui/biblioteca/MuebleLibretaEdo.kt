@@ -63,7 +63,7 @@ internal object TintaLibretaEdo {
     val TATAMI_OSC = Color(0xFF9C8F5C)
     val HERI = Color(0xFF22324C)
     val SUGE = Color(0xFFCDB47A)
-    /** El algodón a rayas del cojín (caqui y añil). */
+    /** El algodón del cojín, caqui con cuadros de añil. */
     val KAKI = Color(0xFF9A5530)
     val KAKI_CLARO = Color(0xFFC88A55)
     /** Los tintes de los tanzaku del Ideario, que asoman como señales entre las hojas. */
@@ -115,9 +115,12 @@ internal class SitioLibretaEdo(val w: Float, val h: Float, u: Float, val hojas: 
     /** La cabeza y el pie de la tapa (el pie descansa en el listón del atril, sobre la mesa). */
     val cabeza = 31f * U
     val pieLibro = 175f * U
-    /** Cuánto se ha llenado (0 con una hoja, 1 con 240 o más) y el grueso del bloque de hojas dobladas, en px. */
+    /**
+     * Cuánto se ha llenado (0 con una hoja, 1 con 240 o más) y el grueso del bloque de hojas dobladas, en px: de 3 a 15 dp, para
+     * que lleno siga siendo un cuaderno grueso y no una caja.
+     */
     val lleno = sqrt((hojas.coerceIn(1, 240) - 1) / 239f)
-    val grueso = (if (hojas <= 0) 2f else 3f + 21f * lleno) * U
+    val grueso = (if (hojas <= 0) 2f else 3f + 12f * lleno) * U
     /** Las cuatro esquinas de la tapa (arriba a la izquierda, arriba a la derecha, abajo a la derecha, abajo a la izquierda). */
     val tl = Offset(bx + escorzo, cabeza)
     val tr = Offset(bx + anchoLibro - escorzo, cabeza)
@@ -160,8 +163,8 @@ internal class SitioLibretaEdo(val w: Float, val h: Float, u: Float, val hojas: 
     val sombrero = Offset(derLibro + 12f * U + hueco * 0.5f, 60f * U)
     /** La caja de escribir, abierta sobre la mesa a la derecha del cuaderno: su borde de delante, abajo a la izquierda. */
     val caja = Rect(derLibro + 7f * U, 158f * U, minOf(derLibro + 52f * U, mesaDer - 6f * U), 181f * U)
-    /** El cojín donde se sienta a escribir, delante de la mesa, cortado por el borde de abajo. */
-    val zabuton = (bx + anchoLibro * 0.42f).let { c -> Rect(c - 44f * U, 229f * U, c + 40f * U, 262f * U) }
+    /** El cojín donde se sienta a escribir, entero en el tatami delante de la mesa: [Rect.bottom] es el borde de delante de su cara. */
+    val zabuton = (bx + anchoLibro * 0.42f).let { c -> Rect(c - 42f * U, 209f * U, c + 38f * U, 236f * U) }
     /** El fajo de hojas dobladas sin coser, en la mesa a la izquierda del cuaderno, con su pisapapeles. */
     val fajo = Rect(mesaIzq + 3f * U, 170f * U, bx - 5f * U, 181f * U)
 }
@@ -175,12 +178,15 @@ internal class SitioLibretaEdo(val w: Float, val h: Float, u: Float, val hojas: 
 internal class LuzLibretaEdo(val s: SitioLibretaEdo, val oscuro: Boolean) {
     private val U = s.U
 
-    /** La lumbre del andon que le llega a [p] (1 junto al papel); de día, nada. Cae más despacio hacia abajo. */
+    /**
+     * La lumbre del andon que le llega a [p] (1 junto al papel); de día, nada. Cae más despacio hacia abajo. De noche manda el
+     * andon: su charco alcanza la pared, el pilar, la mitad derecha de la mesa y el lado derecho del cuaderno.
+     */
     fun k(p: Offset): Float {
         if (!oscuro) return 0f
         val dx = (p.x - s.luzAndon.x) / U; val dy = (p.y - s.luzAndon.y) / U
         val d = sqrt(dx * dx + dy * dy * (if (dy > 0f) 0.55f else 0.9f))
-        return (1.5f * exp(-d / 98f)).coerceIn(0.05f, 1f)
+        return (1.6f * exp(-d / 120f)).coerceIn(0.05f, 1f)
     }
 
     /** El frío de la luna que entra por el shōji de la izquierda y le llega a [p]; de día, nada. */
@@ -211,7 +217,7 @@ internal class LuzLibretaEdo(val s: SitioLibretaEdo, val oscuro: Boolean) {
         val k = k(p) * (1f - 0.35f * cuerpo)
         val v = mezcla(hondo(c), c, maxOf((1.05f * k).coerceAtMost(0.86f), propio))
         val f = frio(p) * (1f - k)
-        return mezcla(mezcla(v, TintaLibretaEdo.LLAMA, 0.16f * k), mezcla(hondo(c), TintaLibretaEdo.LUNA, 0.3f), 0.45f * f)
+        return mezcla(mezcla(v, TintaLibretaEdo.LLAMA, 0.24f * k), mezcla(hondo(c), TintaLibretaEdo.LUNA, 0.3f), 0.4f * f)
     }
 
     /**

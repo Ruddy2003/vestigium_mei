@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import io.github.ruddy2003.vestigium.ui.biblioteca.TintaLibretaEdo as T
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
@@ -121,8 +123,10 @@ internal object RinconLibretaEdo {
         val top0 = 56f * U; val top1 = top0 + (x1 - x0) * pend
         val mancha = poliLibretaEdo(x0, top0, x1, top1, x1, s.suelo, x0, s.suelo)
         val pen = poliLibretaEdo(x0 - 3f * U, top0 - 3f * U, x1 + 3f * U, top1 - 2f * U, x1 + 3f * U, s.suelo, x0 - 3f * U, s.suelo)
-        val luzPared = l.alumbrado(T.KABE, Offset(x0 + 30f * U, 100f * U))
-        val luzPapel = l.alumbrado(T.KAMI, Offset(x0 + 30f * U, 160f * U))
+        // De noche la luna es discreta (manda el andon): la mancha queda a medio paso entre la pared hundida y la pared con luna.
+        val pp = Offset(x0 + 30f * U, 100f * U); val pq = Offset(x0 + 30f * U, 160f * U)
+        val luzPared = if (l.oscuro) mezcla(l.t(T.KABE, pp), l.alumbrado(T.KABE, pp), 0.42f) else l.alumbrado(T.KABE, pp)
+        val luzPapel = if (l.oscuro) mezcla(l.t(T.KAMI, pq), l.alumbrado(T.KAMI, pq), 0.42f) else l.alumbrado(T.KAMI, pq)
         clipRect(0f, 0f, s.w, s.koshi) {
             drawPath(pen, luzPared.copy(alpha = 0.4f))
             drawPath(mancha, Brush.verticalGradient(listOf(luzPared, mezcla(luzPared, l.t(T.KABE, Offset(30f * U, 140f * U)), 0.3f)), top0, s.koshi))
@@ -326,7 +330,7 @@ internal object RinconLibretaEdo {
 
     // ---------------------------------------------------------------- el tatami
 
-    /** El tatami: el listón de madera junto a la pared, la paja con su tejido, el borde índigo y la junta entre dos esteras. */
+    /** El tatami: el listón de madera junto a la pared, la paja con su tejido y el borde índigo. */
     fun DrawScope.tatami(s: SitioLibretaEdo, l: LuzLibretaEdo) {
         val U = s.U; val w = s.w; val h = s.h
         val y0 = s.suelo + 3f * U
@@ -346,11 +350,6 @@ internal object RinconLibretaEdo {
             y += paso; paso *= 1.035f
         }
         drawPath(tejido, l.t(T.TATAMI_OSC, Offset(w * 0.4f, 215f * U)).copy(alpha = 0.45f), style = Stroke(0.45f * U))
-        // La junta de las cabeceras de dos esteras, que se va hacia atrás.
-        val xj = w * 0.66f
-        val pj = s.atras(Offset(xj, heri0), (heri0 - y0) / (0.5f * U))
-        drawLine(l.sombra(0.3f), Offset(xj, heri0), pj, 0.8f * U)
-        drawLine(if (l.oscuro) l.filo(0.3f, pj) else LUZ_MUEBLE.copy(alpha = 0.3f), Offset(xj + 0.8f * U, heri0), pj + Offset(0.8f * U, 0f), 0.5f * U)
         // El borde (heri) de algodón índigo, con su filo y su sombra.
         drawRect(l.aLoAncho(0f, w, heri0, col = T.HERI), Offset(0f, heri0), Size(w, 5f * U))
         drawLine(if (l.oscuro) l.helado(0.3f, Offset(0f, heri0)) else LUZ_MUEBLE.copy(alpha = 0.22f), Offset(0f, heri0 + 0.4f * U), Offset(w, heri0 + 0.4f * U), 0.5f * U)
@@ -488,41 +487,89 @@ internal object RinconLibretaEdo {
     }
 
     /**
-     * El zabuton de algodón caqui con cuadros finos de añil (kōshi), en el tatami delante de la mesa, cortado por el borde de abajo:
-     * su cara de arriba hinchada, sus costados (la misma cara, más abajo y más honda), la luz en lo alto y las borlas del centro.
+     * El zabuton de algodón caqui con cuadros de añil (kōshi), entero en el tatami delante de la mesa: su sombra blanda, su
+     * costado redondo, la cara de arriba hinchada con los cuadros (franjas anchas y translúcidas que se cruzan, con un hilo
+     * oscuro en medio, y que se curvan con lo hinchado), el abombado (claro hacia la luz y hundido hacia el borde, dibujado
+     * en el plano del cojín), el filo de la luz en su borde y las borlas del centro.
      */
     fun DrawScope.zabuton(s: SitioLibretaEdo, l: LuzLibretaEdo) {
         val U = s.U; val r = s.zabuton
-        val g = 7f * U
-        val hondo = 30f
-        val a = Offset(r.left, r.top + 16f * U); val b = Offset(r.right, r.top + 16f * U)
+        val g = 6f * U
+        val hondo = 54f
+        val a = Offset(r.left, r.bottom); val b = Offset(r.right, r.bottom)
         val c = s.atras(b, hondo); val d = s.atras(a, hondo)
         val cara = almohada(listOf(a, b, c, d), 6f * U)
-        val corre = if (l.oscuro) Offset(-7f * U, 2f * U) else Offset(10f * U, 2.5f * U)
-        translate(corre.x, corre.y + g) { drawPath(cara, l.sombra(if (l.oscuro) 0.36f else 0.26f)) }
-        // Los costados: la cara repetida hacia abajo, cada vez más honda.
-        for (i in 3 downTo 1) translate(0f, g * i / 3f) { drawPath(cara, l.aLoAncho(a.x, c.x, a.y + g, 0.3f + 0.12f * i, T.KAKI)) }
-        drawPath(cara, l.aLoAncho(a.x, c.x, (a.y + d.y) / 2, col = T.KAKI))
-        clipPath(cara) {
-            // Los cuadros de añil: a lo ancho y a lo hondo.
-            val raya = l.aLoAncho(a.x, c.x, (a.y + d.y) / 2, col = mezcla(T.AI, T.KAKI, 0.2f))
-            val cuadros = Path().apply {
-                for (k in 0..8) { val f = k / 8f; val p0 = s.atras(a, hondo * f); val p1 = s.atras(b, hondo * f); moveTo(p0.x - 6f * U, p0.y); lineTo(p1.x + 6f * U, p1.y) }
-                var x = a.x; while (x < b.x) { val p0 = Offset(x, a.y + 6f * U); val p1 = s.atras(p0, hondo + 12f); moveTo(p0.x, p0.y); lineTo(p1.x, p1.y); x += 9f * U }
-            }
-            drawPath(cuadros, raya, alpha = 0.6f, style = Stroke(0.6f * U))
-            // Lo hinchado: claro en lo alto hacia la luz, hundido en el borde.
-            val m = s.atras(Offset((a.x + b.x) / 2, a.y), hondo / 2)
-            drawRect(Brush.radialGradient(listOf(if (l.oscuro) l.filo(0.22f, m) else LUZ_MUEBLE.copy(alpha = 0.3f), Color.Transparent),
-                center = m - Offset(10f * U, 2f * U), radius = (b.x - a.x) * 0.55f), Offset(a.x - 8f * U, d.y - 8f * U), Size(c.x - a.x + 16f * U, a.y - d.y + 16f * U))
-            if (l.oscuro) drawRect(Brush.horizontalGradient(listOf(l.helado(0.3f, a), Color.Transparent), a.x, (a.x + b.x) / 2),
-                Offset(a.x - 8f * U, d.y - 8f * U), Size(c.x - a.x + 16f * U, a.y - d.y + 16f * U))
-            drawPath(cara, l.sombra(0.2f), style = Stroke(4f * U))
-        }
-        // Las borlas del centro, de hilo crudo, que hunden el algodón.
+        val medio = (a.y + d.y) / 2
         val m = s.atras(Offset((a.x + b.x) / 2, a.y), hondo / 2)
-        drawOval(l.sombra(0.28f), Offset(m.x - 5f * U, m.y - 1.4f * U), Size(10f * U, 3.6f * U))
-        drawCircle(l.t(T.HILO, m), 1.3f * U, m - Offset(0.6f * U, 0.6f * U))
-        drawCircle(l.t(T.HILO, m), 1.1f * U, m + Offset(1.2f * U, 0f))
+        // Un punto del plano del cojín: u a lo ancho y v a lo hondo, de −1 a 1; lo hinchado lo sube hasta [hincha] en el centro.
+        val medioAncho = (b.x - a.x) / 2; val hondoX = 0.275f * hondo * U; val hondoY = 0.25f * hondo * U
+        fun plano(u: Float, v: Float, hincha: Float = 0f) =
+            Offset(m.x + u * medioAncho + v * hondoX, m.y - v * hondoY - hincha * (1f - u * u).coerceAtLeast(0f) * (1f - v * v).coerceAtLeast(0f))
+        // La sombra en el tatami, del lado contrario a la luz: dos capas, la de fuera más corrida y más leve.
+        val corre = if (l.oscuro) Offset(-6f * U, 1.5f * U) else Offset(8f * U, 2f * U)
+        translate(corre.x * 1.6f, corre.y * 1.6f + g) { drawPath(cara, l.sombra(if (l.oscuro) 0.16f else 0.11f)) }
+        translate(corre.x, corre.y + g) { drawPath(cara, l.sombra(if (l.oscuro) 0.26f else 0.2f)) }
+        // El costado: la cara más abajo, que se oscurece hacia el tatami, con las franjas de añil que bajan por él.
+        val ai = T.AI
+        translate(0f, g) {
+            drawPath(cara, l.aLoAncho(a.x, c.x, a.y + g, 0.45f, T.KAKI))
+            clipPath(cara) {
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, l.sombra(0.3f)), a.y - 4f * U, a.y + 6f * U), Offset(a.x - 10f * U, d.y), Size(c.x - a.x + 20f * U, a.y - d.y + 12f * U))
+                for (u in listOf(-0.62f, 0f, 0.62f)) {
+                    val p = plano(u, -1f)
+                    drawLine(l.t(ai, p, 0.45f).copy(alpha = 0.4f), Offset(p.x, p.y - g), Offset(p.x, p.y + 2f * U), 3.6f * U)
+                }
+            }
+        }
+        drawPath(cara, l.aLoAncho(a.x, c.x, medio, col = mezcla(T.KAKI, T.KAKI_CLARO, 0.7f)))
+        clipPath(cara) {
+            // Los cuadros de añil: tres franjas a lo hondo y dos a lo ancho, translúcidas (donde se cruzan, más oscuras), con un
+            // hilo oscuro en medio de cada una; se curvan hacia arriba en el centro, como la tela sobre el algodón.
+            val franjas = Path(); val hilos = Path()
+            fun curva(p: Path, desde: Offset, medio: Offset, hasta: Offset) {
+                p.moveTo(desde.x, desde.y); p.quadraticTo(2 * medio.x - (desde.x + hasta.x) / 2, 2 * medio.y - (desde.y + hasta.y) / 2, hasta.x, hasta.y)
+            }
+            val sube = 3.2f * U
+            for (u in listOf(-0.62f, 0f, 0.62f)) curva(franjas, plano(u, -1.3f), plano(u, 0f, sube), plano(u, 1.3f))
+            for (v in listOf(-0.45f, 0.45f)) curva(franjas, plano(-1.3f, v), plano(0f, v, sube), plano(1.3f, v))
+            for (u in listOf(-0.62f, 0f, 0.62f)) curva(hilos, plano(u, -1.3f), plano(u, 0f, sube), plano(u, 1.3f))
+            for (v in listOf(-0.45f, 0.45f)) curva(hilos, plano(-1.3f, v), plano(0f, v, sube), plano(1.3f, v))
+            val tinta = l.aLoAncho(a.x, c.x, medio, col = ai)
+            drawPath(franjas, tinta, alpha = 0.4f, style = Stroke(4.2f * U))
+            drawPath(hilos, tinta, alpha = 0.6f, style = Stroke(0.6f * U))
+            // El abombado, en el plano del cojín: un degradado redondo que va de la luz (hacia el shōji de día, hacia el andon de
+            // noche) a la sombra del borde, donde el algodón se dobla hacia el costado.
+            val enPlano = Matrix()
+            enPlano.values[0] = medioAncho; enPlano.values[4] = hondoX; enPlano.values[5] = -hondoY
+            enPlano.values[12] = m.x; enPlano.values[13] = m.y - 1.5f * U
+            val luz = if (l.oscuro) l.filo(0.34f, m) else LUZ_MUEBLE.copy(alpha = 0.34f)
+            val borde = l.sombra(if (l.oscuro) 0.3f else 0.26f)
+            val foco = Offset(if (l.oscuro) 0.22f else -0.22f, 0.12f)
+            withTransform({ transform(enPlano) }) {
+                drawCircle(Brush.radialGradient(0f to luz, 0.45f to luz.copy(alpha = 0f), 0.62f to borde.copy(alpha = 0f), 1f to borde,
+                    center = foco, radius = 1.15f), 1.6f, Offset.Zero)
+            }
+            if (l.oscuro) {
+                val luna = l.helado(0.3f, a)
+                drawRect(Brush.horizontalGradient(listOf(luna, luna.copy(alpha = 0f)), a.x, (a.x + b.x) / 2), Offset(a.x - 8f * U, d.y - 8f * U), Size(c.x - a.x + 16f * U, a.y - d.y + 16f * U))
+            }
+            // La costura del borde, apenas.
+            drawPath(cara, l.sombra(0.16f), style = Stroke(1.6f * U))
+        }
+        // El filo de la luz en el borde de arriba de la cara: de día, a la izquierda (el shōji); de noche, el andon a la derecha
+        // y la luna a la izquierda.
+        clipRect(a.x - 10f * U, d.y - 10f * U, c.x + 10f * U, medio) {
+            if (l.oscuro) {
+                val luna = l.helado(0.7f, a); val llama = l.filo(0.95f, c)
+                drawPath(cara, Brush.horizontalGradient(listOf(luna, luna.copy(alpha = 0f), llama.copy(alpha = 0f), llama), a.x, c.x), style = Stroke(0.8f * U))
+            } else {
+                drawPath(cara, Brush.horizontalGradient(listOf(LUZ_MUEBLE.copy(alpha = 0.75f), LUZ_MUEBLE.copy(alpha = 0.1f)), a.x, c.x), style = Stroke(0.8f * U))
+            }
+        }
+        // Las borlas del centro, de hilo crudo, que hunden el algodón en lo alto del abombado.
+        val n = m - Offset(0f, 2.2f * U)
+        drawOval(l.sombra(0.28f), Offset(n.x - 5f * U, n.y - 1.4f * U), Size(10f * U, 3.6f * U))
+        drawCircle(l.t(T.HILO, n), 1.3f * U, n - Offset(0.6f * U, 0.6f * U))
+        drawCircle(l.t(T.HILO, n), 1.1f * U, n + Offset(1.2f * U, 0f))
     }
 }

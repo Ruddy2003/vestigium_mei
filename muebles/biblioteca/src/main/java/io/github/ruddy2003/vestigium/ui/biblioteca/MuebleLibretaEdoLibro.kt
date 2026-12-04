@@ -111,15 +111,28 @@ internal object LibroLibretaEdo {
         return poliLibretaEdo(s.bl.x, s.bl.y, s.tl.x, s.tl.y, a.x, a.y, b.x, b.y, c.x, c.y, s.br.x, s.br.y)
     }
 
-    /** La sombra del cuaderno en la pared: de día, larga y blanda a la derecha (la luz baja del shōji); de noche, a la izquierda (el andon). */
+    /**
+     * La sombra del cuaderno en la pared: de día, larga y blanda a la derecha (la luz baja del shōji); de noche, a la izquierda (el
+     * andon), más blanda todavía: siete copias leves, cada una más corrida y un poco más grande, que se funden en el muro.
+     */
     private fun DrawScope.sombraEnPared(s: SitioLibretaEdo, l: LuzLibretaEdo) {
         val U = s.U
         val sil = silueta(s)
-        val o = if (l.oscuro) Offset(-20f * U, 9f * U) else Offset(24f * U, 5f * U)
         clipRect(0f, 0f, s.w, s.suelo) {
-            for (i in 0 until 4) {
-                val q = 0.7f + 0.2f * i
-                translate(o.x * q, o.y * q) { drawPath(sil, l.sombra(if (l.oscuro) 0.11f else 0.075f)) }
+            if (!l.oscuro) {
+                val o = Offset(24f * U, 5f * U)
+                for (i in 0 until 4) {
+                    val q = 0.7f + 0.2f * i
+                    translate(o.x * q, o.y * q) { drawPath(sil, l.sombra(0.075f)) }
+                }
+            } else {
+                val o = Offset(-19f * U, 8f * U)
+                val pie = Offset((s.bl.x + s.br.x) / 2, s.pieLibro)
+                val col = mezcla(T.NOCHE, Color(0xFF2A1E3A), 0.35f)
+                for (i in 0 until 7) {
+                    val q = 0.25f + 0.22f * i
+                    withTransform({ translate(o.x * q, o.y * q); scale(1f + 0.03f * i, 1f + 0.03f * i, pie) }) { drawPath(sil, col.copy(alpha = 0.075f)) }
+                }
             }
         }
     }
@@ -306,15 +319,20 @@ internal object LibroLibretaEdo {
             s.atras(s.br, tapa + g).x, s.atras(s.br, tapa + g).y, s.atras(s.br, tapa).x, s.atras(s.br, tapa).y)
         drawPath(cabeza, Brush.horizontalGradient(listOf(l.alumbrado(T.KAMI, s.tl), l.t(T.KAMI, s.tr)), s.tl.x, s.atras(s.tr, tapa + g).x))
         drawPath(lomo, l.aLoAlto(s.tr.y, s.br.y, s.tr.x, 0.55f, T.KAMI))
-        if (l.oscuro) drawPath(lomo, l.filo(0.25f, s.tr))
+        // De noche el lomo mira al andon: se calienta, más abajo (más cerca de la llama).
+        if (l.oscuro) drawPath(lomo, Brush.verticalGradient(listOf(l.filo(0.6f, s.tr), l.filo(1f, s.br)), s.tr.y, s.br.y))
         // Los pliegues de las hojas en la cabeza y los cantos en el lomo: líneas finas, más juntas cuanto más hojas.
+        // En la cabeza, entre pliegue y pliegue, el lomo claro de cada hoja: el grueso se lee por las hojas.
         val n = (g / 1.1f).toInt().coerceIn(1, 22)
-        val raya = l.sombra(0.2f)
+        val raya = l.sombra(0.26f)
+        val claro = if (l.oscuro) l.helado(0.4f, s.tl) else LUZ_MUEBLE.copy(alpha = 0.45f)
         for (i in 1..n) {
             val d = tapa + g * i / (n + 1)
             val a = s.atras(s.tl, d); val b = s.atras(s.tr, d); val c = s.atras(s.br, d)
             drawLine(raya, a + Offset(1f * U, 0f), b, 0.35f * U)
             drawLine(raya, b, c, 0.35f * U)
+            val e = s.atras(s.tl, d - g * 0.5f / (n + 1)); val q = s.atras(s.tr, d - g * 0.5f / (n + 1))
+            drawLine(claro, e + Offset(2f * U, 0f), q - Offset(3f * U, 0f), 0.3f * U)
         }
         // El gris del borde de las hojas junto a la tapa de atrás, y el filo de luz de la cabeza.
         drawLine(if (l.oscuro) l.helado(0.45f, s.tl) else LUZ_MUEBLE.copy(alpha = 0.6f), s.atras(s.tl, tapa), s.atras(s.tr, tapa), 0.5f * U)
@@ -377,8 +395,15 @@ internal object LibroLibretaEdo {
             // La tapa se recuesta: arriba recibe más luz; abajo, junto al listón, se hunde.
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, l.sombra(if (l.oscuro) 0.22f else 0.14f)), s.cabeza, s.pieLibro),
                 Offset(x0, s.cabeza), Size(s.anchoLibro, s.pieLibro - s.cabeza))
-            if (l.oscuro) drawRect(Brush.horizontalGradient(listOf(l.helado(0.16f, s.bl), Color.Transparent, T.LLAMA.copy(alpha = 0.12f + 0.3f * l.k(s.tr))), x0, x1),
-                Offset(x0, s.cabeza), Size(s.anchoLibro, s.pieLibro - s.cabeza))
+            // De noche, la luna fría en la orilla izquierda y el andon en la derecha (el último cuarto, junto a las puntadas). Cada
+            // lado se apaga en su mismo color (sin pasar por el negro transparente, que ensucia el medio). Sobre el añil, la llama
+            // sola se vuelve gris: se le mezcla algo de bermellón para que la tela se vea tibia.
+            if (l.oscuro) {
+                val luna = l.helado(0.22f, s.bl)
+                drawRect(Brush.horizontalGradient(listOf(luna, luna.copy(alpha = 0f)), x0, x0 + s.anchoLibro * 0.4f), Offset(x0, s.cabeza), Size(s.anchoLibro * 0.4f, s.pieLibro - s.cabeza))
+                val llama = mezcla(T.LLAMA, T.SHU, 0.35f).copy(alpha = 0.16f + 0.4f * l.k((s.tr + s.br) / 2f))
+                drawRect(Brush.horizontalGradient(listOf(llama.copy(alpha = 0f), llama), x1 - s.anchoLibro * 0.3f, x1), Offset(x1 - s.anchoLibro * 0.3f, s.cabeza), Size(s.anchoLibro * 0.3f, s.pieLibro - s.cabeza))
+            }
             else drawRect(Brush.horizontalGradient(listOf(LUZ_MUEBLE.copy(alpha = 0.16f), Color.Transparent, l.sombra(0.08f)), x0, x1),
                 Offset(x0, s.cabeza), Size(s.anchoLibro, s.pieLibro - s.cabeza))
             // El papel de la tapa no es liso: unas fibras.
@@ -407,7 +432,7 @@ internal object LibroLibretaEdo {
         // Los filos: el de arriba y el de la izquierda (al shōji, o a la luna); el del lomo, de noche, con el andon.
         drawLine(if (l.oscuro) l.helado(0.6f, s.tl) else LUZ_MUEBLE.copy(alpha = 0.65f), s.tl, s.tr, 0.8f * U)
         drawLine(if (l.oscuro) l.helado(0.75f, s.bl) else LUZ_MUEBLE.copy(alpha = 0.45f), s.tl, s.bl, 0.8f * U)
-        drawLine(if (l.oscuro) l.filo(0.7f, s.tr) else l.sombra(0.3f), s.tr, s.br, 0.8f * U)
+        drawLine(if (l.oscuro) l.filo(1.2f, (s.tr + s.br) / 2f) else l.sombra(0.3f), s.tr, s.br, 0.9f * U)
         rotulo(e, s, l, medidor, texto)
     }
 
