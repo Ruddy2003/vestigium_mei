@@ -5,15 +5,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.AZUL
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.LLAMA
@@ -26,6 +37,8 @@ import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.ROJO
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaLibretaEgipto.TINTA
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
 import io.github.ruddy2003.vestigium.ui.juegoTonos
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Los caminos y pinceles de una pestaña, armados una vez por tamaño: el recorte de papiro de pie con su cabecera pintada (el
@@ -42,11 +55,26 @@ private class FormasPestanaEgipto(val w: Float, val h: Float, private val u: Flo
         lineTo(l - 0.3f * u, t + 30f * u); close()
     }
     val caja = Rect(2.5f * u, 2.5f * u, w - 3.5f * u, h - 3f * u)
-    /** La luz del papiro: clara arriba a la izquierda y honda abajo a la derecha. */
-    val luz: Brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Black.copy(alpha = 0.12f)),
-        Offset(caja.left, caja.top), Offset(caja.right, caja.bottom))
     /** La cabecera pintada: más de un tercio de la pestaña (35 × 26.5 dp de los 44 × 56). */
     val cabecera = Rect(caja.left + 1.4f * u, caja.top + 1.4f * u, caja.right - 1.4f * u, caja.top + 27.9f * u)
+
+    // Las luces ya pintadas, una vez por tamaño: un degradado se paga por píxel en cada dibujo; una imagen estirada, casi nada.
+    /** La caja y la cabecera llevadas a píxeles enteros (lo que cubren sus luces). */
+    val marco = IntRect(floor(caja.left).toInt(), floor(caja.top).toInt(), ceil(caja.right).toInt(), ceil(caja.bottom).toInt())
+    val marcoCabecera = IntRect(floor(cabecera.left).toInt(), floor(cabecera.top).toInt(), ceil(cabecera.right).toInt(), ceil(cabecera.bottom).toInt())
+    /**
+     * La luz del papiro, clara arriba a la izquierda y honda abajo a la derecha (de esquina a esquina de la caja), pintada a un
+     * cuarto: estirada con suavizado da el mismo degradado, porque es lineal.
+     */
+    val luz: ImageBitmap = run {
+        val iw = ceil(marco.width / 4f).toInt(); val ih = ceil(marco.height / 4f).toInt()
+        val sx = iw / marco.width.toFloat(); val sy = ih / marco.height.toFloat()
+        pintada(iw, ih, Brush.linearGradient(LUZ, Offset((caja.left - marco.left) * sx, (caja.top - marco.top) * sy),
+            Offset((caja.right - marco.left) * sx, (caja.bottom - marco.top) * sy)))
+    }
+    /** La luz de la cabecera, de arriba abajo: una columna de un píxel que se estira a lo ancho. */
+    val luzCabecera: ImageBitmap = pintada(1, marcoCabecera.height, Brush.verticalGradient(LUZ_CABECERA,
+        cabecera.top - marcoCabecera.top, cabecera.bottom - marcoCabecera.top))
     /** Las fibras del papiro, a lo ancho y a lo alto (en seco), desde [desde]: con ánimo, solo las que deja ver la cabecera. */
     private fun fibras(desde: Float) = Path().apply {
         var y = desde + 2f * u; var k = 0
@@ -56,7 +84,6 @@ private class FormasPestanaEgipto(val w: Float, val h: Float, private val u: Flo
     }
     val fibras: Path = fibras(caja.top)
     val fibrasBajo: Path = fibras(cabecera.bottom + 4f * u)
-    val luzCabecera: Brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.18f)), cabecera.top, cabecera.bottom)
     /** Los pétalos que cuelgan del borde de abajo de la cabecera, del color del ánimo. */
     val petalos: Path = Path().apply {
         val n = 5; val an = cabecera.width / n
@@ -82,7 +109,23 @@ private class FormasPestanaEgipto(val w: Float, val h: Float, private val u: Flo
         }
     }
     val sinRollito = Rect(caja.left, rollito.bottom - 1f * u, caja.right, caja.bottom)
+    /**
+     * Lo que tapan enteros, sin dejar ver nada debajo, la pintura de la cabecera y el rollito (dos píxeles dentro de su borde): la
+     * luz del papiro no se pinta ahí.
+     */
+    val tapada = cabecera.deflate(2f)
+    val tapadaRollito = Rect(rollito.left + rollito.height / 2f, rollito.top + 2f, rollito.right - rollito.height / 2f, rollito.bottom - 2f)
     val cajaSemanaSola = Rect(caja.left + 1f * u, rollito.bottom + 1f * u, caja.right - 1f * u, rollito.bottom + 13f * u)
+
+    private companion object {
+        val LUZ = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Black.copy(alpha = 0.12f))
+        val LUZ_CABECERA = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.18f))
+
+        /** Una imagen de [ancho]×[alto] llena de [pincel]. */
+        fun pintada(ancho: Int, alto: Int, pincel: Brush): ImageBitmap = ImageBitmap(ancho, alto).also {
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(it), Size(ancho.toFloat(), alto.toFloat())) { drawRect(pincel) }
+        }
+    }
 }
 
 /**
@@ -137,13 +180,16 @@ internal object IndiceLibretaEgipto {
         if (tono != null) {
             drawPath(f.hoja, hoja)
             drawPath(f.fibrasBajo, FIBRA, style = FINO)
-            drawRect(f.luz, f.caja.topLeft, f.caja.size)
-            // La cabecera pintada: el color del ánimo con su luz, los pétalos, el filete negro y la letra de la semana.
-            val pintura = if (oscuro) mezcla(tono, NOCHE, 0.08f) else tono
+            // La luz del papiro, solo donde se ve: lo de dentro de la cabecera lo tapa entero su pintura.
             val cb = f.cabecera
+            clipRect(f.tapada.left, f.tapada.top, f.tapada.right, f.tapada.bottom, ClipOp.Difference) { luz(f, f.caja) }
+            // La cabecera pintada: el color del ánimo con su luz, los pétalos, el filete negro y la letra de la semana. La luz de la
+            // cabecera se pasa de su borde menos de un píxel, que queda bajo el filete.
+            val pintura = if (oscuro) mezcla(tono, NOCHE, 0.08f) else tono
             drawPath(f.petalos, pintura)
             drawRect(pintura, cb.topLeft, cb.size)
-            drawRect(f.luzCabecera, cb.topLeft, cb.size)
+            val mc = f.marcoCabecera
+            drawImage(f.luzCabecera, IntOffset.Zero, IntSize(1, mc.height), mc.topLeft, mc.size, filterQuality = FilterQuality.None)
             drawRect(TINTA, cb.topLeft, cb.size, style = Stroke(0.9f * u))
             drawRect(TINTA.copy(alpha = 0.55f), f.filete.topLeft, f.filete.size, style = Stroke(0.5f * u))
             texto(medidor, e.semana, f.cajaSemana, tintaSobre(pintura), 11f, FontWeight.Bold, oscuro)
@@ -154,7 +200,7 @@ internal object IndiceLibretaEgipto {
             val r = f.sinRollito
             drawRect(hoja, r.topLeft, r.size)
             drawPath(f.fibras, FIBRA, style = FINO)
-            drawRect(f.luz, r.topLeft, r.size)
+            clipRect(f.tapadaRollito.left, f.tapadaRollito.top, f.tapadaRollito.right, f.tapadaRollito.bottom, ClipOp.Difference) { luz(f, r) }
             val ro = f.rollito
             drawRoundRect(papel(mezcla(PAPIRO, PAPIRO_LUZ, 0.4f), oscuro), ro.topLeft, ro.size, CornerRadius(ro.height / 2f))
             drawRoundRect(f.luzRollito, ro.topLeft, ro.size, CornerRadius(ro.height / 2f))
@@ -164,6 +210,11 @@ internal object IndiceLibretaEgipto {
             texto(medidor, e.dia, f.cajaDia, TINTA, 17f, FontWeight.SemiBold, oscuro)
             if (oscuro) drawRect(FILO_LAMPARA, Offset(r.right - 1.2f * u, r.top), Size(1.2f * u, r.height))
         }
+    }
+
+    /** La luz del papiro (ya pintada a un cuarto, estirada con suavizado sobre la caja), recortada a [r]. */
+    private fun DrawScope.luz(f: FormasPestanaEgipto, r: Rect) = clipRect(r.left, r.top, r.right, r.bottom) {
+        drawImage(f.luz, IntOffset.Zero, IntSize(f.luz.width, f.luz.height), f.marco.topLeft, f.marco.size, filterQuality = FilterQuality.Low)
     }
 
     /** La tinta de la letra sobre la pintura: negra si alcanza 4.5:1; si no, clara de papiro. */
