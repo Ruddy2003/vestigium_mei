@@ -62,8 +62,8 @@ import kotlin.math.sin
  *   como un álbum doble y deja ver la lista de las pistas.
  * - **La página:** la funda interior, con la etiqueta del disco y el disco del día como emblema; los cables del trolebús o
  *   las bandas del cartel al pie.
- * - **La libreta:** el periódico del barrio, «La Niebla», a dos tintas de tintero partido, sobre la mesa de la cocina,
- *   contra la pared con el cartel de la semana (sin ventana).
+ * - **La libreta:** las ediciones del periódico del barrio, a dos tintas de tintero partido, de pie contra la pared del
+ *   cuarto de David y sujetas con una pinza; las viejas, atadas debajo de la tabla ([MuebleLibretaPsicodelia]).
  * - **Las cartas:** postales de 1967 (la calle con niebla, el parque, la bahía; en la tinta, carteles impresos), atadas con
  *   bramante y selladas con una etiqueta de disco.
  * - **Lo de alrededor:** los separadores de la caja de discos, el dial de la radio (el 106.9), la pared con los carteles de
@@ -628,7 +628,7 @@ object EstantePsicodelia : DisenoBiblioteca {
     override fun tintaBoton(p: Pagina, oscuro: Boolean, noche: Boolean): Color = k(oscuro || p.oscura).sobrePrimario
 
     // =================================================================
-    //  La libreta de momentos: el periódico del barrio, en la mesa de la cocina
+    //  La libreta de momentos: las ediciones del periódico del barrio, contra la pared del cuarto de David
     // =================================================================
 
     override val altoLibreta: Dp = 270.dp
@@ -653,198 +653,18 @@ object EstantePsicodelia : DisenoBiblioteca {
     }
 
     /**
-     * La portada del periódico del barrio, doblada a la mitad, en [r]: el nombre inventado, «La Niebla», en tinta de tintero
-     * partido entre dos tintas; las orejas de la cabecera (el disco chico y el número de la edición); la línea de la fecha con
-     * el nombre y la cuenta de la libreta; abajo, el grabado del disco hecho sol y las columnas.
+     * Las ediciones del periódico del barrio, de pie contra la pared del cuarto de David y sujetas con una pinza; debajo de la
+     * tabla, las viejas atadas con bramante (ver [MuebleLibretaPsicodelia]).
      */
-    private fun DrawScope.primeraPlana(r: Rect, e: EstadoLibreta, medidor: TextMeasurer, k: ColoresPsi) {
-        val u = density
-        val papelP = if (k.ciudad) (if (k.oscuro) Color(0xFF4A4036) else PRENSA) else (if (k.oscuro) lerp(NEGRO, CREMA, 0.16f) else k.papel)
-        val tintaP = if (k.oscuro) CREMA else (if (k.ciudad) Color(0xFF2A2119) else k.grabado)
-        val plana = Path().apply { addRect(r) }
-        drawPath(plana, papelP)
-        // El papel barato: fibras y el amarillo de las orillas.
-        for (j in 0 until 30) drawLine(tintaP.copy(alpha = 0.05f), Offset(r.left + r.width * azar(e.semilla, j), r.top + r.height * azar(e.semilla, j + 40)),
-            Offset(r.left + r.width * azar(e.semilla, j) + 3 * u, r.top + r.height * azar(e.semilla, j + 40) + 1 * u), 0.5f * u)
-        if (k.ciudad) drawRect(Brush.radialGradient(0f to Color.Transparent, 0.7f to Color.Transparent, 1f to Color(0xFFB89A62).copy(alpha = if (k.oscuro) 0.1f else 0.25f),
-            center = r.center, radius = r.width * 0.75f), r.topLeft, r.size)
-        val m = r.deflate(6 * u)
-        // La cabecera, en tinta de tintero partido entre dos tintas.
-        val cab = Rect(m.left + m.width * 0.16f, m.top, m.right - m.width * 0.16f, m.top + m.height * 0.3f)
-        val tintas = if (k.ciudad) listOf(TrazosCiudad.pelicula(TrazosTinta.tinta(TrazosTinta.Tinta.MAGENTA, k.oscuro, 0f)), TrazosCiudad.pelicula(TrazosTinta.tinta(TrazosTinta.Tinta.ULTRAMAR, k.oscuro, 0f)))
-            else listOf(k.magenta, if (k.m.bermellon > 0.5f) k.bermellon else k.ultramar)
-        tintero(medidor, "La Niebla", cab, titulo(k), 30f, tintas, minimo = 10f)
-        // Las orejas: el disco chico a la izquierda y el número de la edición a la derecha.
-        val oreja = m.height * 0.24f
-        with(PiezasPsicodelia) { disco(Offset(m.left + oreja * 0.55f, cab.center.y), oreja * 0.36f, k, sombra = false) }
-        val or2 = Rect(m.right - m.width * 0.15f, cab.top + 2 * u, m.right, cab.bottom - 2 * u)
-        drawRect(tintaP.copy(alpha = 0.6f), or2.topLeft, or2.size, style = Stroke(0.6f * u))
-        textoEn(medidor, "Nº", Rect(or2.left, or2.top, or2.right, or2.center.y), ROTULO, tintaP, 7f, minimo = 4f)
-        textoEn(medidor, Psicodelia.numero(e.hojas.coerceAtLeast(1)), Rect(or2.left, or2.center.y - 1 * u, or2.right, or2.bottom), ROTULO, tintaP, 8f, minimo = 4f)
-        // La línea de la fecha, entre dos rayas: el nombre y la cuenta.
-        val yl = cab.bottom + 2 * u
-        drawLine(tintaP, Offset(m.left, yl), Offset(m.right, yl), 0.9f * u)
-        textoEn(medidor, e.nombre + " · " + e.cuenta, Rect(m.left, yl + 1 * u, m.right, yl + 11 * u), ROTULO, tintaP, 7.5f, minimo = 4.5f)
-        drawLine(tintaP, Offset(m.left, yl + 12 * u), Offset(m.right, yl + 12 * u), 0.5f * u)
-        // El grabado del disco hecho sol, a la izquierda: los rayos que ondulan en la tinta que graba y, encima, la otra tinta.
-        val cuerpo = Rect(m.left, yl + 15 * u, m.right, m.bottom)
-        val mc = Offset(cuerpo.left + cuerpo.width * 0.27f, cuerpo.top + cuerpo.height * 0.62f)
-        val mr = cuerpo.height * 0.56f
-        clipRect(cuerpo.left, cuerpo.top, cuerpo.left + cuerpo.width * 0.53f, cuerpo.bottom) {
-            drawPath(TrazosTinta.rayos(mc, mr * 0.5f, mr * 1.3f, 24, mr * 0.12f, 1.4f, e.semilla * 0.3f), tintaP.copy(alpha = 0.85f))
-            conRegistro(TrazosTinta.Tinta.MAGENTA, if (k.ciudad) 0.6f else k.m.registro * 0.5f) { drawCircle(tintas[0].copy(alpha = 0.8f), mr * 0.45f, mc) }
-            drawCircle(papelP, mr * 0.2f, mc)
-            drawCircle(tintaP, mr * 0.45f, mc, style = Stroke(0.8f * u))
-        }
-        // Las columnas de texto, a la derecha, con su titular.
-        val cols = Rect(cuerpo.left + cuerpo.width * 0.56f, cuerpo.top + 2 * u, cuerpo.right, cuerpo.bottom)
-        drawRect(tintaP.copy(alpha = 0.85f), Offset(cols.left, cols.top), Size(cols.width * 0.9f, 3 * u))
-        drawRect(tintaP.copy(alpha = 0.85f), Offset(cols.left, cols.top + 5 * u), Size(cols.width * 0.6f, 3 * u))
-        val ancho = (cols.width - 4 * u) / 2f
-        for (j in 0 until 2) {
-            var y = cols.top + 12 * u; var n = 0
-            while (y < cols.bottom - 2 * u) {
-                val largo = ancho * (if (n % 6 == 5) 0.5f else 0.92f)
-                drawLine(tintaP.copy(alpha = 0.35f), Offset(cols.left + j * (ancho + 4 * u), y), Offset(cols.left + j * (ancho + 4 * u) + largo, y), 1.1f * u)
-                y += 3 * u; n++
-            }
-        }
-        drawLine(tintaP.copy(alpha = 0.4f), Offset(cols.left - 3 * u, cuerpo.top), Offset(cols.left - 3 * u, cuerpo.bottom), 0.5f * u)
-        grano(k, plana)
-    }
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaPsicodelia) { libreta(e, medidor, oscuro) }
 
     /**
-     * El periódico del barrio, «La Niebla» (nombre inventado: se vendía en la calle), sobre la mesa de pino de la cocina del
-     * departamento, contra la pared (sin ventana): en la pared, el cartel de la semana de David clavado con chinchetas y una
-     * postal; en la mesa, la taza de café y el lápiz. El periódico está doblado a la mitad y debajo asoman las ediciones
-     * anteriores (engorda con las hojas). Al abrirse, la plana gira sobre su lomo y deja ver las columnas de adentro. La luz:
-     * de día, la de la tarde por la izquierda; de noche, la lámpara de pantalla por arriba (la ciudad) o las manchas de las
-     * luces líquidas en la pared (la tinta).
+     * La pestaña de un día: una edición chiquita del periódico del barrio, con la cabecera del color del ánimo; sin ánimo, un
+     * recorte hecho a tijera (ver [IndiceLibretaPsicodelia]).
      */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val k = k(oscuro)
-        val a = e.abierto.coerceIn(0f, 1f)
-        val mesaY = h * 0.42f
-        // La pared de la cocina.
-        val pared = if (k.ciudad) noche(YESO, k, 0.7f) else (if (k.oscuro) NEGRO else k.papel)
-        drawRect(pared, Offset.Zero, Size(w, mesaY))
-        if (k.ciudad && !k.oscuro) drawRect(Brush.horizontalGradient(listOf(TrazosCiudad.AL_SOL.copy(alpha = 0.3f), Color.Transparent), 0f, w * 0.7f), Offset.Zero, Size(w, mesaY))
-        if (!k.ciudad && k.oscuro) {
-            // La proyección de las luces líquidas en la pared: tres manchas planas de tinta.
-            clipRect(0f, 0f, w, mesaY) {
-                drawCircle(k.magenta.copy(alpha = 0.22f + 0.1f * k.i), w * 0.2f, Offset(w * 0.24f, mesaY * 0.4f))
-                drawCircle(k.ultramar.copy(alpha = 0.22f + 0.1f * k.i), w * 0.17f, Offset(w * 0.72f, mesaY * 0.55f))
-                if (k.m.bermellon > 0f) drawCircle(k.bermellon.copy(alpha = 0.2f * k.m.bermellon), w * 0.13f, Offset(w * 0.5f, mesaY * 0.2f))
-            }
-        }
-        // El cartel de la semana, clavado con dos chinchetas, y su sombra.
-        val cartel = Rect(w * 0.18f, h * 0.05f, w * 0.18f + mesaY * 0.62f, mesaY - 10 * u)
-        rotate(-1.5f, cartel.center) {
-            drawRect(k.sombra, cartel.topLeft + Offset(3 * u, 4 * u), cartel.size)
-            cartelChico(cartel, k, e.semilla)
-            listOf(cartel.left + 4 * u, cartel.right - 4 * u).forEach { x -> chincheta(Offset(x, cartel.top + 4 * u), 2 * u, k.primario, k) }
-        }
-        // A la derecha, una postal clavada.
-        val po = Rect(w * 0.62f, h * 0.1f, w * 0.62f + w * 0.14f, h * 0.1f + w * 0.14f / 1.45f)
-        rotate(5f, Offset(po.center.x, po.top)) {
-            postalChica(po, e.semilla, k, false)
-            chincheta(Offset(po.center.x, po.top + 3 * u), 2 * u, k.secundario, k)
-        }
-        // La mesa de pino, en perspectiva, con su canto.
-        val mesa = Path().apply { moveTo(w * 0.03f, mesaY); lineTo(w * 0.97f, mesaY); lineTo(w, h * 0.9f); lineTo(0f, h * 0.9f); close() }
-        clipPath(mesa) {
-            pino(Rect(0f, mesaY, w, h * 0.9f), PINO, k, 501, nudos = 2)
-            if (k.ciudad) drawRect(Brush.verticalGradient(listOf(k.sombra, Color.Transparent), mesaY, mesaY + 18 * u), Offset(0f, mesaY), Size(w, 18 * u))
-        }
-        val canto = Rect(0f, h * 0.9f, w, h)
-        pino(canto, PINO_OSC, k, 503, nudos = 0)
-        if (k.ciudad) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (k.oscuro) 0.03f else 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.3f)), canto.top, canto.bottom), canto.topLeft, canto.size)
-        // La taza de café y el lápiz.
-        val tc = Offset(w * 0.86f, h * 0.6f)
-        val loza = if (k.ciudad) noche(TrazosCiudad.ETIQUETA, k, 0.5f) else k.magenta
-        drawOval(k.sombra, Offset(tc.x - 15 * u, tc.y - 4 * u), Size(32 * u, 16 * u))
-        drawOval(loza, Offset(tc.x - 14 * u, tc.y - 10 * u), Size(28 * u, 18 * u))
-        drawOval(if (k.ciudad) noche(Color(0xFF4A2A18), k) else linea(k), Offset(tc.x - 11 * u, tc.y - 8 * u), Size(22 * u, 13 * u))
-        drawArc(loza, -60f, 120f, false, Offset(tc.x + 9 * u, tc.y - 7 * u), Size(10 * u, 10 * u), style = Stroke(3 * u))
-        if (!k.ciudad) drawOval(linea(k), Offset(tc.x - 14 * u, tc.y - 10 * u), Size(28 * u, 18 * u), style = Stroke(0.7f * u))
-        rotate(-18f, Offset(w * 0.1f, h * 0.8f)) {
-            drawLine(k.sombra, Offset(w * 0.04f, h * 0.82f), Offset(w * 0.2f, h * 0.82f), 4 * u, StrokeCap.Round)
-            drawLine(if (k.ciudad) noche(OCRE, k, 0.4f) else k.ultramar, Offset(w * 0.04f, h * 0.81f), Offset(w * 0.18f, h * 0.81f), 3.4f * u)
-            drawPath(Path().apply { moveTo(w * 0.18f, h * 0.81f - 1.7f * u); lineTo(w * 0.205f, h * 0.81f); lineTo(w * 0.18f, h * 0.81f + 1.7f * u); close() }, if (k.ciudad) noche(PINO, k) else k.papel)
-        }
-        // El periódico.
-        val cw = minOf(w * 0.56f, (h * 0.9f - mesaY) * 1.36f)
-        val ch = cw / 1.36f
-        val x0 = w * 0.47f - cw / 2
-        val y0 = mesaY + (h * 0.9f - mesaY - ch) * 0.45f
-        val grueso = (1.5f + minOf(e.hojas, 50) * 0.11f) * u
-        val cara = Rect(x0, y0, x0 + cw, y0 + ch)
-        rotate(-2f, cara.center) {
-            drawRect(k.sombra, Offset(cara.left + 4 * u, cara.top + grueso + 4 * u), cara.size)
-            // Las ediciones de antes, apiladas debajo.
-            val pila = Rect(cara.left + 1.5f * u, cara.top + 1.5f * u, cara.right + grueso * 0.6f, cara.bottom + grueso)
-            drawRect(if (k.ciudad) noche(lerp(PRENSA, Color(0xFFC9B48A), 0.35f), k) else (if (k.oscuro) lerp(NEGRO, CREMA, 0.1f) else lerp(k.papel, k.ultramar, 0.12f)), pila.topLeft, pila.size)
-            var yy = cara.bottom + 1 * u
-            while (yy < pila.bottom) { drawLine(Color.Black.copy(alpha = 0.14f), Offset(pila.left, yy), Offset(pila.right, yy), 0.4f * u); yy += 1.2f * u }
-            // Debajo de la plana, las columnas de adentro.
-            val girar = ((a - 0.15f) / 0.85f).coerceIn(0f, 1f)
-            if (girar > 0.01f) {
-                val papelI = if (k.ciudad) (if (k.oscuro) Color(0xFF4A4036) else PRENSA) else (if (k.oscuro) lerp(NEGRO, CREMA, 0.16f) else k.papel)
-                val tintaI = if (k.oscuro) CREMA else (if (k.ciudad) Color(0xFF2A2119) else k.grabado)
-                drawRect(papelI, cara.topLeft, cara.size)
-                val cols = 3
-                val anchoC = (cara.width - 20 * u) / cols
-                for (j in 0 until cols) {
-                    var y = cara.top + 14 * u; var n = 0
-                    while (y < cara.bottom - 8 * u) { drawLine(tintaI.copy(alpha = 0.3f), Offset(cara.left + 8 * u + j * (anchoC + 2 * u), y), Offset(cara.left + 8 * u + j * (anchoC + 2 * u) + anchoC * (if (n % 7 == 6) 0.5f else 0.92f), y), 1f * u); y += 3 * u; n++ }
-                }
-                drawRect(papelI, Offset(cara.left + 8 * u, cara.top + 4 * u), Size(cara.width - 16 * u, 9 * u))
-                textoEn(medidor, e.cuenta, Rect(cara.left + 8 * u, cara.top + 3 * u, cara.right - 8 * u, cara.top + 13 * u), TEXTO, tintaI, 8.5f, minimo = 5f)
-                drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.25f), Color.Transparent), cara.left, cara.left + 14 * u), cara.topLeft, Size(14 * u, cara.height))
-            }
-            val ang = girar * 1.5f
-            val co = cos(ang); val si = sin(ang)
-            afin(co, -si * 0.1f, 0f, 1f, cara.left - cara.left * co, cara.left * si * 0.1f) {
-                primeraPlana(cara, e, medidor, k)
-                drawRect(if (k.ciudad) k.sombra else linea(k).copy(alpha = 0.6f), cara.topLeft, cara.size, style = Stroke(0.6f * u))
-                if (girar > 0f) drawRect(Color.Black.copy(alpha = 0.45f * (1f - co)), cara.topLeft, cara.size)
-            }
-            if (girar < 0.02f) drawLine(Color.White.copy(alpha = if (k.oscuro) 0.08f else 0.35f), Offset(cara.left, cara.bottom - 0.6f * u), Offset(cara.right, cara.bottom - 0.6f * u), 1f * u)
-        }
-        // La luz de la ciudad: de noche, la lámpara de pantalla por arriba a la izquierda y lo lejano perdido; y el grano.
-        if (k.ciudad) {
-            if (k.oscuro) drawRect(Brush.radialGradient(0f to TrazosCiudad.LAMPARA_LUZ.copy(alpha = 0.1f), 0.35f to Color.Transparent, 1f to TrazosCiudad.PARED_NOCHE.copy(alpha = 0.55f),
-                center = Offset(w * 0.3f, 0f), radius = w * 1.05f), Offset.Zero, Size(w, h))
-            grano(k, null, 0.5f)
-        }
-    }
-
-    /**
-     * La pestaña de un día: un sencillo de vinilo con su etiqueta del color del ánimo (crema, si no lo hay), con el número del
-     * día en Libre Franklin y, debajo, la letra de la semana.
-     */
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val k = k(oscuro)
-        val c = Offset(w / 2, 22 * u)
-        val r = minOf(w / 2 - 2 * u, 20 * u)
-        rotate(-4f + 8f * azar(e.semilla, 1), c) {
-            drawCircle(k.sombra, r, c + Offset(1 * u, 1.6f * u))
-            drawCircle(VINILO, r, c)
-            var g = r * 0.95f
-            while (g > r * 0.62f) { drawCircle(Color.White.copy(alpha = 0.07f), g, c, style = Stroke(0.4f * u)); g -= 1.3f * u }
-            if (k.ciudad) drawArc(TrazosCiudad.AL_SOL.copy(alpha = 0.22f), 200f + 40f * azar(e.semilla, 2), 34f, true, Offset(c.x - r * 0.95f, c.y - r * 0.95f), Size(r * 1.9f, r * 1.9f))
-            val etiqueta = e.tono ?: if (k.oscuro) Color(0xFF3A3029) else CREMA
-            drawCircle(etiqueta, r * 0.6f, c)
-            drawCircle(if (k.ciudad) Color.Black.copy(alpha = 0.15f) else linea(k).copy(alpha = 0.6f), r * 0.6f, c, style = Stroke(0.5f * u))
-            val tx = if (etiqueta.luminance() > 0.3f) Color(0xFF2A2119) else CREMA
-            textoEn(medidor, e.dia, Rect(c.x - r * 0.55f, c.y - r * 0.45f, c.x + r * 0.55f, c.y + r * 0.45f), ROTULO, tx, 13f, minimo = 6f)
-        }
-        textoEn(medidor, e.semana, Rect(0f, c.y + r + 1.5f * u, w, h - 1 * u), ROTULO, k.tenue, 8.5f, espaciado = 0.4f, minimo = 5f)
-    }
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaPsicodelia) { pestana(e, medidor, oscuro) }
 
     /** El rótulo de un mes: el nombre del álbum en el titular (o en bloque), entre dos bandas que acaban en un disco chico. */
     override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
