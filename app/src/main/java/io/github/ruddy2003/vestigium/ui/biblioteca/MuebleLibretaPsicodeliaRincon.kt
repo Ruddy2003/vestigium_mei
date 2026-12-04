@@ -221,12 +221,9 @@ internal object RinconLibretaPsicodelia {
         val w = s.w; val h = s.h; val u = s.U
         if (p.tinta) {
             if (!p.o) {
+                // La pared a trama pareja de grabado: en el cartel, la luz la dicen las sombras a trama del lado derecho.
                 drawRect(p.PAPEL_T)
-                // La mancha de sol, a trama rala; los parteluces, en la trama de la pared.
-                val sol = Path.combine(PathOperation.Difference, manchaSol(s), parteluces(s))
-                val resto = Path.combine(PathOperation.Difference, caja(Rect(0f, s.molduraY, w, h)), sol)
-                clipPath(resto) { rayado(Rect(0f, s.molduraY, w, h), 4.6f * u, 0.75f * u, p.GRABAR, -45f, p.ii * 1.7f) }
-                clipPath(sol) { rayado(Rect(-s.d(10f), s.d(30f), s.w * 0.3f, s.d(170f)), 9f * u, 0.6f * u, p.GRABAR, -45f, p.ii * 1.7f) }
+                rayado(Rect(0f, s.molduraY, w, h), 4.6f * u, 0.75f * u, p.GRABAR, -45f, p.ii * 1.7f)
             } else {
                 drawRect(mezclaPsi(p.NEGRO, p.ULT, 0.07f))
                 luces(s, p)
@@ -507,14 +504,14 @@ internal object RinconLibretaPsicodelia {
 
     /** La sombra de los brazos de la lámpara en la pared (de día): nítida dentro de la mancha de sol, apenas fuera. */
     private fun DrawScope.sombraLampara(s: SitioLibretaPsicodelia, p: PintorLibretaPsicodelia) {
-        if (p.o) return
+        if (p.o || p.tinta) return
         val brazos = Path().apply {
             moveTo(s.prensa.x, s.tablaY - s.d(10f)); lineTo(s.codo.x, s.codo.y); lineTo(s.cabeza.x, s.cabeza.y); lineTo(s.boca.x, s.boca.y)
         }
         val g = Stroke(s.d(3.4f), cap = StrokeCap.Round, join = StrokeJoin.Round)
         translate(s.d(12f), s.d(9f)) {
-            if (!p.tinta) drawPath(brazos, p.s(0.07f), style = g)
-            clipPath(manchaSol(s)) { drawPath(brazos, p.s(if (p.tinta) 0.9f else 0.2f), style = if (p.tinta) Stroke(s.d(1.3f), cap = StrokeCap.Round) else g) }
+            drawPath(brazos, p.s(0.07f), style = g)
+            clipPath(manchaSol(s)) { drawPath(brazos, p.s(0.2f), style = g) }
         }
     }
 
