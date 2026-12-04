@@ -1398,7 +1398,7 @@ object EstanteRomano : DisenoBiblioteca {
      * La mesa de nogal del tablinum donde descansa el rollo: el tablero, que se aleja hacia arriba, y su canto. De día, la luz del
      * atrio por la izquierda; en modo oscuro, el charco de la lucerna a la izquierda y la luna fría a la derecha; de noche (el
      * sueño), manda la luna, por la derecha. Con la [lucerna] encendida, su charco ([brillo]) en el tablero. Se pinta una vez en la
-     * imagen guardada de la tapa ([mesas]), en un lienzo de [w]×[h].
+     * imagen guardada de la tapa ([mesas]), de un lienzo de [w]×[h].
      */
     private fun DrawScope.mesaTapa(w: Float, h: Float, oscuro: Boolean, noche: Boolean, lucerna: Rect?, brillo: Float) {
         val u = density
@@ -1423,8 +1423,18 @@ object EstanteRomano : DisenoBiblioteca {
         if (lucerna != null) mancha(bocaLucerna(lucerna, w, h), h * 0.42f * lucerna.height / (h * 0.11f), LLAMA.copy(alpha = brillo))
     }
 
-    /** La mesa no cambia de un cuadro a otro: se guarda en una imagen por modo y por noche. */
-    private val mesas = FranjaGuardadaRomano()
+    /**
+     * La mesa y la lucerna no cambian de un cuadro a otro: se guardan en imágenes por modo y por noche. La mesa, que es de
+     * degradados, a media resolución; la lucerna, entera.
+     */
+    private val mesas = ImagenGuardadaRomano(0.5f)
+    private val lucernas = ImagenGuardadaRomano(1f)
+
+    /** Lo que ocupa la lucerna de [cuerpo] (el asa, el pico, la llama y su sombra), para guardarla en su imagen. */
+    private fun zonaLucerna(cuerpo: Rect, w: Float, h: Float, u: Float): Rect {
+        val boca = bocaLucerna(cuerpo, w, h)
+        return Rect(cuerpo.left - cuerpo.height * 0.42f - 2 * u, boca.y - 14 * u, maxOf(boca.x + 4 * u, cuerpo.right + w * 0.07f) + 1 * u, cuerpo.bottom + 3 * u)
+    }
 
     /** La lucerna de la tapa: de noche (el sueño), la grande; en modo oscuro, una chica junto al tintero; de día, ninguna. */
     private fun lucernaEn(w: Float, h: Float, oscuro: Boolean, noche: Boolean): Rect? = when {
@@ -1438,11 +1448,10 @@ object EstanteRomano : DisenoBiblioteca {
         Offset(cuerpo.right + w * 0.07f * cuerpo.height / (h * 0.11f), cuerpo.top + cuerpo.height * 0.3f)
 
     /** La lucerna de bronce encendida en la mesa: el cuerpo en [cuerpo], el pico a la derecha (su charco va con la mesa). */
-    private fun DrawScope.lucernaTapa(cuerpo: Rect, oscuro: Boolean, noche: Boolean) {
+    private fun DrawScope.lucernaTapa(cuerpo: Rect, w: Float, h: Float, oscuro: Boolean, noche: Boolean) {
         val u = density
-        val w = size.width
         fun c(x: Color) = t(x, oscuro, noche)
-        val boca = bocaLucerna(cuerpo, w, size.height)
+        val boca = bocaLucerna(cuerpo, w, h)
         drawOval(sombraTapa(oscuro, noche, 0.3f), Offset(cuerpo.left, cuerpo.bottom - 2 * u), Size(cuerpo.width + w * 0.07f, 4 * u))
         val pico = Path().apply {
             moveTo(cuerpo.right - cuerpo.width * 0.2f, cuerpo.top + 1 * u); lineTo(boca.x, boca.y - 2 * u)
@@ -1490,19 +1499,15 @@ object EstanteRomano : DisenoBiblioteca {
         // La mesa donde descansa (guardada en una imagen), y la sombra del rollo en ella: de día y con la lucerna, a la derecha; de
         // noche, la luna la echa a la izquierda.
         val lucerna = lucernaEn(w, h, oscuro, e.noche)
-        val y0 = (h * 0.6f).toInt().toFloat()
-        with(mesas) {
-            franja((if (oscuro) 1 else 0) + (if (e.noche) 2 else 0), y0) {
-                translate(0f, -y0) { mesaTapa(w, h, oscuro, e.noche, lucerna, if (e.noche) 0.24f else 0.36f) }
-            }
-        }
+        val ranura = (if (oscuro) 1 else 0) + (if (e.noche) 2 else 0)
+        with(mesas) { guardada(ranura, Rect(0f, h * 0.6f, w, h)) { mesaTapa(w, h, oscuro, e.noche, lucerna, if (e.noche) 0.24f else 0.36f) } }
         val dx = if (e.noche) -w * 0.035f else w * 0.035f
         drawOval(sombraTapa(oscuro, e.noche, 0.22f), Offset(rollo.left + dx - w * 0.02f, rollo.bottom - h * 0.05f), Size(rollo.width + w * 0.04f, h * 0.11f))
         drawOval(sombraTapa(oscuro, e.noche, 0.3f), Offset(rollo.left + dx * 0.5f, rollo.bottom - h * 0.025f), Size(rollo.width, h * 0.05f))
 
         // Abajo a la izquierda: de día, el tintero de bronce con su cálamo (en modo oscuro, con una lucerna chica al lado); de
         // noche, la lucerna encendida, que alumbra menos que la luna.
-        if (lucerna != null) lucernaTapa(lucerna, oscuro, e.noche)
+        if (lucerna != null) with(lucernas) { guardada(ranura, zonaLucerna(lucerna, w, h, u)) { lucernaTapa(lucerna, w, h, oscuro, e.noche) } }
         if (!e.noche) {
             val tintero = Rect(w * 0.1f, h * 0.8f, w * 0.17f, h * 0.95f)
             drawRect(sombraTapa(oscuro, false, 0.3f), Offset(tintero.left + 2 * u, tintero.bottom - 1 * u), Size(tintero.width, 2.5f * u))

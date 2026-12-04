@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -375,23 +377,32 @@ internal object MuebleLibretaRomano {
 }
 
 /**
- * Lo que no cambia de un cuadro a otro, pintado una vez en una imagen y luego solo pegado: la franja de abajo del lienzo, desde
- * [arriba], en una de cuatro ranuras (modo y noche), que se pinta de nuevo cuando cambian el tamaño del lienzo o la densidad. Lo
- * usa la mesa de la tapa.
+ * Lo que no cambia de un cuadro a otro, pintado una vez en una imagen y luego solo pegado (la mesa de la tapa, su lucerna): lo que
+ * cae en una [zona] del lienzo, en una de cuatro ranuras (modo y noche), que se pinta de nuevo cuando cambian el tamaño del lienzo,
+ * la densidad o la zona. Con [escala] menor que 1 se guarda a menos resolución y se estira con filtro (para degradados y manchas
+ * blandas): la imagen ocupa menos y se copia menos donde el dibujo se graba copiando sus imágenes (el arnés de escritorio).
  */
-internal class FranjaGuardadaRomano {
-    private val claves = FloatArray(12)
+internal class ImagenGuardadaRomano(private val escala: Float) {
+    private val claves = FloatArray(20)
     private val imagenes = arrayOfNulls<ImageBitmap>(4)
 
-    fun DrawScope.franja(ranura: Int, arriba: Float, dibujo: DrawScope.() -> Unit) {
-        val w = size.width; val h = size.height - arriba
-        if (w < 1f || h < 1f) return
-        val k = ranura * 3
-        if (imagenes[ranura] == null || claves[k] != size.width || claves[k + 1] != size.height || claves[k + 2] != density) {
-            val img = ImageBitmap(ceil(w).toInt(), ceil(h).toInt())
-            CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, Canvas(img), Size(img.width.toFloat(), img.height.toFloat())) { dibujo() }
-            imagenes[ranura] = img; claves[k] = size.width; claves[k + 1] = size.height; claves[k + 2] = density
+    /** Pega lo guardado de [zona] (y lo pinta antes, si hace falta): [dibujo] dibuja en las coordenadas del lienzo entero. */
+    fun DrawScope.guardada(ranura: Int, zona: Rect, dibujo: DrawScope.() -> Unit) {
+        val x0 = floor(zona.left); val y0 = floor(zona.top)
+        val ancho = ceil(zona.right) - x0; val alto = ceil(zona.bottom) - y0
+        if (ancho < 1f || alto < 1f) return
+        val iw = ceil(ancho * escala).toInt(); val ih = ceil(alto * escala).toInt()
+        val k = ranura * 5
+        if (imagenes[ranura] == null || claves[k] != size.width || claves[k + 1] != size.height || claves[k + 2] != density ||
+            claves[k + 3] != x0 || claves[k + 4] != y0) {
+            val img = ImageBitmap(iw, ih)
+            CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, Canvas(img), Size(iw.toFloat(), ih.toFloat())) {
+                scale(escala, escala, Offset.Zero) { translate(-x0, -y0) { dibujo() } }
+            }
+            imagenes[ranura] = img
+            claves[k] = size.width; claves[k + 1] = size.height; claves[k + 2] = density; claves[k + 3] = x0; claves[k + 4] = y0
         }
-        drawImage(imagenes[ranura]!!, Offset(0f, arriba))
+        drawImage(imagenes[ranura]!!, IntOffset.Zero, IntSize(iw, ih), IntOffset(x0.toInt(), y0.toInt()),
+            IntSize((iw / escala).roundToInt(), (ih / escala).roundToInt()), filterQuality = FilterQuality.Low)
     }
 }
