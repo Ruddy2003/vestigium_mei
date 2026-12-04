@@ -9031,192 +9031,24 @@ object EstanteUrss : DisenoBiblioteca {
 
     // ---------------------------------------------------------------- la libreta de momentos
 
-    /** Las tapas de papel de los cuadernos escolares, la pizarra, el verde de la pared del aula y la tinta violeta. */
-    private val TAPAS_TETRAD = listOf(Color(0xFF4E7A5A), Color(0xFF5A78A0), Color(0xFFC98A8A), Color(0xFFCDBB8E), Color(0xFF8A7AB0))
-    private val PIZARRON = Color(0xFF26402F)
-    private val TIZA = Color(0xFFEDEDE4)
-    private val PARED_AULA = Color(0xFF7FA08A)
-    private val PAPEL_ESCOLAR = Color(0xFFF7F3E6)
-    private val CUADRICULA = Color(0xFF8AA6C8)
-    private val GRAPA = Color(0xFFC3C6CA)
-
-    override val altoLibreta: Dp = 256.dp
+    override val altoLibreta: Dp = MuebleLibretaUrss.ALTO
 
     /**
-     * El cuaderno escolar sobre el pupitre del aula: arriba, el borde de la pizarra con su repisa de tizas y el borrador,
-     * en la pared pintada de verde hasta media altura y encalada arriba, con la lámpara de globo colgando. El pupitre de
-     * madera barnizada tiene su ranura para las plumas y, en su agujero, el tintero de cristal que no se derrama; al lado, el
-     * portaplumas con su plumilla, la regla de madera y la goma. El cuaderno (тетрадь) es de tapa de papel verde con el
-     * patrón impreso, la etiqueta enmarcada con «ТЕТРАДЬ» y, en tinta violeta, el nombre a mano y la cuenta, y el lomo con
-     * sus dos grapas; como engorda poco, con las hojas se le apilan debajo los cuadernos anteriores (uno cada 40 hojas, hasta
-     * 4, de tapas de otros colores). Al abrirse, la tapa gira sobre las grapas: dentro, la hoja de cuadritos con su margen rojo,
-     * la letra violeta y el «5» de la maestra en rojo. En modo oscuro, el aula al anochecer: solo alumbra la lámpara de globo
-     * (el único degradado).
+     * El «Cuaderno escolar», la общая тетрадь de tapas de hule de pie en el atril de la mesa de lectura, en otro rincón del cuarto
+     * del fichero del Ideario (lo dibuja `MuebleLibretaUrss.kt`).
      */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val a = e.abierto.coerceIn(0f, 1f)
-        val lleno = llenoLibreta(e.hojas)
-        fun c(x: Color) = if (oscuro) mezcla(t(x, true, false), Color(0xFF0A0A09), 0.45f) else x
-        fun cp(x: Color) = if (oscuro) mezcla(x, Color(0xFF0A0A09), 0.28f) else x
-        // La pared: encalada arriba, verde abajo, con su filete; la pizarra con su marco y la repisa.
-        val pupitre = h * 0.42f
-        drawRect(c(PARED), Offset.Zero, Size(w, pupitre))
-        drawRect(c(PARED_AULA), Offset(0f, h * 0.22f), Size(w, pupitre - h * 0.22f))
-        drawRect(c(ROJO_OSC), Offset(0f, h * 0.22f), Size(w, 2 * u))
-        val pz = Rect(w * 0.3f, -8 * u, w * 1.05f, h * 0.17f)
-        drawRect(c(NOGAL), pz.inflate(4 * u).topLeft, pz.inflate(4 * u).size)
-        drawRect(c(PIZARRON), pz.topLeft, pz.size)
-        drawPath(Path().apply { moveTo(pz.left + 14 * u, pz.bottom - 14 * u); quadraticTo(pz.left + 60 * u, pz.bottom - 30 * u, pz.left + 110 * u, pz.bottom - 18 * u) }, c(TIZA).copy(alpha = 0.18f), style = Stroke(5 * u))
-        textoEn(medidor, "2 × 7 = 14", Rect(pz.left + 120 * u, pz.top + 12 * u, pz.left + 200 * u, pz.bottom - 6 * u), letra, c(TIZA).copy(alpha = 0.7f), 12f)
-        drawRect(c(NOGAL_LUZ), Offset(pz.left - 6 * u, pz.bottom + 4 * u), Size(pz.width + 12 * u, 5 * u))
-        drawRect(c(TIZA), Offset(pz.left + 20 * u, pz.bottom + 1.5f * u), Size(12 * u, 3 * u))
-        drawRect(c(BAQUELITA), Offset(pz.left + 44 * u, pz.bottom - 2 * u), Size(22 * u, 6 * u)); drawRect(c(TELA_RADIO), Offset(pz.left + 44 * u, pz.bottom + 2 * u), Size(22 * u, 2 * u))
-        // La lámpara de globo que cuelga del techo.
-        val gl = Offset(w * 0.14f, h * 0.11f)
-        drawLine(c(BAQUELITA), Offset(gl.x, 0f), Offset(gl.x, gl.y - 14 * u), 1.2f * u)
-        drawRect(c(LATON), Offset(gl.x - 4 * u, gl.y - 16 * u), Size(8 * u, 4 * u))
-        drawCircle(if (oscuro) LUZ else c(CREMA), 14 * u, gl)
-        drawCircle(Color.White.copy(alpha = 0.3f), 5 * u, gl + Offset(-5 * u, -5 * u))
-        if (oscuro) drawRect(Brush.radialGradient(listOf(LUZ.copy(alpha = 0.32f), LUZ.copy(alpha = 0.1f), Color.Transparent), gl, w * 0.9f))
-        // El pupitre: el tablero de madera barnizada, la ranura de las plumas y el canto.
-        drawRect(c(NOGAL_LUZ), Offset(0f, pupitre), Size(w, h - pupitre))
-        vetas(Rect(0f, pupitre, w, h), c(NOGAL_VETA).copy(alpha = 0.55f), 210, densidad = 0.9f)
-        drawRect(Color.White.copy(alpha = 0.12f), Offset(0f, pupitre), Size(w, 2 * u))
-        drawRect(c(NOGAL), Offset(0f, pupitre + 6 * u), Size(w, 9 * u))
-        drawRect(c(NOGAL_VETA), Offset(w * 0.05f, pupitre + 8.5f * u), Size(w * 0.6f, 4 * u))
-        drawRect(c(NOGAL), Offset(0f, h - 8 * u), Size(w, 8 * u))
-        // El portaplumas en su ranura, con su plumilla.
-        drawRect(c(ROJO_OSC), Offset(w * 0.12f, pupitre + 8 * u), Size(w * 0.3f, 3.6f * u))
-        drawRect(c(LATON), Offset(w * 0.42f, pupitre + 8 * u), Size(6 * u, 3.6f * u))
-        drawPath(Path().apply { moveTo(w * 0.42f + 6 * u, pupitre + 8 * u); lineTo(w * 0.42f + 14 * u, pupitre + 9.8f * u); lineTo(w * 0.42f + 6 * u, pupitre + 11.6f * u); close() }, c(ALUMINIO_URSS))
-        // El tintero de cristal en su agujero, a la derecha.
-        val ti = Offset(w * 0.88f, pupitre + 30 * u)
-        drawOval(c(NOGAL_VETA), Offset(ti.x - 17 * u, ti.y - 7 * u), Size(34 * u, 14 * u))
-        drawPath(Path().apply { moveTo(ti.x - 13 * u, ti.y); lineTo(ti.x - 9 * u, ti.y - 16 * u); lineTo(ti.x + 9 * u, ti.y - 16 * u); lineTo(ti.x + 13 * u, ti.y); close() }, c(Color(0xFFBFD6D8)).copy(alpha = 0.85f))
-        drawPath(Path().apply { moveTo(ti.x - 10 * u, ti.y - 2 * u); lineTo(ti.x - 7 * u, ti.y - 10 * u); lineTo(ti.x + 7 * u, ti.y - 10 * u); lineTo(ti.x + 10 * u, ti.y - 2 * u); close() }, c(VIOLETA))
-        drawOval(c(Color(0xFFDDEBEC)), Offset(ti.x - 9 * u, ti.y - 19 * u), Size(18 * u, 6 * u))
-        drawOval(c(BAQUELITA), Offset(ti.x - 4 * u, ti.y - 17.5f * u), Size(8 * u, 3 * u))
-        drawLine(Color.White.copy(alpha = 0.5f), Offset(ti.x - 7 * u, ti.y - 14 * u), Offset(ti.x - 10 * u, ti.y - 3 * u), 1.2f * u)
-        // La regla de madera y la goma, abajo a la izquierda.
-        rotate(-8f, Offset(w * 0.1f, h * 0.88f)) {
-            drawRect(Color.Black.copy(alpha = 0.18f), Offset(w * 0.01f + 2 * u, h * 0.86f + 3 * u), Size(w * 0.2f, 10 * u))
-            drawRect(c(Color(0xFFD9B97E)), Offset(w * 0.01f, h * 0.86f), Size(w * 0.2f, 10 * u))
-            var mx = w * 0.01f + 3 * u; var j = 0
-            while (mx < w * 0.21f) { drawLine(c(TINTA).copy(alpha = 0.6f), Offset(mx, h * 0.86f), Offset(mx, h * 0.86f + (if (j % 5 == 0) 4.5f else 2.5f) * u), 0.6f * u); mx += 2.5f * u; j++ }
-        }
-        rotate(14f, Offset(w * 0.9f, h * 0.84f)) {
-            drawRect(c(Color(0xFFC94A4A)), Offset(w * 0.9f - 10 * u, h * 0.84f - 5 * u), Size(11 * u, 10 * u))
-            drawRect(c(Color(0xFF4A6AA8)), Offset(w * 0.9f + 1 * u, h * 0.84f - 5 * u), Size(9 * u, 10 * u))
-        }
-        // El cuaderno, con los anteriores apilados debajo.
-        val ancho = w * 0.52f; val alto = minOf(ancho * 0.72f, h * 0.5f)
-        val r = Rect(w * 0.24f, h * 0.42f, w * 0.24f + ancho, h * 0.42f + alto)
-        val g = (1.5f + 2.5f * lleno) * u
-        val tapa = TAPAS_TETRAD[0]
-        val previos = (e.hojas / 40).coerceAtMost(4)
-        rotate(-3f, r.center) {
-            drawRect(Color.Black.copy(alpha = if (oscuro) 0.4f else 0.22f), r.topLeft + Offset(5 * u, 5 * u + previos * 3.5f * u + g), r.size)
-            for (j in previos downTo 1) {
-                val o = Offset((j * 3f - 4f * azar(e.semilla, 220 + j)) * u, j * 3.5f * u)
-                rotate(-3f + 6f * azar(e.semilla, 230 + j), r.center + o) {
-                    drawRect(c(PAPEL_ESCOLAR), r.topLeft + o + Offset(0f, 1.5f * u), r.size)
-                    drawRect(c(TAPAS_TETRAD[j % TAPAS_TETRAD.size]), r.topLeft + o, r.size)
-                }
-            }
-            drawRect(c(mezcla(tapa, Color.Black, 0.2f)), r.topLeft + Offset(0f, g), r.size)
-            cantoLibreta(r, g, c(PAPEL_ESCOLAR), c(CUADRICULA).copy(alpha = 0.5f))
-            // Por dentro: la hoja de cuadritos con el margen rojo, la letra violeta y el «5» en rojo.
-            if (a > 0.01f) {
-                drawRect(cp(PAPEL_ESCOLAR), r.topLeft, r.size)
-                var gx = r.left + 5 * u
-                while (gx < r.right) { drawLine(c(CUADRICULA).copy(alpha = 0.45f), Offset(gx, r.top), Offset(gx, r.bottom), 0.5f * u); gx += 5 * u }
-                var gy = r.top + 5 * u
-                while (gy < r.bottom) { drawLine(c(CUADRICULA).copy(alpha = 0.45f), Offset(r.left, gy), Offset(r.right, gy), 0.5f * u); gy += 5 * u }
-                drawLine(c(ROJO), Offset(r.right - 18 * u, r.top), Offset(r.right - 18 * u, r.bottom), 0.9f * u)
-                for (j in 0 until 6) {
-                    val y = r.top + 14 * u + j * 15 * u
-                    if (y > r.bottom - 8 * u) break
-                    val p = Path().apply { moveTo(r.left + 14 * u, y); var x = r.left + 14 * u; var k = 0
-                        val fin = r.right - (if (j % 3 == 2) 70 else 26) * u
-                        while (x < fin) { x += 3.5f * u; lineTo(x, y + (if (k % 2 == 0) -2.5f else 0.5f) * u); k++ } }
-                    drawPath(p, c(VIOLETA).copy(alpha = 0.8f), style = Stroke(0.8f * u))
-                }
-                val nota = Offset(r.right - 9 * u, r.top + 18 * u)
-                textoEn(medidor, "5", Rect(nota.x - 8 * u, nota.y - 9 * u, nota.x + 8 * u, nota.y + 9 * u), letra, c(ROJO), 14f, peso = FontWeight.Bold)
-                drawCircle(c(ROJO), 9 * u, nota, style = Stroke(1 * u))
-            }
-            // La tapa de papel, que gira sobre las grapas.
-            val sx = 1f - a
-            if (sx > 0.02f) scale(sx, 1f, Offset(r.left, r.center.y)) {
-                drawRect(c(tapa), r.topLeft, r.size)
-                var y = r.top + 4 * u; var k = 0
-                while (y < r.bottom) { var x = r.left + (if (k % 2 == 0) 4f else 10f) * u
-                    while (x < r.right) { drawPath(Path().apply { moveTo(x, y - 2 * u); lineTo(x + 2 * u, y); lineTo(x, y + 2 * u); lineTo(x - 2 * u, y); close() }, Color.White.copy(alpha = 0.08f)); x += 12 * u }
-                    y += 6 * u; k++ }
-                // La etiqueta con marco doble: «ТЕТРАДЬ» impreso y, a mano, el nombre y la cuenta.
-                val et = Rect(r.left + ancho * 0.16f, r.top + alto * 0.14f, r.right - ancho * 0.1f, r.top + alto * 0.68f)
-                drawRect(cp(PAPEL_ESCOLAR), et.topLeft, et.size)
-                drawRect(c(TINTA).copy(alpha = 0.75f), et.deflate(3 * u).topLeft, et.deflate(3 * u).size, style = Stroke(1 * u))
-                drawRect(c(TINTA).copy(alpha = 0.5f), et.deflate(5 * u).topLeft, et.deflate(5 * u).size, style = Stroke(0.5f * u))
-                textoEn(medidor, "ТЕТРАДЬ", Rect(et.left + 8 * u, et.top + 6 * u, et.right - 8 * u, et.top + et.height * 0.3f), letra, c(TINTA), 11f, peso = FontWeight.Bold, espaciado = 2.5f, minimo = 7f)
-                listOf(0.58f, 0.84f).forEach { f -> drawLine(c(TINTA).copy(alpha = 0.4f), Offset(et.left + 10 * u, et.top + et.height * f), Offset(et.right - 10 * u, et.top + et.height * f), 0.6f * u) }
-                textoEn(medidor, e.nombre, Rect(et.left + 10 * u, et.top + et.height * 0.32f, et.right - 10 * u, et.top + et.height * 0.58f), LetraExtra.trazo, c(VIOLETA), 16f, peso = FontWeight.Bold, minimo = 8f)
-                textoEn(medidor, e.cuenta, Rect(et.left + 10 * u, et.top + et.height * 0.6f, et.right - 10 * u, et.top + et.height * 0.84f), letra, c(VIOLETA), 9.5f, minimo = 6f)
-                drawPath(estrella(Offset(r.center.x + ancho * 0.03f, r.top + alto * 0.83f), alto * 0.08f, 5, 0.4f), c(ROJO))
-                if (a > 0f) drawRect(Color.Black.copy(alpha = 0.4f * a), r.topLeft, r.size)
-            }
-            if (a > 0.01f && sx > 0.02f) drawRect(Color.Black.copy(alpha = 0.15f), Offset(r.left + ancho * sx, r.top), Size(12 * u * sin(PI.toFloat() * a), r.height))
-            // El lomo con sus dos grapas.
-            drawRect(c(mezcla(tapa, Color.Black, 0.25f)), r.topLeft, Size(ancho * 0.04f, r.height))
-            listOf(0.28f, 0.72f).forEach { f -> drawRect(c(GRAPA), Offset(r.left + ancho * 0.012f, r.top + alto * f - 7 * u), Size(2 * u, 14 * u)) }
-        }
-    }
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaUrss) { libreta(e, medidor, oscuro) }
+
+    /** La pestaña de un día: la тетрадка de tapa del color del ánimo o, sin ánimo, la hoja de cuadritos arrancada. */
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaUrss) { pestana(e, medidor, oscuro) }
+
+    /** El rótulo de un mes: la tarjeta en su portaetiquetas de latón, en un listón de roble. */
+    override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaUrss) { rotuloMes(texto, medidor, oscuro) }
 
     private val ALUMINIO_URSS = Color(0xFFB9BEC2)
-
-    /**
-     * La pestaña del día es un recorte de hoja de cuadritos con su margen rojo: la letra de la semana arriba, el día grande en
-     * tinta violeta y abajo la nota de la maestra, un círculo rojo relleno del color del ánimo (sin ánimo, el círculo vacío).
-     * La esquina de arriba se dobla un poco según la semilla.
-     */
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        val r = Rect(4 * u, 3 * u, w - 4 * u, h - 3 * u)
-        val oreja = (3f + 4f * azar(e.semilla, 4)) * u
-        val forma = Path().apply { moveTo(r.left, r.top); lineTo(r.right - oreja, r.top); lineTo(r.right, r.top + oreja); lineTo(r.right, r.bottom); lineTo(r.left, r.bottom); close() }
-        translate(1 * u, 1.4f * u) { drawPath(forma, Color.Black.copy(alpha = 0.22f)) }
-        drawPath(forma, c(PAPEL_ESCOLAR))
-        var gx = r.left + 4 * u
-        while (gx < r.right) { drawLine(c(CUADRICULA).copy(alpha = 0.4f), Offset(gx, r.top), Offset(gx, r.bottom), 0.5f * u); gx += 4 * u }
-        var gy = r.top + 4 * u
-        while (gy < r.bottom) { drawLine(c(CUADRICULA).copy(alpha = 0.4f), Offset(r.left, gy), Offset(r.right, gy), 0.5f * u); gy += 4 * u }
-        drawLine(c(ROJO), Offset(r.left + 5 * u, r.top), Offset(r.left + 5 * u, r.bottom), 0.9f * u)
-        drawPath(Path().apply { moveTo(r.right - oreja, r.top); lineTo(r.right - oreja, r.top + oreja); lineTo(r.right, r.top + oreja); close() }, c(mezcla(PAPEL_ESCOLAR, Color.Black, 0.15f)))
-        textoEn(medidor, e.semana, Rect(r.left + 6 * u, r.top + 2 * u, r.right - 6 * u, r.top + 11 * u), letra, c(TINTA).copy(alpha = 0.7f), 7.5f, minimo = 5f)
-        textoEn(medidor, e.dia, Rect(r.left + 6 * u, r.top + 11 * u, r.right - 2 * u, r.top + 33 * u), letra, c(VIOLETA), 17f, peso = FontWeight.Bold, minimo = 9f)
-        val n = Offset(r.center.x + 2.5f * u, r.bottom - 9 * u)
-        if (e.tono != null) drawCircle(e.tono, 6 * u, n)
-        drawCircle(c(ROJO), 6.5f * u, n, style = Stroke(1.1f * u))
-    }
-
-    /** El mes escrito con tiza en una franja de pizarra con su marco de madera y la repisa, como el encabezado de la clase. */
-    override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        drawRect(c(NOGAL))
-        val pz = Rect(4 * u, 3 * u, w - 4 * u, h - 6 * u)
-        drawRect(c(PIZARRON), pz.topLeft, pz.size)
-        for (k in 0 until 4) drawPath(Path().apply { val x0 = pz.left + pz.width * azar(240, k); moveTo(x0, pz.bottom - 4 * u); quadraticTo(x0 + 20 * u, pz.top + 6 * u, x0 + 46 * u, pz.top + 10 * u) },
-            c(TIZA).copy(alpha = 0.07f), style = Stroke(6 * u))
-        drawRect(c(NOGAL_LUZ), Offset(0f, h - 4 * u), Size(w, 4 * u))
-        drawRect(c(TIZA), Offset(w - 30 * u, h - 6 * u), Size(10 * u, 2.5f * u))
-        textoEn(medidor, texto, Rect(pz.left + 14 * u, pz.top + 2 * u, pz.right - 14 * u, pz.bottom - 2 * u), LetraExtra.trazo, c(TIZA).copy(alpha = 0.92f), 17f, peso = FontWeight.Bold, espaciado = 0.5f, minimo = 8f)
-    }
 
     // ---------------------------------------------------------------- las cartas
 
