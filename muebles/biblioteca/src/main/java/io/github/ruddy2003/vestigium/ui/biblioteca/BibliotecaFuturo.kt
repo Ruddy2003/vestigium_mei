@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.PathFillType
@@ -41,6 +42,7 @@ import io.github.ruddy2003.vestigium.ui.ideario.mancha
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
 import io.github.ruddy2003.vestigium.ui.ideario.sombraSuave
 import io.github.ruddy2003.vestigium.ui.ideario.vetas
+import io.github.ruddy2003.vestigium.ui.muebles.luzMueble
 import io.github.ruddy2003.vestigium.ui.muebles.sombraMueble
 import kotlin.math.PI
 import kotlin.math.cos
@@ -4343,7 +4345,8 @@ object EstanteLaboratorio : DisenoBiblioteca {
     override val tamTapa = 13f
     override val lineasTapa = 3
     override val centradoTapa = true
-    override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = TINTA
+    // En oscuro y en el sueño, la tinta más honda: la pista (alfa 0.62) sobre la etiqueta gris o lila se lee a 4.5:1 o más.
+    override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = if (oscuro || noche) TINTA_HONDA else TINTA
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra" else "$n palabras"
 
     /**
@@ -4364,8 +4367,10 @@ object EstanteLaboratorio : DisenoBiblioteca {
         val libro = Rect(w * 0.015f, h * 0.025f, w * 0.95f, h * 0.935f)
         val lomo = Rect(libro.left, libro.top, libro.left + w * 0.09f, libro.bottom)
         val cara = Rect(lomo.right, libro.top, libro.right, libro.bottom)
-        // La sombra, el canto de las hojas y las pestañas de índice que asoman.
-        drawRect(Color.Black.copy(alpha = if (oscuro) 0.45f else 0.2f), Offset(libro.left + 4 * u, libro.top + 5 * u), Size(libro.width + 2 * u, libro.height + 2 * u))
+        // La poyata de resina en la que está de pie, la sombra con color, el canto de las hojas y las pestañas de índice que asoman.
+        poyataTapa(libro, oscuro, e.noche)
+        drawRect(sombraTapaLab(oscuro, e.noche, if (oscuro || e.noche) 0.6f else 0.3f), Offset(libro.left + 4 * u, libro.top + 5 * u), Size(libro.width + 2 * u, libro.height + 2 * u))
+        drawRect(sombraTapaLab(oscuro, e.noche, 0.5f), Offset(libro.left, libro.bottom + 1.5f * u), Size(libro.width + 4 * u, 2.5f * u))
         val hojas = Rect(libro.left + w * 0.02f, libro.top + h * 0.03f, libro.right + 2.5f * u, libro.bottom + 3 * u)
         drawRect(mezcla(hoja, Color.Black, 0.1f), hojas.topLeft, hojas.size)
         for (j in 1..3) drawLine(Color.Black.copy(alpha = 0.15f), Offset(hojas.left + 2 * u, libro.bottom + j * 0.8f * u), Offset(hojas.right - 1 * u, libro.bottom + j * 0.8f * u), 0.5f * u)
@@ -4397,12 +4402,16 @@ object EstanteLaboratorio : DisenoBiblioteca {
         val giro = cos(a * 1.6f).coerceAtLeast(0.02f)
         scale(giro, 1f, Offset(cara.left, cara.center.y)) {
             drawRect(Brush.verticalGradient(listOf(mezcla(color, Color.White, 0.12f), color, mezcla(color, Color.Black, 0.2f)), cara.top, cara.bottom), cara.topLeft, cara.size)
-            // La textura granulada del cartón forrado.
-            for (k in 0 until 140) {
-                val o = Offset(cara.left + cara.width * azar(e.semilla, 200 + k), cara.top + cara.height * azar(e.semilla, 300 + k))
-                drawCircle((if (k % 2 == 0) Color.White else Color.Black).copy(alpha = 0.06f), 0.9f * u, o)
-            }
-            drawRect(Color.White.copy(alpha = 0.15f), cara.topLeft, Size(cara.width, 1.2f * u))
+            // En oscuro, la mitad de la derecha de la tapa toma el color cálido del flexo, que está fuera del cuadro a ese lado.
+            if (oscuro && !e.noche) drawRect(pincelTapa(2, oscuro, false, color.value.toLong()) {
+                val luz = mezcla(mezcla(color, Color.White, 0.18f), FLEXO_TAPA, 0.35f)
+                Brush.horizontalGradient(listOf(luz.copy(alpha = 0f), luz.copy(alpha = 0.6f)), startX = cara.left + cara.width * 0.6f, endX = cara.right)
+            }, Offset(cara.left + cara.width * 0.6f, cara.top), Size(cara.width * 0.4f, cara.height))
+            // La textura granulada del cartón forrado (los granos, guardados en dos caminos: los claros y los oscuros).
+            val granos = granosTapa(cara, e.semilla, u)
+            drawPath(granos.first, Color.White.copy(alpha = 0.06f))
+            drawPath(granos.second, Color.Black.copy(alpha = 0.06f))
+            drawRect(Color.White.copy(alpha = if (oscuro || e.noche) 0.15f else 0.3f), cara.topLeft, Size(cara.width, 1.2f * u))
             // De noche, las salpicaduras que fluorescen bajo la luz negra.
             if (e.noche) for (k in 0 until 5) {
                 val o = Offset(cara.left + cara.width * (0.05f + 0.9f * azar(e.semilla, 30 + k)), cara.top + cara.height * (if (k % 2 == 0) 0.9f else 0.06f))
@@ -4439,6 +4448,8 @@ object EstanteLaboratorio : DisenoBiblioteca {
             val rc = Offset(w * 0.26f, h * 0.87f)
             val rs = 8.5f * u
             if (e.noche) {
+                // La luna manda en el sueño: el papel fluorescente brilla a su alrededor.
+                mancha(rc, rs * 1.9f, PAPEL_UV.copy(alpha = 0.4f))
                 drawCircle(PAPEL_UV, rs * 0.7f, rc)
                 drawCircle(color, rs * 0.58f, Offset(rc.x + rs * 0.32f, rc.y - rs * 0.2f))
                 drawPath(estrella(Offset(rc.x + rs * 1.4f, rc.y + rs * 0.3f), 2.2f * u, 4, 0.4f), FLUOR)
@@ -4470,8 +4481,108 @@ object EstanteLaboratorio : DisenoBiblioteca {
         drawRect(Color.White.copy(alpha = 0.08f), Offset(lomo.left + lomo.width * 0.25f, lomo.top), Size(lomo.width * 0.2f, lomo.height))
         listOf(0.1f, 0.9f).forEach { f -> drawLine(hoja.copy(alpha = 0.6f), Offset(lomo.left + 3 * u, lomo.top + lomo.height * f), Offset(lomo.right - 3 * u, lomo.top + lomo.height * f), 1 * u) }
         drawLine(Color.Black.copy(alpha = 0.5f), Offset(lomo.right, lomo.top), Offset(lomo.right, lomo.bottom), 1.2f * u)
-        // De noche, la luz ultravioleta lo baña todo.
-        if (e.noche) drawRect(UV.copy(alpha = 0.06f), Offset.Zero, size)
+        // La luz de cada momento en los cantos: de día, los tubos; en oscuro, el flexo a la derecha y el frío del pasillo en el
+        // lomo; en el sueño, la luz negra desde arriba.
+        cantosTapaLab(e, libro, lomo, cara.left + cara.width * giro, pestanas, oscuro)
+    }
+
+    // Las mejoras de la tapa (dic 2026): dónde descansa (la poyata de resina, con su canto y la sombra con color) y la luz con
+    // lado, sin velos encima. Aparte de `tapa` para que esta no crezca de más.
+
+    private val RESINA_TAPA = Color(0xFF262C2F)
+    private val RESINA_TAPA_LUZ = Color(0xFF4A555A)
+    private val FLEXO_TAPA = Color(0xFFFFCF8A)
+    private val FRIO_TAPA = Color(0xFFCFE7F5)
+    private val PETROLEO = Color(0xFF0A1A20)
+    private val TINTA_HONDA = Color(0xFF05090E)
+
+    /** La sombra con color: de día, el violeta apagado de los muebles; en oscuro, el azul petróleo; en el sueño, el añil de la noche. */
+    private fun sombraTapaLab(oscuro: Boolean, noche: Boolean, a: Float): Color = when {
+        noche -> NOCHE.copy(alpha = a)
+        oscuro -> PETROLEO.copy(alpha = a)
+        else -> sombraMueble(a)
+    }
+
+    /** Los granos del cartón, guardados por tamaño y semilla: un camino de puntos claros y otro de oscuros. */
+    private var granosTapa: Pair<Path, Path>? = null
+    private var claveGranos = ""
+
+    private fun granosTapa(cara: Rect, semilla: Int, u: Float): Pair<Path, Path> {
+        val clave = "${cara.left}:${cara.top}:${cara.width}:${cara.height}:$semilla"
+        granosTapa?.let { if (claveGranos == clave) return it }
+        val claros = Path(); val oscuros = Path()
+        for (k in 0 until 140) {
+            val o = Offset(cara.left + cara.width * azar(semilla, 200 + k), cara.top + cara.height * azar(semilla, 300 + k))
+            (if (k % 2 == 0) claros else oscuros).addOval(Rect(o, 0.9f * u))
+        }
+        return (claros to oscuros).also { granosTapa = it; claveGranos = clave }
+    }
+
+    /** Los degradados de la poyata, guardados por tamaño y momento (no cambian de un dibujo a otro). */
+    private val pincelesTapa = arrayOfNulls<Brush>(3)
+    private val clavesPincelTapa = arrayOfNulls<String>(3)
+
+    private fun DrawScope.pincelTapa(i: Int, oscuro: Boolean, noche: Boolean, extra: Long = 0L, hacer: () -> Brush): Brush {
+        val clave = "${size.width}:${size.height}:$oscuro:$noche:$extra"
+        pincelesTapa[i]?.let { if (clavesPincelTapa[i] == clave) return it }
+        return hacer().also { pincelesTapa[i] = it; clavesPincelTapa[i] = clave }
+    }
+
+    /**
+     * La poyata de resina negra en la que el cuaderno está de pie: la cara de arriba, entre el pie del libro y el canto, con su luz
+     * (de día, el reflejo largo de los tubos a la izquierda; en oscuro, el charco del flexo a la derecha; en el sueño, el brillo de
+     * la luz negra), y el canto de delante con su filo.
+     */
+    private fun DrawScope.poyataTapa(libro: Rect, oscuro: Boolean, noche: Boolean) {
+        val u = density
+        val w = size.width; val h = size.height
+        val arriba = libro.bottom - 3 * u
+        val canto = h - 4.5f * u
+        val oscura = t(RESINA_TAPA, oscuro, noche)
+        val clara = t(RESINA_TAPA_LUZ, oscuro, noche)
+        drawRect(pincelTapa(0, oscuro, noche) {
+            when {
+                noche -> Brush.verticalGradient(listOf(mezcla(clara, UV, 0.45f), oscura), arriba, canto)
+                oscuro -> Brush.horizontalGradient(listOf(oscura, oscura, mezcla(clara, FLEXO_TAPA, 0.4f)), 0f, w)
+                else -> Brush.horizontalGradient(listOf(mezcla(clara, Color.White, 0.18f), clara, oscura), 0f, w)
+            }
+        }, Offset(0f, arriba), Size(w, canto - arriba))
+        drawRect(t(RESINA_TAPA, oscuro, noche), Offset(0f, canto), Size(w, h - canto))
+        drawRect(pincelTapa(1, oscuro, noche) {
+            when {
+                noche -> SolidColor(mezcla(clara, UV, 0.6f))
+                oscuro -> Brush.horizontalGradient(listOf(clara.copy(alpha = 0.4f), mezcla(clara, FLEXO_TAPA, 0.7f)), w * 0.4f, w)
+                else -> SolidColor(mezcla(clara, Color.White, 0.35f))
+            }
+        }, Offset(0f, canto), Size(w, 1.1f * u))
+    }
+
+    /**
+     * Los cantos con la luz del momento, pintados como filos y planos (sin velos): de día, el filo de los tubos arriba y en el lomo;
+     * en oscuro, el flexo de la derecha en el canto de la tapa, en las hojas y en las pestañas, y el frío del pasillo en el lomo;
+     * en el sueño, la luz negra que baja: el filo violeta arriba y en las pestañas, y la luna de la etiqueta, que brilla.
+     */
+    private fun DrawScope.cantosTapaLab(e: EstadoTapa, libro: Rect, lomo: Rect, der: Float, pestanas: Int, oscuro: Boolean) {
+        val u = density
+        val w = size.width; val h = size.height
+        when {
+            e.noche -> {
+                drawRect(UV.copy(alpha = 0.7f), Offset(libro.left, libro.top), Size(der - libro.left, 1.4f * u))
+                for (j in 0 until pestanas) drawRect(UV.copy(alpha = 0.6f), Offset(libro.right, h * (0.14f + 0.15f * j)), Size(w * 0.04f, 1.2f * u))
+                drawRect(UV.copy(alpha = 0.5f), Offset(lomo.left, lomo.top), Size(lomo.width, 1.4f * u))
+            }
+            oscuro -> {
+                drawRect(FLEXO_TAPA.copy(alpha = 0.55f), Offset(der - 1.3f * u, libro.top + 2 * u), Size(1.3f * u, libro.height - 4 * u))
+                drawRect(FLEXO_TAPA.copy(alpha = 0.4f), Offset(libro.right + 1.3f * u, libro.top + h * 0.03f + 2 * u), Size(1.2f * u, libro.height - h * 0.03f))
+                for (j in 0 until pestanas) drawRect(FLEXO_TAPA.copy(alpha = 0.6f), Offset(libro.right + w * 0.04f - 1.3f * u, h * (0.14f + 0.15f * j) + 1.5f * u), Size(1.3f * u, h * 0.1f - 3 * u))
+                drawRect(t(mezcla(EPOXI, FRIO_TAPA, 0.3f), oscuro, false), Offset(lomo.left, lomo.top + 1 * u), Size(2.6f * u, lomo.height - 2 * u))
+                drawRect(FRIO_TAPA.copy(alpha = 0.45f), Offset(lomo.left, lomo.top + 1 * u), Size(0.9f * u, lomo.height - 2 * u))
+            }
+            else -> {
+                drawRect(luzMueble(0.45f), Offset(lomo.left, lomo.top), Size(lomo.width, 1.2f * u))
+                drawRect(luzMueble(0.3f), Offset(lomo.left, lomo.top), Size(1.1f * u, lomo.height))
+            }
+        }
     }
 
     // ---------------------------------------------------------------- la página y el escritor
