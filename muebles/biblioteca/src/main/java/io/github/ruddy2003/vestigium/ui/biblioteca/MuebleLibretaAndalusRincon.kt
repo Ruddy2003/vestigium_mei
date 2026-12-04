@@ -23,7 +23,6 @@ import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.CEDRO_OSC
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.SEDA_ANIL
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.SEDA_VERDE
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.TINTA
-import io.github.ruddy2003.vestigium.ui.biblioteca.SitioLibretaAndalus.Companion.EN_FALDON
 import io.github.ruddy2003.vestigium.ui.biblioteca.SitioLibretaAndalus.Companion.EN_MADEJA
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.contornoIrregular
@@ -101,6 +100,7 @@ internal object RinconLibretaAndalus {
             val c = chips[j]
             // Anchos y redondeados (no de canto): uno estrecho y oscuro se leería como un pájaro en vuelo.
             val an = (if (j == 2) 5f else 6.5f) * U
+            if (!p.toca(Rect(c.x - 2f * an, c.y - 2f * an, c.x + 2f * an, c.y + 2f * an))) continue
             val forma = contornoIrregular(Rect(c.x - an, c.y - an * 0.68f, c.x + an, c.y + an * 0.72f), 610 + j, 12, 0.22f)
             drawPath(forma, p.c(ColorLibretaAndalus.ENLUCIDO, c))
             drawPath(TrazoAndalus.borde(forma, 0.5f * U, 0.9f * U), p.sombra(0.26f))
@@ -273,21 +273,26 @@ internal object RinconLibretaAndalus {
             val d = if (s.llama.x > arriba.x) -1f else 1f
             translate(d * 2.6f * U, -2.4f * U) { drawPath(forma, l.sombra(0.22f), style = grueso) }
         }
-        conPanoAndalus(l, { s.enPlano(it, EN_MADEJA) }) { p -> pintaMadeja(s, p, forma, arriba, largo, col, atadura) }
+        val zona = Rect(arriba.x - 13f * U, arriba.y - 6f * U, arriba.x + 13f * U, arriba.y + largo + 8f * U)
+        conPanoAndalus(l, { s.enPlano(it, EN_MADEJA) }, zona) { p -> pintaMadeja(s, p, forma, arriba, largo, col, atadura) }
     }
 
     private fun DrawScope.pintaMadeja(s: SitioLibretaAndalus, p: PincelAndalus, forma: Path, arriba: Offset, largo: Float, col: Color, atadura: Color) {
         val U = s.U
-        val lado = p.hacia(arriba.x)
+        // De noche, a las de la izquierda (lejos del candil) las alumbra la luna de la celosía: algo de su color y el filo frío.
+        val luna = p.oscuro && !p.alSol && arriba.x < s.cx
+        val lado = if (luna) -1f else p.hacia(arriba.x)
         val b = Rect(arriba.x - 8f * U, arriba.y - 3f * U, arriba.x + 8f * U, arriba.y + largo + 3f * U)
         // Los dos cabos: la seda, la torsión (vueltas de sombra y de brillo a lo largo) y el brillo largo del lado de la luz.
         drawPath(forma, brochaAndalus(p, col, b, sol = 0.85f, vela = 0.9f), style = Stroke(4.8f * U))
+        if (luna) drawPath(forma, lunaAndalus(col).copy(alpha = 0.55f), style = Stroke(4.8f * U))
         drawPath(forma, p.sombra(0.3f), style = Stroke(4.8f * U, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(1f * U, 1.5f * U))))
-        translate(lado * 1.1f * U, 0f) { drawPath(forma, p.filo(0.45f, Offset(arriba.x, arriba.y + largo * 0.6f)), style = Stroke(0.8f * U)) }
+        translate(lado * 1.1f * U, 0f) { drawPath(forma, if (luna) p.frio(0.6f) else p.filo(0.45f, Offset(arriba.x, arriba.y + largo * 0.6f)), style = Stroke(0.8f * U)) }
         translate(-lado * 1.5f * U, 0f) { drawPath(forma, p.sombra(0.22f), style = Stroke(1.6f * U)) }
         // El pliegue sobre la vara, redondo.
         drawOval(p.c(col, arriba, sol = 1f, vela = 0.6f), Offset(arriba.x - 4.6f * U, arriba.y - 3.6f * U), Size(9.2f * U, 4.6f * U))
-        drawOval(p.filo(0.4f, arriba), Offset(arriba.x - 3f * U, arriba.y - 3.2f * U), Size(4f * U, 1.4f * U))
+        if (luna) drawOval(lunaAndalus(col).copy(alpha = 0.55f), Offset(arriba.x - 4.6f * U, arriba.y - 3.6f * U), Size(9.2f * U, 4.6f * U))
+        drawOval(if (luna) p.frio(0.5f) else p.filo(0.4f, arriba), Offset(arriba.x - 3f * U, arriba.y - 3.2f * U), Size(4f * U, 1.4f * U))
         // La atadura de otra seda, a un tercio, con su cabo suelto; abajo, unas hebras sueltas.
         val ya = arriba.y + largo * 0.3f
         val an = 5.4f * U
@@ -306,8 +311,22 @@ internal object RinconLibretaAndalus {
 
     fun DrawScope.mesa(s: SitioLibretaAndalus, l: LuzLibretaAndalus) {
         bajoMesa(s, l)
-        conPanoAndalus(l, { s.enMesa(it) }) { p -> tablero(s, p) }
-        conPanoAndalus(l, { s.enPlano(it, EN_FALDON) }) { p -> frente(s, p) }
+        val p = PincelAndalus(l)
+        tablero(s, p)
+        frente(s, p)
+        // La luz de la celosía en el frente, por encima de todo y sin trama: el bocel, que mira un poco arriba, la coge más; el
+        // faldón, de cara, menos, y la taracea se sigue leyendo debajo.
+        drawRect(luzMesa(s, p, CEDRO_LUZ, 0.5f), Offset(s.mesaIzq, s.frente), Size(s.mesaDer - s.mesaIzq, s.canto - s.frente))
+        drawRect(luzMesa(s, p, CEDRO, 0.24f), Offset(s.mesaIzq + 3f * s.U, s.canto), Size(s.mesaDer - s.mesaIzq - 6f * s.U, s.faldon - s.canto))
+    }
+
+    /**
+     * La luz de la celosía en la mesa, por planos: un resplandor blando, a lo ancho, donde cae su paño (más fuerte en el medio de
+     * su tramo y sin bordes), con el color de [col] al sol o a la luna y la fuerza [f].
+     */
+    private fun luzMesa(s: SitioLibretaAndalus, p: PincelAndalus, col: Color, f: Float): Brush {
+        val c = p.l.pano(col, Offset(s.cx - 92f * s.U, s.frente), sol = 1f)
+        return Brush.horizontalGradient(listOf(c.copy(alpha = 0f), c.copy(alpha = f * 0.62f), c.copy(alpha = f), c.copy(alpha = f * 0.62f), c.copy(alpha = 0f)), s.cx - 182f * s.U, s.cx - 6f * s.U)
     }
 
     /** Debajo de la mesa: su sombra en el zócalo y el suelo, y las sedas tejidas dobladas, en pila. */
@@ -341,6 +360,8 @@ internal object RinconLibretaAndalus {
         val U = s.U
         val r = Rect(s.mesaIzq, s.mesa, s.mesaDer, s.frente)
         drawRect(brochaAndalus(p, CEDRO_LUZ, r, sol = 1f, vela = 0.75f), r.topLeft, r.size)
+        // La luz de la celosía en el tablero, que mira arriba: la más fuerte de la mesa, bajo la veta.
+        drawRect(luzMesa(s, p, CEDRO_LUZ, 0.85f), r.topLeft, r.size)
         vetas(r, p.c(CEDRO_OSC, r.center).porAndalus(0.3f), 7310, densidad = 1.1f, grosor = 0.7f, ondulacion = 0.35f)
         drawRect(Brush.verticalGradient(listOf(p.sombra(0.4f), p.sombra(0f)), r.top, r.top + 3.4f * U), r.topLeft, Size(r.width, 3.4f * U))
     }
@@ -443,7 +464,8 @@ internal object RinconLibretaAndalus {
     // ---------------------------------------------------------------- lo que hay sobre la mesa
 
     fun DrawScope.encima(s: SitioLibretaAndalus, l: LuzLibretaAndalus) {
-        conPanoAndalus(l, { s.enPlano(it, 12f) }) { p -> lanzadera(s, p) }
+        val c = s.lanzadera
+        conPanoAndalus(l, { s.enPlano(it, 12f) }, Rect(c.x - 21f * s.U, c.y - 10f * s.U, c.x + 21f * s.U, c.y + 10f * s.U)) { p -> lanzadera(s, p) }
         hilo(s, l)
         candil(s, l)
         if (s.hayTintero) tintero(s, l)

@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -128,7 +127,7 @@ internal class SitioLibretaAndalus(val w: Float, val h: Float, u: Float, hojas: 
      * La celosía está en el muro de la izquierda, fuera del cuadro y alta. Su luz (el sol de día, la luna de noche) deja en el muro
      * del fondo un paño con la forma del vano (las jambas, derechas; el arco de herradura y el alféizar, caídos hacia la derecha con
      * la pendiente de la luz) partido por la trama de rombos. Aquí está en coordenadas del muro; en lo que está más cerca de la
-     * celosía que el muro se corre hacia ella ([enPlano]) y en el tablero se tumba ([enMesa]).
+     * celosía que el muro se corre hacia ella ([enPlano]).
      */
     private val pX0 = cx - 205f * U
     private val pX1 = cx - 12f * U
@@ -178,9 +177,12 @@ internal class SitioLibretaAndalus(val w: Float, val h: Float, u: Float, hojas: 
         return p
     }
 
-    /** Los huecos de la celosía en el muro: el vano menos los barrotes; con [e] y [grueso], la penumbra o el paño entero. */
-    private val huecos = HashMap<Int, Path>()
-    fun pano(paso: Int): Path = huecos.getOrPut(paso) {
+    /**
+     * Los huecos de la celosía en el muro: el vano menos los barrotes; con [e] y [grueso], la penumbra o el paño entero. Restar
+     * los barrotes cuesta: se guardan por tamaño (no cambian con el modo ni con los folios).
+     */
+    fun pano(paso: Int): Path = HUECOS.getOrPut("$w:$h:$U:$paso") {
+        if (HUECOS.size >= 8) HUECOS.clear()
         val (e, gr) = PASOS[paso]
         Path.combine(PathOperation.Difference, vano(e * U), barrotes(gr * U))
     }
@@ -188,38 +190,19 @@ internal class SitioLibretaAndalus(val w: Float, val h: Float, u: Float, hojas: 
     /** El paño en un plano [cerca] dp más cerca de la celosía que el muro (de pie y de cara a quien mira), con su regla de relleno. */
     fun enPlano(paso: Int, cerca: Float): Path = pano(paso).let { o -> Path().apply { fillType = o.fillType; addPath(o, Offset(-cerca * U, -cerca * CAIDA * U)) } }
 
-    /**
-     * El paño en el tablero de la mesa: lo que bajaría por el muro por debajo del tablero cae en él, tumbado (el tablero se ve
-     * casi de canto) y corrido hacia la celosía: un punto del muro a [y] por debajo de la mesa pasa a estar a [y]/[CAIDA] dp del
-     * muro, adelante.
-     */
-    fun enMesa(paso: Int): Path {
-        val m = Matrix()
-        // x' = x − (y − mesa)/CAIDA ; y' = mesa + (y − mesa)·(frente − mesa)/(FONDO·CAIDA)
-        val ky = (frente - mesa) / (FONDO * U * CAIDA)
-        m.values[Matrix.ScaleX] = 1f
-        m.values[Matrix.SkewX] = -1f / CAIDA
-        m.values[Matrix.TranslateX] = mesa / CAIDA
-        m.values[Matrix.ScaleY] = ky
-        m.values[Matrix.TranslateY] = mesa - mesa * ky
-        val o = pano(paso)
-        // Con la regla de relleno del paño: si no, los huecos entre barrotes se rellenan y queda una mancha lisa de borde dentado.
-        return Path().apply { fillType = o.fillType; addPath(o); transform(m) }
-    }
-
     companion object {
+        private val HUECOS = HashMap<String, Path>()
         /** La pendiente de la luz de la celosía: el arco, el alféizar y los barrotes caen así hacia la derecha. */
         const val CAIDA = 0.36f
-        /** El fondo del tablero, del muro al borde de delante, en dp. */
-        const val FONDO = 22f
         /** La penumbra (la celosía está lejos): un paso a medias, crecido y de barrotes finos, y el paño entero. */
         val PASOS = listOf(-1.6f to 0.55f, 1.1f to 1.55f)
         val FUERZA_PASOS = floatArrayOf(0.45f, 1f)
-        /** Cuánto más cerca de la celosía que el muro está cada cosa, en dp: la madeja, la tabla del atril, el códice y el faldón. */
+        /**
+         * Cuánto más cerca de la celosía que el muro está cada cosa, en dp: la madeja y la tabla del atril. (En el códice y en la
+         * mesa la luz no lleva trama: es un resplandor blando, por planos.)
+         */
         const val EN_MADEJA = 9f
         const val EN_TABLA = 7f
-        const val EN_CODICE = 13f
-        const val EN_FALDON = 23f
     }
 }
 
@@ -291,9 +274,11 @@ internal class LuzLibretaAndalus(val oscuro: Boolean, val s: SitioLibretaAndalus
  * las del paño de la celosía ([alSol]), con el color de cada cosa al sol o a la luna, con [fuerza] (la penumbra va a medias), y
  * se dibujan recortadas al paño en el plano de esa cosa.
  */
-internal class PincelAndalus(val l: LuzLibretaAndalus, val alSol: Boolean = false, val fuerza: Float = 1f) {
+internal class PincelAndalus(val l: LuzLibretaAndalus, val alSol: Boolean = false, val fuerza: Float = 1f, val zona: Rect? = null) {
     val oscuro: Boolean get() = l.oscuro
     val s: SitioLibretaAndalus get() = l.s
+    /** Si lo que cabe en [r] se llega a ver en esta pasada (en las del paño, solo lo que toca su recorte). */
+    fun toca(r: Rect): Boolean = zona == null || zona.overlaps(r)
     fun c(col: Color, p: Offset, sol: Float = 1f, vela: Float = 1f): Color =
         if (alSol) mezcla(l.c(col, p, sol, vela), l.pano(col, p, sol, vela), fuerza) else l.c(col, p, sol, vela)
     fun claro(col: Color, p: Offset, sol: Float = 1f, vela: Float = 1f): Color =
@@ -313,10 +298,23 @@ internal class PincelAndalus(val l: LuzLibretaAndalus, val alSol: Boolean = fals
  * Pinta [dibujo] con la luz de [l] y, encima, recortado al paño de la celosía en su plano ([recorte]), otra vez con el pincel
  * del sol o de la luna: primero la penumbra (el vano crecido, a medias) y después el paño entero. Cada pasada es opaca: el color
  * de cada cosa se mezcla con su color al sol, así lo que se pinta encima no se transparenta.
+ *
+ * Con [zona] (todo lo que pinta [dibujo] cabe en ella), el recorte del paño se hace solo ahí, que es mucho más barato que en todo
+ * el paño, y la pasada se salta si la cosa queda fuera del paño: se ve igual (algún píxel suelto de la trama cambia, a lo sumo,
+ * 6 de 255, por el redondeo del recorte). Las pasadas del paño le dan al pincel la caja que se llega a ver ([PincelAndalus.zona]),
+ * para que [dibujo] se salte lo que cae fuera.
  */
-internal inline fun DrawScope.conPanoAndalus(l: LuzLibretaAndalus, recorte: (Int) -> Path, dibujo: DrawScope.(PincelAndalus) -> Unit) {
+internal inline fun DrawScope.conPanoAndalus(l: LuzLibretaAndalus, recorte: (Int) -> Path, zona: Rect? = null, dibujo: DrawScope.(PincelAndalus) -> Unit) {
     dibujo(PincelAndalus(l))
-    for (i in 0..1) clipPath(recorte(i)) { dibujo(PincelAndalus(l, true, SitioLibretaAndalus.FUERZA_PASOS[i])) }
+    for (i in 0..1) {
+        val r = recorte(i)
+        val f = SitioLibretaAndalus.FUERZA_PASOS[i]
+        if (zona == null) clipPath(r) { dibujo(PincelAndalus(l, true, f, r.getBounds())) }
+        else {
+            val z = zona.intersect(r.getBounds())
+            if (z.width > 0f && z.height > 0f) clipRect(z.left, z.top, z.right, z.bottom) { clipPath(r) { dibujo(PincelAndalus(l, true, f, z)) } }
+        }
+    }
 }
 
 /**
@@ -335,10 +333,11 @@ internal fun lunaAndalus(c: Color): Color =
  * códice lleva el marco gofrado, la almendra con sus colgantes y la cartela de piel clara con el nombre y la cuenta; engorda con
  * los folios (la cabeza, los registros de seda y, con muchos, unos folios sueltos que asoman).
  *
- * La luz: de día, la de la celosía de fuera del cuadro, arriba a la izquierda, que deja en el muro, en la madeja, en el atril, en
- * el borde del códice, en el tablero y en el faldón su paño con la trama de rombos (en cada plano, su color más claro, quebrado
- * al pasar de uno a otro). De noche arde el candil (su charco calienta la mitad derecha del códice, la cartela, el tablero y el
- * faldón) y entra la luna por la misma celosía, fría; lo demás se hunde en el azul del cuarto.
+ * La luz: de día, la de la celosía de fuera del cuadro, arriba a la izquierda, que deja en el muro, en las madejas y en el atril
+ * su paño con la trama de rombos (en cada plano, su color más claro, quebrado al pasar de uno a otro); en el cuero del códice y en
+ * la mesa es un resplandor blando, sin trama (en la mesa, por planos: más en el tablero, menos en el frente). De noche arde el
+ * candil (su charco calienta la mitad derecha del códice, la cartela, el tablero y el faldón) y entra la luna por la misma
+ * celosía, fría, con su filo en las madejas de la izquierda, el atril y el códice; lo demás se hunde en el azul del cuarto.
  *
  * Cerrada, la libreta no cambia mientras no cambien el tamaño, el modo, los folios, el nombre o la cuenta: todo se pinta una vez
  * en una imagen por modo, y cada dibujo es esa imagen. Solo mientras se abre (un instante, al tocarla) se dibujan encima el folio

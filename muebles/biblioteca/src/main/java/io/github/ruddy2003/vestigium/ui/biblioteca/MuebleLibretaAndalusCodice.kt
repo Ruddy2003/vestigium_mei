@@ -27,7 +27,6 @@ import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.CEDRO_OSC
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.ORO
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.SEDA_VERDE
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.TINTA
-import io.github.ruddy2003.vestigium.ui.biblioteca.SitioLibretaAndalus.Companion.EN_CODICE
 import io.github.ruddy2003.vestigium.ui.biblioteca.SitioLibretaAndalus.Companion.EN_TABLA
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.vetas
@@ -65,7 +64,7 @@ internal object CodiceLibretaAndalus {
         drawPath(mejilla, brochaAndalus(p0, CEDRO, rm, sol = 0.35f, vela = 1f))
         clipPath(mejilla) { vetas(rm, p0.c(CEDRO_OSC, t.center).porAndalus(0.3f), 2211, densidad = 0.7f, vertical = true, grosor = 0.6f) }
         drawPath(TrazoAndalus.borde(mejilla, -1f * U, 0f), if (l.oscuro) p0.filo(0.7f, Offset(t.right + 4f * U, s.llama.y)) else p0.sombra(0.2f))
-        conPanoAndalus(l, { s.enPlano(it, EN_TABLA) }) { p -> tabla(s, p) }
+        conPanoAndalus(l, { s.enPlano(it, EN_TABLA) }, s.tabla.inflate(2f * U)) { p -> tabla(s, p) }
     }
 
     private fun DrawScope.tabla(s: SitioLibretaAndalus, p: PincelAndalus) {
@@ -87,7 +86,7 @@ internal object CodiceLibretaAndalus {
             drawRect(p.filo(0.5f, t.topLeft), Offset(t.left, t.top), Size(t.width, 0.8f * U))
             drawRect(p.sombra(0.3f), Offset(t.left, t.top + 2.6f * U), Size(t.width, 0.7f * U))
             drawRect(p.sombra(0.22f), Offset(t.left + 3.4f * U, t.top + 5f * U), Size(0.6f * U, t.height))
-            drawRect(p.frio(0.35f), Offset(t.left, t.top), Size(1f * U, t.height))
+            drawRect(p.frio(0.6f), Offset(t.left, t.top), Size(1.5f * U, t.height))
         }
     }
 
@@ -96,9 +95,12 @@ internal object CodiceLibretaAndalus {
         val U = s.U; val r = s.liston
         val p0 = PincelAndalus(l)
         drawRect(p0.sombra(0.35f), Offset(r.left + (if (l.oscuro) -4f else 3f) * U, r.bottom - 0.5f * U), Size(r.width, 2.6f * U))
-        conPanoAndalus(l, { s.enPlano(it, 18f) }) { p ->
+        p0.let { p ->
             drawRect(brochaAndalus(p, CEDRO, r, sol = 0.75f, vela = 0.95f), r.topLeft, r.size)
             drawRect(brochaAndalus(p, CEDRO_LUZ, r, sol = 1f, vela = 0.7f), r.topLeft, Size(r.width, 2.4f * U))
+            // La luz de la celosía en el listón, sin trama, como en la mesa: blanda, desde la punta de la izquierda.
+            val luz = l.pano(CEDRO_LUZ, r.center, sol = 1f)
+            drawRect(Brush.horizontalGradient(listOf(luz.copy(alpha = 0.72f), luz.copy(alpha = 0.4f), luz.copy(alpha = 0f)), r.left, s.cx - 20f * U), r.topLeft, r.size)
             drawRect(p.filo(0.55f, r.center), r.topLeft, Size(r.width, 0.8f * U))
             drawRect(p.sombra(0.28f), Offset(r.left, r.top + 2.4f * U), Size(r.width, 0.6f * U))
             drawRect(p.sombra(0.25f), Offset(r.left, r.bottom - 1.6f * U), Size(r.width, 1.6f * U))
@@ -118,7 +120,7 @@ internal object CodiceLibretaAndalus {
         sombraEnTabla(s, l)
         canto(s, PincelAndalus(l))
         cabeza(e, s, PincelAndalus(l))
-        conPanoAndalus(l, { s.enPlano(it, EN_CODICE) }) { p -> tapaDelante(e, s, p, medidor, conLengua = true) }
+        tapaDelante(e, s, PincelAndalus(l), medidor, conLengua = true)
         registros(e, s, PincelAndalus(l))
     }
 
@@ -245,13 +247,19 @@ internal object CodiceLibretaAndalus {
         clipPath(cara) {
             pinceladas(s.tapa, if (p.oscuro) Color(0xFF6F8C88) else Color(0xFF6FA287), 9001, 16, U, 0.07f)
             pinceladas(s.tapa, PIEL_HONDA, 9002, 12, U, 0.12f)
+            // La luz de la celosía en el cuero, sin trama: un resplandor blando abajo a la izquierda (de día, el sol; de noche, la
+            // luna), debajo del marco y de las cartelas, que quedan limpias.
+            val foco = tt(s, 8f, 108f)
+            val brillo = p.l.pano(PIEL, foco, sol = 1f)
+            val fuerza = if (p.oscuro) 0.8f else 0.95f
+            drawRect(Brush.radialGradient(listOf(brillo.copy(alpha = fuerza), brillo.copy(alpha = fuerza * 0.5f), brillo.copy(alpha = 0f)), foco, 86f * U), s.tapa.topLeft, s.tapa.size)
             // El canto de la tabla, redondo: de día, luz arriba y a la izquierda; de noche, el candil a la derecha y la luna fría a la izquierda.
             if (!p.oscuro || p.alSol) {
                 drawPath(TrazoAndalus.borde(cara, 1.3f * U, 1.3f * U), p.filo(0.42f, s.tapa.topLeft))
                 drawPath(TrazoAndalus.borde(cara, -1.6f * U, -1.6f * U), p.sombra(0.3f))
             } else {
                 drawPath(TrazoAndalus.borde(cara, -1.4f * U, 0f), p.filo(0.75f, s.esqBD))
-                drawPath(TrazoAndalus.borde(cara, 1.2f * U, 0f), p.frio(0.35f))
+                drawPath(TrazoAndalus.borde(cara, 1.8f * U, 0f), p.frio(0.6f))
                 drawPath(TrazoAndalus.borde(cara, 0f, 1.4f * U), p.sombra(0.3f))
             }
         }
