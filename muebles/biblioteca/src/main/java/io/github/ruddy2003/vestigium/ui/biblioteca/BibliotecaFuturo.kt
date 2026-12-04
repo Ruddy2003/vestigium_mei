@@ -2170,6 +2170,17 @@ object EstanteRefugio : DisenoBiblioteca {
         return r
     }
 
+    /**
+     * El color en la tapa: de día y de noche, como [t]; en el sueño, sin el filtro rojo de emergencia: la luz de reposo del
+     * refugio, fría y baja (en claro, el anochecer de las luminarias bajadas; en oscuro, la noche de los Sueños), menos hundido.
+     */
+    private fun tTapa(c: Color, oscuro: Boolean, noche: Boolean): Color =
+        if (!noche) t(c, oscuro, false) else if (oscuro) mezcla(c, PaletaRefugio.NOCHE_SUENOS, 0.56f) else mezcla(c, PaletaRefugio.ANOCHECER, 0.32f)
+
+    /** El papel de la etiqueta de la tapa: en el sueño, frío y algo más claro que antes; la tinta se lee a más de 4.5:1. */
+    private fun papelTapa(oscuro: Boolean, noche: Boolean): Color =
+        if (!noche) papel(CREMA, oscuro, false) else if (oscuro) mezcla(papel(CREMA, true, false), PaletaRefugio.NOCHE_SUENOS, 0.2f) else mezcla(CREMA, PaletaRefugio.ANOCHECER, 0.14f)
+
     /** El papel de las etiquetas: se hunde menos, para que el día se lea en oscuro y de noche. */
     private fun papel(c: Color, oscuro: Boolean, noche: Boolean): Color {
         var r = c
@@ -2215,19 +2226,50 @@ object EstanteRefugio : DisenoBiblioteca {
      * etiqueta grande de la bitácora (la terminal, la fecha, lo escrito y las palabras entre corchetes, con su sello de
      * revisado), la placa amarilla del refugio, la ventanilla redonda por la que se ve el carrete con su cinta y el piloto
      * verde de grabado. Al abrirse, la tapa se levanta sobre su bisagra de arriba y deja ver el carrete entero y la hoja de
-     * registro doblada. De noche, la luz roja de emergencia: el piloto pasa a rojo y el sello lleva una luna.
+     * registro doblada. Descansa en la cubierta de formica de la consola, con su canto de cromo, y echa su sombra con color. De
+     * noche, la lámpara ámbar alumbra el lado derecho y el fósforo, frío, el izquierdo. En el sueño manda la luz de reposo, pálida
+     * y fría, desde la izquierda (del otro lado, el mismo color más hondo): el piloto pasa a rojo y el sello lleva una luna.
      */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, e.noche)
+        fun c(x: Color) = tTapa(x, oscuro, e.noche)
         val a = e.abierto.coerceIn(0f, 1f)
         val estuche = c(ESTUCHES[(e.semilla and 0x7fffffff) % ESTUCHES.size])
-        val etiqueta = papel(CREMA, oscuro, e.noche)
+        val etiqueta = papelTapa(oscuro, e.noche)
         val tinta = tintaTapa(oscuro, e.noche)
         val caja = Rect(w * 0.02f, h * 0.045f, w * 0.975f, h * 0.96f)
-        // La sombra y la caja de abajo, con el labio del frente y su muesca para el pulgar.
-        drawRoundRect(Color.Black.copy(alpha = if (oscuro) 0.45f else 0.22f), Offset(caja.left + 3 * u, caja.top + 4 * u), caja.size, CornerRadius(4 * u))
+        // Donde descansa: la cubierta de formica de la consola y su canto de cromo, con el esmalte debajo. La luz: de día, las
+        // luminarias, arriba a la izquierda; de noche, la lámpara ámbar a la derecha y el fósforo frío a la izquierda; en el sueño,
+        // la luz de reposo desde la izquierda. La sombra, con color, va al lado contrario.
+        val pr = PaletaRefugio
+        val calida = oscuro && !e.noche
+        // La luz fría: de noche, el fósforo; en el sueño, la de reposo, pálida (casi blanca) para que el estuche no cambie de color.
+        val fria = if (e.noche) Color(0xFFDDF0EA) else pr.FOSFORO_CLARO
+        val colSombra = if (e.noche) (if (oscuro) pr.NOCHE_SUENOS else Color(0xFF26323A)) else if (oscuro) pr.NOCHE else Color(0xFF203234)
+        val tablero = h - 5.5f * u
+        drawRect(c(RinconLibretaRefugio.FORMICA), Offset(0f, caja.bottom - 3 * u), Size(w, tablero - caja.bottom + 3 * u))
+        drawRect(Brush.verticalGradient(listOf(c(pr.CROMO_LUZ), c(pr.CROMO), c(pr.CROMO_OSC)), tablero, h - 1.6f * u), Offset(0f, tablero), Size(w, h - 1.6f * u - tablero))
+        drawRect(c(RinconLibretaRefugio.FRENTE), Offset(0f, h - 1.6f * u), Size(w, 1.6f * u))
+        val filo = when {
+            e.noche -> Brush.horizontalGradient(listOf(fria.copy(alpha = 0.6f), fria.copy(alpha = 0f)), 0f, w * 0.7f)
+            calida -> Brush.horizontalGradient(listOf(fria.copy(alpha = 0.35f), fria.copy(alpha = 0f), pr.AMBAR.copy(alpha = 0f), pr.AMBAR.copy(alpha = 0.75f)), 0f, w)
+            else -> Brush.horizontalGradient(listOf(pr.LUZ_TECHO.copy(alpha = 0.85f), pr.LUZ_TECHO.copy(alpha = 0.3f)), 0f, w)
+        }
+        drawRect(filo, Offset(0f, tablero), Size(w, 1.2f * u))
+        // El charco de cada luz en la formica: el ámbar a la derecha (de noche) y el frío a la izquierda (de noche y en el sueño).
+        if (calida) drawRect(Brush.horizontalGradient(listOf(pr.AMBAR.copy(alpha = 0f), pr.AMBAR.copy(alpha = 0.32f)), w * 0.55f, w), Offset(w * 0.55f, caja.bottom - 3 * u), Size(w * 0.45f, tablero - caja.bottom + 3 * u))
+        if (oscuro || e.noche) drawRect(Brush.horizontalGradient(listOf(fria.copy(alpha = if (e.noche) 0.28f else 0.16f), fria.copy(alpha = 0f)), 0f, w * 0.4f), Offset(0f, caja.bottom - 3 * u), Size(w * 0.4f, tablero - caja.bottom + 3 * u))
+        // La sombra con color, al lado contrario de la luz, y la de contacto en la formica. Solo la media luna que asoma: lo que
+        // tapa el estuche no se pinta.
+        val dxSombra = if (calida) -4 * u else 3.5f * u
+        val sombra = Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(caja.translate(dxSombra, 3.5f * u), CornerRadius(4 * u)))
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(caja, CornerRadius(3 * u)))
+        }
+        drawPath(sombra, colSombra.copy(alpha = if (oscuro || e.noche) 0.6f else 0.3f))
+        drawRect(colSombra.copy(alpha = if (oscuro || e.noche) 0.7f else 0.45f), Offset(caja.left - 1 * u, caja.bottom - 0.5f * u), Size(caja.width + 2 * u, 2 * u))
         drawRoundRect(mezcla(estuche, Color.Black, 0.22f), caja.topLeft, caja.size, CornerRadius(3 * u))
         // El fondo hundido del estuche: la hoja de registro doblada y el carrete, que se ven al abrir (y el carrete, por la ventanilla).
         val hondo = Rect(caja.left + 4 * u, caja.top + 4 * u, caja.right - 4 * u, caja.bottom - 4 * u)
@@ -2271,6 +2313,22 @@ object EstanteRefugio : DisenoBiblioteca {
         val tapa = Rect(caja.left, caja.top, caja.right, h * 0.925f)
         val ventana = Offset(w * 0.845f, h * 0.5f)
         val rv = minOf(w * 0.095f, h * 0.3f)
+        // La luz en el estuche: de noche, el lado de la lámpara, cálido, y el del fósforo, frío, cada uno un plano que cae hacia el
+        // centro; en el sueño, la luz de reposo desde la izquierda y, del otro lado, el mismo color más hondo. Solo en las dos
+        // franjas de los lados (el centro se queda en su color); nunca encima de la etiqueta ni del carrete tras el vidrio.
+        val izq = if (calida) fria.copy(alpha = 0.36f) else if (e.noche) fria.copy(alpha = 0.34f) else null
+        val der = if (calida) pr.AMBAR.copy(alpha = 0.32f) else if (e.noche) mezcla(estuche, Color.Black, 0.55f).copy(alpha = 0.5f) else null
+        val xIzq = tapa.left + tapa.width * 0.25f
+        val xDer = tapa.left + tapa.width * 0.68f
+        fun lados(r: Rect, hueco: Boolean) {
+            if (izq == null || der == null) return
+            drawRect(Brush.horizontalGradient(listOf(izq, izq.copy(alpha = 0f)), tapa.left, xIzq), r.topLeft, Size(xIzq - r.left, r.height))
+            val banda = Rect(xDer, r.top, r.right, r.bottom)
+            val pincel = Brush.horizontalGradient(listOf(der.copy(alpha = 0f), der), xDer, tapa.right)
+            if (hueco) drawPath(Path().apply { fillType = PathFillType.EvenOdd; addRect(banda); addOval(Rect(ventana.x - rv, ventana.y - rv, ventana.x + rv, ventana.y + rv)) }, pincel)
+            else drawRect(pincel, banda.topLeft, banda.size)
+        }
+        lados(Rect(caja.left, tapa.bottom, caja.right, caja.bottom), false)
         val levanta = cos(a * 1.6f).coerceAtLeast(0.02f)
         scale(1f, levanta, Offset(tapa.center.x, tapa.top)) {
             val forma = Path().apply {
@@ -2297,14 +2355,15 @@ object EstanteRefugio : DisenoBiblioteca {
                 drawLine(Color.White.copy(alpha = 0.3f), Offset(x + s.first * ke, y), Offset(x, y + s.second * ke), 0.8f * u)
                 drawCircle(c(TUBO_OSC), 1.3f * u, Offset(x + s.first * ke * 0.3f, y + s.second * ke * 0.3f))
             }
+            lados(tapa, true)
             // La etiqueta de la bitácora.
             val eti = Rect(w * 0.06f, h * 0.105f, w * 0.71f, h * 0.87f)
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(eti.left + 1.5f * u, eti.top + 1.5f * u), eti.size)
+            drawRect(colSombra.copy(alpha = if (oscuro || e.noche) 0.35f else 0.2f), Offset(eti.left + 1.5f * u, eti.top + 1.5f * u), eti.size)
             drawRect(etiqueta, eti.topLeft, eti.size)
             textoEn(medidor, if (e.noche) "REGISTRO ONÍRICO · TERMINAL 03" else "BITÁCORA PERSONAL · TERMINAL 03", Rect(eti.left + 5 * u, eti.top + 1 * u, eti.right - 5 * u, h * 0.19f), letra, tinta, 15f, minimo = 8f)
             drawLine(c(ROJO).copy(alpha = 0.8f), Offset(eti.left, h * 0.195f), Offset(eti.right, h * 0.195f), 1.4f * u)
             drawLine(c(ROJO).copy(alpha = 0.5f), Offset(eti.left, h * 0.205f), Offset(eti.right, h * 0.205f), 0.6f * u)
-            textoEn(medidor, "FECHA >", Rect(eti.left + 4 * u, h * 0.21f, eti.left + eti.width * 0.22f, h * 0.295f), letra, tinta.copy(alpha = 0.6f), 13f, minimo = 7f)
+            textoEn(medidor, "FECHA >", Rect(eti.left + 4 * u, h * 0.21f, eti.left + eti.width * 0.22f, h * 0.295f), letra, tinta.copy(alpha = 0.8f), 13f, minimo = 7f)
             textoEn(medidor, e.fecha, Rect(eti.left + eti.width * 0.23f, h * 0.21f, eti.right - 5 * u, h * 0.295f), letra, tinta, 16f, minimo = 8f)
             var dx = eti.left + 4 * u
             while (dx < eti.right - 4 * u) { drawLine(tinta.copy(alpha = 0.35f), Offset(dx, h * 0.302f), Offset(dx + 2.5f * u, h * 0.302f), 0.8f * u); dx += 5 * u }
@@ -2337,7 +2396,16 @@ object EstanteRefugio : DisenoBiblioteca {
             drawCircle(c(TUBO_OSC), rv, ventana, style = Stroke(2.5f * u))
             drawCircle(c(TUBO), rv + 2 * u, ventana, style = Stroke(1 * u))
             drawArc(Color.White.copy(alpha = 0.45f), 200f, 60f, false, Offset(ventana.x - rv * 0.8f, ventana.y - rv * 0.8f), Size(rv * 1.6f, rv * 1.6f), style = Stroke(1.4f * u, cap = StrokeCap.Round))
-            // El piloto de grabado (verde; de noche, la luz roja de emergencia) y la rejilla.
+            // Los filos de cada luz: el frío en el canto izquierdo y en el vidrio; de noche, el ámbar en el derecho.
+            if (izq != null) {
+                drawRect(fria.copy(alpha = if (e.noche) 0.6f else 0.55f), tapa.topLeft, Size(2f * u, tapa.height))
+                drawArc(fria.copy(alpha = if (e.noche) 0.75f else 0.4f), 150f, 70f, false, Offset(ventana.x - rv * 0.85f, ventana.y - rv * 0.85f), Size(rv * 1.7f, rv * 1.7f), style = Stroke(1.2f * u, cap = StrokeCap.Round))
+                if (calida) {
+                    drawRect(Brush.verticalGradient(listOf(pr.AMBAR.copy(alpha = 0.8f), pr.AMBAR.copy(alpha = 0.2f)), tapa.top, tapa.bottom), Offset(tapa.right - 1.5f * u, tapa.top), Size(1.5f * u, tapa.height))
+                    drawArc(pr.AMBAR.copy(alpha = 0.7f), -40f, 70f, false, Offset(ventana.x - rv * 0.85f, ventana.y - rv * 0.85f), Size(rv * 1.7f, rv * 1.7f), style = Stroke(1.4f * u, cap = StrokeCap.Round))
+                }
+            }
+            // El piloto de grabado (verde; en el sueño, el rojo de reposo) y la rejilla.
             val piloto = Offset(w * 0.79f, h * 0.8f)
             val luz = if (e.noche) SIRENA else FOSFORO
             drawCircle(luz.copy(alpha = 0.18f), 7 * u, piloto)
@@ -2348,7 +2416,7 @@ object EstanteRefugio : DisenoBiblioteca {
             if (a > 0f) drawRect(Color.Black.copy(alpha = 0.45f * a), tapa.topLeft, tapa.size)
         }
         // La sombra que la tapa echa al levantarse.
-        if (a > 0.01f) drawRect(Color.Black.copy(alpha = 0.3f * sin(a * PI.toFloat())), Offset(tapa.left, tapa.top + tapa.height * levanta), Size(tapa.width, 8 * u))
+        if (a > 0.01f) drawRect(colSombra.copy(alpha = 0.4f * sin(a * PI.toFloat())), Offset(tapa.left, tapa.top + tapa.height * levanta), Size(tapa.width, 8 * u))
     }
 
     // ---------------------------------------------------------------- la página y el escritor
