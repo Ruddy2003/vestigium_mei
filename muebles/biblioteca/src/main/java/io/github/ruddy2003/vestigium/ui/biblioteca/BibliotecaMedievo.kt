@@ -4634,6 +4634,72 @@ object EstanteAndalus : DisenoBiblioteca {
         return r
     }
 
+    // La luz de la tapa: la sombra propia teñida de día, el hondo de la noche, la luna fría de la celosía, el filo del sol, y la
+    // mesa baja de cedro de la libreta (con su taracea de hueso y ébano) y su candil de barro melado.
+    private val SOMBRA_TAPA = Color(0xFF26142C)
+    private val HONDO_TAPA = Color(0xFF0B0D1E)
+    private val FRIO_TAPA = Color(0xFF9DB2DE)
+    private val FILO_SOL = Color(0xFFFFF1CF)
+    private val HUESO_TAPA = Color(0xFFE6D8B4)
+    private val EBANO_TAPA = Color(0xFF2B1D17)
+    private val MELADO_TAPA = Color(0xFFA86C28)
+    private val PLATO_TAPA = Color(0xFFBF8F66)
+    private val LLAMA_TAPA = PaletaAndalus.LLAMA
+    private var dientesTapa: Pair<Long, Path>? = null
+
+    /**
+     * Donde descansa la tapa: el tablero de la mesa baja de cedro (casi de canto) y su frente con la banda de taracea. De día
+     * le llega la luz de la celosía de la izquierda; con el candil ([llama]), su charco; en el sueño, la luna, de la izquierda.
+     */
+    private fun DrawScope.mesaTapa(apoyo: Float, llama: Offset?, oscuro: Boolean, n: Boolean) {
+        val u = density; val w = size.width; val h = size.height
+        val tablero = Rect(0f, apoyo - 6f * u, w, apoyo + 3f * u)
+        val frente = Rect(0f, tablero.bottom, w, h)
+        fun brocha(col: Color): Brush {
+            val k = t(col, oscuro, n)
+            return if (llama != null) Brush.horizontalGradient(listOf(mezcla(k, HONDO_TAPA, 0.3f), mezcla(k, LLAMA_TAPA, 0.06f), mezcla(k, LLAMA_TAPA, 0.34f)), 0f, w)
+            else Brush.horizontalGradient(listOf(mezcla(k, if (n) FRIO_TAPA else FILO_SOL, if (n) 0.2f else 0.14f), k, mezcla(k, if (n) HONDO_TAPA else SOMBRA_TAPA, 0.22f)), 0f, w)
+        }
+        drawRect(brocha(CEDRO_LUZ), tablero.topLeft, tablero.size)
+        drawRect(brocha(CEDRO), frente.topLeft, frente.size)
+        // El canto del tablero con su filo (de la celosía, de la luna o del candil) y la moldura de debajo.
+        val filo = when { llama != null -> LLAMA_TAPA.copy(alpha = 0.45f); n -> FRIO_TAPA.copy(alpha = 0.4f); else -> FILO_SOL.copy(alpha = 0.6f) }
+        drawRect(filo, Offset(0f, tablero.bottom - 1.1f * u), Size(w, 0.9f * u))
+        drawRect(t(CEDRO_OSC, oscuro, n), Offset(0f, frente.top + 0.2f * u), Size(w, 1.2f * u))
+        // La banda de taracea: ébano con dientes de sierra de hueso, como el faldón de la mesa de la libreta.
+        val y0 = frente.top + 3.4f * u; val y1 = minOf(h - 1.5f * u, y0 + 4.6f * u)
+        if (y1 - y0 < 2f * u) return
+        drawRect(t(EBANO_TAPA, oscuro, n), Offset(0f, y0), Size(w, y1 - y0))
+        val clave = (w.toLong() shl 32) xor (y0.toLong() shl 16) xor (y1.toLong() shl 4) xor u.toLong()
+        val dientes = dientesTapa?.takeIf { it.first == clave }?.second ?: Path().apply {
+            val paso = 5f * u; var x = 0f
+            while (x < w) { moveTo(x, y1 - 0.6f * u); lineTo(x + paso / 2f, y0 + 0.6f * u); lineTo(x + paso, y1 - 0.6f * u); close(); x += paso }
+        }.also { dientesTapa = clave to it }
+        drawPath(dientes, if (llama != null) mezcla(t(HUESO_TAPA, oscuro, n), LLAMA_TAPA, 0.12f) else t(HUESO_TAPA, oscuro, n))
+    }
+
+    /** El candil de barro melado de la libreta, chico, de pie en la mesa (de noche, a la derecha): su platillo, el cuerpo y la piquera encendida. */
+    private fun DrawScope.candilTapa(pie: Offset, punta: Offset, k: Float) {
+        val u = density * 1.2f * k
+        val hondo = mezcla(MELADO_TAPA, HONDO_TAPA, 0.55f)
+        drawOval(HONDO_TAPA.copy(alpha = 0.5f), Offset(pie.x - 11f * u, pie.y - 0.6f * u), Size(22f * u, 4f * u))
+        drawOval(mezcla(PLATO_TAPA, HONDO_TAPA, 0.3f), Offset(pie.x - 10f * u, pie.y - 2.4f * u), Size(20f * u, 4f * u))
+        drawOval(mezcla(PLATO_TAPA, LLAMA_TAPA, 0.3f), Offset(pie.x - 10f * u, pie.y - 2.4f * u), Size(9f * u, 2.2f * u))
+        val piquera = Path().apply {
+            moveTo(pie.x - 4f * u, pie.y - 7.5f * u); lineTo(punta.x, punta.y - 0.9f * u); lineTo(punta.x + 0.6f * u, punta.y + 1.1f * u)
+            lineTo(pie.x - 3.5f * u, pie.y - 3.8f * u); close()
+        }
+        // Pintado con colores lisos (sin degradados nuevos): el lado de la llama más claro.
+        val melado = mezcla(MELADO_TAPA, HONDO_TAPA, 0.2f)
+        drawPath(piquera, mezcla(MELADO_TAPA, LLAMA_TAPA, 0.3f))
+        drawOval(melado, Offset(pie.x - 6.5f * u, pie.y - 10f * u), Size(13f * u, 9f * u))
+        drawOval(mezcla(MELADO_TAPA, LLAMA_TAPA, 0.35f), Offset(pie.x - 6.2f * u, pie.y - 9f * u), Size(5f * u, 6f * u))
+        drawRect(hondo, Offset(pie.x - 1.4f * u, pie.y - 12.2f * u), Size(3.2f * u, 3f * u))
+        drawArc(hondo, -70f, 160f, false, Offset(pie.x + 3.5f * u, pie.y - 9.5f * u), Size(6f * u, 6f * u), style = Stroke(1.3f * u))
+        drawLine(LLAMA_TAPA.copy(alpha = 0.6f), Offset(pie.x - 5f * u, pie.y - 7.4f * u), Offset(punta.x + 1f * u, punta.y - 0.6f * u), 0.6f * u)
+        llamaCandilAndalus(punta - Offset(0f, 0.6f * u), 5.8f * u)
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -4647,7 +4713,19 @@ object EstanteAndalus : DisenoBiblioteca {
         val libro = Rect(w * 0.025f, h * 0.05f, w * 0.93f, h * 0.9f)
         val lomo = Rect(libro.left, libro.top, libro.left + minOf(w * 0.065f, 26 * u), libro.bottom)
         val tapa = Rect(lomo.right, libro.top, libro.right, libro.bottom)
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(libro.left + 3 * u, libro.top + 5 * u), Size(w * 0.95f - libro.left, libro.height), CornerRadius(3 * u))
+        // Donde descansa: la mesa y la sombra del libro, con color, hacia el lado contrario a la luz (en modo oscuro, el candil
+        // de la derecha; de día y en el sueño, la celosía de la izquierda).
+        val apoyo = libro.bottom + 3f * u
+        // El candil cabe entre la roseta de la esquina y el borde, con su asa: si no hay sitio (a 320 dp), es más chico. La
+        // llama queda a la derecha de la roseta, sin tocarla, donde su luz moja el canto de la solapa.
+        val kCandil = ((w - tapa.right + 0.7f * u) / (25.2f * u)).coerceAtMost(1f)
+        val pieCandil = Offset(w - (0.5f + 12.2f * kCandil) * u, apoyo + 1.6f * u)
+        val llama = if (oscuro && !n) Offset(pieCandil.x - 13f * kCandil * u, pieCandil.y - 11.8f * kCandil * u) else null
+        mesaTapa(apoyo, llama, oscuro, n)
+        val sombra = if (oscuro || n) HONDO_TAPA.copy(alpha = 0.55f) else SOMBRA_TAPA.copy(alpha = 0.32f)
+        val dx = (if (llama != null) -6f else 6f) * u
+        drawRoundRect(sombra, Offset(libro.left + dx, libro.top + 4 * u), Size(w * 0.95f - libro.left, apoyo - 6f * u - libro.top - 4f * u), CornerRadius(3 * u))
+        drawRect(Brush.verticalGradient(listOf(sombra, Color.Transparent), apoyo - 1f * u, apoyo + 3f * u), Offset(libro.left + dx * 0.4f, apoyo - 1f * u), Size(w * 0.95f - libro.left, 4f * u))
         val bloque = Rect(tapa.left, tapa.top + 3 * u, tapa.right + 2 * u, tapa.bottom + 3 * u)
         drawRect(c(YESO), bloque.topLeft, bloque.size)
         for (j in 1..3) drawLine(c(YESO_SOMBRA), Offset(tapa.left, tapa.bottom + j * 0.8f * u), Offset(bloque.right, tapa.bottom + j * 0.8f * u), 0.5f * u)
@@ -4681,8 +4759,23 @@ object EstanteAndalus : DisenoBiblioteca {
         val p2 = ((a - 0.2f) / 0.8f).coerceIn(0f, 1f)
         val sx = 1f - 0.9f * p2
         scale(sx, 1f, Offset(tapa.left, tapa.center.y)) {
-            drawRoundRect(Brush.verticalGradient(listOf(mezcla(piel, Color.White, 0.12f), piel, mezcla(piel, Color.Black, 0.32f)), tapa.top, tapa.bottom),
-                tapa.topLeft, tapa.size, CornerRadius(2.5f * u))
+            // El cuero: de día, con su sombra propia teñida; de noche, el de siempre, y encima, en su plano, el charco del candil
+            // (abajo a la derecha) o, en el sueño, la luna de la celosía (arriba a la izquierda), que no llegan a la cuenta.
+            val hondo = if (oscuro || n) mezcla(piel, Color.Black, 0.32f) else mezcla(piel, SOMBRA_TAPA, 0.42f)
+            drawRoundRect(Brush.verticalGradient(listOf(mezcla(piel, Color.White, 0.12f), piel, hondo), tapa.top, tapa.bottom), tapa.topLeft, tapa.size, CornerRadius(2.5f * u))
+            val centro = llama ?: tapa.topLeft
+            val radio = minOf(tapa.width * (if (llama != null) 0.44f else 0.5f), (if (llama != null) 120f else 150f) * u)
+            if (llama != null || n) {
+                val luz = if (llama != null) LLAMA_TAPA else FRIO_TAPA
+                val charco = Brush.radialGradient(listOf(luz.copy(alpha = 0.34f), luz.copy(alpha = 0.1f), luz.copy(alpha = 0f)), centro, radio)
+                val trozo = Rect(maxOf(tapa.left, centro.x - radio), maxOf(tapa.top, centro.y - radio), minOf(tapa.right, centro.x + radio), minOf(tapa.bottom, centro.y + radio))
+                drawRoundRect(charco, trozo.topLeft, trozo.size, CornerRadius(2.5f * u))
+            }
+            // El filo de la luz: arriba, el sol o la luna de la celosía; con el candil, abajo y de su lado.
+            if (llama != null) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, LLAMA_TAPA.copy(alpha = 0.5f)), tapa.center.x, tapa.right),
+                Offset(tapa.center.x, tapa.bottom - 1.2f * u), Size(tapa.width / 2f, 1f * u))
+            else drawRect(Brush.horizontalGradient(listOf((if (n) FRIO_TAPA else FILO_SOL).copy(alpha = if (n) 0.55f else 0.6f), Color.Transparent), tapa.left, tapa.right),
+                Offset(tapa.left + 2f * u, tapa.top + 0.3f * u), Size(tapa.width - 4f * u, 0.9f * u))
             val r1 = tapa.deflate(7 * u)
             val r2 = r1.deflate(10 * u)
             listOf(r1, r2).forEach { r -> drawRect(oro.copy(alpha = 0.8f), r.topLeft, r.size, style = Stroke(1 * u)) }
@@ -4743,7 +4836,10 @@ object EstanteAndalus : DisenoBiblioteca {
             for (k in 0 until 3) drawRect(Color.Black.copy(alpha = 0.12f * (3 - k) / 3f), Offset(borde, tapa.top + 3 * u), Size((4 + 4 * k) * u, tapa.height - 4 * u))
         }
         // El lomo, liso, con sus filetes.
-        drawRoundRect(mezcla(piel, Color.Black, 0.2f), lomo.topLeft, lomo.size, CornerRadius(2.5f * u))
+        // De noche, el lomo es el plano frío, el de la luna de la celosía; de día, con el filo del sol.
+        val lomoCol = mezcla(piel, Color.Black, 0.2f)
+        drawRoundRect(if (oscuro || n) mezcla(lomoCol, FRIO_TAPA, if (n) 0.2f else 0.12f) else lomoCol, lomo.topLeft, lomo.size, CornerRadius(2.5f * u))
+        drawRect((if (oscuro || n) FRIO_TAPA else FILO_SOL).copy(alpha = if (oscuro || n) 0.45f else 0.5f), Offset(lomo.left + 0.4f * u, lomo.top + 2f * u), Size(0.9f * u, lomo.height - 4f * u))
         drawRect(Color.White.copy(alpha = 0.08f), Offset(lomo.left + lomo.width * 0.2f, lomo.top), Size(lomo.width * 0.2f, lomo.height))
         listOf(0.06f, 0.94f).forEach { f -> drawLine(oro.copy(alpha = 0.7f), Offset(lomo.left + 2 * u, lomo.top + lomo.height * f), Offset(lomo.right - 2 * u, lomo.top + lomo.height * f), 0.8f * u) }
         listOf(0.3f, 0.5f, 0.7f).forEach { f -> drawPath(estrella(Offset(lomo.center.x, lomo.top + lomo.height * f), minOf(lomo.width * 0.3f, 6 * u), 8, 0.55f), oro.copy(alpha = 0.7f)) }
@@ -4772,9 +4868,10 @@ object EstanteAndalus : DisenoBiblioteca {
                 drawCircle(c(VERDE), rp * 0.3f, cp)
             }
         }
-        // De noche, el farol calado alumbra y echa sus estrellas alrededor.
+        // En modo oscuro, el candil de la mesa arde a la derecha. En el sueño manda la luna (en el libro, por la izquierda) y el
+        // farol calado echa sus estrellas alrededor.
+        if (llama != null) candilTapa(pieCandil, llama, kCandil)
         if (n) {
-            clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.5f, -h * 0.15f), h * 1.1f, LUZ_FAROL.copy(alpha = 0.2f)) }
             estrellasFarol(Rect(0f, 0f, w, h * 0.2f), 8, e.semilla)
             estrellasFarol(Rect(0f, h * 0.82f, w, h), 6, e.semilla + 7)
         }
