@@ -231,7 +231,9 @@ internal class SitioLibretaRomano(val w: Float, val h: Float, u: Float, hojas: I
  * El color de una cosa del rincón según la luz que le llega. De día: cerca del vano, apenas más cálida; lejos (abajo a la
  * derecha), virada a violeta pardo (la sombra con color). De noche: hundida en el vino violeta del Ideario lejos de todo,
  * encendida en su propio color virado a cálido junto a la lucerna y virada a frío y un paso más clara donde llega la luna.
- * Así la luz pinta cada plano con su color, sin velos encima.
+ * Así la luz pinta cada plano con su color, sin velos encima. El papiro va aparte ([papiroNoche] y [papiro]): de noche no se
+ * hunde en el vino, se apaga en su propio color. Las sombras blandas del pupitre y del candelabro son capas transparentes
+ * encima del muro ([mapaLuzRomano]).
  */
 internal class LuzLibretaRomano(val s: SitioLibretaRomano, val oscuro: Boolean) {
     private val P = PaletaLibretaRomano
@@ -275,7 +277,8 @@ internal class LuzLibretaRomano(val s: SitioLibretaRomano, val oscuro: Boolean) 
         if (!oscuro) Color.Transparent else P.LLAMA.copy(alpha = (a * s.calido(p)).coerceIn(0f, 1f))
 
     /**
-     * Los cuatro tonos de un cilindro de pie (una pata, el fuste, un rollo) de [base] en [p], de su borde izquierdo al derecho:
+     * Los cuatro tonos de un cilindro de pie (una pata, el fuste, el bronce, el cuero; los rollos usan [papiro], que solo de día
+     * devuelve estos) de [base] en [p], de su borde izquierdo al derecho:
      * de día, encendido a la izquierda y hundido a la derecha; de noche, la luna en el borde izquierdo si llega y la lucerna a la
      * derecha, con el borde de más allá un poco más hondo.
      */
@@ -343,7 +346,8 @@ internal fun frioRomano(c: Color): Color =
 /**
  * Una superficie grande pintada con el color que le da la luz en cada punto: se calcula [color] en una rejilla de [paso] píxeles
  * (una imagen chica) y se estira sobre [r] con filtro, así el charco de la lucerna y la luna quedan sin escalones ni bordes.
- * Solo se usa al armar la imagen guardada del rincón.
+ * También pinta las sombras blandas del pupitre y del candelabro, con colores transparentes (las celdas del todo transparentes
+ * se saltan). Se usa en el rincón, el tablero del pupitre y la hoja, siempre dentro de la imagen guardada de la libreta.
  */
 internal fun DrawScope.mapaLuzRomano(r: Rect, paso: Float, color: (Offset) -> Color) {
     if (r.width < 1f || r.height < 1f) return

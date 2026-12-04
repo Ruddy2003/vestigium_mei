@@ -3483,8 +3483,8 @@ object EstanteEgipto : DisenoBiblioteca {
         filterQuality = FilterQuality.None)
 
     /**
-     * El color bajo la luna del sueño, en vez del velo gris de antes: frío y más hondo, pero sin perder sus valores (el papiro
-     * queda claro de día y hondo de noche, para que la tinta se siga leyendo a más de 4.5:1). En claro cada cosa guarda su
+     * El color bajo la luna del sueño, en vez del velo gris de antes. En oscuro, frío y más hondo, pero sin perder sus valores (el
+     * papiro queda claro de día y hondo de noche, para que la tinta se siga leyendo a más de 4.5:1). En claro cada cosa guarda su
      * color, apenas enfriado (el papiro, crema frío; la mesa, madera apagada): la luna la ponen los filos y los planos que le dan.
      */
     private fun lunaTapa(x: Color, oscuro: Boolean): Color {

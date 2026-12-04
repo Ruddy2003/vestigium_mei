@@ -70,10 +70,10 @@ internal class CaraLibroEdo(val s: SitioLibretaEdo) {
 }
 
 /**
- * El cuaderno cosido de momentos en su atril (kendai): un fukuro-toji de washi doblado, cosido a cuatro agujeros por el lomo de
- * la derecha, con la tapa de papel índigo gofrada, las esquinas de seda, la tira del título con el nombre, la tira chica con la
- * cuenta y las señales de papel que asoman por la cabeza. Al abrirse, la tapa se dobla junto a las puntadas y gira hacia la
- * derecha (como se abren allá) y deja ver la primera hoja.
+ * El cuaderno cosido de momentos en su atril de mesa (la tabla con su listón, sobre la mesa baja): un fukuro-toji de washi
+ * doblado, cosido a cuatro agujeros por el lomo de la derecha, con la tapa de papel índigo gofrada, las esquinas de seda, la tira
+ * del título con el nombre, la tira chica con la cuenta y las señales de papel que asoman por la cabeza. Al abrirse, la tapa se
+ * dobla junto a las puntadas y gira hacia la derecha (como se abren allá) y deja ver la primera hoja.
  */
 internal object LibroLibretaEdo {
     private val LETRA = LetraExtra.shippori

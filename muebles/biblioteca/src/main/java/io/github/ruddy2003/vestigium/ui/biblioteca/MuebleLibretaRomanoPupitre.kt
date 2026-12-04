@@ -140,7 +140,8 @@ internal object PupitreLibretaRomano {
             val y = s.repisaFrente - r - (if (k == 2) 2f * r - 1.4f * U else 0f)
             val largo = (30f - 4f * k) * U
             val p = Offset(x, y)
-            // Su sombra en la repisa, y el cuerpo: luz arriba (de día, el sol; de noche, lo que llega), hondo abajo.
+            // Su sombra en la repisa, y el cuerpo: luz arriba (de día, el sol; de noche, niveles fijos de papiro apagado, sin
+            // depender de su sitio), hondo abajo.
             drawOval(l.sombra(0.4f), Offset(x - largo - 1f * U + (if (l.oscuro) -2f else 2f) * U, y + r - 1.6f * U), Size(largo + 4f * U, 3f * U))
             val cuerpo = Rect(x - largo, y - r, x, y + r)
             // De noche, papiro apagado en su color (no gris): lo de debajo del tablero queda a la sombra de la lucerna.

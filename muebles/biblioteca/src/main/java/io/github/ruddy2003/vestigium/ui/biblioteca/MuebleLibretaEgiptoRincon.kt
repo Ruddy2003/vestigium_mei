@@ -43,7 +43,10 @@ import io.github.ruddy2003.vestigium.ui.muebles.pinceladas
  */
 internal object RinconLibretaEgipto {
 
-    /** El color de [col] en el paño de la puerta ([f]: 1 en el paño, menos en la penumbra): al sol de día, a la luna de noche. */
+    /**
+     * El color de [col] en el paño de la puerta ([f]: 1 en el paño, menos en la penumbra): al sol. El paño solo se pinta de día;
+     * la rama de noche (con `lunaLibretaEgipto`) quedó sin uso desde la primera vuelta.
+     */
     fun LuzLibretaEgipto.enPano(col: Color, p: Offset, f: Float, sol: Float = 1f): Color =
         if (oscuro) mezcla(c(col, p, sol, pano = false), lunaLibretaEgipto(col), 1.1f * LuzLibretaEgipto.LUNA * f * sol)
         else mezcla(c(col, p, sol, pano = false), alSol(col), LuzLibretaEgipto.SOL * f * sol)
@@ -87,7 +90,7 @@ internal object RinconLibretaEgipto {
 
     /**
      * La cal, la banda y el zócalo, con sus grietas y el desconchón: con [f] en 0, con su luz; con [f] mayor, en el paño de la
-     * puerta (el sol de día, la luna de noche), que se pinta encima recortado a él.
+     * puerta (el sol; solo de día), que se pinta encima recortado a él.
      */
     private fun DrawScope.paredes(s: SitioLibretaEgipto, l: LuzLibretaEgipto, f: Float) {
         val U = s.U; val w = s.w; val cx = s.cx

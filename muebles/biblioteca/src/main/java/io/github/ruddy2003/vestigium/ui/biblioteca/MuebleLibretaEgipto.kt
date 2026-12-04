@@ -49,7 +49,10 @@ internal object PaletaLibretaEgipto {
     val YESO = Color(0xFFF5EAD0)
     val TINTA = Color(0xFF1C140C)
     val TINTA_ROJA = Color(0xFF9E2E18)
-    /** El aire del cuarto de noche (el violeta azulado del Ideario) y la llama de la lámpara. */
+    /**
+     * El violeta azulado de la noche del Ideario, que se mezcla en el papel y la pintura del índice y en el yeso de la tablilla (la
+     * luz del cuarto de noche es `CUARTO`, en [LuzLibretaEgipto]); y la llama de la lámpara.
+     */
     val NOCHE = Color(0xFF1B1730)
     val LLAMA = Color(0xFFFFC46A)
 }
@@ -196,8 +199,8 @@ internal class LuzLibretaEgipto(val oscuro: Boolean, val s: SitioLibretaEgipto) 
 
     /**
      * El color de [col] en [p]: de día, apenas más hondo hacia la derecha y hacia abajo (lejos de la puerta) y, en el paño de la
-     * puerta, al sol; de noche, según la lámpara (cerca, su mismo color entibiado; lejos, hundido en la noche) y, a la izquierda,
-     * frío de luna. [sol] es cuánto mira la cara a la puerta (1, de cara, arriba a la izquierda; 0, de espaldas) y [vela], cuánto
+     * puerta, al sol; de noche, con la luz que le llega ([noche]: la del cuarto, la de la luna por la izquierda y la de la lámpara,
+     * que multiplican su color). [sol] es cuánto mira la cara a la puerta (1, de cara, arriba a la izquierda; 0, de espaldas) y [vela], cuánto
      * mira a la lámpara: así cada cara de un bulto tiene su valor. Con [pano] en falso, sin el paño (los planos grandes lo
      * reciben aparte, con su borde).
      */
@@ -311,6 +314,8 @@ internal fun DrawScope.planoEgipto(l: LuzLibretaEgipto, r: Rect, col: Color, sol
 /**
  * Un color bajo la luna: el mismo, virado a frío y un paso más claro que la noche. Guarda la distancia entre los colores (la cal
  * queda gris azulada clara, el ocre malva pardo, el papiro gris verdoso) para que la luna pinte cada cosa con su color.
+ * Sin uso desde la primera vuelta de la libreta: solo lo llama la rama de noche de `RinconLibretaEgipto.enPano`, y de noche el
+ * paño de la puerta ya no se pinta (la luna va en [LuzLibretaEgipto.noche]).
  */
 internal fun lunaLibretaEgipto(c: Color): Color =
     Color((c.red * 0.32f + 0.05f).coerceAtMost(1f), (c.green * 0.38f + 0.08f).coerceAtMost(1f), (c.blue * 0.5f + 0.2f).coerceAtMost(1f), c.alpha)

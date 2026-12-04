@@ -4628,8 +4628,9 @@ object EstanteDeco : DisenoBiblioteca {
 
     /**
      * El escritorio de raíz bajo el álbum: la cara de arriba, que asoma a los lados; encima, la sombra con color del álbum, en dos
-     * capas para que sea blanda (de día hacia abajo a la derecha; de noche, lejos de la vela; en el sueño, lejos de la luna); y el
-     * canto con sus vetas y el filo de latón del borde.
+     * franjas corridas una sobre otra (al 0.72 y al todo del corrimiento) para que sea blanda, pintadas solo por el lado al que
+     * cae (de día hacia abajo a la derecha; de noche, lejos de la vela; en el sueño, lejos de la luna); y el canto con sus vetas y
+     * el filo de latón del borde.
      */
     private fun DrawScope.escritorioTapaDeco(cu: Rect, p: PinturaTapaDeco) {
         val u = density

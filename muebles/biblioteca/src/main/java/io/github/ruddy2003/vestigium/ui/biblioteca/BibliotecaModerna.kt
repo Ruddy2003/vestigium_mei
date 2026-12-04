@@ -1157,9 +1157,11 @@ object EstanteEdo : DisenoBiblioteca {
  * dibujo del mueble y de las entradas está en [MuebleEstanteRenacimiento]. Distinto del Ideario, que es el armario de taracea
  * de la bottega del pintor. La libreta de momentos sí está en esa bottega: el cuaderno de taller en el tablero de dibujo de la
  * mesa del maestro ([MuebleLibretaRenacimiento]); su índice, en [IndiceLibretaRenacimiento].
- * La tapa es ese cuaderno de vitela de frente: la fecha a mano, la figura de sanguina, notas en espejo y la solapa
- * con su botón de hueso; al abrirse se suelta la solapa, gira la tapa y aparecen los estudios de la hoja (de noche, una
- * luna y una carta de estrellas dibujadas a tinta).
+ * La tapa es ese cuaderno de vitela de frente, apoyado en la regla de nogal del tablero, con la luz y la sombra con color
+ * pintadas (de día, de arriba a la izquierda; en el sueño, la luna; en modo oscuro, una bugía de latón en la regla, abajo a la
+ * derecha, que lo alumbra de ese lado): la fecha a mano, la figura de sanguina, notas en espejo y la solapa con su botón de
+ * hueso; en el sueño, además, una luna y una carta de estrellas dibujadas a tinta en la misma tapa. Al abrirse se suelta la
+ * solapa, gira la tapa y aparecen los estudios de la hoja (un ala, un engranaje y una espiral de agua).
  */
 object EstanteRenacimiento : DisenoBiblioteca {
     private val NOGAL = Color(0xFF5A3B24)
