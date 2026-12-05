@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
 
@@ -31,9 +32,19 @@ internal object VolumenEstanteMedieval {
     /** El alto de la cédula del día, en dp. */
     private const val ALTO_CEDULA = 16f
 
-    /** El color del ánimo del cuerpo, apenas hundido para que sea materia; [crudo] si no se marcó. */
-    private fun cuerpo(v: Volumen, a: AireMedieval, k: Float, crudo: Color): Color =
-        v.tono?.let { a.animo(mezcla(it, P.TINTE_HONDO, if (a.oscuro) 0.04f else 0.1f), k) } ?: a.luz(crudo, k)
+    /**
+     * El color del ánimo del cuerpo, apenas hundido para que sea materia; [crudo] si no se marcó. De noche, el ánimo con su
+     * color de día (no el de la escala de noche, que invierte lo claro y lo oscuro), apagado por la ley del ánimo según la luz
+     * del candil y sin que un ánimo claro brille lejos más que el extremo claro de la escala.
+     */
+    private fun cuerpo(v: Volumen, a: AireMedieval, k: Float, crudo: Color): Color {
+        val tinte = if (a.oscuro) 0.04f else 0.1f
+        val t = tonoDeDiaEstante(v.tono, TemaId.MEDIEVAL, a.oscuro) ?: return a.luz(crudo, k)
+        val c = a.animo(mezcla(t, P.TINTE_HONDO, tinte), k)
+        if (!a.oscuro) return c
+        val kk = k.coerceIn(0f, 1f)
+        return recogerClaroNoche(c, claridadOklab(a.animo(mezcla(extremoClaroDia(TemaId.MEDIEVAL), P.TINTE_HONDO, tinte), kk)), 0.4f + 0.6f * kk)
+    }
 
     /** La luz de un lado y la sombra fría del otro sobre un cuerpo redondeado de [x0] a [x1]. */
     private fun DrawScope.bulto(x0: Float, x1: Float, y0: Float, y1: Float, a: AireMedieval, luzDe: Float, fuerza: Float = 1f) {
@@ -60,9 +71,13 @@ internal object VolumenEstanteMedieval {
         drawCircle(fondo, r * 0.82f, Offset(c.x + r * 0.42f, c.y - r * 0.26f))
     }
 
-    /** Un texto secundario (el mes) sobre [fondo]: tinta sobre lo claro, pergamino sobre lo oscuro. */
+    /**
+     * Un texto secundario (el mes) sobre [fondo]: tinta sobre lo claro, pergamino sobre lo oscuro. De noche, la de las dos que
+     * más se lea sobre el color de día del ánimo (el umbral era para la escala de noche).
+     */
     private fun tintaSobre(fondo: Color, a: AireMedieval, k: Float): Color =
-        if (fondo.luminance() > 0.32f) P.TINTA.copy(alpha = 0.85f) else a.etiqueta(k).copy(alpha = 0.92f)
+        if (a.oscuro) tintaQueSeLee(fondo, P.TINTA.copy(alpha = 0.85f), a.etiqueta(k).copy(alpha = 0.92f))
+        else if (fondo.luminance() > 0.32f) P.TINTA.copy(alpha = 0.85f) else a.etiqueta(k).copy(alpha = 0.92f)
 
     /** Una cédula de pergamino chica con el día, cosida o atada: su sombra, el borde algo desigual y el número. */
     private fun DrawScope.cedula(r: Rect, dia: String, medidor: TextMeasurer, a: AireMedieval, k: Float, semilla: Int, cosida: Boolean) {
