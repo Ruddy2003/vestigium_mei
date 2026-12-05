@@ -2195,6 +2195,44 @@ object EstanteVapor : DisenoBiblioteca {
         return r
     }
 
+    /** La luz y la sombra con color de la tapa (las de los muebles), el azul de hollín de la noche y el frío del lado opuesto. */
+    private val LUZ_TAPA = Color(0xFFFFF1D2)
+    private val SOMBRA_TAPA = Color(0xFF2A2436)
+    private val HONDO_TAPA = Color(0xFF14121B)
+    private val FRIO_TAPA = Color(0xFF8FA3C4)
+
+    /**
+     * La luz con lado de la tapa: de día, poca, la ventana arriba a la izquierda; en oscuro, el gas a la izquierda y el frío a la
+     * derecha; en el sueño manda la luna, por la derecha. El degradado del cuero (de dos paradas, el más barato de pintar) se
+     * guarda por tamaño, modo y cuero; [rueda] es su color donde va el engrane o la luna (un disco liso: el mismo pincel con
+     * otro tamaño rehace su sombreador en cada dibujo).
+     */
+    private class LuzTapaVapor(
+        val w: Float, val h: Float, val oscuro: Boolean, val noche: Boolean, val base: Color,
+        val cuero: Brush, val rueda: Color, val filo: Color, val contra: Color, val sombra: Color,
+    )
+    private var luzTapa: LuzTapaVapor? = null
+
+    private fun luzTapaVapor(w: Float, h: Float, oscuro: Boolean, noche: Boolean, cuero: Color, cu: Rect, ce: Offset): LuzTapaVapor {
+        luzTapa?.let { if (it.w == w && it.h == h && it.oscuro == oscuro && it.noche == noche && it.base == cuero) return it }
+        val (claro, hondo) = when {
+            noche -> mezcla(cuero, LUNA, 0.16f) to mezcla(cuero, HONDO_TAPA, 0.3f)
+            oscuro -> mezcla(cuero, GAS, 0.16f) to mezcla(cuero, HONDO_TAPA, 0.3f)
+            else -> mezcla(cuero, LUZ_TAPA, 0.08f) to mezcla(cuero, SOMBRA_TAPA, 0.18f)
+        }
+        // La luna entra por la derecha; el gas y la ventana, por la izquierda.
+        val desde = if (noche) Offset(cu.right, cu.top) else cu.topLeft
+        val hasta = if (noche) Offset(cu.left + cu.width * 0.35f, cu.bottom) else Offset(cu.right - cu.width * 0.2f, cu.bottom)
+        val d = hasta - desde
+        val t = ((ce.x - desde.x) * d.x + (ce.y - desde.y) * d.y) / (d.x * d.x + d.y * d.y)
+        val l = LuzTapaVapor(w, h, oscuro, noche, cuero, Brush.linearGradient(listOf(claro, hondo), desde, hasta), mezclaLibretaVapor(claro, hondo, t),
+            filo = if (noche) LUNA else if (oscuro) GAS else LUZ_TAPA,
+            contra = if (noche) GAS else if (oscuro) FRIO_TAPA else SOMBRA_TAPA,
+            sombra = if (oscuro || noche) HONDO_TAPA else SOMBRA_TAPA)
+        luzTapa = l
+        return l
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -2203,11 +2241,24 @@ object EstanteVapor : DisenoBiblioteca {
         val cuero = c(CUEROS[(e.semilla and 0x7fffffff) % CUEROS.size])
         val cu = Rect(w * 0.02f, h * 0.05f, w * 0.965f, h * 0.93f)
         val bisagra = cu.left + w * 0.075f
-        // De noche, la lámpara de gas alumbra la mesa por detrás del libro (el único degradado).
-        if (e.noche) mancha(Offset(w * 0.95f, 0f), w * 0.55f, GAS.copy(alpha = 0.28f))
-        drawRoundRect(Color.Black.copy(alpha = 0.22f), cu.topLeft + Offset(3 * u, 5 * u), cu.size, CornerRadius(3 * u))
-        // El canto de las hojas del libro mayor, con sus pliegos.
+        val pl = Rect(w * 0.2f, h * 0.11f, w * 0.83f, h * 0.87f)
+        val ce = Offset(w * 0.9f, cu.center.y)
+        val lt = luzTapaVapor(w, h, oscuro, e.noche, cuero, cu, ce)
+        fun sombra(al: Float) = lt.sombra.copy(alpha = (if (oscuro || e.noche) al * 1.25f else al).coerceIn(0f, 1f))
+        // En el sueño, la luna entra por la derecha y alumbra la mesa detrás del libro.
+        if (e.noche) mancha(Offset(w * 0.95f, 0f), w * 0.55f, LUNA.copy(alpha = 0.2f))
+        // Donde descansa: la sombra blanda y con color que deja en la mesa, del lado contrario a la luz, en tres pasos; solo lo
+        // que asoma (debajo del libro no se pinta: es lo más caro de la tapa).
+        val lado = if (e.noche) -1f else 1f
+        for (k in 1..3) {
+            val dx = lado * 1.6f * u * k; val dy = 2f * u * k
+            drawRect(sombra(0.1f), Offset(cu.left + dx + 3 * u, cu.bottom), Size(cu.width - 3 * u, dy))
+            drawRect(sombra(0.1f), Offset(if (lado > 0) cu.right else cu.left + dx, cu.top + dy + 3 * u), Size(kotlin.math.abs(dx), cu.height - 3 * u))
+        }
+        // El canto de las hojas del libro mayor, con sus pliegos; su filo del lado de la luz (la luna) o del frío.
         drawRect(c(CARA), Offset(cu.left + 3 * u, cu.top + 3 * u), Size(cu.width, cu.height))
+        drawLine(if (e.noche) LUNA.copy(alpha = 0.55f) else if (oscuro) FRIO_TAPA.copy(alpha = 0.4f) else sombra(0.3f), Offset(cu.right + 2.6f * u, cu.top + 4 * u), Offset(cu.right + 2.6f * u, cu.bottom + 2 * u), 0.9f * u)
+        drawLine(sombra(0.3f), Offset(cu.left + 4 * u, cu.bottom + 2.4f * u), Offset(cu.right + 2 * u, cu.bottom + 2.4f * u), 0.9f * u)
         for (k in 1..4) {
             drawLine(c(LATON_OSC).copy(alpha = 0.35f), Offset(cu.left + 8 * u, cu.bottom + k * 0.6f * u), Offset(cu.right + 2 * u, cu.bottom + k * 0.6f * u), 0.4f * u)
             drawLine(c(LATON_OSC).copy(alpha = 0.35f), Offset(cu.right + k * 0.6f * u, cu.top + 6 * u), Offset(cu.right + k * 0.6f * u, cu.bottom + 2 * u), 0.4f * u)
@@ -2231,20 +2282,21 @@ object EstanteVapor : DisenoBiblioteca {
         // La tapa de cuero, que gira sobre el lomo al abrirse.
         val sx = 1f - a
         if (sx > 0.02f) scale(sx, 1f, Offset(bisagra, cu.center.y)) {
-            drawRoundRect(cuero, cu.topLeft, cu.size, CornerRadius(3 * u))
-            // El grano del cuero y sus bordes gastados.
-            for (j in 0 until 140) drawCircle(Color.Black.copy(alpha = 0.1f), (0.5f + 0.6f * azar(e.semilla, 300 + j)) * u, Offset(cu.left + cu.width * azar(e.semilla, 100 + j), cu.top + cu.height * azar(e.semilla, 200 + j)))
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(cu.left, cu.bottom - 4 * u), Size(cu.width, 4 * u))
-            drawRect(Color.White.copy(alpha = 0.06f), Offset(cu.left, cu.top), Size(cu.width, 3 * u))
+            drawRoundRect(lt.cuero, cu.topLeft, cu.size, CornerRadius(3 * u))
+            // El grano del cuero y sus bordes gastados; el filo de la luz arriba y, en el canto, el del otro lado.
+            for (j in 0 until 140) drawCircle(sombra(0.1f), (0.5f + 0.6f * azar(e.semilla, 300 + j)) * u, Offset(cu.left + cu.width * azar(e.semilla, 100 + j), cu.top + cu.height * azar(e.semilla, 200 + j)))
+            drawRect(sombra(0.2f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
+            drawRect(sombra(0.2f), Offset(cu.left, cu.bottom - 4 * u), Size(cu.width, 4 * u))
+            drawLine(lt.filo.copy(alpha = if (oscuro || e.noche) 0.4f else 0.3f), Offset(cu.left + 3 * u, cu.top + 0.8f * u), Offset(cu.right - 3 * u, cu.top + 0.8f * u), 1 * u)
+            if (oscuro || e.noche) drawLine((if (e.noche) LUNA else lt.contra).copy(alpha = if (e.noche) 0.5f else 0.32f), Offset(cu.right - 0.8f * u, cu.top + 3 * u), Offset(cu.right - 0.8f * u, cu.bottom - 3 * u), 1 * u)
             // Las filas de remaches, arriba y abajo.
             val k = cu.height * 0.15f
             var rx = bisagra + 10 * u
             while (rx < cu.right - k * 1.1f) {
                 listOf(cu.top + 5 * u, cu.bottom - 5 * u).forEach { ry ->
-                    drawCircle(Color.Black.copy(alpha = 0.3f), 1.8f * u, Offset(rx + 0.5f * u, ry + 0.6f * u))
+                    drawCircle(sombra(0.3f), 1.8f * u, Offset(rx + 0.5f * lado * u, ry + 0.6f * u))
                     drawCircle(c(LATON), 1.6f * u, Offset(rx, ry))
-                    drawCircle(c(LATON_LUZ), 0.6f * u, Offset(rx - 0.5f * u, ry - 0.5f * u))
+                    drawCircle(c(LATON_LUZ), 0.6f * u, Offset(rx - 0.5f * lado * u, ry - 0.5f * u))
                 }
                 rx += 12 * u
             }
@@ -2259,16 +2311,18 @@ object EstanteVapor : DisenoBiblioteca {
                 drawCircle(c(LATON_LUZ), 0.7f * u, Offset(o.x + s.x * k * 0.28f - 0.5f * u, o.y + s.y * k * 0.28f - 0.5f * u))
             }
             // La placa grande de latón, remachada, con su filete grabado.
-            val pl = Rect(w * 0.2f, h * 0.11f, w * 0.83f, h * 0.87f)
-            drawRect(Color.Black.copy(alpha = 0.3f), pl.topLeft + Offset(1.2f * u, 1.6f * u), pl.size)
+            drawRect(sombra(0.3f), pl.topLeft + Offset(1.2f * lado * u, 1.6f * u), pl.size)
             drawRect(c(LATON), pl.topLeft, pl.size)
+            // La placa recibe la luz de su lado: ese canto encendido y el de enfrente en sombra (en el sueño, la luna por la derecha).
+            drawRect(lt.filo.copy(alpha = if (oscuro || e.noche) 0.32f else 0.26f), Offset(if (e.noche) pl.right - 2.4f * u else pl.left, pl.top), Size(2.4f * u, pl.height))
+            drawRect(sombra(0.2f), Offset(if (e.noche) pl.left else pl.right - 2.4f * u, pl.top), Size(2.4f * u, pl.height))
             drawRect(c(LATON_LUZ), pl.topLeft, Size(pl.width, 1.4f * u))
             drawRect(c(LATON_OSC), Offset(pl.left, pl.bottom - 1.4f * u), Size(pl.width, 1.4f * u))
             drawRect(c(LATON_OSC), pl.topLeft, pl.size, style = Stroke(0.8f * u))
             drawRect(c(LATON_OSC).copy(alpha = 0.7f), pl.deflate(4 * u).topLeft, pl.deflate(4 * u).size, style = Stroke(0.6f * u))
             listOf(Offset(pl.left + 8 * u, pl.top + 8 * u), Offset(pl.right - 8 * u, pl.top + 8 * u), Offset(pl.left + 8 * u, pl.bottom - 8 * u), Offset(pl.right - 8 * u, pl.bottom - 8 * u)).forEach { o ->
                 drawCircle(c(LATON_OSC), 2.2f * u, o)
-                drawCircle(c(LATON_LUZ), 0.8f * u, Offset(o.x - 0.6f * u, o.y - 0.6f * u))
+                drawCircle(c(LATON_LUZ), 0.8f * u, Offset(o.x - 0.6f * lado * u, o.y - 0.6f * u))
             }
             // El rótulo grabado, entre dos engranes pequeños.
             val rotulo = Rect(pl.left + 14 * u, h * 0.135f, pl.right - 14 * u, h * 0.215f)
@@ -2280,7 +2334,7 @@ object EstanteVapor : DisenoBiblioteca {
             }
             // La tarjeta crema en su portatarjetas, donde va el extracto.
             val tarjeta = Rect(w * 0.235f, h * 0.235f, w * 0.795f, h * 0.64f)
-            drawRect(Color.Black.copy(alpha = 0.3f), Offset(tarjeta.left, tarjeta.top), Size(tarjeta.width, 1.2f * u))
+            drawRect(sombra(0.3f), Offset(tarjeta.left, tarjeta.top), Size(tarjeta.width, 1.2f * u))
             drawRect(tarjetaTapa(oscuro, e.noche), Offset(tarjeta.left, tarjeta.top + 1.2f * u), Size(tarjeta.width, tarjeta.height - 1.2f * u))
             drawRect(c(LATON_OSC), tarjeta.topLeft, tarjeta.size, style = Stroke(1.2f * u))
             drawRect(c(LATON_LUZ).copy(alpha = 0.6f), Offset(tarjeta.left - 1.6f * u, tarjeta.bottom + 0.6f * u), Size(tarjeta.width + 3.2f * u, 0.8f * u))
@@ -2297,39 +2351,40 @@ object EstanteVapor : DisenoBiblioteca {
                 textoEn(medidor, palabrasTapa(e.palabras), Rect(pl.left + 14 * u, h * 0.792f, pl.right - 14 * u, h * 0.85f), LetraExtra.bitter, c(HIERRO_OSC).copy(alpha = 0.75f), 8.5f, minimo = 6f)
             }
             // El engrane estampado en dorado, junto al canto; de noche, una luna.
-            val ce = Offset(w * 0.9f, cu.center.y)
             val re = minOf(w * 0.04f, h * 0.075f)
             if (e.noche) {
                 drawCircle(LUNA, re, ce)
-                drawCircle(cuero, re * 0.84f, Offset(ce.x + re * 0.45f, ce.y - re * 0.25f))
+                drawCircle(lt.rueda, re * 0.84f, Offset(ce.x + re * 0.45f, ce.y - re * 0.25f))
                 drawCircle(LUNA.copy(alpha = 0.7f), 0.9f * u, Offset(ce.x - re * 0.3f, ce.y + re * 1.7f))
                 drawCircle(LUNA.copy(alpha = 0.6f), 0.7f * u, Offset(ce.x + re * 0.6f, ce.y - re * 1.8f))
             } else {
-                drawPath(engrane(ce, re, 10), Color.Black.copy(alpha = 0.25f))
+                drawPath(engrane(ce, re, 10), sombra(0.28f))
                 drawPath(engrane(Offset(ce.x - 0.6f * u, ce.y - 0.6f * u), re, 10), c(LATON_LUZ).copy(alpha = 0.75f))
-                drawCircle(cuero, re * 0.34f, Offset(ce.x - 0.6f * u, ce.y - 0.6f * u))
+                drawCircle(lt.rueda, re * 0.34f, Offset(ce.x - 0.6f * u, ce.y - 0.6f * u))
             }
-            if (a > 0f) drawRoundRect(Color.Black.copy(alpha = 0.35f * a), cu.topLeft, cu.size, CornerRadius(3 * u))
+            if (a > 0f) drawRoundRect(sombra(0.35f * a), cu.topLeft, cu.size, CornerRadius(3 * u))
         }
         if (a > 0.01f && sx > 0.02f) {
             val borde = bisagra + (cu.right - bisagra) * sx
-            drawRect(Color.Black.copy(alpha = 0.18f), Offset(borde, cu.top), Size(14 * u * kotlin.math.sin(Math.PI.toFloat() * a), cu.height))
+            drawRect(sombra(0.18f), Offset(borde, cu.top), Size(14 * u * kotlin.math.sin(Math.PI.toFloat() * a), cu.height))
         }
-        // El lomo, redondeado, con sus nervios y los casquillos de latón arriba y abajo.
+        // El lomo, redondeado, con sus nervios y los casquillos de latón arriba y abajo: de día y en oscuro mira a la luz (su arista
+        // encendida); en el sueño queda del lado hondo.
         drawRect(cuero, cu.topLeft, Size(bisagra - cu.left, cu.height))
-        drawRect(Color.Black.copy(alpha = 0.32f), cu.topLeft, Size(bisagra - cu.left, cu.height))
-        drawRect(Color.White.copy(alpha = 0.07f), Offset(cu.left + (bisagra - cu.left) * 0.35f, cu.top), Size((bisagra - cu.left) * 0.2f, cu.height))
+        drawRect(sombra(if (e.noche) 0.4f else 0.3f), cu.topLeft, Size(bisagra - cu.left, cu.height))
+        drawRect(lt.filo.copy(alpha = if (e.noche) 0.04f else if (oscuro) 0.14f else 0.09f), Offset(cu.left + (bisagra - cu.left) * 0.35f, cu.top), Size((bisagra - cu.left) * 0.2f, cu.height))
+        if (!e.noche) drawLine(lt.filo.copy(alpha = if (oscuro) 0.45f else 0.3f), Offset(cu.left + 0.7f * u, cu.top + 3 * u), Offset(cu.left + 0.7f * u, cu.bottom - 3 * u), 1 * u)
         listOf(0.2f, 0.4f, 0.6f, 0.8f).forEach { f ->
             val ny = cu.top + cu.height * f
-            drawRect(Color.Black.copy(alpha = 0.32f), Offset(cu.left, ny + 1.8f * u), Size(bisagra - cu.left, 1.4f * u))
-            drawRect(Color.White.copy(alpha = 0.14f), Offset(cu.left, ny), Size(bisagra - cu.left, 1.8f * u))
+            drawRect(sombra(0.32f), Offset(cu.left, ny + 1.8f * u), Size(bisagra - cu.left, 1.4f * u))
+            drawRect(lt.filo.copy(alpha = if (e.noche) 0.08f else 0.14f), Offset(cu.left, ny), Size(bisagra - cu.left, 1.8f * u))
             drawLine(c(LATON).copy(alpha = 0.75f), Offset(cu.left + 2 * u, ny - 1.4f * u), Offset(bisagra - 2 * u, ny - 1.4f * u), 0.6f * u)
         }
         listOf(cu.top to 1f, cu.bottom to -1f).forEach { (y, s) ->
             drawRect(c(LATON), Offset(cu.left, if (s > 0) y else y - h * 0.05f), Size(bisagra - cu.left, h * 0.05f))
             drawCircle(c(LATON_OSC), 1.4f * u, Offset((cu.left + bisagra) / 2, y + s * h * 0.025f))
         }
-        drawLine(Color.Black.copy(alpha = 0.4f), Offset(bisagra, cu.top), Offset(bisagra, cu.bottom), 1 * u)
+        drawLine(sombra(0.4f), Offset(bisagra, cu.top), Offset(bisagra, cu.bottom), 1 * u)
     }
 
     // ---------------------------------------------------------------- la página y el escritor
