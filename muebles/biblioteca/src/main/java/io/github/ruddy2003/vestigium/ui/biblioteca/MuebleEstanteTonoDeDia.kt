@@ -90,11 +90,12 @@ internal fun recogerClaroNoche(c: Color, techo: Float, s: Float): Color {
  * sobre el fondo con su alfa. De noche el volumen ya no es claro u oscuro según la escala de noche, sino según su color de día y
  * la luz; un umbral fijo de luminancia deja a los colores de en medio con la tinta que menos se lee.
  */
-internal fun tintaQueSeLee(fondo: Color, a: Color, b: Color): Color {
+internal fun tintaQueSeLee(fondo: Color, a: Color, b: Color): Color =
+    if (contrasteSobre(fondo, a) >= contrasteSobre(fondo, b)) a else b
+
+/** El contraste de luminancia (el de las pautas WCAG, de 1 a 21) de la tinta [t], con su alfa, puesta sobre [fondo]. */
+internal fun contrasteSobre(fondo: Color, t: Color): Float {
     val f = fondo.copy(alpha = 1f)
-    fun contraste(t: Color): Float {
-        val l1 = t.compositeOver(f).luminance(); val l2 = f.luminance()
-        return (maxOf(l1, l2) + 0.05f) / (minOf(l1, l2) + 0.05f)
-    }
-    return if (contraste(a) >= contraste(b)) a else b
+    val l1 = t.compositeOver(f).luminance(); val l2 = f.luminance()
+    return (maxOf(l1, l2) + 0.05f) / (minOf(l1, l2) + 0.05f)
 }
