@@ -5339,7 +5339,9 @@ object EstanteAndalus : DisenoBiblioteca {
  * de fieltro, teñidos del color del ánimo, con su tablilla de abedul (el día y el mes corto).
  * La tapa es un pothi tumbado y grande: las puntas de la tabla con el nudo infinito, el paño amarillo con el paño
  * crema cosido (la fecha y lo escrito), la cinta y la etiqueta azul con la cuenta; al abrirse la tela se aparta hacia
- * las puntas y deja ver la hoja larga (de noche, una luna en la etiqueta y las estrellas del toono).
+ * las puntas y deja ver la hoja larga (de noche, una luna en la etiqueta y las estrellas del toono). Descansa en la mesa
+ * naranja de la libreta, con una sombra blanda con color; en modo oscuro, con la lámpara de sebo chica a la derecha, y en el
+ * sueño, con la luna desde arriba a la izquierda (`LuzTapaMongol`).
  */
 object EstanteMongol : DisenoBiblioteca {
     private val ROJO = Color(0xFFB0301F)
@@ -5428,11 +5430,164 @@ object EstanteMongol : DisenoBiblioteca {
         return r
     }
 
+    /** El color de la tela y la madera de la tapa: algo menos hundido que [t] (la lámpara o la luna ponen su luz encima). */
+    private fun tt(c: Color, oscuro: Boolean, noche: Boolean): Color {
+        var r = c
+        if (oscuro) r = mezcla(r, Color(0xFF0F0B09), 0.3f)
+        if (noche) r = mezcla(r, NOCHE, if (oscuro) 0.3f else 0.34f)
+        return r
+    }
+
+    /**
+     * Lo que la tapa le agrega al pothi, armado una vez por tamaño y momento: la mesa naranja de la libreta donde descansa (con
+     * su canto bermellón), una sola sombra blanda con color y la luz del momento. De día, el sol arriba a la izquierda; de noche,
+     * la lámpara de sebo chica en la mesa, a la derecha, y el filo frío de la luna del otro lado; en el sueño, la luna sola,
+     * desde arriba a la izquierda, en los filos y los planos que la miran.
+     */
+    private class LuzTapaMongol(val w: Float, val h: Float, val u: Float, private val oscuro: Boolean, private val noche: Boolean) {
+        private val T = TintaLibretaMongol
+        private fun c(x: Color) = EstanteMongol.tt(x, oscuro, noche)
+        private fun sombra(a: Float) = (if (oscuro || noche) Color(0xFF0B0D24) else Color(0xFF3A2742)).copy(alpha = a)
+        val lampara = oscuro && !noche
+        val cara = Rect(w * 0.035f, h * 0.08f, w * 0.965f, h * 0.79f)
+        val fondo = h * 0.92f
+        val x0 = w * 0.008f; val x1 = w * 0.992f
+        val atras = h * 0.58f; val borde = fondo + 6.5f * u; val pie = borde + 4.5f * u
+        /** El tablero con su luz ya puesta: de día, el sol a la izquierda; de noche, el frío a la izquierda y la lámpara a la
+         *  derecha; en el sueño, la luna a la izquierda. */
+        val tablero = when {
+            lampara -> Brush.horizontalGradient(0f to mezcla(c(T.ALERCE), T.LUNA, 0.2f), 0.45f to c(mezcla(T.NARANJA, T.ALERCE, 0.5f)),
+                0.8f to mezcla(c(T.NARANJA), T.LLAMA, 0.25f), 1f to mezcla(c(T.NARANJA), T.LLAMA, 0.45f), startX = x0, endX = x1)
+            noche -> Brush.horizontalGradient(0f to mezcla(c(T.NARANJA), T.LUNA, 0.3f), 0.6f to c(T.NARANJA), 1f to c(mezcla(T.NARANJA, T.ALERCE, 0.4f)),
+                startX = x0, endX = x1)
+            else -> Brush.horizontalGradient(listOf(c(mezcla(T.NARANJA, T.SOL, 0.22f)), c(T.NARANJA), c(mezcla(T.NARANJA, T.ALERCE, 0.3f))), x0, x1)
+        }
+        /** Lo que se ve del tablero (lo que el pothi no tapa): los dos lados y la franja de delante, en un solo camino. */
+        val visto = Path().apply {
+            moveTo(x0, atras); lineTo(cara.left, atras); lineTo(cara.left, fondo); lineTo(cara.right, fondo); lineTo(cara.right, atras)
+            lineTo(x1, atras); lineTo(x1, borde); lineTo(x0, borde); close()
+        }
+        val fondoTablero = Brush.verticalGradient(listOf(sombra(0.3f), Color.Transparent), atras, atras + 10 * u)
+        val canto = Brush.verticalGradient(listOf(c(T.BERMELLON), c(T.BERMELLON_OSC)), borde, pie)
+        val oro = c(T.ORO).copy(alpha = 0.8f)
+        val bajoCanto = Brush.verticalGradient(listOf(sombra(0.32f), Color.Transparent), pie, pie + 3 * u)
+        // La sombra del pothi en la mesa: de día y en el sueño, a la derecha y delante; con la lámpara, a la izquierda.
+        private val s = 6 * u
+        val lado = if (lampara) Brush.horizontalGradient(listOf(Color.Transparent, sombra(0.42f)), cara.left - s, cara.left)
+            else Brush.horizontalGradient(listOf(sombra(0.4f), Color.Transparent), cara.right, cara.right + s)
+        val ladoEn = if (lampara) Rect(cara.left - s, atras + 4 * u, cara.left, borde) else Rect(cara.right, atras + 4 * u, cara.right + s, fondo)
+        /** Delante, el contacto apretado y la sombra que se abre (de noche, solo el contacto). */
+        val delante = Brush.verticalGradient(0f to sombra(0.5f), 0.22f to sombra(if (lampara) 0.3f else 0.4f), 1f to Color.Transparent,
+            startY = fondo - 0.8f * u, endY = fondo + (if (lampara) 2.5f * u else s))
+        val esquina = if (lampara) null else Brush.radialGradient(listOf(sombra(0.4f), Color.Transparent), Offset(cara.right, fondo), s)
+        val contacto = sombra(0.5f)
+        // La lámpara de sebo chica: tres patas, la taza de hierro con su borde, el sebo, la mecha y la llama.
+        val k = 1.3f * u
+        val base = Offset(minOf(cara.right - 3 * u, w - 7.5f * k), borde - 1.4f * u)
+        private val cy = base.y - 7.5f * k
+        val boca = Rect(base.x - 5.5f * k, cy - 1.5f * k, base.x + 5.5f * k, cy + 1.3f * k)
+        val taza = Path().apply {
+            moveTo(boca.left, boca.center.y)
+            cubicTo(boca.left + 0.5f * k, cy + 5.2f * k, boca.right - 0.5f * k, cy + 5.2f * k, boca.right, boca.center.y); close()
+        }
+        val patas = Path().apply {
+            listOf(-5f, 5f, 0.8f).forEachIndexed { i, dx ->
+                val pie = Offset(base.x + dx * k, base.y - (if (i == 2) 1.6f else 0f) * k)
+                moveTo(base.x + dx * 0.3f * k, cy + 3 * k); quadraticTo(pie.x - dx * 0.1f * k, pie.y - 2 * k, pie.x + dx * 0.25f * k, pie.y)
+            }
+        }
+        val hierro = c(T.HIERRO)
+        val trazoPata = Stroke(1.1f * k, cap = StrokeCap.Round)
+        val tazaLuz = Brush.horizontalGradient(listOf(c(T.HIERRO), mezcla(c(T.HIERRO_LUZ), T.LLAMA, 0.35f)), boca.left, boca.right)
+        val bordeTaza = mezcla(c(T.HIERRO_LUZ), T.LLAMA, 0.5f)
+        val sebo = mezcla(T.SEBO, T.LLAMA, 0.3f)
+        val mecha = Offset(base.x - 1 * k, cy - 1.8f * k)
+        val halo = Brush.radialGradient(listOf(T.LLAMA.copy(alpha = 0.4f), T.LLAMA.copy(alpha = 0.1f), Color.Transparent), Offset(mecha.x, mecha.y - 3 * k), 11 * k)
+        val lengua = Path().apply {
+            val p = mecha
+            moveTo(p.x, p.y + 0.4f * k); cubicTo(p.x - 2.2f * k, p.y - 0.6f * k, p.x - 1f * k, p.y - 4f * k, p.x + 0.2f * k, p.y - 7f * k)
+            cubicTo(p.x + 1f * k, p.y - 4f * k, p.x + 2.1f * k, p.y - 0.6f * k, p.x, p.y + 0.4f * k)
+        }
+        val corazon = Path().apply {
+            val p = mecha
+            moveTo(p.x, p.y); cubicTo(p.x - 1.1f * k, p.y - 0.6f * k, p.x - 0.5f * k, p.y - 2.8f * k, p.x + 0.1f * k, p.y - 4.4f * k)
+            cubicTo(p.x + 0.6f * k, p.y - 2.8f * k, p.x + 1.1f * k, p.y - 0.6f * k, p.x, p.y)
+        }
+        // La luz del momento en los planos: el charco de la lámpara (solo donde llega), el frío de la luna o la luna del sueño.
+        private val radio = minOf(w * 0.55f, 230 * u)
+        val charcoDesde = mecha.x - radio
+        val charco = if (lampara) Brush.radialGradient(0f to T.LLAMA.copy(alpha = 0.45f), 0.3f to T.LLAMA.copy(alpha = 0.24f), 1f to Color.Transparent,
+            center = mecha, radius = radio) else null
+        /** En la tela, grande, el charco es un degradado recto que se apaga hacia la izquierda (pinta menos y es más barato). */
+        val charcoTelaDesde = w * 0.58f
+        val charcoTela = if (lampara) Brush.horizontalGradient(0f to Color.Transparent, 0.6f to T.LLAMA.copy(alpha = 0.16f), 1f to T.LLAMA.copy(alpha = 0.3f),
+            startX = charcoTelaDesde, endX = w * 0.875f) else null
+        val frioHasta = w * 0.4f
+        val frio = if (lampara) Brush.horizontalGradient(listOf(T.LUNA.copy(alpha = 0.2f), Color.Transparent), 0f, frioHasta) else null
+        val luna = if (noche) Brush.linearGradient(listOf(T.LUNA.copy(alpha = 0.3f), T.LUNA.copy(alpha = 0.1f), Color.Transparent), Offset.Zero, Offset(w * 0.75f, h)) else null
+        /** El filo de arriba de la tabla y de la tela, y el de la izquierda. */
+        val filo = when {
+            lampara -> Brush.horizontalGradient(listOf(T.LUNA.copy(alpha = 0.35f), Color.Transparent, T.LLAMA.copy(alpha = 0.55f)), cara.left, cara.right)
+            noche -> Brush.horizontalGradient(listOf(T.LUNA.copy(alpha = 0.75f), T.LUNA.copy(alpha = 0.15f)), cara.left, cara.right)
+            else -> Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.12f)), cara.left, cara.right)
+        }
+        val filoIzq = if (lampara) T.LUNA.copy(alpha = 0.5f) else if (noche) T.LUNA.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.4f)
+        /** El filo del canto de la mesa: frío (o el sol) a la izquierda; con la lámpara, que se entibia hacia la derecha. */
+        val filoMesa = if (lampara) Brush.horizontalGradient(0f to filoIzq, 0.45f to Color.Transparent, 1f to T.LLAMA.copy(alpha = 0.6f), startX = x0, endX = x1)
+            else Brush.horizontalGradient(0f to filoIzq, 0.5f to Color.Transparent, startX = x0, endX = x1)
+        /** Con la lámpara, el canto de delante del pothi se entibia hacia la punta derecha. */
+        val filoFrente = if (lampara) Brush.horizontalGradient(listOf(Color.Transparent, T.LLAMA.copy(alpha = 0.6f)), w * 0.45f, cara.right) else null
+    }
+
+    private val lucesMongol = arrayOfNulls<LuzTapaMongol>(4)
+    private fun lucesMongol(w: Float, h: Float, u: Float, oscuro: Boolean, noche: Boolean): LuzTapaMongol {
+        val i = (if (oscuro) 1 else 0) + (if (noche) 2 else 0)
+        return lucesMongol[i]?.takeIf { it.w == w && it.h == h && it.u == u } ?: LuzTapaMongol(w, h, u, oscuro, noche).also { lucesMongol[i] = it }
+    }
+
+    /** La mesa naranja donde descansa el pothi: el tablero a los lados y delante, el canto bermellón y las sombras con color. */
+    private fun DrawScope.mesaTapa(z: LuzTapaMongol) {
+        val u = z.u
+        drawRect(z.bajoCanto, Offset(z.x0, z.pie), Size(z.x1 - z.x0, 3 * u))
+        drawPath(z.visto, z.tablero)
+        drawPath(z.visto, z.fondoTablero)
+        drawRect(z.canto, Offset(z.x0, z.borde), Size(z.x1 - z.x0, z.pie - z.borde))
+        drawLine(z.oro, Offset(z.x0, z.borde + 0.6f * u), Offset(z.x1, z.borde + 0.6f * u), 0.8f * u)
+        drawLine(z.filoMesa, Offset(z.x0, z.borde), Offset(z.x1, z.borde), 0.8f * u)
+        drawRect(z.lado, z.ladoEn.topLeft, z.ladoEn.size)
+        drawRect(z.delante, Offset(z.cara.left, z.fondo - 0.8f * u), Size(z.cara.width, z.borde - z.fondo + 0.8f * u))
+        z.esquina?.let { drawRect(it, Offset(z.cara.right, z.fondo), Size(6 * u, z.borde - z.fondo)) }
+    }
+
+    /** La luz del momento en el rectángulo de [l] a [r] y de [t] a [b], pintada solo donde llega (el frío, si no es la [tela]). */
+    private fun DrawScope.luzTapa(z: LuzTapaMongol, l: Float, t: Float, r: Float, b: Float, tela: Boolean = false, der: Boolean = true) {
+        if (!tela) z.frio?.let { val x = minOf(r, z.frioHasta); if (x > l) drawRect(it, Offset(l, t), Size(x - l, b - t)) }
+        if (tela) { if (der) z.charcoTela?.let { val x = maxOf(l, z.charcoTelaDesde); if (r > x) drawRect(it, Offset(x, t), Size(r - x, b - t)) } }
+        else z.charco?.let { val x = maxOf(l, z.charcoDesde); if (r > x) drawRect(it, Offset(x, t), Size(r - x, b - t)) }
+        // La luna da en los planos de arriba, no en el canto de delante, que no la mira.
+        z.luna?.let { val y = minOf(b, z.cara.bottom); if (y > t) drawRect(it, Offset(l, t), Size(r - l, y - t)) }
+    }
+
+    /** La lámpara de sebo chica de la noche, en la mesa a la derecha: su sombra apretada, las patas, la taza, el sebo y la llama. */
+    private fun DrawScope.lamparaTapa(z: LuzTapaMongol) {
+        val k = z.k; val b = z.base
+        drawOval(z.contacto, Offset(b.x - 6.5f * k, b.y - 1.2f * k), Size(13 * k, 2.6f * k))
+        drawPath(z.patas, z.hierro, style = z.trazoPata)
+        drawPath(z.taza, z.tazaLuz)
+        drawOval(z.bordeTaza, z.boca.topLeft, z.boca.size)
+        drawOval(z.sebo, Offset(z.boca.left + 1 * k, z.boca.top + 0.6f * k), Size(z.boca.width - 2 * k, z.boca.height - 1.2f * k))
+        drawCircle(z.halo, 11 * k, Offset(z.mecha.x, z.mecha.y - 3 * k))
+        drawPath(z.lengua, Color(0xFFFF9A36))
+        drawPath(z.corazon, Color(0xFFFFF3D6))
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
         val n = e.noche
-        fun c(x: Color) = t(x, oscuro, n)
+        fun c(x: Color) = tt(x, oscuro, n)
+        fun ct(x: Color) = t(x, oscuro, n)
+        val z = lucesMongol(w, h, u, oscuro, n)
         val a = e.abierto.coerceIn(0f, 1f)
         val tela = c(TELAS[(e.semilla and 0x7fffffff) % TELAS.size])
         val madera = c(TAPAS[(azar(e.semilla, 4) * TAPAS.size).toInt().coerceIn(0, TAPAS.size - 1)])
@@ -5440,7 +5595,7 @@ object EstanteMongol : DisenoBiblioteca {
         // El pothi tumbado: la cara de arriba (la tabla) y, delante, el canto con las hojas largas entre las dos tablas.
         val cara = Rect(w * 0.035f, h * 0.08f, w * 0.965f, h * 0.79f)
         val frente = Rect(cara.left, cara.bottom, cara.right, h * 0.92f)
-        drawRect(Color.Black.copy(alpha = 0.25f), Offset(cara.left + 3 * u, cara.top + 5 * u), Size(cara.width, frente.bottom - cara.top))
+        mesaTapa(z)
         drawRect(madera, cara.topLeft, cara.size)
         vetas(cara, Color.Black.copy(alpha = 0.25f), e.semilla, densidad = 0.5f, grosor = 0.7f)
         val g = 4.5f * u
@@ -5461,6 +5616,11 @@ object EstanteMongol : DisenoBiblioteca {
         }
         // Lo que se ve al abrirse la tela: la hoja de arriba, larga, con sus renglones y los dos círculos del cordel.
         val pano = Rect(w * 0.125f, cara.top - 2 * u, w * 0.875f, frente.bottom)
+        // La luz del momento en la tabla y el canto (cerrado, solo en las puntas), y los filos de arriba y de la izquierda.
+        if (a > 0.01f) luzTapa(z, cara.left, cara.top, cara.right, frente.bottom)
+        else { luzTapa(z, cara.left, cara.top, pano.left, frente.bottom); luzTapa(z, pano.right, cara.top, cara.right, frente.bottom) }
+        drawLine(z.filo, Offset(cara.left, cara.top + 0.6f * u), Offset(cara.right, cara.top + 0.6f * u), 1.2f * u)
+        drawLine(z.filoIzq, Offset(cara.left + 0.6f * u, cara.top), Offset(cara.left + 0.6f * u, frente.bottom), 1f * u)
         if (a > 0.01f) {
             val hoja = Rect(pano.left + 2 * u, cara.top + 6 * u, pano.right - 2 * u, cara.bottom - 6 * u)
             drawRect(crema(HOJAS, oscuro, n), hoja.topLeft, hoja.size)
@@ -5481,11 +5641,12 @@ object EstanteMongol : DisenoBiblioteca {
                 drawCircle(c(ROJO).copy(alpha = 0.6f), 6 * u, Offset(hx, hoja.center.y), style = Stroke(0.8f * u))
                 drawCircle(Color.Black.copy(alpha = 0.5f), 1.8f * u, Offset(hx, hoja.center.y))
             }
+            luzTapa(z, hoja.left, hoja.top, hoja.right, hoja.bottom)
         }
         // El paño amarillo que lo envuelve, con sus pliegues y el paño crema cosido encima (ahí va lo escrito). Al abrirse,
         // sus dos mitades se apartan hacia las puntas.
         val panel = Rect(w * 0.17f, h * 0.15f, w * 0.73f, h * 0.72f)
-        fun envoltura() {
+        fun envoltura(der: Boolean) {
             drawRect(tela, pano.topLeft, Size(pano.width, cara.bottom - pano.top))
             drawRect(Color.White.copy(alpha = 0.14f), pano.topLeft, Size(pano.width, (cara.bottom - pano.top) * 0.18f))
             drawRect(Color.White.copy(alpha = 0.07f), Offset(pano.left, pano.top + (cara.bottom - pano.top) * 0.18f), Size(pano.width, (cara.bottom - pano.top) * 0.16f))
@@ -5503,7 +5664,11 @@ object EstanteMongol : DisenoBiblioteca {
             drawRect(crema(CREMA, oscuro, n), dentro.topLeft, dentro.size)
             var px = dentro.left + 2 * u
             while (px < dentro.right - 2 * u) { drawLine(c(CREMA).copy(alpha = 0.7f), Offset(px, panel.top + 1.6f * u), Offset(px + 2 * u, panel.top + 1.6f * u), 0.6f * u); px += 4 * u }
-            textoEn(medidor, e.fecha, Rect(dentro.left + 4 * u, dentro.top + 2 * u, dentro.right - 4 * u, h * 0.315f), letra, c(AZUL), 12.5f, peso = FontWeight.Bold, minimo = 7f)
+            // La luz del momento en la tela y el paño (debajo de las letras, que no pierden contraste), y los filos de la tela.
+            luzTapa(z, pano.left, pano.top, pano.right, pano.bottom, tela = true, der = der)
+            drawLine(z.filo, Offset(pano.left, pano.top + 0.6f * u), Offset(pano.right, pano.top + 0.6f * u), 1.2f * u)
+            if (der) z.filoFrente?.let { drawLine(it, Offset(pano.left, cara.bottom), Offset(pano.right, cara.bottom), 0.9f * u) }
+            textoEn(medidor, e.fecha, Rect(dentro.left + 4 * u, dentro.top + 2 * u, dentro.right - 4 * u, h * 0.315f), letra, ct(AZUL), 12.5f, peso = FontWeight.Bold, minimo = 7f)
             drawLine(c(ROJO).copy(alpha = 0.6f), Offset(dentro.left + 10 * u, h * 0.318f), Offset(dentro.right - 10 * u, h * 0.318f), 0.7f * u)
             val ry = (h * 0.67f + dentro.bottom) / 2
             listOf(-1f, 1f).forEach { s -> drawPath(Path().apply { moveTo(dentro.center.x + s * 4 * u, ry); lineTo(dentro.center.x + s * 40 * u, ry) }, c(ROJO).copy(alpha = 0.6f), style = Stroke(0.7f * u)) }
@@ -5511,36 +5676,38 @@ object EstanteMongol : DisenoBiblioteca {
         }
         val sx = 1f - 0.86f * a
         val medio = pano.center.x
-        scale(sx, 1f, Offset(pano.left, pano.center.y)) { clipRect(pano.left - 1 * u, 0f, medio + 0.5f * u, h) { envoltura() } }
-        scale(sx, 1f, Offset(pano.right, pano.center.y)) { clipRect(medio - 0.5f * u, 0f, pano.right + 1 * u, h) { envoltura() } }
+        scale(sx, 1f, Offset(pano.left, pano.center.y)) { clipRect(pano.left - 1 * u, 0f, medio + 0.5f * u, h) { envoltura(false) } }
+        scale(sx, 1f, Offset(pano.right, pano.center.y)) { clipRect(medio - 0.5f * u, 0f, pano.right + 1 * u, h) { envoltura(true) } }
         // La cinta roja que lo ata (una vuelta más cuanto más escribiste) y la etiqueta azul colgando, con la cuenta y el
         // sello; de noche, una luna. Al abrirse, la cinta ya está suelta.
         val suelta = (1f - a * 2.5f).coerceIn(0f, 1f)
+        // Con la lámpara, la cinta y la etiqueta, que le quedan cerca, toman algo de su calor.
+        fun cl(x: Color) = if (z.lampara) mezcla(x, TintaLibretaMongol.LLAMA, 0.14f) else x
         if (suelta > 0f) {
             val vueltas = 1 + ((e.palabras / 800f).coerceIn(0f, 1f) * 2).toInt()
             for (j in 0 until vueltas) {
                 val x = w * 0.75f + j * 3.4f * u
-                drawRect(c(CINTA).copy(alpha = suelta), Offset(x, pano.top), Size(2.4f * u, pano.height))
+                drawRect(cl(c(CINTA)).copy(alpha = suelta), Offset(x, pano.top), Size(2.4f * u, pano.height))
                 drawRect(Color.White.copy(alpha = 0.18f * suelta), Offset(x, pano.top), Size(0.7f * u, pano.height))
             }
             val nudo = Offset(w * 0.75f + vueltas * 1.7f * u, cara.top + 8 * u)
-            drawCircle(c(CINTA).copy(alpha = suelta), 3.6f * u, nudo)
+            drawCircle(cl(c(CINTA)).copy(alpha = suelta), 3.6f * u, nudo)
             val et = Rect(w * 0.785f, cara.top + 12 * u, w * 0.85f, h * 0.76f)
             val punta = et.width * 0.5f
-            drawLine(c(CINTA).copy(alpha = suelta), nudo, Offset(et.center.x, et.top + 2 * u), 1.2f * u)
+            drawLine(cl(c(CINTA)).copy(alpha = suelta), nudo, Offset(et.center.x, et.top + 2 * u), 1.2f * u)
             val etiqueta = Path().apply {
                 moveTo(et.left, et.top); lineTo(et.right, et.top); lineTo(et.right, et.bottom - punta)
                 lineTo(et.center.x, et.bottom); lineTo(et.left, et.bottom - punta); close()
             }
             drawPath(etiqueta, Color.Black.copy(alpha = 0.22f * suelta))
-            drawPath(etiqueta, c(AZUL).copy(alpha = suelta))
+            drawPath(etiqueta, cl(c(AZUL)).copy(alpha = suelta))
             val dentro = Rect(et.left + 2 * u, et.top + 2 * u, et.right - 2 * u, et.bottom - punta - 1 * u)
-            drawRect(crema(CREMA, oscuro, n).copy(alpha = suelta), dentro.topLeft, dentro.size)
+            drawRect(cl(crema(CREMA, oscuro, n)).copy(alpha = suelta), dentro.topLeft, dentro.size)
             val rs = minOf(dentro.width * 0.3f, 5 * u)
             val cs = Offset(dentro.center.x, dentro.bottom - rs - 3 * u)
             if (!e.vacio && e.palabras > 0) {
                 textoEn(medidor, palabrasTapa(e.palabras), Rect(dentro.left, dentro.top + 2 * u, dentro.right, cs.y - rs - 3 * u), letra,
-                    c(TINTA).copy(alpha = suelta), 10f, vertical = true, peso = FontWeight.Bold, minimo = 6f)
+                    ct(TINTA).copy(alpha = suelta), 10f, vertical = true, peso = FontWeight.Bold, minimo = 6f)
             }
             if (n) {
                 drawCircle(LUNA.copy(alpha = suelta), rs, cs)
@@ -5551,11 +5718,12 @@ object EstanteMongol : DisenoBiblioteca {
                 drawRect(c(CREMA).copy(alpha = 0.7f * suelta), Offset(cs.x - rs * 0.6f, cs.y - rs * 0.6f), Size(rs * 1.2f, rs * 1.2f), style = Stroke(0.5f * u))
             }
         }
-        // De noche, las estrellas que se ven por el toono y su luz fría sobre el fieltro.
+        // De noche, la lámpara de sebo chica en la mesa, delante de la punta derecha.
+        if (z.lampara) lamparaTapa(z)
+        // En el sueño, las estrellas que se ven por el toono (su luz ya está en los filos y los planos que miran a la luna).
         if (n) {
             for (k in 0 until 9) drawCircle(ESTRELLA.copy(alpha = 0.5f + 0.4f * azar(e.semilla, 70 + k)), (0.6f + 0.8f * azar(e.semilla, 80 + k)) * u,
                 Offset(w * azar(e.semilla, 90 + k), h * 0.06f * azar(e.semilla, 100 + k) + 1 * u))
-            clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.5f, -h * 0.15f), h * 1.1f, CIELO.copy(alpha = 0.16f)) }
         }
     }
 
