@@ -77,6 +77,12 @@ interface DisenoIdeas {
     fun tintaRotulo(oscuro: Boolean): Color
     /** La letra del rótulo; null, la de la app. */
     val letraRotulo: FontFamily?
+    /**
+     * Si la cuenta del rótulo y su fecha («7 páginas del cronista · mié 11 nov») van en dos renglones cuando en uno no caben ni
+     * achicadas: la cuenta y, debajo, la fecha (para los temas de letra ancha). Por omisión, no: la cuenta se achica hasta un
+     * 20 % y, si aun así no cabe, se corta.
+     */
+    val cuentaEnDos: Boolean get() = false
     /** Cuánto baja el rótulo (con el frente del cajón) cuando el compartimento se abre del todo, en fracciones de su alto. */
     val salida: Float
 
