@@ -32,7 +32,7 @@ APENDICES = ["apendiceA_variables.md", "apendiceB_formulas.md", "apendiceC_funci
 PORTADA = """---
 title: "Vestigium Mei"
 subtitle: "Qué hace la app, cómo y por qué: el paper metodológico"
-date: "Versión de la app: v92 (esquema 15), más el Ideario (esquema 16) y las pantallas de captura (esquema 17) en los capítulos que las describen · 3 de noviembre de 2026"
+date: "Versión de la app: v92 (esquema 15) como base, con los cambios hasta la v292 (esquema 28) en los capítulos y apéndices que los describen · 5 de diciembre de 2026"
 lang: es-MX
 toc-title: "Índice"
 ---
