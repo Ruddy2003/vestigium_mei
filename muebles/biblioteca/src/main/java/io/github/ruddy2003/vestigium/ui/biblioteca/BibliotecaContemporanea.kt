@@ -9499,34 +9499,6 @@ private fun DrawScope.fechaCon(medidor: TextMeasurer, f: String, r: Rect, letra:
 }
 
 // =====================================================================
-//  Ayudantes de la libreta de momentos (solo de este archivo)
-// =====================================================================
-
-/**
- * Cuánto engorda la libreta con sus hojas, de 0 (una hoja) a 1 (240 o más): rápido al principio y cada vez más despacio, para
- * que se note la diferencia entre 1 y 20 hojas sin que con 200 se salga de la escena.
- */
-private fun llenoLibreta(hojas: Int): Float = kotlin.math.sqrt((hojas.coerceIn(1, 240) - 1) / 239f)
-
-/** La apertura en dos tiempos: la primera parte ([corte] de 0 a 1) suelta el cierre; el resto abre. Devuelve (cierre, abre). */
-private fun tiemposLibreta(a: Float, corte: Float = 0.3f): Pair<Float, Float> {
-    val x = a.coerceIn(0f, 1f)
-    return (x / corte).coerceIn(0f, 1f) to ((x - corte * 0.5f) / (1f - corte * 0.5f)).coerceIn(0f, 1f)
-}
-
-/** El canto de las hojas de una libreta tumbada: la franja de [grosor] bajo [r] (y un poco a la derecha), con sus hojas. */
-private fun DrawScope.cantoLibreta(r: Rect, grosor: Float, papel: Color, raya: Color, radio: Float = 0f) {
-    val u = density
-    if (grosor <= 0.3f * u) return
-    val lado = grosor * 0.35f
-    drawRoundRect(papel, Offset(r.left + 2 * u, r.top + lado), Size(r.width - 2 * u + lado, r.height + grosor - lado), CornerRadius(radio))
-    var y = r.bottom + 1.3f * u
-    while (y < r.bottom + grosor - 0.8f * u) { drawLine(raya, Offset(r.left + 3 * u, y), Offset(r.right + lado * (y - r.bottom) / grosor, y), 0.5f * u); y += 1.5f * u }
-    var x = r.right + 1.2f * u
-    while (x < r.right + lado - 0.5f * u) { drawLine(raya, Offset(x, r.top + lado + 2 * u), Offset(x, r.bottom + (x - r.right) / lado * grosor), 0.5f * u); x += 1.5f * u }
-}
-
-// =====================================================================
 //  Ayudantes de las cartas de la Edad Contemporánea
 // =====================================================================
 
