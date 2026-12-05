@@ -18,6 +18,7 @@ import io.github.ruddy2003.vestigium.ui.muebles.granoMueble
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -237,7 +238,16 @@ internal object MuebleEstanteOrden {
             velL.add(1f - (LADO + ObraEstanteOrden.ORILLA) / 2f); velL.add((r.top + r.height * APLIQUE_Y) / w)
         }
         val velas = if (a.lumbre) velL.toFloatArray() else FloatArray(0)
-        LucesOrden.poner(LucesOrden.clave(d.repisas.size, oscuro, noche), velL.toFloatArray(), w / density, repisaPiloto(d.repisas.size, xs))
+        // Las placas de los meses, cada una con la repisa de su tabla, para que la cadena de un manual pase por detrás.
+        val placas = FloatArray(d.placas.size * 5)
+        d.placas.forEachIndexed { i, p ->
+            val k = d.tablas.indexOfFirst { p.r.center.y >= it.top && p.r.center.y <= it.bottom }
+            val cara = d.tablas.getOrNull(k)?.top ?: 0f
+            placas[i * 5] = k.toFloat()
+            placas[i * 5 + 1] = p.r.left / w; placas[i * 5 + 2] = p.r.right / w
+            placas[i * 5 + 3] = (p.r.top - cara) / w; placas[i * 5 + 4] = (p.r.bottom - cara) / w
+        }
+        LucesOrden.poner(LucesOrden.clave(d.repisas.size, oscuro, noche), velL.toFloatArray(), w / density, repisaPiloto(d.repisas.size, xs), placas)
         val cerca: (Offset) -> Float = { p ->
             if (!a.lumbre) 0f
             else if (p.y < apoyo) velaArriba(p.x / w - VELA_X, p.y / w - VELA_Y) * (if (a.dormida) 0.5f else 1f)
@@ -311,11 +321,15 @@ internal object MuebleEstanteOrden {
             val pr = LucesOrden.piloto(v.repisas, oscuro, v.noche)
             val py = CORONA + (pr + 0.42f * ALTO_REPISA.value / FILA) * FILA / anchoDp
             rojo = if (a.oscuro) piloto(fx - LADO * 0.55f, fy - py) * (if (a.dormida) 0.6f else 1f) else 0f
+            // Si en la tabla de su repisa está la placa del mes, la cadena del manual pasa por detrás de ella, como la barra: no
+            // cruza el rótulo.
+            placaMes = placaDetras(v, oscuro, anchoDp)
+            giroEntrada = 0f
             when (clase(v.semilla)) {
                 0 -> {
                     // Alguno, recostado contra el vecino de la izquierda.
                     val r = azar(v.semilla, 22)
-                    if (r > 0.78f) rotate(-3.5f, Offset(0f, size.height)) { manual(v, medidor, a, k, kf, hacia, sol, material) }
+                    if (r > 0.78f) { giroEntrada = -3.5f; rotate(giroEntrada, Offset(0f, size.height)) { manual(v, medidor, a, k, kf, hacia, sol, material) } }
                     else manual(v, medidor, a, k, kf, hacia, sol, material)
                 }
                 1 -> carcaj(v, medidor, a, k, kf, hacia, sol, material)
@@ -323,23 +337,54 @@ internal object MuebleEstanteOrden {
             }
         }
     }
+
+    /**
+     * La placa del mes de la tabla de la repisa de [v], en las coordenadas de su lienzo (con el dp de más arriba y abajo con que
+     * se dibuja), o null si esa tabla no tiene placa. El estante pone el lienzo con su centro en `centro` del interior, a la
+     * izquierda en el píxel entero, y con el pie en la cara de la tabla.
+     */
+    private fun DrawScope.placaDetras(v: Volumen, oscuro: Boolean, anchoDp: Float): Rect? {
+        val p = LucesOrden.placa(v.repisas, oscuro, v.noche, v.repisa) ?: return null
+        val u = density
+        val e = anchoDp * u
+        val izq = (((LADO + v.centro * (1f - 2 * LADO)) * anchoDp - ancho(v.palabras).value / 2f) * u).roundToInt()
+        val h = size.height
+        return Rect(p.left * e - izq, h + p.top * e - 1f * u, p.right * e - izq, h + p.bottom * e + 1f * u)
+    }
 }
 
 /**
- * Dónde arden las velas de los huecos y la del aplique, en qué repisa está el piloto y cuánto mide el estante, apuntado por el
- * estante al dibujarse para que cada volumen (que se dibuja después, en su propio lienzo, y no sabe dónde acaba su repisa) sepa
- * cuánta luz le dan. Las velas, en anchos del estante (x, y, x, y…). La clave es el número de repisas y el momento.
+ * Dónde arden las velas de los huecos y la del aplique, en qué repisa está el piloto, cuánto mide el estante y dónde están las
+ * placas de los meses, apuntado por el estante al dibujarse para que cada volumen (que se dibuja después, en su propio lienzo, y
+ * no sabe dónde acaba su repisa) sepa cuánta luz le dan y por dónde no pasa su cadena. Las velas, en anchos del estante (x, y,
+ * x, y…); las placas, de cinco en cinco (la repisa de su tabla; izquierda y derecha; arriba y abajo desde la cara de la tabla),
+ * en anchos. La clave es el número de repisas y el momento.
  */
 internal object LucesOrden {
     @Volatile private var clave = ""
     @Volatile private var velas = FloatArray(0)
     @Volatile private var ancho = MuebleEstanteOrden.ANCHO_NOMINAL
+    @Volatile private var placas = FloatArray(0)
 
     fun clave(repisas: Int, oscuro: Boolean, noche: Boolean) = "$repisas:$oscuro:$noche"
 
     @Volatile private var piloto = -1
 
-    fun poner(clave: String, v: FloatArray, anchoDp: Float, repisaPiloto: Int) { velas = v; ancho = anchoDp.coerceAtLeast(100f); piloto = repisaPiloto; this.clave = clave }
+    fun poner(clave: String, v: FloatArray, anchoDp: Float, repisaPiloto: Int, placas: FloatArray) {
+        velas = v; ancho = anchoDp.coerceAtLeast(100f); piloto = repisaPiloto; this.placas = placas; this.clave = clave
+    }
+
+    /** La placa del mes en la tabla de la [repisa] (izquierda, arriba, derecha, abajo, en anchos), si se apuntó una. */
+    fun placa(repisas: Int, oscuro: Boolean, noche: Boolean, repisa: Int): Rect? {
+        if (clave != clave(repisas, oscuro, noche)) return null
+        val p = placas
+        var i = 0
+        while (i + 4 < p.size) {
+            if (p[i].toInt() == repisa) return Rect(p[i + 1], p[i + 3], p[i + 2], p[i + 4])
+            i += 5
+        }
+        return null
+    }
 
     /** En qué repisa está el piloto rojo, si se apuntó para este estante; si no, la que diría el estante sin velas. */
     fun piloto(repisas: Int, oscuro: Boolean, noche: Boolean): Int =
