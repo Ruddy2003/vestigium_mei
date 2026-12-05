@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathEffect
@@ -8274,74 +8273,9 @@ private fun fondoBarraFuturo(p: Pagina, tono: Color, f: Float, oscuro: Boolean):
 //  Ayudantes de la libreta de momentos (solo de este archivo)
 // =====================================================================
 
-/**
- * El grosor del bloque de hojas de la libreta según cuántas tiene: crece rápido con las primeras y luego despacio (con la
- * raíz), de [minimo] dp con una hoja hasta [tope] dp con muchas.
- */
-private fun grosorLibreta(hojas: Int, u: Float, minimo: Float = 2.5f, k: Float = 1.3f, tope: Float = 21f): Float =
-    (minimo + k * sqrt(hojas.coerceAtLeast(0).toFloat())).coerceAtMost(tope) * u
-
-/** Dibuja [bloque] con la transformación afín x' = a·x + c·y + tx, y' = b·x + d·y + ty (para las tapas que giran). */
-private inline fun DrawScope.afin(a: Float, b: Float, c: Float, d: Float, tx: Float, ty: Float, crossinline bloque: DrawScope.() -> Unit) {
-    withTransform({ transform(Matrix(floatArrayOf(a, b, 0f, 0f, c, d, 0f, 0f, 0f, 0f, 1f, 0f, tx, ty, 0f, 1f))) }) { bloque() }
-}
-
-/**
- * Una tapa que gira sobre su lomo, a la izquierda (en [x0]), vista desde delante y un poco desde arriba: con [angulo] (en
- * radianes, de 0, cerrada, a π, abierta del todo) el canto libre se acerca al lomo y sube [alza] veces el ancho recorrido.
- * Mientras se ve por fuera (coseno positivo) dibuja [fuera] en las coordenadas de la tapa cerrada (a la derecha del lomo);
- * después, [dentro] en las de la tapa abierta del todo (a la izquierda del lomo), sin espejo. [sombra] (0 a 1) es cuánto
- * se ve de canto, para oscurecerla.
- */
-private inline fun DrawScope.tapaLateral(x0: Float, angulo: Float, alza: Float,
-                                         crossinline fuera: DrawScope.(sombra: Float) -> Unit, crossinline dentro: DrawScope.(sombra: Float) -> Unit) {
-    val co = cos(angulo); val si = sin(angulo)
-    val canto = 1f - kotlin.math.abs(co)
-    if (co >= 0f) afin(co, -si * alza, 0f, 1f, x0 - x0 * co, x0 * si * alza) { fuera(canto) }
-    else afin(-co, si * alza, 0f, 1f, x0 + x0 * co, -x0 * si * alza) { dentro(canto) }
-}
-
-/**
- * Una tapa que gira hacia arriba sobre la bisagra de atrás (en [y0], arriba de la tapa cerrada, de alto [alto]), vista desde
- * delante y un poco desde arriba: con [angulo] (radianes) el canto libre sube; [alza] es cuánto más se ve lo vertical que
- * lo hondo. Mientras se ve por fuera dibuja [fuera] en las coordenadas de la tapa cerrada; cuando ya se levantó, [dentro]
- * en esas mismas coordenadas, con el canto libre arriba (sin espejo). [sombra] (0 a 1) es cuánto se ve de canto.
- */
-private inline fun DrawScope.tapaAlzada(y0: Float, alto: Float, angulo: Float, alza: Float,
-                                        crossinline fuera: DrawScope.(sombra: Float) -> Unit, crossinline dentro: DrawScope.(sombra: Float) -> Unit) {
-    val s = cos(angulo) - alza * sin(angulo)
-    val canto = (1f - kotlin.math.abs(s) / maxOf(1f, alza)).coerceIn(0f, 1f)
-    if (s >= 0f) afin(1f, 0f, 0f, s, 0f, y0 - y0 * s) { fuera(canto) }
-    else afin(1f, 0f, 0f, -s, 0f, y0 + s * alto + y0 * s) { dentro(canto) }
-}
-
-/** Cuánto se ve la tapa alzada por encima de la bisagra, en fracción de su alto cerrada (negativo: aún tapa las hojas). */
-private fun alzadoTapa(angulo: Float, alza: Float): Float = alza * sin(angulo) - cos(angulo)
-
-/**
- * El canto del bloque de hojas en [r] (la cara de delante): rayitas de papel apretadas, alternando [papel] y su sombra, con
- * una que otra hoja que sobresale; [tinta] para las rayas.
- */
-private fun DrawScope.cantoHojas(r: Rect, papel: Color, tinta: Color, semilla: Int) {
-    val u = density
-    if (r.height <= 0.5f) return
-    drawRect(papel, r.topLeft, r.size)
-    var y = r.top + 1.1f * u; var k = 0
-    while (y < r.bottom - 0.3f * u) {
-        val izq = r.left + (1.5f * azar(semilla, 700 + k)) * u
-        val der = r.right - (1.5f * azar(semilla, 800 + k)) * u
-        drawLine(tinta.copy(alpha = 0.12f + 0.16f * azar(semilla, 900 + k)), Offset(izq, y), Offset(der, y), 0.55f * u)
-        y += (1.05f + 0.5f * azar(semilla, 1000 + k)) * u; k++
-    }
-    drawRect(Color.Black.copy(alpha = 0.16f), Offset(r.left, r.bottom - 0.9f * u), Size(r.width, 0.9f * u))
-}
-
 /** Un ancho de texto, para ajustar cintas y placas a lo que dicen. */
 private fun anchoTexto(medidor: TextMeasurer, texto: String, letra: FontFamily, tam: Float, peso: FontWeight = FontWeight.Normal, espaciado: Float = 0f): Float =
     medidor.measure(texto, TextStyle(fontFamily = letra, fontSize = tam.sp, fontWeight = peso, letterSpacing = espaciado.sp), maxLines = 1, softWrap = false).size.width.toFloat()
-
-/** El ángulo de una tapa que gira según cuánto se ha abierto la libreta: rápido al principio, para que a media apertura ya se vea por dentro. */
-private fun giroTapa(abierto: Float): Float = 0.92f * PI.toFloat() * Math.pow(abierto.coerceIn(0f, 1f).toDouble(), 0.7).toFloat()
 
 /** La sombra que echa una tapa medio levantada sobre la hoja, desde [x] hacia la derecha: franjas cada vez más tenues. */
 private fun DrawScope.sombraTapa(x: Float, arriba: Float, ancho: Float, alto: Float, fuerza: Float = 0.24f) {
