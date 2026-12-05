@@ -174,8 +174,10 @@ internal object IndiceLibretaPsicodelia {
         val ink = if (tinta) TrazosTinta.GRABAR else TINTA
         val sombra = if (oscuro) Color.Black.copy(alpha = 0.5f) else (if (tinta) TrazosTinta.GRABAR.copy(alpha = 0.3f) else TrazosCiudad.SOMBRA.copy(alpha = 0.32f))
         rotate(-2f + 4f * azar(e.semilla, 3), Offset(w / 2f, h / 2f)) {
-            if (e.tono != null) {
-                val franja = animoPsicodelia(e.tono, oscuro, tinta, i).let { if (oscuro && !tinta) mezclaPsi(it, TrazosCiudad.PARED_NOCHE, 0.08f) else it }
+            // En una variable local: `tono` es de otro módulo (:muebles:biblioteca) y Kotlin no puede dar por hecho que no es nulo.
+            val tono = e.tono
+            if (tono != null) {
+                val franja = animoPsicodelia(tono, oscuro, tinta, i).let { if (oscuro && !tinta) mezclaPsi(it, TrazosCiudad.PARED_NOCHE, 0.08f) else it }
                 drawPath(f.sombra, sombra)
                 drawPath(f.plana, papel)
                 drawRect(franja, f.franja.topLeft, f.franja.size)
