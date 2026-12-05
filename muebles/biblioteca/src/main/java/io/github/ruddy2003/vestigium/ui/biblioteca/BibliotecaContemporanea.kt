@@ -2195,6 +2195,44 @@ object EstanteVapor : DisenoBiblioteca {
         return r
     }
 
+    /** La luz y la sombra con color de la tapa (las de los muebles), el azul de hollín de la noche y el frío del lado opuesto. */
+    private val LUZ_TAPA = Color(0xFFFFF1D2)
+    private val SOMBRA_TAPA = Color(0xFF2A2436)
+    private val HONDO_TAPA = Color(0xFF14121B)
+    private val FRIO_TAPA = Color(0xFF8FA3C4)
+
+    /**
+     * La luz con lado de la tapa: de día, poca, la ventana arriba a la izquierda; en oscuro, el gas a la izquierda y el frío a la
+     * derecha; en el sueño manda la luna, por la derecha. El degradado del cuero (de dos paradas, el más barato de pintar) se
+     * guarda por tamaño, modo y cuero; [rueda] es su color donde va el engrane o la luna (un disco liso: el mismo pincel con
+     * otro tamaño rehace su sombreador en cada dibujo).
+     */
+    private class LuzTapaVapor(
+        val w: Float, val h: Float, val oscuro: Boolean, val noche: Boolean, val base: Color,
+        val cuero: Brush, val rueda: Color, val filo: Color, val contra: Color, val sombra: Color,
+    )
+    private var luzTapa: LuzTapaVapor? = null
+
+    private fun luzTapaVapor(w: Float, h: Float, oscuro: Boolean, noche: Boolean, cuero: Color, cu: Rect, ce: Offset): LuzTapaVapor {
+        luzTapa?.let { if (it.w == w && it.h == h && it.oscuro == oscuro && it.noche == noche && it.base == cuero) return it }
+        val (claro, hondo) = when {
+            noche -> mezcla(cuero, LUNA, 0.16f) to mezcla(cuero, HONDO_TAPA, 0.3f)
+            oscuro -> mezcla(cuero, GAS, 0.16f) to mezcla(cuero, HONDO_TAPA, 0.3f)
+            else -> mezcla(cuero, LUZ_TAPA, 0.08f) to mezcla(cuero, SOMBRA_TAPA, 0.18f)
+        }
+        // La luna entra por la derecha; el gas y la ventana, por la izquierda.
+        val desde = if (noche) Offset(cu.right, cu.top) else cu.topLeft
+        val hasta = if (noche) Offset(cu.left + cu.width * 0.35f, cu.bottom) else Offset(cu.right - cu.width * 0.2f, cu.bottom)
+        val d = hasta - desde
+        val t = ((ce.x - desde.x) * d.x + (ce.y - desde.y) * d.y) / (d.x * d.x + d.y * d.y)
+        val l = LuzTapaVapor(w, h, oscuro, noche, cuero, Brush.linearGradient(listOf(claro, hondo), desde, hasta), mezclaLibretaVapor(claro, hondo, t),
+            filo = if (noche) LUNA else if (oscuro) GAS else LUZ_TAPA,
+            contra = if (noche) GAS else if (oscuro) FRIO_TAPA else SOMBRA_TAPA,
+            sombra = if (oscuro || noche) HONDO_TAPA else SOMBRA_TAPA)
+        luzTapa = l
+        return l
+    }
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -2203,11 +2241,24 @@ object EstanteVapor : DisenoBiblioteca {
         val cuero = c(CUEROS[(e.semilla and 0x7fffffff) % CUEROS.size])
         val cu = Rect(w * 0.02f, h * 0.05f, w * 0.965f, h * 0.93f)
         val bisagra = cu.left + w * 0.075f
-        // De noche, la lámpara de gas alumbra la mesa por detrás del libro (el único degradado).
-        if (e.noche) mancha(Offset(w * 0.95f, 0f), w * 0.55f, GAS.copy(alpha = 0.28f))
-        drawRoundRect(Color.Black.copy(alpha = 0.22f), cu.topLeft + Offset(3 * u, 5 * u), cu.size, CornerRadius(3 * u))
-        // El canto de las hojas del libro mayor, con sus pliegos.
+        val pl = Rect(w * 0.2f, h * 0.11f, w * 0.83f, h * 0.87f)
+        val ce = Offset(w * 0.9f, cu.center.y)
+        val lt = luzTapaVapor(w, h, oscuro, e.noche, cuero, cu, ce)
+        fun sombra(al: Float) = lt.sombra.copy(alpha = (if (oscuro || e.noche) al * 1.25f else al).coerceIn(0f, 1f))
+        // En el sueño, la luna entra por la derecha y alumbra la mesa detrás del libro.
+        if (e.noche) mancha(Offset(w * 0.95f, 0f), w * 0.55f, LUNA.copy(alpha = 0.2f))
+        // Donde descansa: la sombra blanda y con color que deja en la mesa, del lado contrario a la luz, en tres pasos; solo lo
+        // que asoma (debajo del libro no se pinta: es lo más caro de la tapa).
+        val lado = if (e.noche) -1f else 1f
+        for (k in 1..3) {
+            val dx = lado * 1.6f * u * k; val dy = 2f * u * k
+            drawRect(sombra(0.1f), Offset(cu.left + dx + 3 * u, cu.bottom), Size(cu.width - 3 * u, dy))
+            drawRect(sombra(0.1f), Offset(if (lado > 0) cu.right else cu.left + dx, cu.top + dy + 3 * u), Size(kotlin.math.abs(dx), cu.height - 3 * u))
+        }
+        // El canto de las hojas del libro mayor, con sus pliegos; su filo del lado de la luz (la luna) o del frío.
         drawRect(c(CARA), Offset(cu.left + 3 * u, cu.top + 3 * u), Size(cu.width, cu.height))
+        drawLine(if (e.noche) LUNA.copy(alpha = 0.55f) else if (oscuro) FRIO_TAPA.copy(alpha = 0.4f) else sombra(0.3f), Offset(cu.right + 2.6f * u, cu.top + 4 * u), Offset(cu.right + 2.6f * u, cu.bottom + 2 * u), 0.9f * u)
+        drawLine(sombra(0.3f), Offset(cu.left + 4 * u, cu.bottom + 2.4f * u), Offset(cu.right + 2 * u, cu.bottom + 2.4f * u), 0.9f * u)
         for (k in 1..4) {
             drawLine(c(LATON_OSC).copy(alpha = 0.35f), Offset(cu.left + 8 * u, cu.bottom + k * 0.6f * u), Offset(cu.right + 2 * u, cu.bottom + k * 0.6f * u), 0.4f * u)
             drawLine(c(LATON_OSC).copy(alpha = 0.35f), Offset(cu.right + k * 0.6f * u, cu.top + 6 * u), Offset(cu.right + k * 0.6f * u, cu.bottom + 2 * u), 0.4f * u)
@@ -2231,20 +2282,21 @@ object EstanteVapor : DisenoBiblioteca {
         // La tapa de cuero, que gira sobre el lomo al abrirse.
         val sx = 1f - a
         if (sx > 0.02f) scale(sx, 1f, Offset(bisagra, cu.center.y)) {
-            drawRoundRect(cuero, cu.topLeft, cu.size, CornerRadius(3 * u))
-            // El grano del cuero y sus bordes gastados.
-            for (j in 0 until 140) drawCircle(Color.Black.copy(alpha = 0.1f), (0.5f + 0.6f * azar(e.semilla, 300 + j)) * u, Offset(cu.left + cu.width * azar(e.semilla, 100 + j), cu.top + cu.height * azar(e.semilla, 200 + j)))
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
-            drawRect(Color.Black.copy(alpha = 0.2f), Offset(cu.left, cu.bottom - 4 * u), Size(cu.width, 4 * u))
-            drawRect(Color.White.copy(alpha = 0.06f), Offset(cu.left, cu.top), Size(cu.width, 3 * u))
+            drawRoundRect(lt.cuero, cu.topLeft, cu.size, CornerRadius(3 * u))
+            // El grano del cuero y sus bordes gastados; el filo de la luz arriba y, en el canto, el del otro lado.
+            for (j in 0 until 140) drawCircle(sombra(0.1f), (0.5f + 0.6f * azar(e.semilla, 300 + j)) * u, Offset(cu.left + cu.width * azar(e.semilla, 100 + j), cu.top + cu.height * azar(e.semilla, 200 + j)))
+            drawRect(sombra(0.2f), Offset(cu.right - 4 * u, cu.top), Size(4 * u, cu.height))
+            drawRect(sombra(0.2f), Offset(cu.left, cu.bottom - 4 * u), Size(cu.width, 4 * u))
+            drawLine(lt.filo.copy(alpha = if (oscuro || e.noche) 0.4f else 0.3f), Offset(cu.left + 3 * u, cu.top + 0.8f * u), Offset(cu.right - 3 * u, cu.top + 0.8f * u), 1 * u)
+            if (oscuro || e.noche) drawLine((if (e.noche) LUNA else lt.contra).copy(alpha = if (e.noche) 0.5f else 0.32f), Offset(cu.right - 0.8f * u, cu.top + 3 * u), Offset(cu.right - 0.8f * u, cu.bottom - 3 * u), 1 * u)
             // Las filas de remaches, arriba y abajo.
             val k = cu.height * 0.15f
             var rx = bisagra + 10 * u
             while (rx < cu.right - k * 1.1f) {
                 listOf(cu.top + 5 * u, cu.bottom - 5 * u).forEach { ry ->
-                    drawCircle(Color.Black.copy(alpha = 0.3f), 1.8f * u, Offset(rx + 0.5f * u, ry + 0.6f * u))
+                    drawCircle(sombra(0.3f), 1.8f * u, Offset(rx + 0.5f * lado * u, ry + 0.6f * u))
                     drawCircle(c(LATON), 1.6f * u, Offset(rx, ry))
-                    drawCircle(c(LATON_LUZ), 0.6f * u, Offset(rx - 0.5f * u, ry - 0.5f * u))
+                    drawCircle(c(LATON_LUZ), 0.6f * u, Offset(rx - 0.5f * lado * u, ry - 0.5f * u))
                 }
                 rx += 12 * u
             }
@@ -2259,16 +2311,18 @@ object EstanteVapor : DisenoBiblioteca {
                 drawCircle(c(LATON_LUZ), 0.7f * u, Offset(o.x + s.x * k * 0.28f - 0.5f * u, o.y + s.y * k * 0.28f - 0.5f * u))
             }
             // La placa grande de latón, remachada, con su filete grabado.
-            val pl = Rect(w * 0.2f, h * 0.11f, w * 0.83f, h * 0.87f)
-            drawRect(Color.Black.copy(alpha = 0.3f), pl.topLeft + Offset(1.2f * u, 1.6f * u), pl.size)
+            drawRect(sombra(0.3f), pl.topLeft + Offset(1.2f * lado * u, 1.6f * u), pl.size)
             drawRect(c(LATON), pl.topLeft, pl.size)
+            // La placa recibe la luz de su lado: ese canto encendido y el de enfrente en sombra (en el sueño, la luna por la derecha).
+            drawRect(lt.filo.copy(alpha = if (oscuro || e.noche) 0.32f else 0.26f), Offset(if (e.noche) pl.right - 2.4f * u else pl.left, pl.top), Size(2.4f * u, pl.height))
+            drawRect(sombra(0.2f), Offset(if (e.noche) pl.left else pl.right - 2.4f * u, pl.top), Size(2.4f * u, pl.height))
             drawRect(c(LATON_LUZ), pl.topLeft, Size(pl.width, 1.4f * u))
             drawRect(c(LATON_OSC), Offset(pl.left, pl.bottom - 1.4f * u), Size(pl.width, 1.4f * u))
             drawRect(c(LATON_OSC), pl.topLeft, pl.size, style = Stroke(0.8f * u))
             drawRect(c(LATON_OSC).copy(alpha = 0.7f), pl.deflate(4 * u).topLeft, pl.deflate(4 * u).size, style = Stroke(0.6f * u))
             listOf(Offset(pl.left + 8 * u, pl.top + 8 * u), Offset(pl.right - 8 * u, pl.top + 8 * u), Offset(pl.left + 8 * u, pl.bottom - 8 * u), Offset(pl.right - 8 * u, pl.bottom - 8 * u)).forEach { o ->
                 drawCircle(c(LATON_OSC), 2.2f * u, o)
-                drawCircle(c(LATON_LUZ), 0.8f * u, Offset(o.x - 0.6f * u, o.y - 0.6f * u))
+                drawCircle(c(LATON_LUZ), 0.8f * u, Offset(o.x - 0.6f * lado * u, o.y - 0.6f * u))
             }
             // El rótulo grabado, entre dos engranes pequeños.
             val rotulo = Rect(pl.left + 14 * u, h * 0.135f, pl.right - 14 * u, h * 0.215f)
@@ -2280,7 +2334,7 @@ object EstanteVapor : DisenoBiblioteca {
             }
             // La tarjeta crema en su portatarjetas, donde va el extracto.
             val tarjeta = Rect(w * 0.235f, h * 0.235f, w * 0.795f, h * 0.64f)
-            drawRect(Color.Black.copy(alpha = 0.3f), Offset(tarjeta.left, tarjeta.top), Size(tarjeta.width, 1.2f * u))
+            drawRect(sombra(0.3f), Offset(tarjeta.left, tarjeta.top), Size(tarjeta.width, 1.2f * u))
             drawRect(tarjetaTapa(oscuro, e.noche), Offset(tarjeta.left, tarjeta.top + 1.2f * u), Size(tarjeta.width, tarjeta.height - 1.2f * u))
             drawRect(c(LATON_OSC), tarjeta.topLeft, tarjeta.size, style = Stroke(1.2f * u))
             drawRect(c(LATON_LUZ).copy(alpha = 0.6f), Offset(tarjeta.left - 1.6f * u, tarjeta.bottom + 0.6f * u), Size(tarjeta.width + 3.2f * u, 0.8f * u))
@@ -2297,39 +2351,40 @@ object EstanteVapor : DisenoBiblioteca {
                 textoEn(medidor, palabrasTapa(e.palabras), Rect(pl.left + 14 * u, h * 0.792f, pl.right - 14 * u, h * 0.85f), LetraExtra.bitter, c(HIERRO_OSC).copy(alpha = 0.75f), 8.5f, minimo = 6f)
             }
             // El engrane estampado en dorado, junto al canto; de noche, una luna.
-            val ce = Offset(w * 0.9f, cu.center.y)
             val re = minOf(w * 0.04f, h * 0.075f)
             if (e.noche) {
                 drawCircle(LUNA, re, ce)
-                drawCircle(cuero, re * 0.84f, Offset(ce.x + re * 0.45f, ce.y - re * 0.25f))
+                drawCircle(lt.rueda, re * 0.84f, Offset(ce.x + re * 0.45f, ce.y - re * 0.25f))
                 drawCircle(LUNA.copy(alpha = 0.7f), 0.9f * u, Offset(ce.x - re * 0.3f, ce.y + re * 1.7f))
                 drawCircle(LUNA.copy(alpha = 0.6f), 0.7f * u, Offset(ce.x + re * 0.6f, ce.y - re * 1.8f))
             } else {
-                drawPath(engrane(ce, re, 10), Color.Black.copy(alpha = 0.25f))
+                drawPath(engrane(ce, re, 10), sombra(0.28f))
                 drawPath(engrane(Offset(ce.x - 0.6f * u, ce.y - 0.6f * u), re, 10), c(LATON_LUZ).copy(alpha = 0.75f))
-                drawCircle(cuero, re * 0.34f, Offset(ce.x - 0.6f * u, ce.y - 0.6f * u))
+                drawCircle(lt.rueda, re * 0.34f, Offset(ce.x - 0.6f * u, ce.y - 0.6f * u))
             }
-            if (a > 0f) drawRoundRect(Color.Black.copy(alpha = 0.35f * a), cu.topLeft, cu.size, CornerRadius(3 * u))
+            if (a > 0f) drawRoundRect(sombra(0.35f * a), cu.topLeft, cu.size, CornerRadius(3 * u))
         }
         if (a > 0.01f && sx > 0.02f) {
             val borde = bisagra + (cu.right - bisagra) * sx
-            drawRect(Color.Black.copy(alpha = 0.18f), Offset(borde, cu.top), Size(14 * u * kotlin.math.sin(Math.PI.toFloat() * a), cu.height))
+            drawRect(sombra(0.18f), Offset(borde, cu.top), Size(14 * u * kotlin.math.sin(Math.PI.toFloat() * a), cu.height))
         }
-        // El lomo, redondeado, con sus nervios y los casquillos de latón arriba y abajo.
+        // El lomo, redondeado, con sus nervios y los casquillos de latón arriba y abajo: de día y en oscuro mira a la luz (su arista
+        // encendida); en el sueño queda del lado hondo.
         drawRect(cuero, cu.topLeft, Size(bisagra - cu.left, cu.height))
-        drawRect(Color.Black.copy(alpha = 0.32f), cu.topLeft, Size(bisagra - cu.left, cu.height))
-        drawRect(Color.White.copy(alpha = 0.07f), Offset(cu.left + (bisagra - cu.left) * 0.35f, cu.top), Size((bisagra - cu.left) * 0.2f, cu.height))
+        drawRect(sombra(if (e.noche) 0.4f else 0.3f), cu.topLeft, Size(bisagra - cu.left, cu.height))
+        drawRect(lt.filo.copy(alpha = if (e.noche) 0.04f else if (oscuro) 0.14f else 0.09f), Offset(cu.left + (bisagra - cu.left) * 0.35f, cu.top), Size((bisagra - cu.left) * 0.2f, cu.height))
+        if (!e.noche) drawLine(lt.filo.copy(alpha = if (oscuro) 0.45f else 0.3f), Offset(cu.left + 0.7f * u, cu.top + 3 * u), Offset(cu.left + 0.7f * u, cu.bottom - 3 * u), 1 * u)
         listOf(0.2f, 0.4f, 0.6f, 0.8f).forEach { f ->
             val ny = cu.top + cu.height * f
-            drawRect(Color.Black.copy(alpha = 0.32f), Offset(cu.left, ny + 1.8f * u), Size(bisagra - cu.left, 1.4f * u))
-            drawRect(Color.White.copy(alpha = 0.14f), Offset(cu.left, ny), Size(bisagra - cu.left, 1.8f * u))
+            drawRect(sombra(0.32f), Offset(cu.left, ny + 1.8f * u), Size(bisagra - cu.left, 1.4f * u))
+            drawRect(lt.filo.copy(alpha = if (e.noche) 0.08f else 0.14f), Offset(cu.left, ny), Size(bisagra - cu.left, 1.8f * u))
             drawLine(c(LATON).copy(alpha = 0.75f), Offset(cu.left + 2 * u, ny - 1.4f * u), Offset(bisagra - 2 * u, ny - 1.4f * u), 0.6f * u)
         }
         listOf(cu.top to 1f, cu.bottom to -1f).forEach { (y, s) ->
             drawRect(c(LATON), Offset(cu.left, if (s > 0) y else y - h * 0.05f), Size(bisagra - cu.left, h * 0.05f))
             drawCircle(c(LATON_OSC), 1.4f * u, Offset((cu.left + bisagra) / 2, y + s * h * 0.025f))
         }
-        drawLine(Color.Black.copy(alpha = 0.4f), Offset(bisagra, cu.top), Offset(bisagra, cu.bottom), 1 * u)
+        drawLine(sombra(0.4f), Offset(bisagra, cu.top), Offset(bisagra, cu.bottom), 1 * u)
     }
 
     // ---------------------------------------------------------------- la página y el escritor
@@ -2496,226 +2551,15 @@ object EstanteVapor : DisenoBiblioteca {
 
     // ---------------------------------------------------------------- la libreta de momentos
 
-    /** La tela verde del cuaderno de patentes, el azul de las cianotipias, la madera clara del tablero y el celuloide. */
-    private val TELA_VERDE = Color(0xFF34473C)
-    private val CIANOTIPIA = Color(0xFF2B5C8A)
-    private val TABLERO = Color(0xFFC9A877)
-    private val TABLERO_VETA = Color(0xFF9C7A4C)
-    private val CELULOIDE = Color(0xFFB9D2C2)
-    private val CORREA = Color(0xFF5A3A22)
+    // La libreta (el cuaderno de patentes en el pupitre de la caseta) y su índice están en [MuebleLibretaVapor]
+    // (MuebleLibretaVapor*.kt).
+    override val altoLibreta: Dp = MuebleLibretaVapor.ALTO
 
-    override val altoLibreta: Dp = 256.dp
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) =
+        with(MuebleLibretaVapor) { libreta(e, medidor, oscuro) }
 
-    /**
-     * El cuaderno de patentes sobre la mesa de dibujo, contra el muro de ladrillo tiznado: el tablero de madera clara con un
-     * papel de calco clavado con chinchetas, la regla T de peral apoyada en el canto, la escuadra de celuloide, el compás de
-     * puntas abierto y el lápiz; en el muro, la lámpara de gas en su brazo de hierro. El cuaderno, de tela verde de libro mayor
-     * con lomo de cuero arriba y cantoneras curvas de latón, engorda con las hojas y deja asomar por la derecha las cianotipias
-     * guardadas (una cada 12 hojas, hasta 9). La placa de latón de remate en arco lleva el nombre y la cuenta grabados. Al
-     * abrirse, la correa se desabrocha y cae, y la tapa se levanta sobre el lomo de arriba: dentro, la lámina de la patente
-     * con su engrane dibujado. En modo oscuro, el taller de noche: solo la lámpara de gas alumbra (un degradado; el otro, el
-     * brillo del latón de la placa).
-     */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val (suelta, abre) = tiemposLibreta(e.abierto, 0.34f)
-        val lleno = llenoLibreta(e.hojas)
-        fun c(x: Color) = if (oscuro) mezcla(t(x, true, false), Color(0xFF0A0806), 0.45f) else x
-        fun cp(x: Color) = if (oscuro) mezcla(x, Color(0xFF0A0806), 0.3f) else x
-        // El muro de ladrillo con sus juntas y el tizne.
-        drawRect(c(LADRILLO_JUNTA))
-        var fila = 0; var y = 0f
-        while (y < h * 0.5f) {
-            var x = if (fila % 2 == 0) -12 * u else 0f
-            while (x < w) {
-                drawRect(c(mezcla(LADRILLO, Color.Black, 0.12f * azar(91, fila * 40 + (x / u).toInt()))), Offset(x + 1 * u, y + 1 * u), Size(22 * u, 8 * u))
-                x += 24 * u
-            }
-            y += 10 * u; fila++
-        }
-        drawRect(Color.Black.copy(alpha = 0.18f), Offset(0f, 0f), Size(w, 14 * u))
-        // La lámpara de gas en su brazo, a la izquierda.
-        val gas = Offset(w * 0.1f, h * 0.17f)
-        drawLine(c(HIERRO), Offset(0f, gas.y + 16 * u), Offset(gas.x, gas.y + 16 * u), 2.4f * u)
-        drawLine(c(HIERRO), Offset(gas.x, gas.y + 16 * u), Offset(gas.x, gas.y + 8 * u), 2.4f * u)
-        drawRect(c(LATON), Offset(gas.x - 5 * u, gas.y + 6 * u), Size(10 * u, 3 * u))
-        val tubo = Path().apply { moveTo(gas.x - 6 * u, gas.y + 6 * u); quadraticTo(gas.x - 11 * u, gas.y - 6 * u, gas.x - 5 * u, gas.y - 14 * u)
-            lineTo(gas.x + 5 * u, gas.y - 14 * u); quadraticTo(gas.x + 11 * u, gas.y - 6 * u, gas.x + 6 * u, gas.y + 6 * u); close() }
-        drawPath(tubo, if (oscuro) GAS.copy(alpha = 0.55f) else c(VAPOR).copy(alpha = 0.55f))
-        drawPath(tubo, c(LATON_OSC), style = Stroke(0.8f * u))
-        drawPath(Path().apply { moveTo(gas.x, gas.y + 3 * u); quadraticTo(gas.x - 3.5f * u, gas.y - 2 * u, gas.x, gas.y - 7 * u); quadraticTo(gas.x + 3.5f * u, gas.y - 2 * u, gas.x, gas.y + 3 * u) },
-            if (oscuro) GAS else c(GAS).copy(alpha = 0.5f))
-        drawRect(c(HIERRO), Offset(gas.x - 6 * u, gas.y - 17 * u), Size(12 * u, 3 * u))
-        // La mesa de dibujo: el tablero inclinado de madera clara, con su listón de canto.
-        val tab = Rect(-w * 0.02f, h * 0.36f, w * 1.02f, h * 1.02f)
-        val forma = Path().apply { moveTo(tab.left + w * 0.06f, tab.top); lineTo(tab.right - w * 0.06f, tab.top); lineTo(tab.right, tab.bottom); lineTo(tab.left, tab.bottom); close() }
-        drawPath(forma, c(TABLERO))
-        clipPath(forma) { vetas(tab, c(TABLERO_VETA).copy(alpha = 0.5f), 93, densidad = 0.8f) }
-        drawLine(c(mezcla(TABLERO, Color.Black, 0.35f)), Offset(tab.left + w * 0.06f, tab.top), Offset(tab.right - w * 0.06f, tab.top), 3 * u)
-        // El papel de calco clavado con chinchetas, debajo del cuaderno.
-        val plano = Rect(w * 0.1f, h * 0.42f, w * 0.86f, h * 0.98f)
-        rotate(2.5f, plano.center) {
-            drawRect(Color.Black.copy(alpha = 0.15f), plano.topLeft + Offset(2 * u, 2 * u), plano.size)
-            drawRect(c(mezcla(CARA, CELULOIDE, 0.25f)), plano.topLeft, plano.size)
-            var gx = plano.left + 10 * u
-            while (gx < plano.right) { drawLine(c(CIANOTIPIA).copy(alpha = 0.12f), Offset(gx, plano.top), Offset(gx, plano.bottom), 0.5f * u); gx += 10 * u }
-            var gy = plano.top + 10 * u
-            while (gy < plano.bottom) { drawLine(c(CIANOTIPIA).copy(alpha = 0.12f), Offset(plano.left, gy), Offset(plano.right, gy), 0.5f * u); gy += 10 * u }
-            drawPath(engrane(Offset(plano.left + 26 * u, plano.bottom - 28 * u), 18 * u, 12), c(HIERRO).copy(alpha = 0.45f), style = Stroke(0.8f * u))
-            drawCircle(c(HIERRO).copy(alpha = 0.45f), 5 * u, Offset(plano.left + 26 * u, plano.bottom - 28 * u), style = Stroke(0.8f * u))
-            listOf(plano.topLeft, Offset(plano.right, plano.top)).forEach { p -> drawCircle(c(LATON), 3 * u, p + Offset(if (p.x < w / 2) 5 * u else -5 * u, 5 * u)) }
-        }
-        // La regla T: el cabezal contra el canto izquierdo y la hoja de peral cruzando el tablero.
-        val reglaY = h * 0.47f
-        rotate(-1f, Offset(w * 0.04f, reglaY)) {
-            drawRect(Color.Black.copy(alpha = 0.18f), Offset(w * 0.06f, reglaY + 3 * u), Size(w * 0.9f, 9 * u))
-            drawRect(c(mezcla(TABLON, TABLERO, 0.4f)), Offset(w * 0.06f, reglaY), Size(w * 0.9f, 9 * u))
-            var mx = w * 0.08f
-            var j = 0
-            while (mx < w * 0.95f) { drawLine(c(HIERRO).copy(alpha = 0.6f), Offset(mx, reglaY), Offset(mx, reglaY + (if (j % 5 == 0) 4 else 2) * u), 0.6f * u); mx += 4 * u; j++ }
-            drawRect(c(TABLON), Offset(w * 0.025f, reglaY - 10 * u), Size(10 * u, 29 * u))
-            drawCircle(c(LATON), 1.6f * u, Offset(w * 0.025f + 5 * u, reglaY - 3 * u)); drawCircle(c(LATON), 1.6f * u, Offset(w * 0.025f + 5 * u, reglaY + 12 * u))
-        }
-        // La escuadra de celuloide, a la izquierda, y el lápiz.
-        val esq = Path().apply { moveTo(w * 0.02f, h * 0.62f); lineTo(w * 0.02f, h * 0.97f); lineTo(w * 0.2f, h * 0.97f); close() }
-        drawPath(esq, c(CELULOIDE).copy(alpha = 0.55f))
-        drawPath(esq, c(mezcla(CELULOIDE, Color.Black, 0.4f)), style = Stroke(1 * u))
-        drawPath(Path().apply { moveTo(w * 0.045f, h * 0.76f); lineTo(w * 0.045f, h * 0.93f); lineTo(w * 0.13f, h * 0.93f); close() }, c(TABLERO).copy(alpha = 0.5f))
-        rotate(-28f, Offset(w * 0.9f, h * 0.9f)) {
-            drawRect(c(Color(0xFF2E5A3A)), Offset(w * 0.9f - 22 * u, h * 0.9f - 2 * u), Size(40 * u, 4 * u))
-            drawPath(Path().apply { moveTo(w * 0.9f + 18 * u, h * 0.9f - 2 * u); lineTo(w * 0.9f + 25 * u, h * 0.9f); lineTo(w * 0.9f + 18 * u, h * 0.9f + 2 * u); close() }, c(TABLERO_VETA))
-            drawRect(c(LATON), Offset(w * 0.9f - 22 * u, h * 0.9f - 2 * u), Size(4 * u, 4 * u))
-        }
-        // El compás de puntas, abierto, a la derecha.
-        val bis = Offset(w * 0.9f, h * 0.55f)
-        listOf(Offset(w * 0.85f, h * 0.8f), Offset(w * 0.97f, h * 0.78f)).forEach { p ->
-            drawLine(c(HIERRO_LUZ), bis, p, 2 * u)
-            drawLine(c(HIERRO), Offset(p.x + (bis.x - p.x) * 0.12f, p.y + (bis.y - p.y) * 0.12f), p, 1 * u)
-        }
-        drawCircle(c(LATON), 4 * u, bis); drawCircle(c(LATON_OSC), 1.6f * u, bis)
-        drawLine(c(LATON), bis, Offset(bis.x, bis.y - 8 * u), 2 * u)
-        // La luz de la lámpara de gas.
-        if (oscuro) drawRect(Brush.radialGradient(listOf(GAS.copy(alpha = 0.32f), GAS.copy(alpha = 0.1f), Color.Transparent), gas, w * 0.85f))
-        // El cuaderno de patentes.
-        val ancho = w * 0.56f; val alto = minOf(ancho * 0.7f, h * 0.52f)
-        val r = Rect(w * 0.2f, h * 0.36f, w * 0.2f + ancho, h * 0.36f + alto)
-        val g = (3f + 12f * lleno) * u
-        val lomo = r.top + alto * 0.1f
-        rotate(-2f, r.center) {
-            drawRect(Color.Black.copy(alpha = if (oscuro) 0.35f else 0.22f), r.topLeft + Offset(5 * u, 5 * u + g), r.size)
-            // Las cianotipias guardadas, que asoman por la derecha.
-            val planos = (1 + e.hojas / 12).coerceAtMost(9)
-            for (k in 0 until planos) {
-                val py = r.top + alto * (0.16f + 0.085f * k)
-                val sale = (10f + 10f * azar(e.semilla, 70 + k)) * u
-                rotate(-4f + 8f * azar(e.semilla, 80 + k), Offset(r.right, py)) {
-                    drawRect(c(CIANOTIPIA), Offset(r.right - 30 * u, py), Size(30 * u + sale, alto * 0.12f))
-                    drawLine(Color.White.copy(alpha = 0.5f), Offset(r.right + 2 * u, py + alto * 0.06f), Offset(r.right + sale - 3 * u, py + alto * 0.06f), 0.6f * u)
-                    drawCircle(Color.White.copy(alpha = 0.45f), alto * 0.03f, Offset(r.right + sale * 0.6f, py + alto * 0.06f), style = Stroke(0.6f * u))
-                }
-            }
-            drawRect(c(mezcla(TELA_VERDE, Color.Black, 0.3f)), r.topLeft + Offset(0f, g), r.size)
-            cantoLibreta(r, g * 0.85f, c(CARA), c(LATON_OSC).copy(alpha = 0.5f))
-            // Por dentro, al levantar la tapa: la lámina de la patente.
-            if (abre > 0.01f) {
-                val hoja = Rect(r.left, lomo, r.right, r.bottom)
-                drawRect(cp(CARA), hoja.topLeft, hoja.size)
-                drawRect(c(HIERRO).copy(alpha = 0.6f), hoja.deflate(6 * u).topLeft, hoja.deflate(6 * u).size, style = Stroke(0.8f * u))
-                val ce = Offset(hoja.left + hoja.width * 0.36f, hoja.top + hoja.height * 0.52f)
-                val rr = hoja.height * 0.28f
-                drawPath(engrane(ce, rr, 14), c(HIERRO).copy(alpha = 0.7f), style = Stroke(1 * u))
-                drawCircle(c(HIERRO).copy(alpha = 0.7f), rr * 0.35f, ce, style = Stroke(1 * u))
-                drawPath(engrane(Offset(ce.x + rr * 1.7f, ce.y - rr * 0.3f), rr * 0.7f, 10), c(HIERRO).copy(alpha = 0.6f), style = Stroke(1 * u))
-                drawLine(c(ROJO).copy(alpha = 0.6f), Offset(ce.x - rr * 1.3f, ce.y), Offset(ce.x + rr * 2.6f, ce.y - rr * 0.3f), 0.6f * u)
-                textoEn(medidor, "Fig. 1", Rect(hoja.right - 60 * u, hoja.bottom - 22 * u, hoja.right - 10 * u, hoja.bottom - 9 * u), letra, c(HIERRO), 9f)
-            }
-            // La tapa de tela verde, que se levanta sobre el lomo de arriba.
-            val sy = 1f - abre
-            if (sy > 0.02f) scale(1f, sy, Offset(r.center.x, lomo)) {
-                drawRoundRect(c(TELA_VERDE), r.topLeft, r.size, CornerRadius(3 * u))
-                var ty = r.top
-                while (ty < r.bottom) { drawLine(Color.Black.copy(alpha = 0.06f), Offset(r.left, ty), Offset(r.right, ty), 0.5f * u); ty += 2.4f * u }
-                var tx = r.left
-                while (tx < r.right) { drawLine(Color.White.copy(alpha = 0.03f), Offset(tx, r.top), Offset(tx, r.bottom), 0.5f * u); tx += 2.4f * u }
-                drawRect(c(LATON).copy(alpha = 0.6f), r.deflate(7 * u).topLeft, r.deflate(7 * u).size, style = Stroke(0.8f * u))
-                // Las cantoneras curvas de abajo, con su remache.
-                val e0 = ancho * 0.12f
-                listOf(Offset(r.left, r.bottom) to 1f, Offset(r.right, r.bottom) to -1f).forEach { (p, s) ->
-                    drawPath(Path().apply { moveTo(p.x, p.y); lineTo(p.x + s * e0, p.y); quadraticTo(p.x + s * e0 * 0.5f, p.y - e0 * 0.5f, p.x, p.y - e0); close() }, c(LATON))
-                    drawCircle(c(LATON_OSC), 1.5f * u, Offset(p.x + s * e0 * 0.26f, p.y - e0 * 0.26f))
-                }
-                // La placa de latón con su remate en arco: el nombre y la cuenta grabados.
-                val pl = Rect(r.left + ancho * 0.18f, r.top + alto * 0.24f, r.right - ancho * 0.18f, r.top + alto * 0.66f)
-                val placa = Path().apply { moveTo(pl.left, pl.bottom); lineTo(pl.left, pl.top + pl.height * 0.22f); quadraticTo(pl.center.x, pl.top - pl.height * 0.22f, pl.right, pl.top + pl.height * 0.22f); lineTo(pl.right, pl.bottom); close() }
-                translate(1.2f * u, 1.8f * u) { drawPath(placa, Color.Black.copy(alpha = 0.3f)) }
-                drawPath(placa, Brush.verticalGradient(listOf(cp(LATON_LUZ), cp(LATON), cp(LATON_OSC)), pl.top, pl.bottom))
-                drawPath(placa, c(LATON_OSC), style = Stroke(1 * u))
-                listOf(Offset(pl.left + 5 * u, pl.bottom - 5 * u), Offset(pl.right - 5 * u, pl.bottom - 5 * u), Offset(pl.left + 5 * u, pl.top + pl.height * 0.28f), Offset(pl.right - 5 * u, pl.top + pl.height * 0.28f))
-                    .forEach { drawCircle(c(LATON_OSC), 1.6f * u, it) }
-                textoEn(medidor, e.nombre, Rect(pl.left + 12 * u, pl.top + pl.height * 0.18f, pl.right - 12 * u, pl.top + pl.height * 0.6f), letra, c(HIERRO_OSC), 14f, peso = FontWeight.Bold, minimo = 7.5f)
-                drawLine(c(HIERRO_OSC).copy(alpha = 0.5f), Offset(pl.left + 16 * u, pl.top + pl.height * 0.63f), Offset(pl.right - 16 * u, pl.top + pl.height * 0.63f), 0.7f * u)
-                textoEn(medidor, e.cuenta, Rect(pl.left + 12 * u, pl.top + pl.height * 0.66f, pl.right - 12 * u, pl.bottom - 4 * u), letra, c(HIERRO_OSC).copy(alpha = 0.85f), 9.5f, minimo = 6f)
-                // El engrane estampado en seco, abajo.
-                val eg = Offset(r.center.x, r.top + alto * 0.82f)
-                drawPath(engrane(eg + Offset(0.8f * u, 0.8f * u), alto * 0.09f, 12), Color.Black.copy(alpha = 0.22f))
-                drawPath(engrane(eg, alto * 0.09f, 12), c(mezcla(TELA_VERDE, Color.White, 0.08f)))
-                drawCircle(c(TELA_VERDE), alto * 0.035f, eg)
-                if (abre > 0f) drawRoundRect(Color.Black.copy(alpha = 0.45f * abre), r.topLeft, r.size, CornerRadius(3 * u))
-            }
-            if (abre > 0.01f && sy > 0.02f) {
-                val borde = lomo + (r.bottom - lomo) * sy
-                drawRect(Color.Black.copy(alpha = 0.16f), Offset(r.left, borde), Size(r.width, 14 * u * sin(PI.toFloat() * abre)))
-            }
-            // El lomo de cuero, arriba, con sus nervios.
-            drawRect(c(mezcla(ROJO, CORREA, 0.5f)), r.topLeft, Size(r.width, lomo - r.top))
-            listOf(0.2f, 0.5f, 0.8f).forEach { f -> drawRect(Color.Black.copy(alpha = 0.25f), Offset(r.left + ancho * f - 2 * u, r.top), Size(4 * u, lomo - r.top)) }
-            drawLine(Color.White.copy(alpha = 0.15f), Offset(r.left, r.top + 1 * u), Offset(r.right, r.top + 1 * u), 0.8f * u)
-            // La correa de cuero con su hebilla: al abrir se desabrocha y cae.
-            val queda = 1f - suelta
-            if (queda > 0f) {
-                val cx = r.left + ancho * 0.84f
-                val baja = suelta * alto * 0.5f
-                drawRect(Color.Black.copy(alpha = 0.25f * queda), Offset(cx + 2 * u, r.top + alto * 0.62f + baja), Size(12 * u, alto * 0.38f + g))
-                drawRect(c(CORREA).copy(alpha = queda), Offset(cx, r.top + alto * 0.6f + baja), Size(12 * u, alto * 0.4f + g + 2 * u))
-                drawLine(Color.White.copy(alpha = 0.12f * queda), Offset(cx + 2 * u, r.top + alto * 0.6f + baja), Offset(cx + 2 * u, r.bottom + g), 0.6f * u)
-                val heb = Rect(cx - 3 * u, r.top + alto * 0.58f + baja, cx + 15 * u, r.top + alto * 0.7f + baja)
-                drawRect(c(LATON).copy(alpha = queda), heb.topLeft, heb.size, style = Stroke(2.2f * u))
-                drawLine(c(LATON_OSC).copy(alpha = queda), Offset(heb.center.x, heb.top), Offset(heb.center.x, heb.bottom), 1.4f * u)
-            }
-        }
-    }
-
-    /**
-     * La pestaña del día es una chapa de latón remachada, con el canto de arriba biselado: la letra de la semana grabada
-     * arriba, el día grande en el medio y, abajo, el botón de esmalte del ánimo en su color (sin ánimo, el agujero vacío).
-     */
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, false)
-        val r = Rect(4 * u, 3 * u + 2 * u * azar(e.semilla, 2), w - 4 * u, h - 3 * u)
-        val forma = Path().apply {
-            moveTo(r.left, r.top + 6 * u); lineTo(r.left + 6 * u, r.top); lineTo(r.right - 6 * u, r.top); lineTo(r.right, r.top + 6 * u)
-            lineTo(r.right, r.bottom); lineTo(r.left, r.bottom); close()
-        }
-        translate(1.2f * u, 1.6f * u) { drawPath(forma, Color.Black.copy(alpha = 0.3f)) }
-        drawPath(forma, c(LATON))
-        drawPath(forma, c(LATON_OSC), style = Stroke(1 * u))
-        drawLine(c(LATON_LUZ), Offset(r.left + 6 * u, r.top + 1.2f * u), Offset(r.right - 6 * u, r.top + 1.2f * u), 1 * u)
-        listOf(Offset(r.left + 4.5f * u, r.top + 9 * u), Offset(r.right - 4.5f * u, r.top + 9 * u)).forEach { drawCircle(c(LATON_OSC), 1.4f * u, it); drawCircle(c(LATON_LUZ), 0.6f * u, it - Offset(0.4f * u, 0.4f * u)) }
-        textoEn(medidor, e.semana, Rect(r.left + 8 * u, r.top + 3 * u, r.right - 8 * u, r.top + 13 * u), letra, c(HIERRO_OSC).copy(alpha = 0.75f), 8f, peso = FontWeight.Bold, minimo = 5f)
-        textoEn(medidor, e.dia, Rect(r.left, r.top + 13 * u, r.right, r.top + 33 * u), letra, c(HIERRO_OSC), 18f, peso = FontWeight.Bold, minimo = 9f)
-        val boton = Offset(r.center.x, r.bottom - 8.5f * u)
-        if (e.tono != null) {
-            drawCircle(c(LATON_OSC), 6.5f * u, boton)
-            drawCircle(e.tono, 5.2f * u, boton)
-            drawCircle(Color.White.copy(alpha = 0.35f), 1.4f * u, boton + Offset(-1.8f * u, -1.8f * u))
-        } else {
-            drawCircle(c(LATON_OSC), 4 * u, boton, style = Stroke(1 * u))
-            drawCircle(c(HIERRO_OSC).copy(alpha = 0.6f), 2.6f * u, boton)
-        }
-    }
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) =
+        with(IndiceLibretaVapor) { pestana(e, medidor, oscuro) }
 
     /** El mes, en una placa de latón atornillada a una viga de hierro remachada que cruza toda la franja. */
     override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
@@ -2747,6 +2591,8 @@ object EstanteVapor : DisenoBiblioteca {
     private val PLOMO_OSC = Color(0xFF55595D)
     private val ALAMBRE = Color(0xFFB8862B)
     private val FIELTRO = Color(0xFF7A2E22)
+    /** El cuero de las correas de las cápsulas. */
+    private val CORREA = Color(0xFF5A3A22)
 
     /** Un remache de latón con su brillo. */
     private fun DrawScope.remache(p: Offset, r: Float, oscuro: Boolean) {
