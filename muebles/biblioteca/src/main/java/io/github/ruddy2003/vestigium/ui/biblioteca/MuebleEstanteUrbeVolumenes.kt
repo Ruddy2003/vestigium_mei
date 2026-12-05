@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.biblioteca.MuebleEstanteUrbe.LETRA
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaUrbe.CIELO
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaUrbe.CREMA
@@ -60,13 +61,27 @@ internal fun vivoUrbe(c: Color, f: Float): Color {
     )
 }
 
-/** El cuerpo de una entrada: el color del ánimo, más vivo, con la luz que le llega; o el gris de cartón si no se marcó. */
-private fun cuerpoUrbe(v: Volumen, a: AireUrbe, k: Float): Color =
-    v.tono?.let { a.animo(vivoUrbe(it, if (a.oscuro) 1.35f else 1.75f), k) } ?: a.luz(SIN_ANIMO, k)
+/**
+ * El cuerpo de una entrada: el color del ánimo, más vivo, con la luz que le llega; o el gris de cartón si no se marcó. De
+ * noche, el ánimo con su color de día (no el de la escala de noche, que invierte lo claro y lo oscuro), apagado por la ley del
+ * ánimo según la lámpara o la luna y sin que un ánimo claro brille lejos más que el extremo claro de la escala.
+ */
+private fun cuerpoUrbe(v: Volumen, a: AireUrbe, k: Float): Color {
+    val vivo = if (a.oscuro) 1.35f else 1.75f
+    val t = tonoDeDiaEstante(v.tono, TemaId.URBE, a.oscuro) ?: return a.luz(SIN_ANIMO, k)
+    val c = a.animo(vivoUrbe(t, vivo), k)
+    if (!a.oscuro) return c
+    val kk = k.coerceIn(0f, 1f)
+    return recogerClaroNoche(c, claridadOklab(a.animo(vivoUrbe(extremoClaroDia(TemaId.URBE), vivo), kk)), 0.4f + 0.6f * kk)
+}
 
-/** La tinta que se lee sobre [fondo]: oscura sobre lo claro y crema sobre lo oscuro. */
+/**
+ * La tinta que se lee sobre [fondo]: oscura sobre lo claro y crema sobre lo oscuro. De noche, la de las dos que más se lea
+ * sobre el color de día del ánimo (el umbral era para la escala de noche).
+ */
 private fun plumaUrbe(fondo: Color, a: AireUrbe, k: Float): Color =
-    if (fondo.luminance() > 0.3f) a.tinta.copy(alpha = 0.88f) else a.etiqueta(maxOf(k, 0.3f)).copy(alpha = 0.92f)
+    if (a.oscuro) tintaQueSeLee(fondo, a.tinta.copy(alpha = 0.88f), a.etiqueta(maxOf(k, 0.3f)).copy(alpha = 0.92f))
+    else if (fondo.luminance() > 0.3f) a.tinta.copy(alpha = 0.88f) else a.etiqueta(maxOf(k, 0.3f)).copy(alpha = 0.92f)
 
 /**
  * La marca de la entrada: de día, un sello redondo con una portada de arco (un emblema inventado, no una letra); en los
