@@ -4511,8 +4511,9 @@ object EstanteEgipto : DisenoBiblioteca {
  * falsa, contra el testero de azul maya (en `MuebleEstanteMeso*.kt`, al que este objeto delega): las entradas son el códice
  * cerrado, la bolsa de piel de venado y el rollo de manta. La tapa es un códice grande y de frente: la piel de jaguar con sus
  * rosetas y cuentas de jade, la etiqueta de estuco con la fecha, el día en barras y puntos y las palabras, el cordón con su
- * cuenta (de noche, la luna) y los pliegues por el canto; al abrirse, la tapa gira y deja ver las páginas del biombo con sus
- * signos de días.
+ * cuenta (de noche, la luna) y los pliegues por el canto; descansa en el petate de la libreta, con su sombra teñida y la luz de
+ * cada modo (de día, la puerta; en modo oscuro, la tea; en el sueño, la luna). Al abrirse, la tapa gira y deja ver las páginas
+ * del biombo con sus signos de días.
  */
 object EstanteMeso : DisenoBiblioteca {
     private val CALIZA = Color(0xFFD8CDB4)
@@ -4522,17 +4523,12 @@ object EstanteMeso : DisenoBiblioteca {
     private val CINABRIO = Color(0xFFA3301E)
     private val JADE = Color(0xFF2F7D57)
     private val VIGA = Color(0xFF7A5634)
-    private val VIGA_OSC = Color(0xFF4C3420)
     private val VIGA_LUZ = Color(0xFFA27A50)
     private val CUERDA = Color(0xFFC9B07A)
     private val CUERDA_OSC = Color(0xFF8E7A4E)
-    private val AMATE = Color(0xFFDCC7A0)
     private val NEGRO = Color(0xFF2A1810)
-    private val BARRO = Color(0xFF8A5A36)
     private val BARRO_OSC = Color(0xFF5A3A22)
-    private val TIERRA = Color(0xFF6E5638)
     private val BRASA = Color(0xFFE8804F)
-    private val COPAL = Color(0xFFE8E4DA)
     private val LUNA = Color(0xFFF0EAD0)
     private val CIELO_NOCHE = Color(0xFF141C3A)
     /** Los tonos de la piel de jaguar de las tapas. */
@@ -4605,12 +4601,101 @@ object EstanteMeso : DisenoBiblioteca {
     override val lineasTapa = 3
     override val centradoTapa = true
 
-    /** El estuco de la etiqueta, donde va el extracto: de noche lo alumbra la luna, así que se hunde menos. */
-    private fun estucoTapa(oscuro: Boolean, noche: Boolean): Color {
-        var r = ESTUCO
-        if (oscuro) r = mezcla(r, Color(0xFF100C08), 0.36f)
-        if (noche) r = mezcla(r, NOCHE, 0.3f)
-        return r
+    /** El estuco de la etiqueta, donde va el extracto: en modo oscuro, con algo del calor de la tea; en el sueño, bajo la luna. */
+    private fun estucoTapa(oscuro: Boolean, noche: Boolean): Color = when {
+        noche -> lunaTapa(ESTUCO, oscuro)
+        oscuro -> mezcla(t(ESTUCO, true, false), LLAMA_TAPA, 0.16f)
+        else -> ESTUCO
+    }
+
+    // La luz de la tapa, la de la libreta: la sombra teñida de día, el hondo de la noche, el frío de la luna, el filo del sol y la
+    // llama de la tea de ocote, que en modo oscuro arde a la derecha, fuera del cuadro.
+    private val SOMBRA_TAPA = Color(0xFF3A2436)
+    private val HONDO_TAPA = Color(0xFF0C1019)
+    private val FRIO_TAPA = Color(0xFFAEC4E6)
+    private val FILO_SOL = Color(0xFFFFF1CF)
+    private val LLAMA_TAPA = Color(0xFFFFC46A)
+
+    /** El color de una cosa en el sueño: el suyo, apagado como de noche (en oscuro, más hondo cuanto más oscuro), sin virar a violeta. */
+    private fun lunaTapa(x: Color, oscuro: Boolean): Color {
+        val g = (x.red + x.green + x.blue) / 3f
+        val k = if (oscuro) 0.44f + 0.27f * g else 0.87f
+        val s = if (oscuro) 0.85f else 0.92f
+        fun f(v: Float) = (g + (v - g) * s) * k
+        return Color(f(x.red), f(x.green), f(x.blue) + 0.01f, x.alpha)
+    }
+
+    /** El color de una cosa de la tapa: con la luz del modo o, en el sueño, bajo la luna. */
+    private fun colorTapa(x: Color, oscuro: Boolean, noche: Boolean): Color = if (noche) lunaTapa(x, oscuro) else t(x, oscuro, false)
+
+    /**
+     * Un plano de la tapa con su luz, de su orilla izquierda a la derecha: de día, el sol de la puerta a la izquierda y la sombra
+     * a la derecha; en modo oscuro, el frío hondo a la izquierda y el calor de la tea a la derecha; en el sueño, la luna a la
+     * izquierda y lo hondo a la derecha. [f] lo suaviza o lo acentúa.
+     */
+    private fun ladosTapa(k: Color, oscuro: Boolean, noche: Boolean, f: Float = 1f): Pair<Color, Color> = when {
+        noche -> mezcla(k, FRIO_TAPA, (if (oscuro) 0.12f else 0.22f) * f) to mezcla(k, HONDO_TAPA, (if (oscuro) 0.3f else 0.2f) * f)
+        oscuro -> mezcla(k, HONDO_TAPA, 0.3f * f) to mezcla(k, LLAMA_TAPA, 0.26f * f)
+        else -> mezcla(k, FILO_SOL, 0.14f * f) to mezcla(k, SOMBRA_TAPA, 0.12f * f)
+    }
+
+    /**
+     * La sombra blanda que echa [r] (algo opaco), corrida [d]: llena por dentro y desvanecida en [m] a cada lado de su orilla. Lo
+     * lleno que queda debajo de [r] no se pinta: solo lo que asoma.
+     */
+    private fun DrawScope.sombraTapa(r: Rect, d: Offset, m: Float, color: Color) {
+        val a = r.translate(d).deflate(m); val b = r.translate(d).inflate(m)
+        val tonos = listOf(color, color.copy(alpha = color.alpha * 0.35f), color.copy(alpha = 0f))
+        val x0 = maxOf(a.left, r.left); val x1 = minOf(a.right, r.right)
+        if (a.left < r.left) drawRect(color, a.topLeft, Size(r.left - a.left, a.height))
+        if (a.right > r.right) drawRect(color, Offset(r.right, a.top), Size(a.right - r.right, a.height))
+        if (a.top < r.top) drawRect(color, Offset(x0, a.top), Size(x1 - x0, r.top - a.top))
+        if (a.bottom > r.bottom) drawRect(color, Offset(x0, r.bottom), Size(x1 - x0, a.bottom - r.bottom))
+        drawRect(Brush.horizontalGradient(tonos, a.right, b.right), Offset(a.right, a.top), Size(b.right - a.right, a.height))
+        drawRect(Brush.horizontalGradient(tonos, a.left, b.left), Offset(b.left, a.top), Size(a.left - b.left, a.height))
+        drawRect(Brush.verticalGradient(tonos, a.bottom, b.bottom), Offset(a.left, a.bottom), Size(a.width, b.bottom - a.bottom))
+        drawRect(Brush.verticalGradient(tonos, a.top, b.top), Offset(a.left, b.top), Size(a.width, a.top - b.top))
+        listOf(Rect(b.left, b.top, a.left, a.top) to a.topLeft, Rect(a.right, b.top, b.right, a.top) to a.topRight,
+            Rect(b.left, a.bottom, a.left, b.bottom) to a.bottomLeft, Rect(a.right, a.bottom, b.right, b.bottom) to a.bottomRight).forEach { (q, p) ->
+            drawRect(Brush.radialGradient(tonos, p, 2f * m), q.topLeft, q.size)
+        }
+    }
+
+    /**
+     * Donde descansa el códice: el petate de palma de la libreta, tejido al sesgo (unas tiras hondas y otras claras), con su luz y
+     * su orilla rematada; encima, la sombra del códice (la tapa [codice] y el canto de las páginas [canto]), blanda y con color, al
+     * lado contrario de la luz (de día y en el sueño, abajo a la derecha; con la tea, a la izquierda), y su sombra de contacto.
+     */
+    private fun DrawScope.petateTapa(codice: Rect, canto: Rect, oscuro: Boolean, n: Boolean) {
+        val u = density
+        val p = Rect(1.5f * u, 1.5f * u, size.width - 1.5f * u, size.height - 1.5f * u)
+        val esquina = CornerRadius(2.5f * u)
+        val (izq, der) = ladosTapa(colorTapa(PaletaLibretaMeso.PALMA, oscuro, n), oscuro, n, 1.3f)
+        drawRoundRect(Brush.horizontalGradient(listOf(izq, der), p.left, p.right), p.topLeft, p.size, esquina)
+        // El tejido, en una baldosa que se repite: las tiras hondas a un sesgo y las claras al otro.
+        val clave = "$density:$oscuro:$n"
+        val baldosa = tejidoTapa?.takeIf { it.first == clave }?.second ?: run {
+            val q = maxOf(4, (3.4f * u + 0.5f).toInt()); val s = q.toFloat()
+            ImageBitmap(q, q).also { im ->
+                CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, androidx.compose.ui.graphics.Canvas(im), Size(s, s)) {
+                    val honda = colorTapa(PaletaLibretaMeso.PALMA_OSC, oscuro, n).copy(alpha = 0.5f)
+                    val clara = colorTapa(PaletaLibretaMeso.PALMA_LUZ, oscuro, n).copy(alpha = 0.4f)
+                    for (k in -1..1) drawLine(honda, Offset(k * s, s), Offset(k * s + s, 0f), 0.9f * u)
+                    for (k in -2..1) drawLine(clara, Offset(0f, s * (k + 0.5f)), Offset(s, s * (k + 1.5f)), 0.6f * u)
+                }
+                tejidoTapa = clave to im
+            }
+        }
+        drawRoundRect(androidx.compose.ui.graphics.ShaderBrush(androidx.compose.ui.graphics.ImageShader(baldosa,
+            androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated)), p.topLeft, p.size, esquina)
+        drawRoundRect(colorTapa(PaletaLibretaMeso.PALMA_OSC, oscuro, n), p.topLeft, p.size, esquina, style = Stroke(2.2f * u))
+        drawRoundRect(izq.copy(alpha = 0.7f), p.deflate(1.7f * u).topLeft, p.deflate(1.7f * u).size, esquina, style = Stroke(0.6f * u))
+        val sombra = if (oscuro || n) HONDO_TAPA.copy(alpha = 0.55f) else SOMBRA_TAPA.copy(alpha = 0.34f)
+        val d = if (oscuro && !n) Offset(-4f * u, 2.5f * u) else Offset(3.5f * u, 4f * u)
+        for (r in listOf(codice, canto)) {
+            sombraTapa(r, d, 3.5f * u, sombra)
+            sombraTapa(r, Offset(d.x * 0.15f, 0.8f * u), 0.9f * u, sombra.copy(alpha = minOf(0.8f, sombra.alpha * 1.5f)))
+        }
     }
 
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = legibleAnt(estucoTapa(oscuro, noche), NEGRO, ESTUCO)
@@ -4619,7 +4704,7 @@ object EstanteMeso : DisenoBiblioteca {
     /** Un signo de día pintado en una página del códice: el cuadro con su filete rojo y, dentro, una figura según [k]. */
     private fun DrawScope.signoDia(r: Rect, k: Int, oscuro: Boolean, noche: Boolean) {
         val u = density
-        fun c(x: Color) = t(x, oscuro, noche)
+        fun c(x: Color) = colorTapa(x, oscuro, noche)
         drawRoundRect(c(CINABRIO), r.topLeft, r.size, CornerRadius(r.width * 0.2f), style = Stroke(1.1f * u))
         val o = r.center
         val m = r.width * 0.32f
@@ -4642,26 +4727,48 @@ object EstanteMeso : DisenoBiblioteca {
         }
     }
 
+    /**
+     * Lo ya pintado de la tapa, con su clave, para no repintarlo en cada cuadro (ni al abrirla): el petate con las sombras
+     * (tamaño y luz), la cara de la tapa (además, fecha, palabras y semilla) y la baldosa del tejido. Uno de cada uno: la app
+     * enseña una tapa a la vez.
+     */
+    private var petateHecho: Pair<String, ImageBitmap>? = null
+    private var caraHecha: Pair<String, ImageBitmap>? = null
+    private var tejidoTapa: Pair<String, ImageBitmap>? = null
+
+    /** [dibujo] pintado una vez en una imagen del tamaño del lienzo. */
+    private fun DrawScope.pintadoTapa(dibujo: DrawScope.() -> Unit): ImageBitmap =
+        ImageBitmap(maxOf(1, (size.width + 0.999f).toInt()), maxOf(1, (size.height + 0.999f).toInt())).also { im ->
+            CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, androidx.compose.ui.graphics.Canvas(im), size, dibujo)
+        }
+
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }
 
     private fun DrawScope.dibujarTapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
-        fun c(x: Color) = t(x, oscuro, e.noche)
+        val n = e.noche
+        // En el sueño manda la luna (`lunaTapa`), sin el velo gris de antes; con la tea (modo oscuro), lo de la derecha se calienta.
+        fun c(x: Color) = colorTapa(x, oscuro, n)
+        fun calor(x: Color) = if (oscuro && !n) mezcla(x, LLAMA_TAPA, 0.2f) else x
         val a = e.abierto.coerceIn(0f, 1f)
         val sem = e.semilla and 0x7fffffff
         val piel = c(JAGUARES[sem % JAGUARES.size])
-        val estuco = estucoTapa(oscuro, e.noche)
+        val (pielIzq, pielDer) = ladosTapa(piel, oscuro, n)
+        val estuco = estucoTapa(oscuro, n)
+        val sombra = (if (oscuro || n) HONDO_TAPA else SOMBRA_TAPA).copy(alpha = 0.3f)
         val tapa = Rect(w * 0.025f, h * 0.04f, w * 0.9f, h * 0.96f)
         // Las páginas plegadas en biombo por el canto de la derecha: más pliegues cuanto más escribiste.
         val canto = Rect(tapa.right - 2 * u, h * 0.07f, w * 0.975f, h * 0.93f)
+        val claveP = "$size:$density:$oscuro:$n"
+        drawImage(petateHecho?.takeIf { it.first == claveP }?.second ?: pintadoTapa { petateTapa(tapa, canto, oscuro, n) }.also { petateHecho = claveP to it })
         val pliegues = 4 + ((e.palabras / 800f).coerceIn(0f, 1f) * 6).toInt()
-        drawRect(c(ESTUCO), canto.topLeft, canto.size)
+        drawRect(ladosTapa(c(ESTUCO), oscuro, n, 1.2f).second, canto.topLeft, canto.size)
         for (j in 0 until pliegues) {
             val x = canto.left + canto.width * (j + 0.5f) / pliegues
             drawLine(c(CINABRIO).copy(alpha = 0.55f), Offset(x, canto.top), Offset(x, canto.bottom), 0.7f * u)
-            if (j % 2 == 1) drawRect(Color.Black.copy(alpha = 0.1f), Offset(x, canto.top), Size(canto.width / pliegues, canto.height))
+            if (j % 2 == 1) drawRect(sombra.copy(alpha = 0.16f), Offset(x, canto.top), Size(canto.width / pliegues, canto.height))
         }
         val zigzag = Path().apply {
             moveTo(canto.left, canto.top)
@@ -4679,24 +4786,29 @@ object EstanteMeso : DisenoBiblioteca {
                 val adentro = if (p % 2 == 1) 3 * u else 0f
                 val pag = Rect(x0, tapa.top + adentro, x0 + ancho, tapa.bottom - adentro)
                 drawRect(c(ESTUCO), pag.topLeft, pag.size)
-                if (p % 2 == 1) drawRect(Color.Black.copy(alpha = 0.08f), pag.topLeft, pag.size)
+                if (p % 2 == 1) drawRect(sombra.copy(alpha = 0.12f), pag.topLeft, pag.size)
                 drawLine(c(CALIZA_OSC), Offset(pag.right, pag.top), Offset(pag.right, pag.bottom), 0.8f * u)
                 listOf(0.33f, 0.66f).forEach { f -> drawLine(c(CINABRIO).copy(alpha = 0.7f), Offset(pag.left + 4 * u, pag.top + pag.height * f), Offset(pag.right - 4 * u, pag.top + pag.height * f), 1f * u) }
                 for (fila in 0 until 3) {
                     val y0 = pag.top + pag.height * (fila / 3f) + pag.height * 0.06f
                     val lado0 = minOf(ancho * 0.36f, pag.height * 0.22f)
-                    signoDia(Rect(pag.left + ancho * 0.12f, y0, pag.left + ancho * 0.12f + lado0, y0 + lado0), p * 3 + fila, oscuro, e.noche)
+                    signoDia(Rect(pag.left + ancho * 0.12f, y0, pag.left + ancho * 0.12f + lado0, y0 + lado0), p * 3 + fila, oscuro, n)
                     numeroMaya(1 + (azar(e.semilla, p * 3 + fila) * 18).toInt(), Rect(pag.left + ancho * 0.58f, y0, pag.right - ancho * 0.1f, y0 + lado0), c(NEGRO), c(CINABRIO))
                 }
             }
         }
 
-        // La tapa de piel de jaguar gira sobre el canto izquierdo y deja ver las páginas.
-        withTransform({ scale(1f - 0.93f * a, 1f, Offset(tapa.left, tapa.center.y)) }) {
-            drawRect(Color.Black.copy(alpha = 0.25f), Offset(tapa.left + 2 * u, tapa.top + 3 * u), tapa.size)
-            drawRoundRect(piel, tapa.topLeft, tapa.size, CornerRadius(3 * u))
-            drawRect(Color.White.copy(alpha = 0.1f), tapa.topLeft, Size(tapa.width * 0.05f, tapa.height))
-            drawRect(Color.Black.copy(alpha = 0.16f), Offset(tapa.left, tapa.bottom - tapa.height * 0.06f), Size(tapa.width, tapa.height * 0.06f))
+        // La cara de la tapa de piel de jaguar (no cambia al girar: se pinta una vez en una imagen, abajo).
+        fun DrawScope.cara() {
+            drawRoundRect(Brush.horizontalGradient(listOf(pielIzq, piel, pielDer), tapa.left, tapa.right), tapa.topLeft, tapa.size, CornerRadius(3 * u))
+            // La luz que manda, en la piel y blanda: con la tea, su charco cálido desde la derecha; en el sueño, la luna desde arriba
+            // a la izquierda.
+            if (oscuro || n) {
+                val (luz, foco) = if (n) FRIO_TAPA.copy(alpha = if (oscuro) 0.14f else 0.22f) to tapa.topLeft else LLAMA_TAPA.copy(alpha = 0.24f) to Offset(w * 1.02f, h * 0.45f)
+                drawRoundRect(Brush.radialGradient(listOf(luz, luz.copy(alpha = 0f)), foco, w * 0.55f), tapa.topLeft, tapa.size, CornerRadius(3 * u))
+            }
+            drawRect((if (oscuro || n) FRIO_TAPA else Color.White).copy(alpha = 0.1f), tapa.topLeft, Size(tapa.width * 0.05f, tapa.height))
+            drawRect(sombra.copy(alpha = 0.24f), Offset(tapa.left, tapa.bottom - tapa.height * 0.06f), Size(tapa.width, tapa.height * 0.06f))
             // Las rosetas: anillos rotos en tres arcos con su centro.
             // Las rosetas: anillos rotos en tres arcos con su centro, sembradas por los márgenes que deja la etiqueta.
             val margen = 0.12f
@@ -4708,23 +4820,30 @@ object EstanteMeso : DisenoBiblioteca {
                 val rc = Offset(tapa.left + tapa.width * fx, tapa.top + tapa.height * fy)
                 val rr = (3.2f + 2.6f * azar(e.semilla, 130 + j)) * u
                 val giro = 360f * azar(e.semilla, 190 + j)
-                drawCircle(mezcla(piel, c(ROSETA), 0.2f), rr * 0.7f, rc)
+                drawCircle(mezcla(if (fx < 0.5f) mezcla(pielIzq, piel, fx * 2f) else mezcla(piel, pielDer, fx * 2f - 1f), c(ROSETA), 0.2f), rr * 0.7f, rc)
                 for (s in 0 until 3) {
                     drawArc(c(ROSETA).copy(alpha = 0.85f), giro + s * 120f, 78f, false, Offset(rc.x - rr, rc.y - rr), Size(rr * 2, rr * 2), style = Stroke(1.7f * u, cap = StrokeCap.Round))
                 }
                 drawCircle(c(ROSETA).copy(alpha = 0.55f), rr * 0.3f, rc)
             }
             drawRoundRect(c(BARRO_OSC), tapa.topLeft, tapa.size, CornerRadius(3 * u), style = Stroke(1.4f * u))
+            // Los filos de la luz: el sol (o la luna, en el sueño) arriba y a la izquierda; con la tea, el frío de la luna a la
+            // izquierda y el calor de la llama en el canto de la derecha.
+            val filo = (if (oscuro || n) FRIO_TAPA else FILO_SOL).copy(alpha = if (oscuro && !n) 0.3f else 0.55f)
+            if (!oscuro || n) drawLine(filo, Offset(tapa.left + 3 * u, tapa.top + 0.9f * u), Offset(tapa.right - 4 * u, tapa.top + 0.9f * u), 1f * u)
+            drawLine(filo, Offset(tapa.left + 0.9f * u, tapa.top + 3 * u), Offset(tapa.left + 0.9f * u, tapa.bottom - 4 * u), 1f * u)
+            if (oscuro && !n) drawLine(LLAMA_TAPA.copy(alpha = 0.6f), Offset(tapa.right - 0.9f * u, tapa.top + 3 * u), Offset(tapa.right - 0.9f * u, tapa.bottom - 3 * u), 1.2f * u)
             // Las cuentas de jade en las esquinas.
             listOf(Offset(tapa.left + 6 * u, tapa.top + 6 * u), Offset(tapa.right - 6 * u, tapa.top + 6 * u),
                 Offset(tapa.left + 6 * u, tapa.bottom - 6 * u), Offset(tapa.right - 6 * u, tapa.bottom - 6 * u)).forEach { p ->
-                drawCircle(c(JADE), 3.2f * u, p)
+                drawCircle(if (p.x > w / 2f) calor(c(JADE)) else c(JADE), 3.2f * u, p)
                 drawCircle(Color.White.copy(alpha = 0.35f), 1 * u, Offset(p.x - 1 * u, p.y - 1 * u))
             }
             // La etiqueta de estuco con su filete rojo: la fecha, el extracto, el día en barras y puntos y las palabras.
             val etiqueta = Rect(w * 0.1f, h * 0.11f, w * 0.8f, h * 0.89f)
-            drawRect(Color.Black.copy(alpha = 0.22f), Offset(etiqueta.left + 1.5f * u, etiqueta.top + 2 * u), etiqueta.size)
-            drawRect(estuco, etiqueta.topLeft, etiqueta.size)
+            drawRect(sombra.copy(alpha = 0.32f), Offset(etiqueta.left + 1.5f * u, etiqueta.top + 2 * u), etiqueta.size)
+            val (estucoIzq, estucoDer) = ladosTapa(estuco, oscuro, n, 0.3f)
+            drawRect(Brush.horizontalGradient(listOf(estucoIzq, estuco, estucoDer), etiqueta.left, etiqueta.right), etiqueta.topLeft, etiqueta.size)
             drawRect(c(CINABRIO), etiqueta.topLeft, etiqueta.size, style = Stroke(1.4f * u))
             val filete = etiqueta.deflate(3 * u)
             drawRect(c(CINABRIO).copy(alpha = 0.6f), filete.topLeft, filete.size, style = Stroke(0.6f * u))
@@ -4760,24 +4879,33 @@ object EstanteMeso : DisenoBiblioteca {
             }
             // El cordón de henequén que ciñe el códice de arriba abajo, con su cuenta de jade (de noche, una lunita).
             val xc = w * 0.85f
-            listOf(-1.4f, 1.4f).forEach { d -> drawLine(c(CUERDA), Offset(xc + d * u, tapa.top - 1 * u), Offset(xc + d * u, tapa.bottom + 1 * u), 1.4f * u) }
+            val cuerda = calor(c(CUERDA))
+            listOf(-1.4f, 1.4f).forEach { d -> drawLine(cuerda, Offset(xc + d * u, tapa.top - 1 * u), Offset(xc + d * u, tapa.bottom + 1 * u), 1.4f * u) }
             var yc = tapa.top
-            while (yc < tapa.bottom) { drawLine(c(CUERDA_OSC), Offset(xc - 2 * u, yc), Offset(xc + 2 * u, yc + 2.4f * u), 0.6f * u); yc += 3.2f * u }
+            while (yc < tapa.bottom) { drawLine(calor(c(CUERDA_OSC)), Offset(xc - 2 * u, yc), Offset(xc + 2 * u, yc + 2.4f * u), 0.6f * u); yc += 3.2f * u }
             val cuenta = Offset(xc, h * 0.5f)
             val rc = 5.5f * u
             if (e.noche) {
+                // La luna, que manda en el sueño: su halo frío en la piel y la lunita con sus estrellas.
+                drawCircle(Brush.radialGradient(listOf(LUNA.copy(alpha = 0.3f), LUNA.copy(alpha = 0f)), cuenta, rc * 3.2f), rc * 3.2f, cuenta)
                 drawCircle(LUNA, rc, cuenta)
-                drawCircle(piel, rc * 0.8f, Offset(cuenta.x + rc * 0.45f, cuenta.y - rc * 0.3f))
+                drawCircle(mezcla(piel, pielDer, 0.88f), rc * 0.8f, Offset(cuenta.x + rc * 0.45f, cuenta.y - rc * 0.3f))
                 for (j in 0 until 3) drawCircle(LUNA.copy(alpha = 0.9f), 1.1f * u, Offset(xc + (j - 1) * 5 * u, cuenta.y - rc * (2.4f + (j % 2) * 0.8f)))
             } else {
-                drawCircle(c(JADE), rc, cuenta)
+                drawCircle(calor(c(JADE)), rc, cuenta)
                 drawCircle(mezcla(c(JADE), Color.Black, 0.3f), rc, cuenta, style = Stroke(0.8f * u))
-                drawCircle(Color.White.copy(alpha = 0.35f), rc * 0.35f, Offset(cuenta.x - rc * 0.3f, cuenta.y - rc * 0.3f))
+                drawCircle((if (oscuro) LLAMA_TAPA else Color.White).copy(alpha = 0.35f), rc * 0.35f, Offset(cuenta.x + (if (oscuro) 0.3f else -0.3f) * rc, cuenta.y - rc * 0.3f))
             }
-            drawLine(c(CUERDA), Offset(xc, cuenta.y + rc), Offset(xc + 3 * u, cuenta.y + rc + 9 * u), 1.2f * u)
-            drawLine(c(CUERDA), Offset(xc, cuenta.y + rc), Offset(xc - 2.5f * u, cuenta.y + rc + 10 * u), 1.2f * u)
-            // Al girar, la tapa se oscurece.
-            drawRect(Color.Black.copy(alpha = 0.45f * a), tapa.topLeft, tapa.size)
+            drawLine(cuerda, Offset(xc, cuenta.y + rc), Offset(xc + 3 * u, cuenta.y + rc + 9 * u), 1.2f * u)
+            drawLine(cuerda, Offset(xc, cuenta.y + rc), Offset(xc - 2.5f * u, cuenta.y + rc + 10 * u), 1.2f * u)
+        }
+        // La tapa gira sobre el canto izquierdo y deja ver las páginas.
+        withTransform({ scale(1f - 0.93f * a, 1f, Offset(tapa.left, tapa.center.y)) }) {
+            // Al girar, la tapa echa su sombra en las páginas (cerrada, la del petate ya la pone) y se oscurece.
+            if (a > 0.004f) drawRect(sombra, Offset(tapa.left + 2 * u, tapa.top + 3 * u), tapa.size)
+            val claveC = "$size:$density:$fontScale:$oscuro:${e.fecha}:${e.palabras}:$n:${e.semilla}"
+            drawImage(caraHecha?.takeIf { it.first == claveC }?.second ?: pintadoTapa { cara() }.also { caraHecha = claveC to it })
+            if (a > 0.004f) drawRect(HONDO_TAPA.copy(alpha = 0.45f * a), tapa.topLeft, tapa.size)
         }
     }
 
@@ -4928,249 +5056,14 @@ object EstanteMeso : DisenoBiblioteca {
 
     // ---------------------------------------------------------------- la libreta de momentos
 
-    override val altoLibreta: Dp = 256.dp
+    // El códice en biombo en la banqueta del cuarto del escriba, y su índice, en MuebleLibretaMeso*.kt.
+    override val altoLibreta: Dp = MuebleLibretaMeso.ALTO
 
-    /**
-     * El color de la libreta con su luz: de día, tal cual; en modo oscuro, hundido en la penumbra del cuarto salvo donde llegan
-     * las brasas del brasero ([luz], de 0 lejos a 1 junto a ellas, que además lo entibian).
-     */
-    private fun lc(x: Color, oscuro: Boolean, luz: Float = 0f): Color =
-        if (!oscuro) x else mezcla(mezcla(x, Color(0xFF0B0806), 0.7f - 0.42f * luz), BRASA, 0.14f * luz)
+    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) = with(MuebleLibretaMeso) { libreta(e, medidor, oscuro) }
 
-    /** Una rosa de la piel de jaguar: cinco manchas en corro alrededor de un centro más oscuro. */
-    private fun DrawScope.rosetaLib(c0: Offset, r: Float, piel: Color, mancha: Color, semilla: Int) {
-        for (k in 0 until 5) {
-            val ang = k * 1.2566f + azar(semilla, k) * 0.5f
-            drawCircle(mancha, r * 0.33f, Offset(c0.x + r * cos(ang), c0.y + r * sin(ang)))
-        }
-        drawCircle(mezcla(piel, mancha, 0.25f), r * 0.5f, c0)
-    }
+    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) = with(IndiceLibretaMeso) { pestana(e, medidor, oscuro) }
 
-    /**
-     * La libreta de momentos: el códice en biombo de pie sobre el petate. La tira de amate estucada está doblada en zigzag
-     * entre dos tapas forradas de piel de jaguar; por el canto se ven los pliegues (más cuanto más escribiste) y lo ciñe un
-     * cordel de henequén con su cuenta de jade. En la tapa, la etiqueta de estuco con filete rojo, con el nombre y la cuenta.
-     * Delante, la jícara con granos de cacao, la concha con el rojo de cinabrio y los pinceles; a la derecha, el brasero de
-     * tres patas con brasas de copal y su humo. Al abrirse, el cordel se suelta, la tapa se corre a la izquierda y el biombo
-     * se despliega: aparecen las páginas pintadas, cada una con su marco rojo, sus números de barras y puntos y sus signos.
-     * En modo oscuro el cuarto se apaga y alumbra el brasero. Un degradado: el resplandor de las brasas.
-     */
-    override fun DrawScope.libreta(e: EstadoLibreta, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val a = e.abierto.coerceIn(0f, 1f)
-        val gordo = (kotlin.math.sqrt(e.hojas.coerceAtLeast(1).toFloat()) / 14f).coerceIn(0.07f, 1f)
-        val s = e.semilla
-        fun c(x: Color, luz: Float = 0f) = lc(x, oscuro, luz)
-        // La pared estucada de sillares, con su banda roja; el piso de tierra apisonada.
-        val petate0 = h * 0.62f
-        drawRect(c(CALIZA, 0.15f), Offset.Zero, Size(w, petate0))
-        var hy = h * 0.08f; var fila = 0
-        while (hy < h * 0.5f) {
-            drawLine(c(CALIZA_OSC, 0.15f).copy(alpha = 0.6f), Offset(0f, hy), Offset(w, hy), 0.9f * u)
-            var x = if (fila % 2 == 0) w * 0.08f else w * 0.2f
-            while (x < w) { drawLine(c(CALIZA_OSC, 0.15f).copy(alpha = 0.6f), Offset(x, hy), Offset(x, hy + h * 0.1f), 0.9f * u); x += w * 0.24f }
-            hy += h * 0.1f; fila++
-        }
-        drawRect(c(CINABRIO, 0.15f), Offset(0f, h * 0.48f), Size(w, petate0 - h * 0.48f))
-        drawRect(c(CALIZA_LUZ, 0.15f), Offset(0f, h * 0.48f), Size(w, 2 * u))
-        drawRect(c(TIERRA, 0.3f), Offset(0f, petate0), Size(w, h - petate0))
-        // El resplandor de las brasas (el único degradado).
-        val brasero = Offset(w * 0.91f, h * 0.8f)
-        mancha(Offset(brasero.x, brasero.y - h * 0.12f), if (oscuro) w * 0.95f else w * 0.3f, BRASA.copy(alpha = if (oscuro) 0.4f else 0.22f))
-        // El petate de palma tejido en petatillo, visto en perspectiva.
-        val petate = Path().apply { moveTo(w * 0.06f, petate0); lineTo(w * 0.94f, petate0); lineTo(w * 1.04f, h * 0.98f); lineTo(-w * 0.04f, h * 0.98f); close() }
-        val palma = c(Color(0xFFD6BC80), 0.5f); val palmaOsc = c(Color(0xFFB0935A), 0.5f)
-        drawPath(petate, palma)
-        clipPath(petate) {
-            var yy = petate0; var f = 0
-            while (yy < h) {
-                val paso = (5 + 7 * (yy - petate0) / (h - petate0)) * u
-                val t0 = (yy - petate0) / (h * 0.98f - petate0)
-                val izq = w * 0.06f * (1 - t0) - w * 0.04f * t0; val der = w * 0.94f * (1 - t0) + w * 1.04f * t0
-                val n = 30
-                for (k in 0 until n) if ((k + f) % 2 == 0) {
-                    val xa = izq + (der - izq) * k / n
-                    drawRect(palmaOsc, Offset(xa, yy), Size((der - izq) / n, paso))
-                }
-                drawLine(Color.Black.copy(alpha = 0.12f), Offset(0f, yy), Offset(w, yy), 0.5f * u)
-                yy += paso; f++
-            }
-        }
-        drawPath(petate, c(Color(0xFF7A6234), 0.5f), style = Stroke(2.4f * u))
-        // El biombo: la tapa se corre a la izquierda y las páginas se despliegan en zigzag.
-        val anchoP = w * 0.36f; val altoP = h * 0.56f
-        val pie = h * 0.83f
-        val x0 = w * 0.25f - w * 0.21f * a
-        val tope = pie - altoP
-        drawOval(Color.Black.copy(alpha = 0.28f), Offset(x0 - 4 * u, pie - 5 * u), Size(anchoP + anchoP * 1.5f * a + 30 * u, 12 * u))
-        val estuco = c(ESTUCO, 0.5f)
-        val rojo = c(CINABRIO, 0.5f)
-        val negro = c(NEGRO, 0.5f)
-        val paneles = 3
-        var px = x0 + anchoP
-        for (k in 0 until paneles) {
-            val pw = anchoP * 0.45f * a
-            if (pw < 1f) break
-            val haciaAtras = k % 2 == 0
-            val baja = 7 * u * a
-            // Cada página, un poco en perspectiva: la que va hacia atrás se encoge arriba y abajo hacia su orilla derecha.
-            val pag = Path().apply {
-                if (haciaAtras) { moveTo(px, tope); lineTo(px + pw, tope + baja); lineTo(px + pw, pie - baja); lineTo(px, pie) }
-                else { moveTo(px, tope + baja); lineTo(px + pw, tope); lineTo(px + pw, pie); lineTo(px, pie - baja) }
-                close()
-            }
-            drawPath(pag, if (haciaAtras) estuco else mezcla(estuco, Color.Black, 0.12f))
-            clipPath(pag) {
-                val r = Rect(px + 4 * u, tope + baja + 4 * u, px + pw - 4 * u, pie - baja - 4 * u)
-                drawRect(rojo, r.topLeft, r.size, style = Stroke(1.2f * u))
-                drawLine(rojo, Offset(r.left, r.center.y), Offset(r.right, r.center.y), 1 * u)
-                if (r.width > 10 * u) {
-                    numeroMaya(((s + k * 7) and 0x7fffffff) % 19 + 1, Rect(r.left + 3 * u, r.top + 3 * u, r.right - 3 * u, r.top + r.height * 0.22f), negro, rojo)
-                    val g = Offset(r.center.x, r.top + r.height * 0.36f); val m = minOf(r.width, r.height) * 0.16f
-                    when (((s + k) and 0x7fffffff) % 3) {
-                        0 -> { drawCircle(c(JADE, 0.5f), m, g); drawCircle(negro, m * 0.4f, g) }
-                        1 -> { drawRect(c(JAGUARES[0], 0.5f), Offset(g.x - m, g.y - m * 0.7f), Size(m * 2, m * 1.4f)); for (j in 0 until 3) drawCircle(negro, m * 0.18f, Offset(g.x - m * 0.6f + j * m * 0.6f, g.y)) }
-                        else -> { drawOval(negro, Offset(g.x - m, g.y - m * 0.5f), Size(m * 2, m)); drawCircle(estuco, m * 0.3f, Offset(g.x - m * 0.3f, g.y)) }
-                    }
-                    // Abajo, una figura de pie: el tocado, la cara de perfil y el cuerpo, en rojo y negro.
-                    val fx = r.center.x; val fy = r.bottom - r.height * 0.06f; val fa = r.height * 0.38f
-                    drawRect(rojo, Offset(fx - fa * 0.14f, fy - fa * 0.55f), Size(fa * 0.28f, fa * 0.55f))
-                    drawCircle(c(JAGUARES[1], 0.5f), fa * 0.14f, Offset(fx, fy - fa * 0.7f))
-                    drawPath(Path().apply { moveTo(fx - fa * 0.2f, fy - fa * 0.82f); lineTo(fx, fy - fa); lineTo(fx + fa * 0.25f, fy - fa * 0.84f); close() }, c(JADE, 0.5f))
-                    drawLine(negro, Offset(fx - fa * 0.14f, fy), Offset(fx + fa * 0.14f, fy), 1.4f * u)
-                }
-            }
-            drawPath(pag, c(CALIZA_OSC, 0.5f), style = Stroke(0.8f * u))
-            px += pw
-        }
-        // El canto con sus pliegues, que se ve mientras el biombo sigue cerrado.
-        val pliegues = (2 + e.hojas / 8).coerceAtMost(18)
-        val canto = (4 + 24 * gordo) * u * (1f - a)
-        if (canto > 1f) {
-            for (k in 0 until pliegues) {
-                val x = x0 + anchoP + k * canto / pliegues
-                drawRect(if (k % 2 == 0) estuco else mezcla(estuco, Color.Black, 0.14f), Offset(x, tope + 3 * u + k * 0.3f * u), Size(canto / pliegues + 0.5f, altoP - 6 * u - k * 0.6f * u))
-                drawLine(rojo.copy(alpha = 0.6f), Offset(x, tope + 3 * u), Offset(x, pie - 3 * u), 0.6f * u)
-            }
-            drawRect(c(JAGUARES[2], 0.5f), Offset(x0 + anchoP + canto - 2 * u, tope + 2 * u), Size(3 * u, altoP - 4 * u))
-        }
-        // La tapa de piel de jaguar, con sus rosas y un ribete de cuero.
-        val tapa = Rect(x0, tope, x0 + anchoP, pie)
-        val jaguar = c(JAGUARES[(s and 0x7fffffff) % JAGUARES.size], 0.5f)
-        drawRect(Color.Black.copy(alpha = 0.25f), Offset(tapa.left + 3 * u, tapa.top + 4 * u), tapa.size)
-        drawRect(jaguar, tapa.topLeft, tapa.size)
-        clipRect(tapa.left, tapa.top, tapa.right, tapa.bottom) {
-            drawRect(Color.White.copy(alpha = 0.1f), tapa.topLeft, Size(tapa.width, tapa.height * 0.1f))
-            drawRect(Color.Black.copy(alpha = 0.12f), Offset(tapa.right - tapa.width * 0.12f, tapa.top), Size(tapa.width * 0.12f, tapa.height))
-            for (k in 0 until 22) {
-                val p = Offset(tapa.left + tapa.width * azar(s, 50 + k), tapa.top + tapa.height * azar(s, 80 + k))
-                rosetaLib(p, (3.5f + 2.5f * azar(s, 110 + k)) * u, jaguar, c(ROSETA, 0.5f).copy(alpha = 0.8f), s + k)
-            }
-        }
-        drawRect(c(VIGA_OSC, 0.5f), tapa.topLeft, tapa.size, style = Stroke(2 * u))
-        // La etiqueta de estuco con su filete rojo: el nombre y la cuenta.
-        val et = Rect(tapa.left + tapa.width * 0.07f, tapa.top + tapa.height * 0.12f, tapa.right - tapa.width * 0.07f, tapa.top + tapa.height * 0.56f)
-        val est = c(ESTUCO, 0.75f)
-        drawRect(Color.Black.copy(alpha = 0.3f), Offset(et.left + 1.5f * u, et.top + 2 * u), et.size)
-        drawRect(est, et.topLeft, et.size)
-        drawRect(c(CINABRIO, 0.75f), et.deflate(3 * u).topLeft, et.deflate(3 * u).size, style = Stroke(1.4f * u))
-        for (k in 0 until 4) drawCircle(c(CINABRIO, 0.75f), 1.6f * u, listOf(et.topLeft, Offset(et.right, et.top), Offset(et.left, et.bottom), et.bottomRight)[k] + Offset(if (k % 2 == 0) 6 * u else -6 * u, if (k < 2) 6 * u else -6 * u))
-        textoEn(medidor, e.nombre, Rect(et.left + 9 * u, et.top + et.height * 0.1f, et.right - 9 * u, et.top + et.height * 0.5f), letra,
-            legibleAnt(est, c(NEGRO, 0.3f), ESTUCO), 14f, peso = FontWeight.Bold, minimo = 7f)
-        // La cuenta, en dos renglones si no cabe en uno.
-        val cuenta = renglonesFechaAnt(e.cuenta, 20)
-        val zona = Rect(et.left + 9 * u, et.top + et.height * 0.5f, et.right - 9 * u, et.bottom - et.height * 0.1f)
-        cuenta.forEachIndexed { k, t ->
-            val alto = zona.height / cuenta.size
-            textoEn(medidor, t, Rect(zona.left, zona.top + alto * k, zona.right, zona.top + alto * (k + 1)), letra, legibleAnt(est, c(CINABRIO, 0.3f), ESTUCO), 10f, minimo = 6.5f)
-        }
-        // El cordel de henequén con su cuenta de jade: ceñido mientras está cerrado; al abrir, suelto en el petate.
-        val henequen = c(CUERDA, 0.5f)
-        val yc = tapa.top + tapa.height * 0.72f
-        if (a < 0.12f) {
-            listOf(-3f, 3f).forEach { o -> drawLine(henequen, Offset(tapa.left - 3 * u, yc + o * u), Offset(tapa.right + canto + 3 * u, yc + o * u), 2 * u) }
-            drawLine(henequen, Offset(tapa.center.x, yc), Offset(tapa.center.x + 6 * u, yc + 22 * u), 1.6f * u)
-            drawCircle(c(JADE, 0.6f), 5.5f * u, Offset(tapa.center.x + 6 * u, yc + 24 * u))
-            drawCircle(Color.White.copy(alpha = 0.35f), 1.6f * u, Offset(tapa.center.x + 4.5f * u, yc + 22.5f * u))
-        } else {
-            val p0 = Offset(tapa.left + tapa.width * 0.3f, pie + 2 * u)
-            drawPath(Path().apply { moveTo(p0.x, p0.y); cubicTo(p0.x + 30 * u, pie + 18 * u, p0.x + 50 * u, pie - 2 * u, p0.x + 80 * u, pie + 12 * u) }, henequen, style = Stroke(2 * u))
-            drawCircle(c(JADE, 0.6f), 5.5f * u, Offset(p0.x + 80 * u, pie + 12 * u))
-        }
-        // Delante, a la izquierda: la jícara con cacao, la concha con cinabrio y los pinceles.
-        val jx = w * 0.1f; val jy = h * 0.9f
-        drawOval(Color.Black.copy(alpha = 0.25f), Offset(jx - 18 * u, jy + 2 * u), Size(38 * u, 7 * u))
-        drawPath(Path().apply { moveTo(jx - 18 * u, jy - 8 * u); lineTo(jx + 18 * u, jy - 8 * u); quadraticTo(jx + 16 * u, jy + 6 * u, jx, jy + 6 * u); quadraticTo(jx - 16 * u, jy + 6 * u, jx - 18 * u, jy - 8 * u); close() }, c(BARRO_OSC, 0.4f))
-        drawOval(c(BARRO, 0.4f), Offset(jx - 18 * u, jy - 11 * u), Size(36 * u, 7 * u))
-        for (k in 0 until 7) drawOval(c(Color(0xFF5A3420), 0.4f), Offset(jx - 13 * u + k * 3.6f * u, jy - 10 * u + (k % 2) * 1.5f * u), Size(4.4f * u, 3 * u))
-        drawLine(rojo, Offset(jx - 16 * u, jy - 3 * u), Offset(jx + 16 * u, jy - 3 * u), 1 * u)
-        val cx = w * 0.26f; val cy = h * 0.93f
-        drawPath(Path().apply { moveTo(cx - 12 * u, cy); quadraticTo(cx, cy - 14 * u, cx + 12 * u, cy); quadraticTo(cx, cy + 5 * u, cx - 12 * u, cy); close() }, c(Color(0xFFEDE3D0), 0.4f))
-        drawOval(rojo, Offset(cx - 6 * u, cy - 5 * u), Size(12 * u, 5 * u))
-        listOf(0f, 5f).forEach { o -> drawLine(c(VIGA, 0.4f), Offset(w * 0.3f + o * u, h * 0.975f), Offset(w * 0.42f + o * u, h * 0.9f), 1.8f * u, StrokeCap.Round); drawCircle(negro, 1.8f * u, Offset(w * 0.42f + o * u, h * 0.9f)) }
-        // El brasero de copal, a la derecha: tres patas, el cuenco con su filete rojo, las brasas y el humo.
-        val alto = h * 0.17f
-        val boca = brasero.y - alto * 0.7f
-        for (j in 0 until 3) {
-            val x0h = brasero.x + (j - 1) * alto * 0.12f
-            drawPath(Path().apply { moveTo(x0h, boca - 2 * u); cubicTo(x0h - alto * 0.5f, boca - alto * 0.9f, brasero.x + alto * 0.5f, boca - alto * 1.5f, brasero.x - alto * 0.1f + j * alto * 0.2f, boca - alto * (2.4f + 0.3f * j)) },
-                c(COPAL, 0.7f).copy(alpha = 0.45f - 0.1f * j), style = Stroke((4 - j) * u, cap = StrokeCap.Round))
-        }
-        for (sg in listOf(-1f, 0f, 1f)) drawLine(c(BARRO_OSC, 0.9f), Offset(brasero.x + sg * alto * 0.25f, brasero.y), Offset(brasero.x + sg * alto * 0.16f, brasero.y - alto * 0.3f), 2.6f * u, StrokeCap.Round)
-        drawPath(Path().apply { moveTo(brasero.x - alto * 0.45f, boca); lineTo(brasero.x + alto * 0.45f, boca); quadraticTo(brasero.x + alto * 0.4f, brasero.y - alto * 0.25f, brasero.x, brasero.y - alto * 0.25f)
-            quadraticTo(brasero.x - alto * 0.4f, brasero.y - alto * 0.25f, brasero.x - alto * 0.45f, boca); close() }, c(BARRO, 0.9f))
-        drawLine(c(CINABRIO, 0.9f), Offset(brasero.x - alto * 0.4f, boca + alto * 0.08f), Offset(brasero.x + alto * 0.4f, boca + alto * 0.08f), 1.4f * u)
-        for (j in -1..1) drawCircle(c(NEGRO, 0.9f), 1.2f * u, Offset(brasero.x + j * alto * 0.16f, boca + alto * 0.2f))
-        drawOval(c(BARRO_OSC, 0.9f), Offset(brasero.x - alto * 0.47f, boca - 3 * u), Size(alto * 0.94f, 6 * u))
-        for (j in 0 until 6) drawCircle(if (j % 2 == 0) BRASA else Color(0xFFF4C76E), (1.4f + azar(s, 300 + j)) * u, Offset(brasero.x + (j - 2.5f) * alto * 0.12f, boca - 1 * u))
-    }
-
-    override fun DrawScope.pestana(e: EstadoPestana, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        val s = e.semilla
-        // Una página de estuco con su doble filete rojo; el color del ánimo, en una cuenta redonda (chalchihuite) al pie.
-        val est = lc(if ((s and 1) == 0) ESTUCO else AMATE, oscuro, 0.3f)
-        val r = Rect(w * 0.05f, h * 0.03f, w * 0.95f, h * 0.97f)
-        drawRect(Color.Black.copy(alpha = 0.28f), Offset(r.left + 1.5f * u, r.top + 2 * u), r.size)
-        drawRect(est, r.topLeft, r.size)
-        val rojo = if (oscuro) mezcla(CINABRIO, Color.White, 0.3f) else CINABRIO
-        drawRect(rojo, r.deflate(2.5f * u).topLeft, r.deflate(2.5f * u).size, style = Stroke(1.2f * u))
-        drawRect(rojo.copy(alpha = 0.5f), r.deflate(5 * u).topLeft, r.deflate(5 * u).size, style = Stroke(0.6f * u))
-        val tinta = if (oscuro) ESTUCO else NEGRO
-        textoEn(medidor, e.dia, Rect(r.left + 4 * u, r.top + 5 * u, r.right - 4 * u, r.top + r.height * 0.55f), letra, tinta, 19f, peso = FontWeight.Bold, minimo = 9f)
-        textoEn(medidor, e.semana, Rect(r.left + 4 * u, r.top + r.height * 0.52f, r.right - 4 * u, r.top + r.height * 0.7f), letra, rojo, 9f, minimo = 6f)
-        val p = Offset(r.center.x, r.bottom - 10 * u)
-        if (e.tono != null) {
-            drawCircle(Color.Black.copy(alpha = 0.3f), 6.4f * u, p + Offset(0.8f * u, 1 * u))
-            drawCircle(e.tono, 6 * u, p)
-            drawCircle(est, 2 * u, p)
-            drawCircle(Color.Black.copy(alpha = 0.3f), 6 * u, p, style = Stroke(0.7f * u))
-        } else {
-            for (j in -1..1) drawCircle(tinta.copy(alpha = 0.6f), 1.5f * u, Offset(p.x + j * 5 * u, p.y))
-        }
-    }
-
-    override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) {
-        val u = density
-        val w = size.width; val h = size.height
-        // Una tira de amate con el marco rojo y una hilera de puntos y barras a cada lado.
-        val amate = lc(AMATE, oscuro, 0.35f)
-        val r = Rect(2 * u, 3 * u, w - 3 * u, h - 3 * u)
-        val forma = contornoIrregular(r, texto.hashCode(), 80, 0.03f)
-        translate(2 * u, 2 * u) { drawPath(forma, Color.Black.copy(alpha = 0.28f)) }
-        drawPath(forma, amate)
-        clipPath(forma) { for (k in 0 until 30) drawLine(lc(CUERDA_OSC, oscuro, 0.35f).copy(alpha = 0.3f), Offset(w * azar(k, 1), 0f), Offset(w * azar(k, 2), h), 0.6f * u) }
-        val rojo = legibleAnt(amate, lc(CINABRIO, oscuro, 0.2f), mezcla(CINABRIO, Color.White, 0.4f))
-        val tinta = legibleAnt(amate, lc(NEGRO, oscuro, 0.2f), ESTUCO)
-        drawRect(rojo, r.deflate(3 * u).topLeft, r.deflate(3 * u).size, style = Stroke(1.2f * u))
-        listOf(r.left + 10 * u, r.right - 46 * u).forEach { x0 ->
-            drawRoundRect(rojo, Offset(x0, h * 0.56f), Size(36 * u, 3.4f * u), CornerRadius(1.5f * u))
-            for (j in 0 until 3) drawCircle(rojo, 2.2f * u, Offset(x0 + 8 * u + j * 10 * u, h * 0.38f))
-        }
-        textoEn(medidor, texto, Rect(r.left + 52 * u, 0f, r.right - 52 * u, h), letra, tinta, 15f, peso = FontWeight.Bold, minimo = 8f)
-    }
+    override fun DrawScope.rotuloMes(texto: String, medidor: TextMeasurer, oscuro: Boolean) = with(IndiceLibretaMeso) { rotuloMes(texto, medidor, oscuro) }
 
     // ---------------------------------------------------------------- las cartas
 
