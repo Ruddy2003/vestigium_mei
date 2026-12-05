@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.biblioteca.SedaTinta.ALAMO
 import io.github.ruddy2003.vestigium.ui.biblioteca.SedaTinta.ALAMO_OSC
 import io.github.ruddy2003.vestigium.ui.biblioteca.SedaTinta.ANIL
@@ -62,6 +63,19 @@ internal fun DrawScope.volumenSeda(v: Volumen, medidor: TextMeasurer, oscuro: Bo
         1 -> fajoSeda(v, medidor, a, k, f, hacia)
         else -> bolsaSeda(v, medidor, a, k, f, hacia)
     }
+}
+
+/**
+ * El color del ánimo del volumen [v] (la seda, el paño, el cuero): de noche, el de día (no el de la escala de noche, que
+ * invierte lo claro y lo oscuro), apagado por la ley del ánimo según la lámpara y la luna (también en los Sueños) y sin que un
+ * ánimo claro brille lejos más que el extremo claro de la escala. De día, el de siempre.
+ */
+private fun AireSeda.animoDe(v: Volumen, k: Float, f: Float): Color? {
+    val t = tonoDeDiaEstante(v.tono, TemaId.SEDA, oscuro) ?: return null
+    val c = animo(t, k, f)
+    if (!oscuro) return c
+    val kk = k.coerceIn(0f, 1f)
+    return recogerClaroNoche(c, claridadOklab(animo(extremoClaroDia(TemaId.SEDA), k, f)), 0.4f + 0.6f * kk)
 }
 
 /** El mes en columna, signo bajo signo, como se escribe en vertical; si es largo, de abajo arriba a lo largo. */
@@ -229,7 +243,7 @@ private fun DrawScope.rolloSeda(v: Volumen, medidor: TextMeasurer, a: AireSeda, 
     val u = density
     val w = size.width; val h = size.height
     val s = v.semilla and 0x7fffffff
-    val seda = v.tono?.let { a.animo(it, k, f) } ?: a.luz(CRUDA_SEDA, k, f)
+    val seda = a.animoDe(v, k, f) ?: a.luz(CRUDA_SEDA, k, f)
     val hondoSeda = mezcla(seda, a.hondo, 0.42f)
     val claroSeda = mezcla(seda, if (a.oscuro) FILO_MUEBLE else Color.White, 0.22f)
     val yEnv = h * 0.15f
@@ -348,7 +362,7 @@ private fun DrawScope.fajoSeda(v: Volumen, medidor: TextMeasurer, a: AireSeda, k
     val u = density
     val w = size.width; val h = size.height
     val s = v.semilla and 0x7fffffff
-    val pano = v.tono?.let { a.animo(it, k, f) } ?: a.luz(CANAMO_SEDA, k, f)
+    val pano = a.animoDe(v, k, f) ?: a.luz(CANAMO_SEDA, k, f)
     val hondoPano = mezcla(pano, a.hondo, 0.4f)
     val claroPano = mezcla(pano, if (a.oscuro) FILO_MUEBLE else Color.White, 0.2f)
     // Los cantos de las cartas, que asoman por arriba, desparejos.
@@ -437,7 +451,7 @@ private fun DrawScope.bolsaSeda(v: Volumen, medidor: TextMeasurer, a: AireSeda, 
     val u = density
     val w = size.width; val h = size.height
     val s = v.semilla and 0x7fffffff
-    val cuero = v.tono?.let { a.animo(it, k, f) } ?: a.luz(CUERO, k, f)
+    val cuero = a.animoDe(v, k, f) ?: a.luz(CUERO, k, f)
     val hondoCuero = mezcla(cuero, a.hondo, 0.45f)
     val claroCuero = mezcla(cuero, if (a.oscuro) FILO_MUEBLE else Color.White, 0.22f)
     val yCuello = h * 0.24f
