@@ -2318,14 +2318,17 @@ object EstantePirata : DisenoBiblioteca {
         val a = e.abierto.coerceIn(0f, 1f)
         val k = (e.semilla and 0x7fffffff) % TAPAS.size
         val lona = k < 4
-        val cubierta = c(TAPAS[k])
-        val hoja = papel(oscuro, n)
-        val laton = mezcla(c(LATON), LATON, 0.25f)
+        // En el sueño la luna no tiñe el cuero ni el latón: el cuero sigue negro y el latón, apagado, sigue siendo oro; el
+        // pergamino sí recibe la luna (sigue siendo papel, y la tinta del extracto se lee mejor).
+        val cubierta = if (n) mezcla(t(TAPAS[k], oscuro, false), NOCHE, 0.1f) else c(TAPAS[k])
+        val hoja = papel(oscuro, n).let { if (n) mezcla(it, PaletaLibretaPirata.LUNA, 0.16f) else it }
+        val laton = if (n) mezcla(t(LATON, oscuro, false), Color(0xFF0C0A08), if (oscuro) 0.12f else 0.32f) else mezcla(c(LATON), LATON, 0.25f)
         val libro = Rect(w * 0.025f, h * 0.04f, w * 0.935f, h * 0.91f)
         val lomo = Rect(libro.left, libro.top, libro.left + minOf(w * 0.065f, 26 * u), libro.bottom)
         val tapa = Rect(lomo.right, libro.top, libro.right, libro.bottom)
-        // La sombra y el canto de las hojas, onduladas por la humedad.
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(libro.left + 3 * u, libro.top + 5 * u), libro.size, CornerRadius(3 * u))
+        // Donde descansa (la tapa de roble del cofre, la de la libreta) y la sombra con color; luego el canto de las hojas,
+        // onduladas por la humedad.
+        with(LuzTapaPirata) { apoyo(libro, tapa.right + 3 * u, oscuro, n) }
         val bloque = Rect(tapa.left, tapa.top + 3 * u, tapa.right + 3 * u, tapa.bottom + 3 * u)
         drawRect(c(PAPEL), bloque.topLeft, bloque.size)
         var cy = bloque.top + 2 * u; var j = 0
@@ -2444,8 +2447,10 @@ object EstantePirata : DisenoBiblioteca {
                 drawPath(Path().apply { moveTo(cs.x - rs * 0.3f, cs.y + rs * 0.3f); lineTo(cs.x, cs.y - rs * 0.35f); lineTo(cs.x + rs * 0.3f, cs.y + rs * 0.3f) }, Color.Black.copy(alpha = 0.3f * suelto), style = Stroke(0.7f * u))
             }
         }
-        // De noche, el farol del camarote alumbra desde arriba.
-        if (n) clipRect(0f, 0f, w, h) { mancha(Offset(w * 0.5f, -h * 0.15f), h * 1.15f, LLAMA.copy(alpha = 0.2f)) }
+        // La luz con lado: en oscuro, la vela al pie a la derecha y el lado frío a la izquierda; en el sueño manda la luna.
+        clipRect(0f, 0f, w, h) {
+            with(LuzTapaPirata) { luces(libro, lomo, tapa, sx, h * 0.85f + (1f - suelto) * 16 * u, suelto, oscuro, n) }
+        }
     }
 
     // ---------------------------------------------------------------- la página y el escritor
