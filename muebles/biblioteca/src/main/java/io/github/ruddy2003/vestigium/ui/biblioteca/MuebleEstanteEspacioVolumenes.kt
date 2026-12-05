@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
 
@@ -54,6 +55,19 @@ internal object VolumenesEstanteEspacio {
     }
 
     // ---------------------------------------------------------------- piezas comunes
+
+    /**
+     * El color del ánimo del volumen [v]: de noche, el de día (no el de la escala de noche, que invierte lo claro y lo oscuro),
+     * apagado por la ley del ánimo del estante según la luz y sin que un ánimo claro brille lejos más que el extremo claro de
+     * la escala. De día, el de siempre.
+     */
+    private fun AireEstanteEspacio.animoDe(v: Volumen, l: LuzEstanteEspacio): Color? {
+        val t = tonoDeDiaEstante(v.tono, TemaId.ESPACIO, oscuro) ?: return null
+        val c = animo(t, l)
+        if (!oscuro) return c
+        val k = maxOf(l.k, l.f * 0.8f).coerceIn(0f, 1f)
+        return recogerClaroNoche(c, claridadOklab(animo(extremoClaroDia(TemaId.ESPACIO), l)), 0.4f + 0.6f * k)
+    }
 
     /** La luz en un cuerpo: de día, el claro a la izquierda y la sombra a la derecha; de noche, el filo del lado de la luz. */
     private fun DrawScope.luzDeCuerpo(r: Rect, a: AireEstanteEspacio, l: LuzEstanteEspacio, hacia: Float, fuerza: Float = 1f) {
@@ -119,7 +133,7 @@ internal object VolumenesEstanteEspacio {
         val top = 7f * u
         val m = minOf(3.2f * u, w * 0.12f)
         val cuerpo = Rect(m, top, w - m, h)
-        val tela = v.tono?.let { a.animo(it, l) } ?: a.luz(mezcla(P.TELA_AZUL, P.GOMA, 0.3f), l)
+        val tela = a.animoDe(v, l) ?: a.luz(mezcla(P.TELA_AZUL, P.GOMA, 0.3f), l)
         // La cinta de marcar, flotando fuera de la cabeza en una ese.
         if (variante != 0) {
             val x0 = cuerpo.left + cuerpo.width * (0.3f + 0.3f * azar(s, 3))
@@ -198,7 +212,7 @@ internal object VolumenesEstanteEspacio {
         val w = size.width; val h = size.height
         val s = v.semilla and 0x7fffffff
         val top = 9f * u
-        val anod = v.tono?.let { a.animo(it, l) } ?: a.luz(P.ACERO, l)
+        val anod = a.animoDe(v, l) ?: a.luz(P.ACERO, l)
         val metal = a.luz(mezcla(P.ACERO, P.PAPEL, 0.35f), l)
         val goma = a.luz(mezcla(P.GOMA, P.ACERO, 0.1f), l)
         // El asa de goma, arriba.
@@ -265,7 +279,7 @@ internal object VolumenesEstanteEspacio {
         val s = v.semilla and 0x7fffffff
         val top = 3f * u
         val yc = h - M.CABO * u
-        val lamina = v.tono?.let { a.animo(it, l) } ?: a.luz(mezcla(P.ACERO, P.PAPEL, 0.2f), l)
+        val lamina = a.animoDe(v, l) ?: a.luz(mezcla(P.ACERO, P.PAPEL, 0.2f), l)
         val brillo = if (a.oscuro) a.filo(0.15f + 0.45f * l.k) else a.claro(0.45f)
         val b1 = (0.4f + 1.1f * v.lleno) * u
         val dobl = minOf(w * 0.32f, 9f * u) * (0.7f + 0.5f * azar(s, 6))
