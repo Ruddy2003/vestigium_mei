@@ -166,10 +166,11 @@ internal object ObraEstanteUrss {
     /**
      * El texto de la tarjeta sin repetir el año: «НОЯБРЬ 2026 · noviembre de 2026» queda en «НОЯБРЬ · noviembre de 2026», con el
      * año solo en la mitad en español. Con el año dos veces no cabía en la tarjeta («СЕНТЯБРЬ 2026 · septiembre de…»). Se quita
-     * solo aquí: el texto lo arma `Estilo.mesConComun`, que usan otras pantallas y otros temas. Si el texto no tiene esa forma
-     * (sin « · », sin un año al final de la mitad rusa o sin ese mismo año en la mitad en español), va tal cual.
+     * solo en este tema (aquí y en el rótulo del mes del índice de la libreta, `IndiceLibretaUrss.rotuloMes`): el texto lo arma
+     * `Estilo.mesConComun`, que usan otras pantallas y otros temas. Si el texto no tiene esa forma (sin « · », sin un año al
+     * final de la mitad rusa o sin ese mismo año en la mitad en español), va tal cual.
      */
-    private fun sinAnioRepetido(texto: String): String {
+    internal fun sinAnioRepetido(texto: String): String {
         val corte = texto.indexOf(" · ")
         if (corte < 0) return texto
         val ruso = texto.substring(0, corte)
