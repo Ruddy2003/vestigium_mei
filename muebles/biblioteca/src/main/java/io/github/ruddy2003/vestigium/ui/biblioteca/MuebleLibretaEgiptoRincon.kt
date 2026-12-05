@@ -43,13 +43,9 @@ import io.github.ruddy2003.vestigium.ui.muebles.pinceladas
  */
 internal object RinconLibretaEgipto {
 
-    /**
-     * El color de [col] en el paño de la puerta ([f]: 1 en el paño, menos en la penumbra): al sol. El paño solo se pinta de día;
-     * la rama de noche (con `lunaLibretaEgipto`) quedó sin uso desde la primera vuelta.
-     */
+    /** El color de [col] en el paño de la puerta ([f]: 1 en el paño, menos en la penumbra): al sol. El paño solo se pinta de día. */
     fun LuzLibretaEgipto.enPano(col: Color, p: Offset, f: Float, sol: Float = 1f): Color =
-        if (oscuro) mezcla(c(col, p, sol, pano = false), lunaLibretaEgipto(col), 1.1f * LuzLibretaEgipto.LUNA * f * sol)
-        else mezcla(c(col, p, sol, pano = false), alSol(col), LuzLibretaEgipto.SOL * f * sol)
+        mezcla(c(col, p, sol, pano = false), alSol(col), LuzLibretaEgipto.SOL * f * sol)
 
     /**
      * Lo que lleva un solo color de lado a lado (pinceladas, vetas, festones): de día, con el color de [p]; de noche, por tiras,
