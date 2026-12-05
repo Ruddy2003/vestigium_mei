@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -169,8 +170,14 @@ fun CompartimentoIdeas(d: DisenoIdeas, n: Int, sinTema: Boolean, semilla: Int, t
         // Si ni así cabe y el tema lo pide ([DisenoIdeas.cuentaEnDos], los de letra ancha), va en dos renglones: la cuenta y,
         // debajo, la fecha. Su tamaño: el que cabe a lo ancho y, con el título encima, en el 88 % del alto del rótulo (los
         // renglones juntos, a 1.05 de la letra), pero no menos que el 80 % al que se achica la cuenta en un renglón; si a ese
-        // tamaño no caben (con la letra del sistema grande), se achican juntos el título y los dos renglones.
-        val partes = if (d.cuentaEnDos && anchoSub * 0.8f > anchoLibre * 0.98f) sub.split(" · ", limit = 2).takeIf { it.size == 2 } else null
+        // tamaño no caben (con la letra del sistema grande), se achican juntos el título y los dos renglones. Que se corte se mide
+        // de verdad, con el estilo del Text de abajo y el ancho que le deja el rótulo: la que ya cabía al 80 % sigue en un renglón.
+        val seCorta = if (d.cuentaEnDos && anchoSub * 0.8f > anchoLibre * 0.98f) with(LocalDensity.current) {
+            val estilo = LocalTextStyle.current.merge(TextStyle(fontFamily = letra, fontSize = tamSub.sp))
+            remember(sub, estilo) { medidor.measure(sub, estilo, maxLines = 1, softWrap = false).size.width } >
+                (maxWidth * r.width).roundToPx() - 2 * 3.dp.roundToPx()
+        } else false
+        val partes = if (seCorta) sub.split(" · ", limit = 2).takeIf { it.size == 2 } else null
         val anchoPartes = remember(partes, letra, tamSub0) {
             partes?.maxOf { medidor.measure(it, TextStyle(fontFamily = letra, fontSize = tamSub0.sp), maxLines = 1, softWrap = false).size.width } ?: 0
         }
