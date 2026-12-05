@@ -87,8 +87,9 @@ Variables (todas opcionales):
 | `ARNES_MOMENTOS=0,pocos,muchos,40` | Los conjuntos de momentos de la libreta, uno bajo otro. `pocos`: los de la captura `libreta` de CI (hoy y ayer); `muchos`: 150 días hacia atrás con huecos (123 días en 6 meses, de los que se ven 3; uno de cada seis días sin ánimo); un número: tantos días seguidos; `0`: sin momentos (la pantalla solo pone el aviso de vacío; debajo, aparte, la libreta con 0 hojas como prueba). | `pocos,muchos` |
 | `ARNES_MESES=N` | Cuántos meses del índice se ven (la pantalla enseña 3 y «ver más meses»). | 3 |
 | `ARNES_ABIERTO=0..1` | Cuánto se ha abierto el objeto (la animación de 300 ms al tocarlo), en todos los estados. | el del estado (0) |
-| `ARNES_LUGAR=diario\|suelto\|biblioteca` | Dónde va montado. Tapa: `diario` la pone en la escena de la pestaña Diario (sección «Hoy»: `Escena` con 12 dp de relleno a los lados y 14 arriba y abajo, y la lámpara de los modos oscuros), `suelto` a todo el ancho de la pantalla (Biblioteca de sueños, formulario del sueño, pantalla Día). Libreta: `diario` la pone en la escena de la pestaña Diario (sección «Libreta de momentos», sin relleno ni lámpara y sin índice); si no, la de la biblioteca con su índice. | Como en la app: la tapa de día en la escena de Diario y la de noche suelta; la libreta en la biblioteca. |
+| `ARNES_LUGAR=diario\|suelto\|biblioteca` | Dónde va montado. Tapa: `diario` la pone en la escena de la pestaña Diario (sección «Hoy»: `Escena` con 12 dp de relleno a los lados y 14 arriba y abajo, y la lámpara de los modos oscuros si el tema la pide), `suelto` a todo el ancho de la pantalla (Biblioteca de sueños, formulario del sueño, pantalla Día). Libreta: `diario` la pone en la escena de la pestaña Diario (sección «Libreta de momentos», sin relleno ni lámpara y sin índice); si no, la de la biblioteca con su índice. | Como en la app: la tapa de día en la escena de Diario y la de noche suelta; la libreta en la biblioteca. |
 | `ARNES_ANCHO=dp` | El ancho de la pantalla en dp (de 200 a 900), para probar teléfonos angostos (360, 320). Solo en estos dos modos. | 411.4 (1080 px) |
+| `ARNES_LAMPARA=1\|0` | La lámpara genérica de la escena de Diario sobre el libro del día, en oscuro: `1` la pone y `0` la quita en todos los temas, para comparar. | Como en la app: la que pide el tema (`DisenoBiblioteca.lamparaDeEscenaEnTapa`). |
 
 Además valen `ARNES_HOY`, `ARNES_APP`, `ARNES_CARA` e `ARNES_INTENSIDAD`.
 
@@ -125,7 +126,7 @@ Comparado con las capturas de CI del 19 nov 2026 (`libretaA3*_…_biblioteca`, `
 
 En qué difiere de la app:
 
-- La escena de la pestaña Diario es la de `EscenaArnes` (arnes/Vida.kt): el mismo degradado, las mismas esquinas y la misma lámpara de los modos oscuros (`luzEnPared` detrás y `luzEnMueble` encima del mueble, sacadas tal cual), sin la textura de la pared (`paredTema`). Sin el título de la sección («Hoy», «Libreta de momentos») ni lo que va debajo.
+- La escena de la pestaña Diario es la de `EscenaArnes` (arnes/Vida.kt): el mismo degradado, las mismas esquinas y la misma lámpara de los modos oscuros (`luzEnPared` detrás y `luzEnMueble` encima del mueble, sacadas tal cual; en el libro del día, solo si el tema la pide, como en la app), sin la textura de la pared (`paredTema`). Sin el título de la sección («Hoy», «Libreta de momentos») ni lo que va debajo.
 - En la libreta, el aviso de vacío (`Vacio`) es solo su texto, y «ver más meses» es solo su texto (en la app, un `BotonTexto` del tema): esas piezas comunes no se compilan aquí. Faltan arriba el título y las pestañas de las bibliotecas.
 - Con `ARNES_ABIERTO`, la libreta no es `LibretaCerrada` (que lo anima con un `Animatable` propio) sino la misma llamada a `libreta()` con ese valor fijo; la tapa sí es `TapaDiario`, que lo recibe.
 - Sin consumos: los días de la libreta salen solo de los momentos (en la app también cuentan los días con una sustancia anotada).

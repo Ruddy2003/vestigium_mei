@@ -121,6 +121,17 @@ interface DisenoBiblioteca {
      */
     fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean)
 
+    /**
+     * Si el libro del día, en la escena de la sección «Hoy» de la pestaña Diario (`Escena(luz = …)`, ui/Escena.kt), lleva en
+     * los modos oscuros la lámpara genérica de la escena: el resplandor cálido que cae desde arriba al centro (`luzEnPared`
+     * detrás, `luzEnMueble` encima) y la línea de luz del canto de arriba. Desde que cada tapa dibuja su propia noche con una
+     * luz con lado (la lucerna, la vela, el flexo, la linterna…), esa lámpara, que no sale de nada dibujado, la contradice o la
+     * dobla: donde pasa, el tema la quita con `false` (5 dic 2026: 36 temas; la conservan Helénico, Espacio y Colonos, cuya
+     * luz viene de arriba). Solo cuenta ahí: el Ideario, las cartas, Social, Logros y Otras vidas siguen con la suya. Con
+     * `true` (por omisión), el libro del día se dibuja como antes.
+     */
+    val lamparaDeEscenaEnTapa: Boolean get() = true
+
     // ---------------------------------------------------------------- la página abierta y el escritor
 
     /** Alto del encabezado de la página (el ancho es el de la columna de texto). */

@@ -622,6 +622,10 @@ object EstanteGalia : DisenoBiblioteca {
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = tinta(oscuro)
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra en la cera" else "$n palabras en la cera"
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lamparilla de piedra, a la
+    // derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * La tablilla del día, cerrada: detrás, los cantos de las otras tablillas del haz; delante, el marco de roble con la cera
      * hundida, donde va la fecha del tema, una onda de La Tène y lo escrito; abajo, cuántas palabras hay. A la izquierda, las

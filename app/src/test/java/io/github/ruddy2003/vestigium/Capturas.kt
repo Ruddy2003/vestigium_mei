@@ -1967,15 +1967,17 @@ class Capturas {
     /**
      * El libro del día de cada tema, montado como en la app (lo mismo que `dibujar.sh tapa <tema>` del arnés de los muebles):
      * vacío, escrito y con una entrada larguísima, cada uno en la escena de la sección «Hoy» de la pestaña Diario (con la
-     * lámpara en oscuro), y el sueño de anoche suelto, a todo el ancho, como en la Biblioteca de sueños.
+     * lámpara en oscuro si el tema la pide, `lamparaDeEscenaEnTapa`), y el sueño de anoche suelto, a todo el ancho, como en
+     * la Biblioteca de sueños.
      */
     @Test fun temaTapa() = porTema("tapa") { t, o, n -> captura(t, o, 2800, n) { tapaDelDia(t) } }
     @Composable
     private fun tapaDelDia(t: TemaId) {
         val hoy = io.github.ruddy2003.vestigium.data.Fechas.diaLogico()
+        val lampara = io.github.ruddy2003.vestigium.ui.biblioteca.disenoBiblioteca(t).lamparaDeEscenaEnTapa
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf("", TEXTO, (TEXTO + " ").repeat(90)).forEach { texto ->
-                io.github.ruddy2003.vestigium.ui.Escena(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = true) {
+                io.github.ruddy2003.vestigium.ui.Escena(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = lampara) {
                     io.github.ruddy2003.vestigium.ui.TapaDiario(hoy, texto, tema = t)
                 }
             }

@@ -482,6 +482,10 @@ object EstanteArcontes : DisenoBiblioteca {
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = tinta(oscuro)
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra en el códice" else "$n palabras en el códice"
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara de barro del poyo, a la
+    // derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * El códice del día, cerrado sobre el poyo: el cuero pardo con el filete doble y la red de diagonales grabados en seco, el
      * canto de papiro que asoma y, encima, la hoja suelta de papiro donde se lee lo escrito, con la fecha del tema arriba y una

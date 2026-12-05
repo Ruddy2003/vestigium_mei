@@ -127,6 +127,10 @@ object EstanteDistopia : DisenoBiblioteca {
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = Color(0xFF17181A)
     override fun palabrasTapa(n: Int): String = "$n PALABRAS"
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara colgante, arriba a la
+    // izquierda (y la calle, fría, a la derecha).
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * El archivador del día, de frente: el lomo con su tarjeta, el agujero con su ojal y la cinta de clasificación; la tapa
      * de cartón con el canto de metal, el ojal con su cordel y, tras la ventanilla de plástico, el formulario del expediente
@@ -1243,6 +1247,10 @@ object EstanteNeon : DisenoBiblioteca {
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = ETIQUETA
     override fun palabrasTapa(n: Int): String = (if (n == 1) "1 palabra" else "$n palabras") + " en el ticket"
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la bombilla de la máquina, a la
+    // izquierda (y la bandeja, cian, a la derecha).
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * El producto del día visto por el vidrio de la máquina: la bolsa grande, con sus sellos en zigzag, la marca, la estrella
      * de oferta y la banda oscura donde va el ticket (la cabecera del puesto y lo escrito), metida en su espiral de alambre;
@@ -2222,6 +2230,10 @@ object EstanteRefugio : DisenoBiblioteca {
     override val centradoTapa = false
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = NEGRO
     override fun palabrasTapa(n: Int): String = "[$n PALABRAS]"
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara ámbar, a la derecha (y
+    // el fósforo, frío, a la izquierda).
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /**
      * El estuche del carrete del día, cerrado y de frente: la tapa de cartón con sus esquineros de metal remachados, la
@@ -3229,6 +3241,10 @@ object EstanteOrden : DisenoBiblioteca {
     override val centradoTapa = true
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = Color(0xFF1A1410)
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra" else "$n palabras"
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela del listón, abajo a la
+    // izquierda (y la guardia, fría, a la derecha).
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /**
      * El tomo blindado del día, cerrado y de frente: la tapa de cuero con sus franjas de acero remachadas arriba y abajo, las
@@ -4350,6 +4366,10 @@ object EstanteLaboratorio : DisenoBiblioteca {
     // En oscuro y en el sueño, la tinta más honda: la pista (alfa 0.62) sobre la etiqueta gris o lila se lee a 4.5:1 o más.
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = if (oscuro || noche) TINTA_HONDA else TINTA
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra" else "$n palabras"
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra el flexo, fuera del cuadro a la
+    // derecha (y el pasillo, frío, en el lomo).
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /**
      * El cuaderno de laboratorio del día, de frente: la tapa dura de color con su textura, el lomo y las esquinas de tela
@@ -6415,6 +6435,9 @@ object EstanteRuinas : DisenoBiblioteca {
     private val LLAMA_TAPA = Color(0xFFFFC66C)
     private val LUNA_TAPA = Color(0xFFC8DCE8)
     private val NOCHE_TAPA = Color(0xFF0C1912)
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela de la mesa, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /**
      * El libro del día rescatado de la ruina, de frente: hinchado de humedad (los cantos se abomban y las hojas ondulan), con

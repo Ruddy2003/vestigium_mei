@@ -492,6 +492,9 @@ object EstanteNouveau : DisenoBiblioteca {
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = tinta(oscuro)
     override fun palabrasTapa(n: Int): String = if (n == 1) "1 palabra impresa" else "$n palabras impresas"
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * El tomo del día, cerrado: el lomo de tela con sus nervios dorados a la izquierda y el canto de las hojas a la derecha;
      * la tapa de tela verde salvia con el marco de tallos dorado que se enroscan en las esquinas, la fecha del almanaque en oro

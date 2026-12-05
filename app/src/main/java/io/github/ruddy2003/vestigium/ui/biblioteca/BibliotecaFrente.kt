@@ -522,6 +522,10 @@ object EstanteFrente : DisenoBiblioteca {
         }.joinToString("")
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche el dosier ya trae la lámpara del cuarto (tibia
+    // arriba) y el piloto ámbar, a la izquierda, y la de la escena la doblaba.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * El dosier del día, de frente: la lona acero con su trama, el lomo doblado a la izquierda y la pestaña de atrás con el
      * número del despacho; la foto engrapada, el rótulo ámbar remachado con «DESPACHO» y la operación del día, la hoja de

@@ -480,6 +480,10 @@ object EstantePsicodelia : DisenoBiblioteca {
         if (l.frio.alpha > 0f) drawArc(l.frio.copy(alpha = 0.55f), 296f, 44f, false, a.topLeft, a.size, style = st)
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara de brazo, a la
+    // izquierda.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /**
      * El disco del día como un álbum: a la izquierda, la funda con su portada (la foto de la calle, o el cartel del disco hecho
      * sol); de ella sale, a la derecha, la funda interior de papel, donde se lee lo escrito, y asoma por arriba el disco. Al
