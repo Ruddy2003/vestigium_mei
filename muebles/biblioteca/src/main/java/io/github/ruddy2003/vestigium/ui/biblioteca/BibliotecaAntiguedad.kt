@@ -4616,11 +4616,13 @@ object EstanteMeso : DisenoBiblioteca {
     private val FILO_SOL = Color(0xFFFFF1CF)
     private val LLAMA_TAPA = Color(0xFFFFC46A)
 
-    /** El color bajo la luna del sueño, en vez del velo gris de antes: frío, sin perder sus valores (en claro, apenas enfriado). */
+    /** El color de una cosa en el sueño: el suyo, apagado como de noche (en oscuro, más hondo cuanto más oscuro), sin virar a violeta. */
     private fun lunaTapa(x: Color, oscuro: Boolean): Color {
-        if (!oscuro) return Color(x.red * 0.84f + 0.03f, x.green * 0.86f + 0.04f, x.blue * 0.88f + 0.12f, x.alpha)
-        val b = mezcla(x, Color(0xFF110D08), 0.36f)
-        return Color(b.red * 0.52f + 0.02f, b.green * 0.55f + 0.01f, b.blue * 0.75f + 0.06f, b.alpha)
+        val g = (x.red + x.green + x.blue) / 3f
+        val k = if (oscuro) 0.44f + 0.27f * g else 0.87f
+        val s = if (oscuro) 0.85f else 0.92f
+        fun f(v: Float) = (g + (v - g) * s) * k
+        return Color(f(x.red), f(x.green), f(x.blue) + 0.01f, x.alpha)
     }
 
     /** El color de una cosa de la tapa: con la luz del modo o, en el sueño, bajo la luna. */
