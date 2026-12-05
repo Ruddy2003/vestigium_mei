@@ -1,0 +1,4 @@
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/biblioteca/MuebleLibretaPsicodeliaIndice.kt:178:46 Smart cast to 'androidx.compose.ui.graphics.Color' is impossible, because 'tono' is a public API property declared in different module.
+> Task :app:compileReleaseKotlin FAILED
+* What went wrong:
+BUILD FAILED in 6m 58s
