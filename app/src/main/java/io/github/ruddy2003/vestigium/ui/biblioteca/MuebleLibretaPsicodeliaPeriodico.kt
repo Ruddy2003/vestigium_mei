@@ -87,33 +87,89 @@ internal object PeriodicoLibretaPsicodelia {
             drawPath(hoja, papel(p, pl.center, 0.4f + 0.5f * t))
             drawPath(hoja, p.s(0.22f, 0.3f), style = Stroke(0.5f * u))
         }
-        // El canto derecho del fajo: los bordes de las hojas, de la prensa nueva (delante) al amarillo de las viejas (atrás).
+        // El canto derecho del fajo: el grosor se lee por las hojas, no por un plano. Cada edición deja ver su borde de papel (de
+        // la prensa nueva, delante, al amarillo de las viejas, atrás), desparejo arriba y abajo, con la rendija honda entre una y
+        // otra; en el borde ancho, una línea fina más (dos hojas juntas). Las ediciones se juntan de a varias para que cada
+        // borde se vea (uno cada 1.7 dp por lo menos).
         val canto = poligono(pl.right, pl.top, pl.right + g.x, pl.top + g.y, pl.right + g.x, pl.bottom + g.y, pl.right, pl.bottom)
-        drawPath(canto, papel(p, pl.centerRight, 0.55f))
-        val lineas = n.coerceIn(3, 40)
-        val trazo = Path()
-        for (j in 1..lineas) {
-            val t = j / (lineas + 1f) + (azar(e.semilla, j + 30) - 0.5f) * 0.4f / lineas
-            trazo.moveTo(pl.right + g.x * t, pl.top + g.y * t + s.d(1f)); trazo.lineTo(pl.right + g.x * t, pl.bottom + g.y * t)
+        val claroT = p.tinta && !p.o
+        val rendija = when {
+            claroT -> p.GRABAR
+            p.tinta -> p.NEGRO
+            else -> mezclaPsi(papel(p, pl.centerRight, 0.8f), p.s(1f, p.frio(pl.centerRight)), 0.62f)
         }
-        drawPath(trazo, p.s(0.28f, 0.6f), style = Stroke(0.45f * u))
+        drawPath(canto, rendija)
+        val bordes = minOf(maxOf(n, 2), maxOf(2, (g.x / s.d(1.7f)).toInt()))
+        val pesos = FloatArray(bordes) { j -> 0.6f + 0.9f * azar(e.semilla, j + 300) }
+        val total = pesos.sum()
+        val pend = g.y / g.x
+        val finas = Path()
+        var t0 = 0f
+        for (j in 0 until bordes) {
+            val paso = pesos[j] / total
+            val x0 = pl.right + g.x * t0
+            val an = g.x * paso * (if (claroT) 0.6f else 0.7f)
+            val yt = pl.top + g.y * t0 + s.d(1.4f) * azar(e.semilla, j + 320)
+            val yb = pl.bottom + g.y * t0 - s.d(0.6f) * azar(e.semilla, j + 340)
+            val col = papel(p, Offset(x0, pl.center.y), (0.15f + 0.75f * t0 + 0.12f * azar(e.semilla, j + 360)).coerceAtMost(1f))
+            drawPath(poligono(x0, yt, x0 + an, yt + pend * an, x0 + an, yb + pend * an, x0, yb), col)
+            if (an >= 1.5f * u) { val xm = x0 + an * 0.55f; finas.moveTo(xm, yt + pend * an * 0.55f + s.d(1.5f)); finas.lineTo(xm, yb + pend * an * 0.55f) }
+            t0 += paso
+        }
+        drawPath(finas, rendija.copy(alpha = 0.45f), style = Stroke(0.5f * u))
+        if (!p.tinta) drawPath(canto, p.s(0.16f, p.frio(pl.centerRight)))
+        // Un pliego que se sale por atrás: una hoja de adentro más ancha, corrida a la derecha, con la esquina doblada y su
+        // sombra en la pared.
+        if (n >= 8) pliego(s, p, e, pend)
         // El canto de arriba (lo de arriba del fajo), con su luz.
         val tope = poligono(pl.left, pl.top, pl.left + g.x, pl.top + g.y, pl.right + g.x, pl.top + g.y, pl.right, pl.top)
         drawPath(tope, papel(p, pl.topCenter, 0.3f))
         if (!p.tinta && !p.o) drawPath(tope, p.b(0.3f, pl.topCenter))
         if (p.tinta) {
-            if (!p.o) clipPath(canto) { rayado(canto.getBounds(), 2.4f * u, 0.7f * u, p.GRABAR, -45f) }
             drawPath(canto, p.linea(pl.centerRight), style = Stroke(0.9f * u, join = StrokeJoin.Round))
             drawPath(tope, p.linea(pl.topCenter), style = Stroke(0.9f * u, join = StrokeJoin.Round))
-        } else {
-            drawPath(canto, p.s(0.2f, p.frio(pl.centerRight)))
-            if (p.o) drawLine(p.filoFrio(pl.centerRight, 0.9f), Offset(pl.right + g.x, pl.top + g.y), Offset(pl.right + g.x, pl.bottom + g.y), 1.2f * u)
+        } else if (p.o) {
+            drawLine(p.filoFrio(pl.centerRight, 0.9f), Offset(pl.right + g.x, pl.top + g.y), Offset(pl.right + g.x, pl.bottom + g.y), 1.2f * u)
         }
         if (p.tinta && p.o) {
             drawLine(p.canto(pl.centerRight).copy(alpha = 0.85f), Offset(pl.right + g.x, pl.top + g.y), Offset(pl.right + g.x, pl.bottom + g.y), 1.5f * u)
         }
-        // La edición de atrás (la que se ve cuando la de delante se inclina): las columnas de adentro.
-        atras(s, p, e)
+        // La edición de atrás (la que se ve cuando la de delante se inclina): las columnas de adentro. No pasa del borde de la
+        // plana: a la derecha, su borde es uno más del canto.
+        clipRect(right = pl.right) { atras(s, p, e) }
+    }
+
+    /**
+     * El pliego que se sale por atrás del fajo: una hoja de adentro, más ancha, que asoma de canto a la derecha del fajo (su cara
+     * mira de frente, como la plana), con la esquina de arriba doblada, el filo hondo por donde sale de entre las otras y su
+     * sombra en la pared.
+     */
+    private fun DrawScope.pliego(s: SitioLibretaPsicodelia, p: PintorLibretaPsicodelia, e: EstadoLibreta, pend: Float) {
+        val u = s.U
+        val pl = s.plana
+        val g = s.atras
+        val tp = 0.55f + 0.2f * azar(e.semilla, 380)
+        val x0 = pl.right + g.x * tp
+        val x1 = pl.right + g.x + s.d(3.2f)
+        val yt = pl.top + g.y * tp + pl.height * (0.3f + 0.14f * azar(e.semilla, 381))
+        val yb = pl.bottom + g.y * tp - pl.height * 0.07f
+        val oreja = s.d(3.2f)
+        val forma = poligono(x0, yt, x1 - oreja, yt, x1, yt + oreja, x1, yb, x0, yb)
+        val claroT = p.tinta && !p.o
+        if (!p.tinta) translate(s.d(1.8f), s.d(1.4f)) { drawPath(forma, p.s(0.2f, p.frio(Offset(x1, yt)))) }
+        else if (p.o) translate(s.d(1.8f), s.d(1.4f)) { drawPath(forma, p.NEGRO.copy(alpha = 0.5f)) }
+        drawPath(forma, papel(p, Offset(x1, (yt + yb) / 2f), 0.45f))
+        if (!p.tinta && !p.o) drawPath(forma, p.b(0.12f, Offset(x1, yt)))
+        // El filo hondo por donde sale y la esquina doblada (el revés del papel, más hondo).
+        drawLine(if (p.tinta) p.linea(Offset(x0, yt)) else p.s(0.4f, p.frio(Offset(x0, yt))), Offset(x0 + 0.4f * u, yt), Offset(x0 + 0.4f * u, yb), 0.9f * u)
+        val pico = poligono(x1 - oreja, yt, x1, yt + oreja, x1 - oreja * 0.9f, yt + oreja * 0.95f)
+        drawPath(pico, mezclaPsi(papel(p, Offset(x1, yt), 0.6f), p.s(1f, 0.3f), if (claroT) 0f else 0.18f))
+        if (p.tinta) {
+            drawPath(forma, p.linea(Offset(x1, yt)), style = Stroke(0.8f * u, join = StrokeJoin.Round))
+            drawPath(pico, p.linea(Offset(x1, yt)), style = Stroke(0.6f * u, join = StrokeJoin.Round))
+        } else if (p.o) {
+            drawLine(p.filoFrio(Offset(x1, yt), 0.9f), Offset(x1, yt + oreja), Offset(x1, yb), 1f * u)
+        }
     }
 
     /** La plana de la edición de atrás, un poco corrida hacia el fondo: un titular, cuatro columnas a pulso y un recuadro. */

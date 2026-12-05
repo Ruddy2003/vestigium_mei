@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import io.github.ruddy2003.vestigium.ui.PiezasPsicodelia
 import io.github.ruddy2003.vestigium.ui.TrazosCiudad
@@ -158,13 +159,21 @@ internal object RinconLibretaPsicodelia {
         drawOval(p.s(a, p.frio(centro)), Offset(centro.x + dx, centro.y - alto / 2), Size(ancho, alto))
     }
 
-    /** La sombra de [forma] en la pared: de día, a la derecha y abajo; de noche, lejos de la luz (y nada si no le llega). */
+    /**
+     * La sombra de [forma] en la pared: de día, a la derecha y abajo; de noche, lejos de la luz. En la ciudad, donde la lámpara
+     * no llega, la echa a la izquierda el frío de la ventana (a la derecha, fuera del cuadro); en el cartel, nada.
+     */
     fun DrawScope.sombraEnPared(p: PintorLibretaPsicodelia, forma: Path, desde: Offset, a: Float = 0.16f, lejos: Float = 1f) {
         val s = p.s
-        if (p.o && p.k(desde) < 0.12f) return
-        val dx = (if (p.luzIzq(desde)) 1f else -1f) * s.d(5f) * lejos
+        var dx = (if (p.luzIzq(desde)) 1f else -1f) * s.d(5f) * lejos
+        var aa = a
+        if (p.o && p.k(desde) < 0.12f) {
+            val f = p.frio(desde)
+            if (p.tinta || f < 0.2f) return
+            dx = -s.d(4f) * lejos; aa = a * (0.4f + 0.6f * f)
+        }
         // Una sola sombra blanda: tres copias corridas hacia donde cae, cada vez más lejos y más tenues.
-        val col = p.s(a * 0.45f, p.frio(desde))
+        val col = p.s(aa * 0.45f, p.frio(desde))
         for (f in floatArrayOf(0.45f, 0.75f, 1.1f)) translate(dx * f, s.d(3.5f) * lejos * f) { drawPath(forma, col) }
     }
 
@@ -194,10 +203,19 @@ internal object RinconLibretaPsicodelia {
         lampara(s, p)
     }
 
-    /** El grano de película de la ciudad sobre todo el rincón. */
+    /**
+     * El grano de película de la ciudad sobre todo el rincón. De noche, al nivel del de día a la vista: sobre lo oscuro los puntos
+     * claros se leen más, así que va más bajo, y todavía más debajo de la tabla (allí se leía como ruido).
+     */
     fun DrawScope.acabado(s: SitioLibretaPsicodelia, p: PintorLibretaPsicodelia) {
         if (p.tinta) return
-        with(PiezasPsicodelia) { granoPelicula(null, if (p.o) TrazosCiudad.GRANO_NOCHE * 0.75f else TrazosCiudad.GRANO_DIA) }
+        with(PiezasPsicodelia) {
+            if (!p.o) granoPelicula(null, TrazosCiudad.GRANO_DIA)
+            else {
+                clipRect(0f, 0f, s.w, s.tablaPie) { granoPelicula(null, TrazosCiudad.GRANO_DIA * 0.7f) }
+                clipRect(0f, s.tablaPie, s.w, s.h) { granoPelicula(null, TrazosCiudad.GRANO_DIA * 0.4f) }
+            }
+        }
     }
 
     /** La mancha de sol de la tarde en la pared: la luz de la ventana (fuera del cuadro, a la izquierda), sesgada. */
@@ -361,6 +379,8 @@ internal object RinconLibretaPsicodelia {
         when {
             p.tinta && !p.o -> rayado(r, 3.2f * s.U, 0.7f * s.U, p.GRABAR, 45f, p.ii * 1.2f)
             p.tinta -> drawRect(p.NEGRO.copy(alpha = 0.55f), r.topLeft, r.size)
+            // De noche, más hondo: lo que hay debajo (ladrillo, madera, papel) se lee por su color contra la penumbra.
+            p.o -> drawRect(Brush.verticalGradient(listOf(p.s(0.62f, 0.4f), p.s(0.4f, 0.5f)), r.top, r.bottom), r.topLeft, r.size)
             else -> drawRect(Brush.verticalGradient(listOf(p.s(0.5f, 0.4f), p.s(0.22f, 0.4f)), r.top, r.bottom), r.topLeft, r.size)
         }
         pilas(s, p)
@@ -596,12 +616,18 @@ internal object RinconLibretaPsicodelia {
         val u = s.U
         val arriba = Rect(s.tablaX0, s.tablaY, s.tablaX1, s.tablaFrente)
         val canto = Rect(s.tablaX0, s.tablaFrente, s.tablaX1, s.tablaPie)
+        // De noche en la ciudad, el charco de la lámpara en el tablero: bajo la pantalla, de la lata al pie del periódico, y se
+        // apaga hacia los lados; en el canto, que la mira de canto, más tenue.
+        val nocheCiudad = p.o && !p.tinta
+        val cen = Offset(s.plana.left + s.d(6f), arriba.center.y + s.d(1f))
         franja(p, arriba, M.PINO)
+        if (nocheCiudad) charco(cen, s.d(84f), s.d(13f), p.c(M.PINO, cen, 0.85f), arriba)
         if (!p.tinta) {
             vetas(arriba, p.s(0.22f), 501, 0.8f, ondulacion = 0.4f)
             drawRect(p.b(0.18f, arriba.center), arriba.topLeft, arriba.size)
         }
         franja(p, canto, M.PINO)
+        if (nocheCiudad) charco(cen, s.d(66f), s.d(16f), p.c(M.PINO, cen, 0.5f), canto)
         if (!p.tinta) {
             vetas(canto, p.s(0.25f), 503, 0.9f, ondulacion = 0.3f)
             drawRect(p.s(0.16f), canto.topLeft, canto.size)
@@ -620,9 +646,20 @@ internal object RinconLibretaPsicodelia {
         if (p.o && !p.tinta) drawLine(P.LAMPARA.copy(alpha = 0.35f), Offset(arriba.left, canto.top), Offset(s.w * 0.55f, canto.top), 1f * u)
     }
 
+    /** Un charco de luz de color [col] en [dentro]: una mancha ovalada de [rx] × [ry] alrededor de [cen], llena al centro y que se apaga. */
+    private fun DrawScope.charco(cen: Offset, rx: Float, ry: Float, col: Color, dentro: Rect) {
+        clipRect(dentro.left, dentro.top, dentro.right, dentro.bottom) {
+            scale(1f, ry / rx, cen) {
+                drawCircle(Brush.radialGradient(0f to col, 0.3f to col.copy(alpha = 0.8f), 0.65f to col.copy(alpha = 0.3f), 1f to col.copy(alpha = 0f),
+                    center = cen, radius = rx), rx, cen)
+            }
+        }
+    }
+
     /**
      * La radio portátil de dos tonos (la del dial del buscador), apagada, contra la pared a la derecha: el estuche de plástico
-     * verde agua con su asa de cromo, la rejilla crema del altavoz y el dial redondo con sus rayitas (sin cifras) y la aguja.
+     * verde agua (de noche, azul hondo con el canto frío de la ventana) con su asa de cromo, la rejilla crema del altavoz y el dial
+     * redondo con sus rayitas (sin cifras) y la aguja.
      */
     private fun DrawScope.radio(s: SitioLibretaPsicodelia, p: PintorLibretaPsicodelia) {
         val u = s.U
@@ -642,6 +679,15 @@ internal object RinconLibretaPsicodelia {
         if (p.tinta) drawPath(asa, p.linea(r.center), style = Stroke(0.7f * u))
         contacto(p, Offset(r.center.x, r.bottom), rw * 1.08f, s.d(5f), 0.35f)
         pieza(p, cuerpo, M.RADIO, r, PLANO, 1.2f)
+        if (p.o && !p.tinta) {
+            // El canto frío: la niebla de la ventana lame el lado derecho del estuche y lo de arriba.
+            clipPath(cuerpo) {
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, P.NIEBLA.copy(alpha = 0.24f)), r.left + rw * 0.55f, r.right), r.topLeft, r.size)
+            }
+            clipRect(r.left + rw * 0.45f, r.top - s.d(2f), r.right + s.d(2f), r.bottom - rh * 0.18f) {
+                drawPath(cuerpo, P.NIEBLA.copy(alpha = 0.62f), style = Stroke(s.d(1.2f)))
+            }
+        }
         // La rejilla del altavoz: la placa crema con sus agujeros.
         val rej = Rect(r.left + rw * 0.07f, r.top + rh * 0.17f, r.left + rw * 0.6f, r.bottom - rh * 0.15f)
         pieza(p, redondeado(rej, rh * 0.08f), M.MARFIL, rej, PLANO, 0.6f)
@@ -788,8 +834,20 @@ internal object RinconLibretaPsicodelia {
             drawLine(p.s(0.3f, p.frio(r.center)), Offset(r.left, r.top + lh * fy), Offset(r.right, r.top + lh * fy), 1f * u)
             drawLine(p.b(0.4f, r.center), Offset(r.left, r.top + lh * fy + 1f * u), Offset(r.right, r.top + lh * fy + 1f * u), 0.7f * u)
         }
+        if (p.o && !p.tinta) {
+            // De noche, la lámpara la tiene encima, un poco a la derecha: el flanco que se ve (el periódico tapa el resto) se
+            // enciende hacia ese lado y más arriba que abajo; el lado de la izquierda queda en su sombra.
+            val x1 = minOf(r.right, s.plana.left)
+            val luz = listOf(Color.Transparent, P.LAMPARA.copy(alpha = 0.32f), P.LAMPARA_LUZ.copy(alpha = 0.5f))
+            clipPath(cuerpo) {
+                drawRect(Brush.horizontalGradient(luz, r.left + lw * 0.12f, x1), r.topLeft, r.size)
+                drawRect(Brush.verticalGradient(listOf(P.LAMPARA.copy(alpha = 0.28f), Color.Transparent), r.top, r.bottom), r.topLeft, r.size)
+            }
+        }
         drawOval(p.c(M.HUECO, r.center), Offset(r.left + 1f * u, r.top - s.d(1.5f)), Size(lw - 2f * u, s.d(3f)))
         drawOval(p.c(M.CROMO, r.center), Offset(r.left, r.top - s.d(1.8f)), Size(lw, s.d(3.6f)), style = Stroke(1.2f * u))
+        // El borde de arriba, debajo de la bombilla, brilla con ella.
+        if (p.o && !p.tinta) drawOval(P.LAMPARA.copy(alpha = 0.7f), Offset(r.left, r.top - s.d(1.8f)), Size(lw, s.d(3.6f)), style = Stroke(0.9f * u))
     }
 
     /** El frasco de cola, con la cola ámbar adentro y el pincel apoyado en el borde. */

@@ -57,9 +57,11 @@ internal object PaletaLibretaPsicodelia {
     val COLA = Color(0xFFC38E45)
     val NARANJA = TrazosCiudad.ETIQUETA
 
-    /** La penumbra del cuarto de noche: café del lado de la lámpara y violeta frío del lado de la ventana (la niebla). */
+    /** La penumbra del cuarto de noche: café del lado de la lámpara y azul frío del lado de la ventana (la niebla). */
     val NOCHE = TrazosCiudad.PARED_NOCHE
-    val NOCHE_FRIA = Color(0xFF1B1C2B)
+    val NOCHE_FRIA = Color(0xFF181E38)
+    /** El plástico de la radio de noche, con el frío de la ventana encima: azul (de día, verde agua). */
+    val RADIO_NOCHE = Color(0xFF5A7DB0)
     /** El filo frío de la niebla que entra por la ventana de la derecha (fuera del cuadro). */
     val NIEBLA = Color(0xFF8C9AB8)
     val LAMPARA = TrazosCiudad.LAMPARA
@@ -267,16 +269,36 @@ internal class PintorLibretaPsicodelia(val s: SitioLibretaPsicodelia, val o: Boo
     }
 
     /**
+     * El color propio de una cosa en la penumbra (ciudad de noche): más honda pero con su color (el papel sigue crema, el
+     * ladrillo rojo, la madera madera), y del lado de la ventana, más fría sin volverse gris. Debajo de la tabla, más honda.
+     */
+    fun hondoCosa(c: Color, frio: Float, bajo: Boolean): Color {
+        val l = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
+        val m = if (bajo) 0.32f else 0.38f
+        // El croma sube un poco para que lo oscuro no se apague en gris.
+        val r = (l + (c.red - l) * 1.35f) * m * (1f - 0.08f * frio)
+        val g = (l + (c.green - l) * 1.35f) * m * (1f - 0.02f * frio)
+        val b = (l + (c.blue - l) * 1.35f) * m * (1f + 0.06f * frio) + 0.012f * frio
+        return Color(r.coerceIn(0f, 1f), g.coerceIn(0f, 1f), b.coerceIn(0f, 1f), c.alpha)
+    }
+
+    /**
      * El color del material [m] en [p]. Ciudad clara: el suyo, un poco más claro arriba. Ciudad oscura: de su color hondo al suyo
-     * según la lámpara, teñido de ella. Cartel claro: su tinta plana. Cartel oscuro: su tinta sobre el negro, más encendida cerca de
-     * las manchas. [luz], si no es negativa, manda en vez de [k] (el periódico, que la lámpara mira de frente).
+     * según la lámpara, teñido de ella (la pared se hunde en la noche del cuarto; las cosas conservan su color). Cartel claro: su
+     * tinta plana. Cartel oscuro: su tinta sobre el negro, más encendida cerca de las manchas. [luz], si no es negativa, manda en
+     * vez de [k] (el periódico, que la lámpara mira de frente).
      */
     fun c(m: MatLibretaPsi, p: Offset, luz: Float = -1f): Color {
         val kk = if (luz >= 0f) luz else k(p)
         if (!tinta) {
-            val base = ciudad(m)
+            val base = if (o && m == MatLibretaPsi.RADIO) PaletaLibretaPsicodelia.RADIO_NOCHE else ciudad(m)
             if (!o) return mezclaPsi(base, TrazosCiudad.AL_SOL, (0.08f * (1f - p.y / s.h)).coerceIn(0f, 0.08f))
-            return mezclaPsi(mezclaPsi(hondo(base, frio(p)), base, (1.05f * kk).coerceAtMost(0.93f)), PaletaLibretaPsicodelia.LAMPARA_LUZ, 0.18f * kk)
+            // El periódico de delante ([luz] dada) se queda como estaba: la lámpara lo mira de frente.
+            val fondo = when {
+                luz >= 0f || m == MatLibretaPsi.PARED || m == MatLibretaPsi.FRISO || m == MatLibretaPsi.MOLDURA -> hondo(base, frio(p))
+                else -> hondoCosa(base, frio(p), p.y > s.tablaPie)
+            }
+            return mezclaPsi(mezclaPsi(fondo, base, (1.05f * kk).coerceAtMost(0.93f)), PaletaLibretaPsicodelia.LAMPARA_LUZ, 0.18f * kk)
         }
         val t = tintaColor(m)
         if (!o) return t
@@ -320,13 +342,15 @@ internal class PintorLibretaPsicodelia(val s: SitioLibretaPsicodelia, val o: Boo
  * sobre la tabla de pino y apoyadas en la pared del cuarto de David (el yeso verde salvia del Ideario, con su friso crema y la
  * moldura de colgar cuadros), sujetas arriba por una pinza negra de presión colgada de un clavo. La cabecera es el nombre de la
  * libreta en tinta de tintero partido; la línea de la fecha, entre dos rayas, lleva la cuenta. El fajo engorda con las ediciones
- * (su canto, a la derecha, con las hojas de antes más amarillas y desparejas), y debajo de la tabla, entre las pilas de
+ * (su canto, a la derecha, hecho de los bordes de las hojas de antes, más amarillas y desparejas, con un pliego que se sale por
+ * atrás), y debajo de la tabla, entre las pilas de
  * ladrillo de la biblioteca, las ediciones viejas apiladas y atadas con bramante (más pilas cuantas más hojas). En la tabla, la
  * lámpara de brazo verde del Ideario prensada al canto, que cruza por arriba; la lata con pinceles y las tijeras; el frasco de
  * cola; la radio portátil (la del dial del buscador). En la pared, un recorte clavado.
  *
  * La luz: de día, la tarde por la izquierda, con la mancha de sol de la ventana en la pared; de noche en la ciudad, la lámpara
- * encendida (su charco en la pared, la tabla y el periódico; a la derecha, el frío de la niebla); en el cartel, las tintas
+ * encendida (su charco en la pared, el tablero, el periódico y el flanco de la lata; a la derecha, el frío de la niebla, que
+ * echa las sombras a la izquierda; cada cosa conserva su color, más honda); en el cartel, las tintas
  * planas sobre papel, y de noche el terciopelo negro con las luces líquidas en la pared.
  *
  * Cerrada, no cambia mientras no cambien el tamaño, el modo, la cara, el escalón de la intensidad, las hojas, el nombre o la
