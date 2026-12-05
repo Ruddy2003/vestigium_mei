@@ -4726,28 +4726,22 @@ object EstanteMeso : DisenoBiblioteca {
     }
 
     /**
-     * Lo ya pintado de la tapa, con su clave: la tapa cerrada (tamaño, modo, fecha, palabras, sueño, semilla), el petate con
-     * las sombras (para abrirla sin repintarlo) y la baldosa del tejido. Uno de cada uno: la app enseña una tapa a la vez.
+     * Lo ya pintado de la tapa, con su clave, para no repintarlo en cada cuadro (ni al abrirla): el petate con las sombras
+     * (tamaño y luz), la cara de la tapa (además, fecha, palabras y semilla) y la baldosa del tejido. Uno de cada uno: la app
+     * enseña una tapa a la vez.
      */
-    private var tapaHecha: Pair<String, ImageBitmap>? = null
     private var petateHecho: Pair<String, ImageBitmap>? = null
+    private var caraHecha: Pair<String, ImageBitmap>? = null
     private var tejidoTapa: Pair<String, ImageBitmap>? = null
 
     /** [dibujo] pintado una vez en una imagen del tamaño del lienzo. */
     private fun DrawScope.pintadoTapa(dibujo: DrawScope.() -> Unit): ImageBitmap =
-        ImageBitmap((size.width + 0.999f).toInt(), (size.height + 0.999f).toInt()).also { im ->
+        ImageBitmap(maxOf(1, (size.width + 0.999f).toInt()), maxOf(1, (size.height + 0.999f).toInt())).also { im ->
             CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, androidx.compose.ui.graphics.Canvas(im), size, dibujo)
         }
 
-    /**
-     * La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. Cerrada no cambia
-     * mientras no cambie su estado: se pinta una vez en una imagen; al abrirse, se pinta en cada cuadro (el petate, ya pintado).
-     */
-    override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect {
-        if (e.abierto > 0.004f || size.width < 2f || size.height < 2f) { dibujarTapa(e, medidor, oscuro); return@clipRect }
-        val clave = "$size:$density:$fontScale:$oscuro:${e.fecha}:${e.palabras}:${e.vacio}:${e.noche}:${e.semilla}"
-        drawImage(tapaHecha?.takeIf { it.first == clave }?.second ?: pintadoTapa { dibujarTapa(e, medidor, oscuro) }.also { tapaHecha = clave to it })
-    }
+    /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
+    override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }
 
     private fun DrawScope.dibujarTapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
@@ -4802,10 +4796,8 @@ object EstanteMeso : DisenoBiblioteca {
             }
         }
 
-        // La tapa de piel de jaguar gira sobre el canto izquierdo y deja ver las páginas.
-        withTransform({ scale(1f - 0.93f * a, 1f, Offset(tapa.left, tapa.center.y)) }) {
-            // Al girar, la tapa echa su sombra en las páginas (cerrada, la del petate ya la pone).
-            if (a > 0.004f) drawRect(sombra, Offset(tapa.left + 2 * u, tapa.top + 3 * u), tapa.size)
+        // La cara de la tapa de piel de jaguar (no cambia al girar: se pinta una vez en una imagen, abajo).
+        fun DrawScope.cara() {
             drawRoundRect(Brush.horizontalGradient(listOf(pielIzq, piel, pielDer), tapa.left, tapa.right), tapa.topLeft, tapa.size, CornerRadius(3 * u))
             // La luz que manda, en la piel y blanda: con la tea, su charco cálido desde la derecha; en el sueño, la luna desde arriba
             // a la izquierda.
@@ -4904,8 +4896,14 @@ object EstanteMeso : DisenoBiblioteca {
             }
             drawLine(cuerda, Offset(xc, cuenta.y + rc), Offset(xc + 3 * u, cuenta.y + rc + 9 * u), 1.2f * u)
             drawLine(cuerda, Offset(xc, cuenta.y + rc), Offset(xc - 2.5f * u, cuenta.y + rc + 10 * u), 1.2f * u)
-            // Al girar, la tapa se oscurece.
-            drawRect(HONDO_TAPA.copy(alpha = 0.45f * a), tapa.topLeft, tapa.size)
+        }
+        // La tapa gira sobre el canto izquierdo y deja ver las páginas.
+        withTransform({ scale(1f - 0.93f * a, 1f, Offset(tapa.left, tapa.center.y)) }) {
+            // Al girar, la tapa echa su sombra en las páginas (cerrada, la del petate ya la pone) y se oscurece.
+            if (a > 0.004f) drawRect(sombra, Offset(tapa.left + 2 * u, tapa.top + 3 * u), tapa.size)
+            val claveC = "$size:$density:$fontScale:$oscuro:${e.fecha}:${e.palabras}:$n:${e.semilla}"
+            drawImage(caraHecha?.takeIf { it.first == claveC }?.second ?: pintadoTapa { cara() }.also { caraHecha = claveC to it })
+            if (a > 0.004f) drawRect(HONDO_TAPA.copy(alpha = 0.45f * a), tapa.topLeft, tapa.size)
         }
     }
 
