@@ -6585,7 +6585,7 @@ object EstanteRuinas : DisenoBiblioteca {
             drawPath(Path().apply { moveTo(vela.x, vela.y - 27 * u); quadraticTo(vela.x + 3.4f * u, vela.y - 19 * u, vela.x, vela.y - 16 * u); quadraticTo(vela.x - 3.4f * u, vela.y - 19 * u, vela.x, vela.y - 27 * u) }, Color(0xFFF28C34))
             drawCircle(Color(0xFFFFF4C8), 1.4f * u, Offset(vela.x, vela.y - 19 * u))
         }
-        // De día, un rayo de sol en diagonal; de noche, luciérnagas (ninguna sobre lo escrito).
+        // De día, un rayo de sol en diagonal; en el sueño, luciérnagas (ninguna sobre lo escrito); de noche, sin sol: manda la vela.
         if (e.noche) {
             val caja = Rect(w * cajaTapa.left, h * cajaTapa.top, w * cajaTapa.right, h * cajaTapa.bottom).inflate(4 * u)
             for (k in 0 until 7) {
@@ -6593,7 +6593,7 @@ object EstanteRuinas : DisenoBiblioteca {
                 if (caja.contains(o)) continue
                 drawCircle(LUCIERNAGA.copy(alpha = 0.16f), 6 * u, o); drawCircle(LUCIERNAGA.copy(alpha = 0.35f), 3 * u, o); drawCircle(LUCIERNAGA, 1.3f * u, o)
             }
-        } else drawPath(Path().apply { moveTo(w * 0.78f, 0f); lineTo(w * 0.9f, 0f); lineTo(w * 0.8f, h); lineTo(w * 0.66f, h); close() }, SOL.copy(alpha = if (oscuro) 0.06f else 0.12f))
+        } else if (!oscuro) drawPath(Path().apply { moveTo(w * 0.78f, 0f); lineTo(w * 0.9f, 0f); lineTo(w * 0.8f, h); lineTo(w * 0.66f, h); close() }, SOL.copy(alpha = 0.12f))
     }
 
     // ---------------------------------------------------------------- la página y el escritor
