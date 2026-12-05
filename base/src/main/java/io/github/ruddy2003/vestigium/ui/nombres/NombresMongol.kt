@@ -115,7 +115,7 @@ internal object NombresMongol {
         "Lectura del día" to "ӨДРИЙН УНШЛАГА",
         "Leyendo ahora" to "ОДОО УНШИЖ БУЙ",
         "Libido" to "ХҮСЭЛ",
-        "Libreta de momentos" to "АГШНЫ ДЭВТЭР",
+        "Libreta de momentos" to "ROLLO DE ÓRDENES",
         "Libros" to "НОМНУУД",
         "Lista y pendientes" to "ЖАГСААЛТ, ХҮЛЭЭЛТ",
         "Llamadas y mensajes" to "ДУУДЛАГА, МЕССЕЖ",

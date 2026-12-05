@@ -114,7 +114,7 @@ internal object NombresNapoleon {
         "Lectura del día" to "LECTURE DU JOUR",
         "Leyendo ahora" to "EN LECTURA",
         "Libido" to "AFFAIRES DE CŒUR",
-        "Libreta de momentos" to "CARNET DE CAMPAGNE",
+        "Libreta de momentos" to "DOSSIER DE CAMPAGNE",
         "Libros" to "LIVRES",
         "Lista y pendientes" to "ÓRDENES Y LISTAS",
         "Listas para abrir" to "PLIEGOS POR ABRIR",

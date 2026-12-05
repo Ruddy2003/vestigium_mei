@@ -115,7 +115,7 @@ internal object NombresEspacio {
         "Lectura del día" to "LECTURA DE A BORDO",
         "Leyendo ahora" to "EN LECTURA A BORDO",
         "Libido" to "SEÑAL ÍNTIMA",
-        "Libreta de momentos" to "CUADERNO DE EVENTOS",
+        "Libreta de momentos" to "BITÁCORA DE EVENTOS",
         "Libros" to "VOLÚMENES DE A BORDO",
         "Lista y pendientes" to "LISTA DE COMPROBACIÓN",
         "Listas para abrir" to "CÁPSULAS POR ABRIR",

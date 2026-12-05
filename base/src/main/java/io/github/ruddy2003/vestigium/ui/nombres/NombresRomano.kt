@@ -59,7 +59,7 @@ internal object NombresRomano {
         "Herramientas" to "VTENSILIA",
         "Laptop" to "COMPVTATRVM",
         "Libido" to "CVPIDO",
-        "Libreta de momentos" to "CODEX MOMENTORVM",
+        "Libreta de momentos" to "VOLVMEN MOMENTORVM",
         "Lista y pendientes" to "INDEX OPERVM",
         "Llamadas y mensajes" to "VOCES",
         "Lo que leí o vi hoy" to "HODIE LECTA ET VISA",

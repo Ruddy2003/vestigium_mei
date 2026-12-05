@@ -116,7 +116,7 @@ internal object NombresAndalus {
         "Lectura del día" to "قراءة اليوم",
         "Leyendo ahora" to "أقرأ الآن",
         "Libido" to "الرغبة",
-        "Libreta de momentos" to "دفتر اللحظات",
+        "Libreta de momentos" to "كتاب اللحظات",
         "Libros" to "المؤلفات",
         "Lista y pendientes" to "القائمة والانتظار",
         "Llamadas y mensajes" to "المكالمات والمراسلات",

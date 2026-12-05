@@ -150,7 +150,7 @@ internal object NombresPirata {
         "Lectura del día" to "Lectura de la guardia",
         "Leyendo ahora" to "En la litera, leyendo",
         "Libido" to "Calenturas",
-        "Libreta de momentos" to "Cuaderno de asientos",
+        "Libreta de momentos" to "Bitácora de a bordo",
         "Libros" to "Libros de a bordo",
         "Lista y pendientes" to "Rol y pendientes",
         "Listas para abrir" to "Listas para descorchar",

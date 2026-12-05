@@ -101,7 +101,7 @@ internal object NombresDistopia {
         "Lectura del día" to "LECTURA ASIGNADA",
         "Leyendo ahora" to "LECTURA EN CURSO",
         "Libido" to "ÍNDICE RESERVADO",
-        "Libreta de momentos" to "CUADERNO DE INCIDENCIAS",
+        "Libreta de momentos" to "EXPEDIENTE DE INCIDENCIAS",
         "Libros" to "LIBROS AUTORIZADOS",
         "Lista y pendientes" to "MATERIAL PENDIENTE",
         "Llamadas y mensajes" to "COMUNICACIONES INTERCEPTADAS",

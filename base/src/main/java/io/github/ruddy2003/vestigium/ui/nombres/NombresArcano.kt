@@ -115,7 +115,7 @@ internal object NombresArcano {
         "Lectura del día" to "El recorte del día",
         "Leyendo ahora" to "Sobre la mesa",
         "Libido" to "Deseo",
-        "Libreta de momentos" to "Libreta de apuntes",
+        "Libreta de momentos" to "Diario de recortes",
         "Libros" to "Tomos",
         "Lista y pendientes" to "Pendientes del caso",
         "Listas para abrir" to "Listas para romper el lacre",
