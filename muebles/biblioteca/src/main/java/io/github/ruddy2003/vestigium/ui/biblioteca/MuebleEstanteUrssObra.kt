@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaUrss as P
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mancha
@@ -163,6 +165,9 @@ internal object ObraEstanteUrss {
     /** Un año de cuatro cifras al final de un texto, con el espacio de antes. */
     private val ANIO_AL_FINAL = Regex("""\s+(\d{4})$""")
 
+    /** La letra más chica del rótulo del mes, en sp: hasta ahí se achica antes de que crezca la placa. */
+    private const val MINIMO_ROTULO = 6.5f
+
     /**
      * El texto de la tarjeta sin repetir el año: «НОЯБРЬ 2026 · noviembre de 2026» queda en «НОЯБРЬ · noviembre de 2026», con el
      * año solo en la mitad en español. Con el año dos veces no cabía en la tarjeta («СЕНТЯБРЬ 2026 · septiembre de…»). Se quita
@@ -182,11 +187,26 @@ internal object ObraEstanteUrss {
     /**
      * El rótulo del mes: el portaetiquetas de latón del fichero del Ideario, atornillado al canto, con su tarjeta de cartulina
      * amarillenta (de valor medio) y el mes escrito a máquina, sin repetir el año ([sinAnioRepetido]); de noche, la tarjeta
-     * teñida por la luz que le toca.
+     * teñida por la luz que le toca. En una pantalla angosta (por debajo de unos 400 dp, o con la letra del sistema grande) el
+     * mes no cabe en la placa ni a la letra mínima: entonces el portaetiquetas crece a lo ancho, sobre la tabla, lo justo para
+     * que quepa (hasta el 60 % del ancho del estante): hacia los dos lados, o hacia la izquierda en la última tabla, donde el
+     * receptor del pie tapa la punta derecha; si cabe, queda como está.
      */
     fun DrawScope.placa(p: PlacaEstante, medidor: TextMeasurer, g: MarcoUrss) {
         val u = density
-        val r = p.r
+        val texto = sinAnioRepetido(p.texto)
+        val necesita = medidor.measure(texto, TextStyle(fontFamily = P.LETRA, fontSize = MINIMO_ROTULO.sp, lineHeight = (MINIMO_ROTULO * 1.05f).sp,
+            letterSpacing = 0.6f.sp), maxLines = 1, softWrap = false).size.width * 1.02f + 2f
+        // El ancho para el texto: el de la tarjeta menos sus márgenes (los 3.2 dp de la tarjeta y los 3 dp del texto, menos los
+        // 3 dp que el portaetiquetas sobresale de la placa, a cada lado).
+        val crece = ((necesita - (p.r.width - 6.4f * u)) / 2f).coerceIn(0f, (size.width * 0.3f - p.r.width / 2f).coerceAtLeast(0f))
+        val r = if (crece <= 0f) p.r else {
+            // En la última tabla, el receptor del pie tapa la punta derecha de la placa: ahí crece hacia la izquierda (hasta el
+            // costado, con sitio para el tornillo) y solo lo que falte, a la derecha.
+            val ultima = g.fondo - p.r.bottom < p.r.height * 0.5f
+            val izq = if (ultima) minOf(2f * crece, (p.r.left - (g.x0 + 10f * u)).coerceAtLeast(crece)) else crece
+            Rect(p.r.left - izq, p.r.top, p.r.right + (2f * crece - izq), p.r.bottom)
+        }
         val l = g.luz(r.center.x, r.center.y, 0.045f)
         val marco = Rect(r.left - 3f * u, r.top + r.height * 0.02f, r.right + 3f * u, r.bottom - r.height * 0.02f)
         val t = Rect(marco.left + 3.2f * u, marco.top + 2.6f * u, marco.right - 3.2f * u, marco.bottom - 2.2f * u)
@@ -198,8 +218,8 @@ internal object ObraEstanteUrss {
         drawRect(carton, t.topLeft, t.size)
         drawRect(mezcla(carton, P.ESTRAZA, 0.3f).copy(alpha = 0.35f), Offset(t.left, t.bottom - t.height * 0.25f), Size(t.width, t.height * 0.25f))
         drawRect(l.s(0.3f), t.topLeft, Size(t.width, 1.4f * u))
-        textoEn(medidor, sinAnioRepetido(p.texto), Rect(t.left + 3f * u, t.top + t.height * 0.1f, t.right - 3f * u, t.bottom - 0.4f * u), P.LETRA, l.tinta(carton), 10f,
-            espaciado = 0.6f, minimo = 6.5f)
+        textoEn(medidor, texto, Rect(t.left + 3f * u, t.top + t.height * 0.1f, t.right - 3f * u, t.bottom - 0.4f * u), P.LETRA, l.tinta(carton), 10f,
+            espaciado = 0.6f, minimo = MINIMO_ROTULO)
         // Los dos tornillos que lo sujetan al canto, a los lados.
         tornilloUrss(Offset(marco.left - 3.4f * u, marco.center.y), 1.9f * u, l, 7601)
         tornilloUrss(Offset(marco.right + 3.4f * u, marco.center.y), 1.9f * u, l, 7602)
