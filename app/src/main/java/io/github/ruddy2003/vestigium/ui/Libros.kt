@@ -1261,6 +1261,63 @@ private fun pistaNoche(t: TemaId): String = when (t) {
     TemaId.BASICO -> "toca para anotar lo que soñaste"
 }
 
+/**
+ * La ayuda bajo la libreta de momentos cerrada (`BibliotecaMomentosLibreta`), con el objeto que de verdad dibuja el tema
+ * ([objetoLibreta]): «Toca el rollo para abrirlo en la última hoja; …».
+ */
+internal fun pistaLibreta(t: TemaId): String {
+    val o = objetoLibreta(t)
+    val lo = when (o.substringBefore(' ')) { "la" -> "la"; "los" -> "los"; "las" -> "las"; else -> "lo" }
+    return "Toca $o para abrir$lo en la última hoja; adentro se pasa de día deslizando."
+}
+
+/**
+ * El objeto de la libreta de momentos de cada tema, con su artículo, como lo dibuja su contenedor ([contenedorDe]).
+ * Donde el contenedor es un cuaderno, una libreta o un carnet, se queda «la libreta».
+ */
+private fun objetoLibreta(t: TemaId): String = when (t) {
+    TemaId.ROMANO -> "el rollo"
+    TemaId.URBE -> "la libreta"
+    TemaId.CIBER -> "la consola"
+    TemaId.NEON -> "el pincho de tickets"
+    TemaId.HELENO -> "las tablillas"
+    TemaId.EGIPTO -> "el papiro"
+    TemaId.MEDIEVAL -> "el códice"
+    TemaId.TEMPLARIO -> "la regla"
+    TemaId.DISTOPIA -> "el expediente"
+    TemaId.PSICODELIA -> "el periódico"
+    TemaId.NOUVEAU -> "la libreta"
+    TemaId.GALIA -> "el haz de tablillas"
+    TemaId.ARCONTES -> "la jarra"
+    TemaId.FRENTE -> "el cartucho"
+    TemaId.REFUGIO -> "la carpeta"
+    TemaId.ORDEN -> "el códice"
+    TemaId.VAPOR -> "la libreta"
+    TemaId.LABORATORIO -> "la libreta"
+    TemaId.COLONOS -> "la libreta"
+    TemaId.NAPOLEON -> "el legajo"
+    TemaId.DECO -> "la libreta"
+    TemaId.BOTANICO -> "el herbario"
+    TemaId.RUINAS -> "la libreta"
+    TemaId.NAVIDAD -> "el calendario de adviento"
+    TemaId.SEDA -> "el libro plegado"
+    TemaId.EDO -> "la libreta"
+    TemaId.GOTICO -> "el libro de horas"
+    TemaId.ARCANO -> "el diario de recortes"
+    TemaId.ESPACIO -> "la bitácora"
+    TemaId.ABISMO -> "la bitácora"
+    TemaId.ANDALUS -> "el manuscrito"
+    TemaId.MESO -> "el códice"
+    TemaId.MONGOL -> "el rollo"
+    TemaId.RENACIMIENTO -> "la libreta"
+    TemaId.PIRATA -> "la bitácora"
+    TemaId.URSS -> "la libreta"
+    TemaId.REVOLUCION -> "el registro"
+    TemaId.ANTIGUAS -> "el libro de mapas"
+    TemaId.CUEVA -> "la bolsa"
+    TemaId.BASICO -> "la libreta"
+}
+
 /** Lo que dice la página de un día sin nada escrito. */
 private fun textoVacio(t: TemaId): String = when (t) {
     TemaId.ROMANO -> "Nihil scriptum: este día quedó en blanco."

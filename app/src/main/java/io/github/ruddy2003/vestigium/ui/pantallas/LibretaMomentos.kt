@@ -153,7 +153,7 @@ fun BibliotecaMomentosLibreta(nav: Nav) {
     Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
         LibretaCerrada(todas.size, todas.lastOrNull(), Modifier.fillMaxWidth()) { Seleccion.momentos = todas.first(); nav.ir("hoja_momentos") }
     }
-    Text("Toca la libreta para abrirla en la última hoja; adentro se pasa de día deslizando.", style = MaterialTheme.typography.labelMedium,
+    Text(io.github.ruddy2003.vestigium.ui.pistaLibreta(Estilo.tema), style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
     io.github.ruddy2003.vestigium.ui.biblioteca.CampoTema(busca, { busca = it }, "buscar en tus momentos", Modifier.padding(top = 14.dp))
     val q = normalLibreta(busca.trim())

@@ -48,6 +48,7 @@ import io.github.ruddy2003.vestigium.ui.contenedorDe
 import io.github.ruddy2003.vestigium.ui.esOscuro
 import io.github.ruddy2003.vestigium.ui.pantallas.LibretaCerrada
 import io.github.ruddy2003.vestigium.ui.pantallas.pluralHoja
+import io.github.ruddy2003.vestigium.ui.pistaLibreta
 
 // ---------------------------------------------------------------- variables comunes
 
@@ -278,7 +279,7 @@ private fun PantallaLibretaArnes(momentos: List<Momento>) {
         return
     }
     Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) { LibretaDelArnes(todas.size, todas.lastOrNull()) }
-    Text("Toca la libreta para abrirla en la última hoja; adentro se pasa de día deslizando.", style = MaterialTheme.typography.labelMedium,
+    Text(pistaLibreta(Estilo.tema), style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
     CampoTema("", {}, "buscar en tus momentos", Modifier.padding(top = 14.dp))
     IndiceArnes(momentos, todas)
