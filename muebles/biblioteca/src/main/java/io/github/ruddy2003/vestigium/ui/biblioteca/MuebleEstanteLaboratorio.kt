@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.ruddy2003.vestigium.ui.LetraExtra
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mancha
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
@@ -175,6 +176,17 @@ internal object MuebleEstanteLaboratorio {
         }
         fun claro(a: Float): Color = luzMueble(if (oscuro) a * 0.12f else if (noche) a * 0.5f else a)
         fun filo(a: Float): Color = foco.copy(alpha = if (oscuro) a.coerceIn(0f, 1f) else if (noche) (a * 0.45f).coerceIn(0f, 1f) else 0f)
+        /**
+         * El color del ánimo del volumen [v]: de noche, el de día (no el de la escala de noche, que invierte lo claro y lo
+         * oscuro), apagado por [animo] según la luz y sin que un ánimo claro brille lejos más que el extremo claro de la escala.
+         */
+        fun animoDe(v: Volumen, cerca: Float): Color? {
+            val t = tonoDeDiaEstante(v.tono, TemaId.LABORATORIO, oscuro) ?: return null
+            val c = animo(t, cerca)
+            if (!oscuro) return c
+            val k = cerca.coerceIn(0f, 1f)
+            return recogerClaroNoche(c, claridadOklab(animo(extremoClaroDia(TemaId.LABORATORIO), k)), 0.4f + 0.6f * k)
+        }
         /** El color del ánimo: de noche se apaga menos que lo demás, para que se vea también en la repisa más lejana. */
         fun animo(t: Color, cerca: Float): Color {
             val k = cerca.coerceIn(0f, 1f)
@@ -1454,7 +1466,7 @@ internal object MuebleEstanteLaboratorio {
             val x = w * (0.1f + 0.75f * ((j + s % 3) % 4) / 4f)
             drawRect(a.fluor(colores[(j + s) % 4], if (j % 2 == 0) FLUOR else Color(0xFFFF8BE6), k), Offset(x, top * (0.1f + 0.4f * (j % 2))), Size(w * 0.17f, top + 2f * u))
         }
-        val tapa = v.tono?.let { a.animo(it, k) } ?: a.luz(Color(0xFF4A5662), k)
+        val tapa = a.animoDe(v, k) ?: a.luz(Color(0xFF4A5662), k)
         drawRoundRect(tapa, Offset(0f, top), Size(w, h - top), CornerRadius(1.2f * u))
         // El bulto: luz a la izquierda, sombra a la derecha.
         drawRect(a.claro(0.22f), Offset(w * 0.05f, top), Size(w * 0.1f, h - top))
@@ -1505,7 +1517,7 @@ internal object MuebleEstanteLaboratorio {
             drawRect(a.fluor(sep[(j + s) % sep.size], if (j % 2 == 0) FLUOR else PAPEL_UV, k), Offset(x, top - alto), Size(w * 0.84f / n - 0.6f * u, alto + 2f * u))
         }
         // El lomo, de cartón forrado del color del ánimo.
-        val lomo = v.tono?.let { a.animo(it, k) } ?: a.luz(Color(0xFF6E7B80), k)
+        val lomo = a.animoDe(v, k) ?: a.luz(Color(0xFF6E7B80), k)
         drawRoundRect(lomo, Offset(0f, top), Size(w, h - top), CornerRadius(2.4f * u))
         drawRect(a.claro(0.24f), Offset(w * 0.06f, top + 1f * u), Size(w * 0.12f, h - top - 2f * u))
         drawRect(a.sombra(0.2f), Offset(w * 0.78f, top), Size(w * 0.22f, h - top))
@@ -1563,7 +1575,7 @@ internal object MuebleEstanteLaboratorio {
         val eti = Rect(w * 0.12f, ag.bottom + h * 0.04f, w * 0.88f, ag.bottom + h * 0.26f)
         etiquetaDia(v, medidor, eti, a, k, franja = false)
         // La faja ancha del color del ánimo (cinta de papel crudo si no se marcó), con sus bordes rotos.
-        val faja = v.tono?.let { a.animo(it, k) } ?: a.luz(mezcla(KRAFT, BLANCO, 0.45f), k)
+        val faja = a.animoDe(v, k) ?: a.luz(mezcla(KRAFT, BLANCO, 0.45f), k)
         val fy = eti.bottom + h * 0.05f; val fh = h * 0.17f
         drawRect(a.sombra(0.25f), Offset(0f, fy + fh), Size(w, 1.2f * u))
         drawRect(faja, Offset(0f, fy), Size(w, fh))
