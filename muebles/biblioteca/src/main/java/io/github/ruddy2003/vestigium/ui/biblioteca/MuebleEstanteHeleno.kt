@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.ruddy2003.vestigium.ui.Letra
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mancha
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
@@ -157,6 +158,19 @@ internal object MuebleEstanteHeleno {
         fun sombra(a: Float): Color = if (oscuro) hondo.copy(alpha = (a * 1.15f).coerceIn(0f, 1f)) else sombraMueble(a)
         fun claro(a: Float): Color = luzMueble(if (oscuro) a * 0.15f else if (noche) a * 0.55f else a)
         fun filo(a: Float): Color = FILO_MUEBLE.copy(alpha = if (oscuro) a.coerceIn(0f, 1f) else if (noche) (a * 0.4f).coerceIn(0f, 1f) else 0f)
+        /**
+         * El color del ánimo de un volumen con la luz que le llega ([cerca]); null si no se marcó. De noche también es su color
+         * de día (el papiro, el rojo, el azul del Egeo): en el modo oscuro la escala del tema es la de la interfaz, que pone el
+         * ánimo de en medio casi negro ([tonoDeDiaEstante]). Lejos de la lucerna, lo claro se recoge hasta poco más que el
+         * extremo más claro de la escala ([recogerClaroNoche]), para que el papiro no brille más que lo que tiene alrededor.
+         */
+        fun animoDe(v: Volumen, cerca: Float): Color? {
+            val t = tonoDeDiaEstante(v.tono, TemaId.HELENO, oscuro) ?: return null
+            val c = animo(t, cerca)
+            if (!oscuro) return c
+            val k = cerca.coerceIn(0f, 1f)
+            return recogerClaroNoche(c, claridadOklab(animo(extremoClaroDia(TemaId.HELENO), k)), 0.4f + 0.6f * k)
+        }
         /** El color del ánimo: de noche se apaga menos que lo demás, para que se siga viendo en la repisa más lejana. */
         fun animo(t: Color, cerca: Float): Color {
             val k = cerca.coerceIn(0f, 1f)
@@ -1582,7 +1596,7 @@ internal object MuebleEstanteHeleno {
         textoEn(medidor, v.dia, Rect(ven.left, ven.top + 1.5f * u, ven.right, ven.top + 21f * u), LETRA, inc, 15f, peso = FontWeight.SemiBold)
         textoEn(medidor, v.mes, Rect(ven.left + 1f * u, ven.top + 22f * u, ven.right - 1f * u, ven.bottom - 2f * u), LETRA, inc.copy(alpha = 0.85f), 9f, vertical = true, minimo = 4.5f)
         // El cordón, que pasa por los dos agujeros del canto izquierdo y da sus vueltas: es el color del ánimo.
-        val cordon = v.tono?.let { a.animo(it, k) } ?: a.luz(mezcla(HUESO, CUERO, 0.28f), k)
+        val cordon = a.animoDe(v, k) ?: a.luz(mezcla(HUESO, CUERO, 0.28f), k)
         val hx = w * 0.065f
         drawCircle(a.sombra(0.5f), 1f * u, Offset(hx, h * 0.14f))
         drawLine(cordon, Offset(hx, h * 0.14f), Offset(hx, h * 0.67f), 1f * u)
@@ -1628,7 +1642,7 @@ internal object MuebleEstanteHeleno {
         drawRect(a.sombra(0.2f), Offset(w * 0.78f, tope), Size(w * 0.22f, h - tope))
         drawRect(a.sombra(0.14f), Offset(w * 0.9f, tope), Size(w * 0.1f, h - tope))
         // Las dos correas: el color del ánimo (de cuero sin teñir si no se marcó).
-        val correa = v.tono?.let { a.animo(it, k) } ?: a.luz(CUERO, k)
+        val correa = a.animoDe(v, k) ?: a.luz(CUERO, k)
         val g = 5.6f * u
         val y1 = h * 0.1f; val y2 = h * 0.735f
         for (y in listOf(y1, y2)) {
@@ -1720,7 +1734,7 @@ internal object MuebleEstanteHeleno {
             cubicTo(0f, yFunda + 6.5f * u, w * 0.04f, yFunda + 6f * u, w * 0.05f, yFunda + 2.2f * u)
             close()
         }
-        val funda = v.tono?.let { a.animo(it, k) } ?: a.luz(mezcla(HUESO, MIMBRE, 0.3f), k)
+        val funda = a.animoDe(v, k) ?: a.luz(mezcla(HUESO, MIMBRE, 0.3f), k)
         val hondoFunda = mezcla(funda, a.hondo, 0.45f)
         drawPath(cuerpo, funda)
         clipPath(cuerpo) {
@@ -1776,7 +1790,9 @@ internal object MuebleEstanteHeleno {
             textoEn(medidor, v.dia, Rect(et.left + 0.6f * u, et.top + 1.6f * u, et.right - 0.6f * u, et.bottom - 0.3f * u), LETRA, a.tinta, 14.5f, peso = FontWeight.SemiBold)
         }
         // El mes, escrito en la funda, y la marca al pie: con tinta oscura o clara, la que se lea sobre ese color.
-        val pluma = if (funda.luminance() > 0.3f) a.tinta.copy(alpha = 0.85f) else a.inciso(k)
+        // De noche, la que más se lea sobre el color de día del ánimo (ya no vale el umbral de la escala de noche).
+        val pluma = if (a.oscuro) tintaQueSeLee(funda, a.tinta.copy(alpha = 0.85f), a.inciso(k))
+            else if (funda.luminance() > 0.3f) a.tinta.copy(alpha = 0.85f) else a.inciso(k)
         val yMarca = yPie - 7.5f * u
         val mes = Rect(w * 0.42f, et.bottom + 4f * u, w * 0.78f, yMarca - 6f * u)
         if (mes.height > 9f * u) textoEn(medidor, v.mes, mes, LETRA, pluma, 8.5f, vertical = true, minimo = 4.5f)
