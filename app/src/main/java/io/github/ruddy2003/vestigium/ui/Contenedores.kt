@@ -67,7 +67,7 @@ enum class Contenedor(val nombre: String, val hoja: String) {
     HAZ("Haz de tablillas", "tablilla encerada"),
     /** Art nouveau: el carnet de bocetos del taller de litografía, de tapas de cartón jaspeado, lomo de tela y una cinta de seda. */
     BOCETOS("Carnet de bocetos", "boceto"),
-    /** Psicodelia: el periódico alternativo del barrio, «La Niebla» (nombre inventado), en papel barato con su tinta de arcoíris. */
+    /** Psicodelia: el periódico alternativo del barrio, en papel barato con su tinta de arcoíris; el fajo de ediciones cuelga de su pinza. */
     PERIODICO("Periódico del barrio", "edición"),
     /** Básico: una libreta lisa, sin dibujo propio (el papel es la superficie del esquema). */
     SIMPLE("Libreta de momentos", "página"),
