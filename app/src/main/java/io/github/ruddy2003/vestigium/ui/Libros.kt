@@ -1204,7 +1204,7 @@ private fun pistaDia(t: TemaId): String = when (t) {
     TemaId.GOTICO -> "toca para abrir el libro de horas"
     TemaId.ARCANO -> "toca para soltar el cordel y abrir el diario"
     TemaId.ESPACIO -> "toca para abrir la bitácora de vuelo"
-    TemaId.ABISMO -> "toca para abrir la bitácora del batiscafo"
+    TemaId.ABISMO -> "toca para abrir la bitácora de inmersiones"
     TemaId.ANDALUS -> "toca para soltar la solapa y abrir el cuaderno"
     TemaId.MESO -> "toca para desatar el cordel y desplegar el códice"
     TemaId.MONGOL -> "toca para desenrollar el rollo de la estepa"

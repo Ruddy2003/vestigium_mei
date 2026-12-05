@@ -57,7 +57,7 @@ enum class Contenedor(val nombre: String, val hoja: String) {
     PATENTES("Cuaderno de patentes", "patente"),
     CUADERNO("Cuaderno de laboratorio", "experimento"),
     VUELO("Bitácora de vuelo", "órbita"),
-    INMERSION("Bitácora del batiscafo", "inmersión"),
+    INMERSION("Bitácora de inmersiones", "inmersión"),
     TETRAD("Cuaderno escolar", "hoja"),
     /** Frente exterior: el cartucho de datos de la célula, un bloque de baquelita con su etiqueta y su muesca. */
     CARTUCHO("Cartucho de datos", "bloque"),
