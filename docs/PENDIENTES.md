@@ -553,6 +553,7 @@ Lo que sigue abierto de la pestaña Diario, en una sola lista:
 - **Orden:** el borde de la cadena recortada contra la placa del mes (en el arnés, a lo más 8/255 en los eslabones que la tocan; el teléfono suaviza los recortes a su manera).
 - **Roma contemporánea:** la letra del índice de noche con el brillo bajo (el contraste se midió en el arnés).
 - **Los anchos angostos:** Horror cósmico a 320 y 360 dp y con la letra grande (la cuenta en dos renglones), Soviético por debajo de 396 dp (el portaetiquetas que crece) y el Ideario de Tierras Antiguas y de Frente exterior a 320 dp.
+- **El rótulo del Ideario de Tierras Antiguas en dos renglones:** en las capturas de CI (corrida 360, con el texto de Android) la fecha, en el segundo renglón, queda sobre el filete de abajo de la placa, en claro y en oscuro; en el arnés queda dentro, con aire. Frente exterior, con su placa más alta, cabe bien en los dos. Si en el teléfono se ve como en CI, hay que dejarle más aire (el alto que usa `CompartimentoIdeas` para los dos renglones es el 88 % del rótulo, sin contar el relleno de la letra de Android).
 - **El paper:** el toque y las fichas de presencia (estuve, pensé, mensaje, llamada) en la hoja de la noche y en `PantallaPresencias`, que se describieron desde el código.
 
 ## 5. Pendientes de otros documentos
