@@ -83,6 +83,12 @@ interface DisenoIdeas {
      * 20 % y, si aun así no cabe, se corta.
      */
     val cuentaEnDos: Boolean get() = false
+    /**
+     * Con [cuentaEnDos], lo que el rótulo en dos renglones deja libre arriba y abajo, en dp, si es más que el 6 % de su alto:
+     * el marco que la placa dibuja por dentro (un filete, un canto) y un poco de aire, para que la fecha no caiga encima. Por
+     * omisión, 0 (basta el 6 %).
+     */
+    val margenEnDos: Float get() = 0f
     /** Cuánto baja el rótulo (con el frente del cajón) cuando el compartimento se abre del todo, en fracciones de su alto. */
     val salida: Float
 

@@ -1883,6 +1883,9 @@ object IdeasAntiguas : DisenoIdeas {
     override val letraRotulo: FontFamily = LetraExtra.camino
     // Con esta letra, tan ancha, la cuenta y la fecha no caben en un renglón: van en dos.
     override val cuentaEnDos = true
+    // La placa de latón lleva su filete a 2.2 dp del canto (placaTema): en dos renglones, la letra se queda 3.5 dp adentro (los
+    // rabos de la «j» y de las cifras que bajan, con aire sobre el filete).
+    override val margenEnDos = 3.5f
     override val salida = -SALIDA
     override val placa = Rect(0.33f, 0.05f, 0.67f, 0.25f)
     override fun tintaPlaca(oscuro: Boolean) = TINTA
