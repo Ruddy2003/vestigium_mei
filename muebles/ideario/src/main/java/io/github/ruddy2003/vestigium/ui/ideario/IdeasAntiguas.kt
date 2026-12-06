@@ -1881,6 +1881,8 @@ object IdeasAntiguas : DisenoIdeas {
     override val rotulo = Rect(0.09f, 0.565f, 0.91f, 0.835f)
     override fun tintaRotulo(oscuro: Boolean) = TINTA
     override val letraRotulo: FontFamily = LetraExtra.camino
+    // Con esta letra, tan ancha, la cuenta y la fecha no caben en un renglón: van en dos.
+    override val cuentaEnDos = true
     override val salida = -SALIDA
     override val placa = Rect(0.33f, 0.05f, 0.67f, 0.25f)
     override fun tintaPlaca(oscuro: Boolean) = TINTA

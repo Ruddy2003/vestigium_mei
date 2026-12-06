@@ -218,12 +218,65 @@ internal object LibroLibretaArcano {
         // La esquina despegada de la etiqueta.
         drawPath(poligonoArcano(et.right - 8f * U, et.top, et.right, et.top, et.right, et.top + 7f * U), c(TELA, k, -0.2f))
         drawPath(poligonoArcano(et.right - 8f * U, et.top, et.right, et.top + 7f * U, et.right - 6.6f * U, et.top + 5.6f * U), am.etiqueta(mezcla(P.MANILA, Color.White, 0.25f), kp))
-        textoEn(medidor, e.nombre, Rect(et.left + 8f * U, et.top + et.height * 0.14f, et.right - 8f * U, et.top + et.height * 0.6f), P.LETRA, tinta, 15f, peso = FontWeight.Bold, minimo = 7f)
-        textoEn(medidor, e.cuenta, Rect(et.left + 8f * U, et.top + et.height * 0.58f, et.right - 8f * U, et.bottom - et.height * 0.12f), P.LETRA, tinta.copy(alpha = 0.85f), 10f, minimo = 6.5f)
+        // El nombre y la cuenta, un renglón cada uno. Si en una pantalla angosta o con la letra grande la cuenta no cabe ni con la
+        // letra al mínimo, pasa a dos renglones (la cifra y la fecha; la fecha pierde el día de la semana si aún no cabe) y el
+        // nombre sube un poco; si el nombre no cabe, se parte en dos.
+        val x0 = et.left + 8f * U
+        val x1 = et.right - 8f * U
+        val zonaCuenta = Rect(x0, et.top + et.height * 0.58f, x1, et.bottom - et.height * 0.12f)
+        val cuenta = renglonesCuenta(medidor, e.cuenta, zonaCuenta, Rect(x0, et.top + et.height * 0.5f, x1, et.bottom - et.height * 0.12f))
+        val dos = cuenta.size > 1
+        val zonaNombre = if (dos) Rect(x0, et.top + et.height * 0.1f, x1, et.top + et.height * 0.5f) else Rect(x0, et.top + et.height * 0.14f, x1, et.top + et.height * 0.6f)
+        // Partidos, los renglones tienen más ancho y crecerían: se topan más abajo para que el nombre siga mandando.
+        val nombre = renglonesNombre(medidor, e.nombre, zonaNombre)
+        renglones(medidor, nombre, zonaNombre, tinta, if (nombre.size > 1) 12f else 15f, FontWeight.Bold, 7f)
+        renglones(medidor, cuenta, if (dos) Rect(x0, et.top + et.height * 0.5f, x1, et.bottom - et.height * 0.12f) else zonaCuenta, tinta.copy(alpha = 0.85f), if (dos) CUENTA_EN_DOS else 10f, FontWeight.Normal, 6.5f)
         // Los cantos: la luz arriba, la sombra abajo; de noche, el filo de la lámpara en el canto de la derecha.
         drawLine(am.brillo(0.4f, k), Offset(b.left, b.top + 0.6f * U), Offset(b.right, b.top + 0.6f * U), 1.2f * U)
         drawLine(am.sombra(0.4f), Offset(b.left, b.bottom - 0.6f * U), Offset(b.right, b.bottom - 0.6f * U), 1.2f * U)
         if (am.oscuro) drawLine(P.LLAMA.copy(alpha = (0.9f * kd).coerceAtMost(0.8f)), Offset(b.right + 1.4f * U, b.top + 2f * U), Offset(b.right + 1.4f * U, b.bottom - 2f * U), 1.6f * U)
+    }
+
+    /**
+     * Si [texto] cabe en un renglón de [r] sin cortarse con «…», achicado como mucho hasta [minimo]: su ancho entero, al tamaño
+     * al que lo deja [capaEn], no pasa del de [r].
+     */
+    private fun cabe(medidor: TextMeasurer, texto: String, r: Rect, tam: Float, peso: FontWeight, minimo: Float): Boolean {
+        val capa = capaEn(medidor, texto, r, P.LETRA, Color.Black, tam, peso = peso, minimo = minimo) ?: return true
+        return medidor.measure(texto, capa.layoutInput.style, maxLines = 1, softWrap = false).size.width <= kotlin.math.ceil(r.width).toInt() + 1
+    }
+
+    /** La mitad [i] (0 arriba, 1 abajo) de [r], partido en dos renglones. */
+    private fun mitad(r: Rect, i: Int) = Rect(r.left, r.top + r.height * i / 2f, r.right, r.top + r.height * (i + 1) / 2f)
+
+    /**
+     * La cuenta en un renglón si cabe en [uno]; si no, en dos renglones de [dos]: la cifra («2 recortes») y la fecha («desde el
+     * sáb 14 nov»), que pierde el día de la semana («desde el 14 nov») si tampoco así cabe.
+     */
+    private fun renglonesCuenta(medidor: TextMeasurer, cuenta: String, uno: Rect, dos: Rect): List<String> {
+        if (cabe(medidor, cuenta, uno, 10f, FontWeight.Normal, 6.5f)) return listOf(cuenta)
+        val i = cuenta.indexOf(" · ")
+        if (i < 0) return listOf(cuenta)
+        val fecha = cuenta.substring(i + 3)
+        val corta = fecha.replace(Regex("^desde el \\p{L}+ (\\d)"), "desde el $1")
+        return listOf(cuenta.substring(0, i), if (cabe(medidor, fecha, mitad(dos, 1), CUENTA_EN_DOS, FontWeight.Normal, 6.5f)) fecha else corta)
+    }
+
+    /** El tamaño más grande de la cuenta cuando va en dos renglones (en uno, a 411 dp, queda cerca de 7,5). */
+    private const val CUENTA_EN_DOS = 8.5f
+
+    /** El nombre en un renglón si cabe en [r]; si no, partido en dos por el espacio más cercano a la mitad. */
+    private fun renglonesNombre(medidor: TextMeasurer, nombre: String, r: Rect): List<String> {
+        if (cabe(medidor, nombre, r, 15f, FontWeight.Bold, 7f)) return listOf(nombre)
+        val corte = nombre.indices.filter { nombre[it] == ' ' }.minByOrNull { kotlin.math.abs(it - nombre.length / 2) } ?: return listOf(nombre)
+        return listOf(nombre.substring(0, corte), nombre.substring(corte + 1))
+    }
+
+    /** Uno o dos renglones centrados en [r], los dos al mismo tamaño: el que deja caber al más largo. */
+    private fun DrawScope.renglones(medidor: TextMeasurer, lineas: List<String>, r: Rect, color: Color, tam: Float, peso: FontWeight, minimo: Float) {
+        if (lineas.size == 1) { textoEn(medidor, lineas[0], r, P.LETRA, color, tam, peso = peso, minimo = minimo); return }
+        val t = lineas.indices.minOf { capaEn(medidor, lineas[it], mitad(r, it), P.LETRA, color, tam, peso = peso, minimo = minimo)?.layoutInput?.style?.fontSize?.value ?: tam }
+        lineas.forEachIndexed { i, l -> textoEn(medidor, l, mitad(r, i), P.LETRA, color, t, peso = peso, minimo = minOf(minimo, t)) }
     }
 
     /** La primera hoja, que se ve al abrir: el papel, un recorte pegado algo torcido, una foto con su esquinero y líneas a mano. */

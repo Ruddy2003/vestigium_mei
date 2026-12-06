@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -141,8 +142,13 @@ internal object IndiceLibretaUrbe {
     /** De noche, el papel y la cartulina un poco hundidos en el vino violeta de la calle, sin dejar de leerse. */
     private fun hondo(c: Color, oscuro: Boolean, f: Float) = if (oscuro) mezcla(c, P.HONDO, f) else c
 
-    /** La tinta de la letra de la semana sobre la franja: la clara o la oscura, la que más se lea sobre ese color. */
-    private fun tintaSobre(c: Color, clara: Color): Color {
+    /**
+     * La tinta de la letra de la semana sobre la franja: la clara (el papel, de noche también sin hundir: hundida como el papel,
+     * sobre el rojo y el verde de los extremos del ánimo quedaba cerca de 3 a 1) o la oscura, la que más se lea sobre ese color.
+     * De noche se mide sobre la franja con el velo de luz de la pestaña ([FormasPestanaUrbe.luz]), que bajo la letra la aclara.
+     */
+    private fun tintaSobre(franja: Color, clara: Color, oscuro: Boolean): Color {
+        val c = if (oscuro) Color.White.copy(alpha = 0.08f).compositeOver(franja) else franja
         val l = luminanciaLibretaUrbe(c)
         val conClara = (luminanciaLibretaUrbe(clara) + 0.05f) / (l + 0.05f)
         val conOscura = (l + 0.05f) / (luminanciaLibretaUrbe(TINTA) + 0.05f)
@@ -168,7 +174,7 @@ internal object IndiceLibretaUrbe {
                 // El filete impreso al pie de la franja y el filo de luz de arriba.
                 drawLine(mezcla(franja, P.BANDA, 0.45f), Offset(f.b.left, f.corte), Offset(f.b.right, f.corte), 0.9f * u)
                 drawLine(Color.White.copy(alpha = if (oscuro) 0.16f else 0.4f), Offset(f.b.left + 0.5f * u, f.b.top + 0.4f * u), Offset(f.b.right - 4.5f * u, f.b.top + 0.4f * u), 0.6f * u)
-                texto(medidor, e.semana, f.cajaSemana, tintaSobre(franja, papel), 12f, oscuro)
+                texto(medidor, e.semana, f.cajaSemana, tintaSobre(franja, PAPEL, oscuro), 12f, oscuro)
             } else {
                 drawPath(f.sombraResguardo, sombra)
                 drawPath(f.resguardo, papel)

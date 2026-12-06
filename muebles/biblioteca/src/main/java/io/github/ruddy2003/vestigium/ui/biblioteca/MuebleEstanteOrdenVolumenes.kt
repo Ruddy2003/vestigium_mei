@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -19,6 +21,8 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Las entradas del estante de Orden ([MuebleEstanteOrden]), tres cosas del archivo de la orden según la semilla, cada una con su
@@ -106,6 +110,37 @@ internal object VolumenEstanteOrden {
     var rojo = 0f
 
     /**
+     * La placa del mes de la tabla de debajo, en el lienzo de la entrada sin girar (null si no hay), y cuánto se giró la entrada
+     * alrededor de su pie izquierdo: lo pone el estante antes de cada una, para que la cadena pase por detrás de la placa.
+     */
+    var placaMes: Rect? = null
+    var giroEntrada = 0f
+
+    /**
+     * Si un eslabón de la cadena con centro en [c] (en el lienzo de la entrada, girado con ella) llega a menos de [radio] de la
+     * [placaMes]. Solo esos se recortan: los demás se dibujan como siempre, igual píxel por píxel.
+     */
+    private fun DrawScope.tocaPlaca(c: Offset, radio: Float): Boolean {
+        val p = placaMes ?: return false
+        var q = c
+        if (giroEntrada != 0f) {
+            // El punto, sin el giro de la entrada (que es alrededor de su pie izquierdo).
+            val g = Math.toRadians(giroEntrada.toDouble())
+            val dx = c.x; val dy = c.y - size.height
+            q = Offset((dx * cos(g) - dy * sin(g)).toFloat(), (size.height + dx * sin(g) + dy * cos(g)).toFloat())
+        }
+        return q.x + radio > p.left && q.x - radio < p.right && q.y + radio > p.top && q.y - radio < p.bottom
+    }
+
+    /** Dibuja [dibujar] (un eslabón) menos donde está la [placaMes]: la placa se recorta sin el giro de la entrada. */
+    private fun DrawScope.fueraDePlaca(dibujar: DrawScope.() -> Unit) {
+        val p = placaMes ?: return dibujar()
+        val pie = Offset(0f, size.height)
+        if (giroEntrada == 0f) clipRect(p.left, p.top, p.right, p.bottom, ClipOp.Difference) { dibujar() }
+        else rotate(-giroEntrada, pie) { clipRect(p.left, p.top, p.right, p.bottom, ClipOp.Difference) { rotate(giroEntrada, pie) { dibujar() } } }
+    }
+
+    /**
      * El filo de la vela en el canto que la mira (de noche y en la vigilia), el frío de la guardia en el otro y, cerca del piloto,
      * su rojo en el canto de la izquierda.
      */
@@ -124,7 +159,10 @@ internal object VolumenEstanteOrden {
         }
     }
 
-    /** La cadena que baja de [desde] a [hasta], con su comba hacia [lado] (en px): eslabones de canto y de frente alternados. */
+    /**
+     * La cadena que baja de [desde] a [hasta], con su comba hacia [lado] (en px): eslabones de canto y de frente alternados. Si
+     * en la tabla está la placa del mes, los eslabones que llegan a ella pasan por detrás (no cruzan el rótulo).
+     */
     private fun DrawScope.cadena(desde: Offset, hasta: Offset, lado: Float, l: Luz) {
         val u = density
         val a = l.a
@@ -140,16 +178,24 @@ internal object VolumenEstanteOrden {
             val p = Offset(desde.x + (hasta.x - desde.x) * t + comba, desde.y + (hasta.y - desde.y) * t)
             val dx = (hasta.x - desde.x) + lado * 4f * (1f - 2f * t); val dy = hasta.y - desde.y
             val ang = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
-            rotate(ang, p) {
-                if (j % 2 == 0) {
-                    drawOval(a.sombra(0.45f), Offset(p.x - paso * 0.72f + 0.9f * u, p.y - paso * 0.42f + 1f * u), Size(paso * 1.44f, paso * 0.84f), style = Stroke(1.6f * u))
-                    drawOval(acero, Offset(p.x - paso * 0.72f, p.y - paso * 0.42f), Size(paso * 1.44f, paso * 0.84f), style = Stroke(1.6f * u))
-                    drawArc(luz, 190f, 90f, false, Offset(p.x - paso * 0.72f, p.y - paso * 0.42f), Size(paso * 1.44f, paso * 0.84f), style = Stroke(0.7f * u))
-                } else {
-                    drawLine(a.sombra(0.4f), Offset(p.x - paso * 0.62f + 0.8f * u, p.y + 1f * u), Offset(p.x + paso * 0.62f + 0.8f * u, p.y + 1f * u), 2f * u, StrokeCap.Round)
-                    drawLine(hondo, Offset(p.x - paso * 0.66f, p.y), Offset(p.x + paso * 0.66f, p.y), 2.1f * u, StrokeCap.Round)
-                    drawLine(acero, Offset(p.x - paso * 0.5f, p.y - 0.5f * u), Offset(p.x + paso * 0.5f, p.y - 0.5f * u), 0.9f * u, StrokeCap.Round)
-                }
+            // Hasta dónde llega el eslabón desde su centro, con su trazo y su sombra.
+            if (tocaPlaca(p, paso * 0.8f + 2.5f * u)) fueraDePlaca { eslabon(j, p, ang, paso, acero, hondo, luz, a) }
+            else eslabon(j, p, ang, paso, acero, hondo, luz, a)
+        }
+    }
+
+    /** Un eslabón de la cadena en [p], girado [ang]: de canto (los pares) o de frente. */
+    private fun DrawScope.eslabon(j: Int, p: Offset, ang: Float, paso: Float, acero: Color, hondo: Color, luz: Color, a: AireOrden) {
+        val u = density
+        rotate(ang, p) {
+            if (j % 2 == 0) {
+                drawOval(a.sombra(0.45f), Offset(p.x - paso * 0.72f + 0.9f * u, p.y - paso * 0.42f + 1f * u), Size(paso * 1.44f, paso * 0.84f), style = Stroke(1.6f * u))
+                drawOval(acero, Offset(p.x - paso * 0.72f, p.y - paso * 0.42f), Size(paso * 1.44f, paso * 0.84f), style = Stroke(1.6f * u))
+                drawArc(luz, 190f, 90f, false, Offset(p.x - paso * 0.72f, p.y - paso * 0.42f), Size(paso * 1.44f, paso * 0.84f), style = Stroke(0.7f * u))
+            } else {
+                drawLine(a.sombra(0.4f), Offset(p.x - paso * 0.62f + 0.8f * u, p.y + 1f * u), Offset(p.x + paso * 0.62f + 0.8f * u, p.y + 1f * u), 2f * u, StrokeCap.Round)
+                drawLine(hondo, Offset(p.x - paso * 0.66f, p.y), Offset(p.x + paso * 0.66f, p.y), 2.1f * u, StrokeCap.Round)
+                drawLine(acero, Offset(p.x - paso * 0.5f, p.y - 0.5f * u), Offset(p.x + paso * 0.5f, p.y - 0.5f * u), 0.9f * u, StrokeCap.Round)
             }
         }
     }

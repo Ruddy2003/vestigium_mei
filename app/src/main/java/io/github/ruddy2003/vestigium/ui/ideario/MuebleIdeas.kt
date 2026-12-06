@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -166,12 +167,39 @@ fun CompartimentoIdeas(d: DisenoIdeas, n: Int, sinTema: Boolean, semilla: Int, t
             if (sub.isEmpty()) 0 else medidor.measure(sub, TextStyle(fontFamily = letra, fontSize = tamSub0.sp), maxLines = 1, softWrap = false).size.width
         }
         val tamSub = if (anchoSub > anchoLibre) maxOf(tamSub0 * 0.8f, tamSub0 * anchoLibre / anchoSub * 0.98f) else tamSub0
+        // Si ni así cabe y el tema lo pide ([DisenoIdeas.cuentaEnDos], los de letra ancha), va en dos renglones: la cuenta y,
+        // debajo, la fecha. Su tamaño: el que cabe a lo ancho y, con el título encima, en el 88 % del alto del rótulo (los
+        // renglones juntos, a 1.05 de la letra), pero no menos que el 80 % al que se achica la cuenta en un renglón; si a ese
+        // tamaño no caben (con la letra del sistema grande), se achican juntos el título y los dos renglones. Que se corte se mide
+        // de verdad, con el estilo del Text de abajo y el ancho que le deja el rótulo: la que ya cabía al 80 % sigue en un renglón.
+        val seCorta = if (d.cuentaEnDos && anchoSub * 0.8f > anchoLibre * 0.98f) with(LocalDensity.current) {
+            val estilo = LocalTextStyle.current.merge(TextStyle(fontFamily = letra, fontSize = tamSub.sp))
+            remember(sub, estilo) { medidor.measure(sub, estilo, maxLines = 1, softWrap = false).size.width } >
+                (maxWidth * r.width).roundToPx() - 2 * 3.dp.roundToPx()
+        } else false
+        val partes = if (seCorta) sub.split(" · ", limit = 2).takeIf { it.size == 2 } else null
+        val anchoPartes = remember(partes, letra, tamSub0) {
+            partes?.maxOf { medidor.measure(it, TextStyle(fontFamily = letra, fontSize = tamSub0.sp), maxLines = 1, softWrap = false).size.width } ?: 0
+        }
+        var tamTitulo = tam
+        var tamDos = 0f
+        if (partes != null && anchoPartes > 0) with(LocalDensity.current) {
+            val alto = altoR.toPx() * 0.88f
+            val porSp = 1f.sp.toPx()
+            val s = minOf(tamSub0 * minOf(1f, anchoLibre / anchoPartes * 0.98f), maxOf(tamSub0 * 0.8f, (alto - tam * 1.12f * porSp) / 2f / 1.05f / porSp))
+            val k = minOf(1f, alto / ((tam * 1.12f + 2f * s * 1.05f) * porSp))
+            tamTitulo = tam * k; tamDos = s * k
+        }
         Column(Modifier.offset(maxWidth * r.left, maxHeight * r.top).size(maxWidth * r.width, altoR)
             .graphicsLayer { translationY = abierto() * d.salida * altoPx }.padding(horizontal = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(titulo, color = tinta, fontFamily = letra, fontSize = tam.sp, lineHeight = (tam * 1.12f).sp, fontWeight = FontWeight.SemiBold,
+            Text(titulo, color = tinta, fontFamily = letra, fontSize = tamTitulo.sp, lineHeight = (tamTitulo * 1.12f).sp, fontWeight = FontWeight.SemiBold,
                 fontStyle = if (sinTema) FontStyle.Italic else FontStyle.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            if (sub.isNotEmpty()) Text(sub, color = tinta.copy(alpha = 0.78f), fontFamily = letra, fontSize = tamSub.sp, lineHeight = (tam * 0.86f).sp,
+            if (partes != null) partes.forEach { p ->
+                Text(p, color = tinta.copy(alpha = 0.78f), fontFamily = letra, fontSize = tamDos.sp, lineHeight = (tamDos * 1.05f).sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            else if (sub.isNotEmpty()) Text(sub, color = tinta.copy(alpha = 0.78f), fontFamily = letra, fontSize = tamSub.sp, lineHeight = (tam * 0.86f).sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         }
     }
