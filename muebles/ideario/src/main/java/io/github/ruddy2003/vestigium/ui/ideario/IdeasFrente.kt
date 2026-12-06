@@ -732,6 +732,8 @@ object IdeasFrente : DisenoIdeas {
     override val rotulo = Rect(0.17f, 0.62f, 0.8f, 0.93f)
     override fun tintaRotulo(oscuro: Boolean) = PIZARRA
     override val letraRotulo: FontFamily = LetraExtra.chivoMono
+    // Con esta letra de máquina, ancha, la cuenta y la fecha no caben en un renglón a ningún ancho: van en dos.
+    override val cuentaEnDos = true
     override val salida = 0f
     override val placa: Rect = Rect(0.33f, 0.16f, 0.67f, 0.56f)
     override fun tintaPlaca(oscuro: Boolean) = HUESO_LUZ
