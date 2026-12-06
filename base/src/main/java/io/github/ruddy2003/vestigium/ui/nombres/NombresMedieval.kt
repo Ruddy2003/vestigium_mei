@@ -95,7 +95,7 @@ internal object NombresMedieval {
         "Laptop" to "Ingenio de escriuir",
         "Leyendo ahora" to "En el atril",
         "Libido" to "Apetito",
-        "Libreta de momentos" to "Cartapacio de momentos",
+        "Libreta de momentos" to "Códice de momentos",
         "Libros" to "Códices",
         "Lista y pendientes" to "Librería e lo por leer",
         "Llamadas y mensajes" to "Llamamientos e mandados",

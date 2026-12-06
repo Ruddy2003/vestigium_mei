@@ -104,7 +104,7 @@ internal object NombresOrden {
         "Lectura del día" to "LECCIÓN DEL DÍA",
         "Leyendo ahora" to "EN ESTUDIO",
         "Libido" to "VIGOR",
-        "Libreta de momentos" to "CUADERNO DE BITÁCORA",
+        "Libreta de momentos" to "CÓDICE TÉCNICO",
         "Libros" to "VOLÚMENES DEL CÓDICE",
         "Lista y pendientes" to "SABERES POR CONQUISTAR",
         "Llamadas y mensajes" to "TRANSMISIONES",

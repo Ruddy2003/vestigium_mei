@@ -115,7 +115,7 @@ object NombresPsicodelia {
         "Laptop" to "La laptop, en la mesa del cuarto",
         "Lectura del día" to "Lo que lees hoy, en la escalera de la entrada",
         "Leyendo ahora" to "En la mesita de noche, a medio leer",
-        "Libreta de momentos" to "La libreta de los destellos",
+        "Libreta de momentos" to "El periódico del barrio",
         "Libros" to "Libros y folletos",
         "Lista y pendientes" to "Lo que espera turno en la repisa",
         "Llamadas y mensajes" to "Llamadas, recados y mensajes",

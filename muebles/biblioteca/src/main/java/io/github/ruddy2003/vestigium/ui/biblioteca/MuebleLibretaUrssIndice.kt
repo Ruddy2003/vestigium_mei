@@ -161,9 +161,11 @@ internal object IndiceLibretaUrss {
         val mapa = rotulos[if (oscuro) 1 else 0]
         if (mapa.size > 24) mapa.clear()
         val tinta = TINTA
-        val clave = "$w:$density:$fontScale:$texto"
+        // El mes sin repetir el año, como la tarjeta del estante: «СЕНТЯБРЬ · septiembre de 2026».
+        val mes = ObraEstanteUrss.sinAnioRepetido(texto)
+        val clave = "$w:$density:$fontScale:$mes"
         val maxAncho = w - 48f * u
-        val capa = mapa[clave] ?: (capaEn(medidor, texto, Rect(0f, 0f, maxAncho, 16f * u), P.LETRA, tinta, 12.5f, espaciado = 0.4f, minimo = 7f) ?: return).also { mapa[clave] = it }
+        val capa = mapa[clave] ?: (capaEn(medidor, mes, Rect(0f, 0f, maxAncho, 16f * u), P.LETRA, tinta, 12.5f, espaciado = 0.4f, minimo = 7f) ?: return).also { mapa[clave] = it }
         val an = minOf(w - 24f * u, capa.size.width + 26f * u)
         val pe = Rect(w / 2f - an / 2f, 4f * u, w / 2f + an / 2f, h - 3f * u)
         drawRect(if (oscuro) a.sombra(0.5f) else SOMBRA, pe.topLeft + Offset(1.2f * u, 1.6f * u), pe.size)

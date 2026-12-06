@@ -108,7 +108,7 @@ internal object NombresAntiguas {
         "Lectura del día" to "LA LECTURA DE LA JORNADA",
         "Leyendo ahora" to "EN EL ATRIL",
         "Libido" to "LA LLAMA",
-        "Libreta de momentos" to "CUADERNO DE SUCESOS",
+        "Libreta de momentos" to "LIBRO DE SUCESOS",
         "Libros" to "LOS TOMOS",
         "Lista y pendientes" to "LISTA DE ENCARGOS",
         "Listas para abrir" to "LISTAS PARA ROMPER EL LACRE",

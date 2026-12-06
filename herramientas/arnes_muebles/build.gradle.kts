@@ -76,7 +76,8 @@ val piezas = linkedMapOf(
         // La lámpara de la escena en los modos oscuros (modo `vida`: los recuadros de Social y Otras vidas la llevan).
         "luzEnPared", "luzEnMueble"),
     // La tapa del diario de hoy tal como la monta la app, con el extracto encima y la pista de cuando está vacía (modo `tapa`).
-    "$paquete/ui/Libros.kt" to listOf("TapaDiario", "pistaDia", "pistaNoche"),
+    // Y la ayuda bajo la libreta de momentos, con el objeto de cada tema (modo `libreta`).
+    "$paquete/ui/Libros.kt" to listOf("TapaDiario", "pistaDia", "pistaNoche", "pistaLibreta", "objetoLibreta"),
     // La libreta de momentos cerrada como la monta la app, con su nombre y su cuenta (modo `libreta`).
     "$paquete/ui/pantallas/LibretaMomentos.kt" to listOf("LibretaCerrada", "pluralHoja"),
     "$paquete/ui/Contenedores.kt" to listOf("Contenedor", "contenedorDe"),

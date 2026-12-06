@@ -121,7 +121,7 @@ internal object NombresSeda {
         "Lectura del día" to "Lectura del astrolabio",
         "Leyendo ahora" to "En las alforjas",
         "Libido" to "Fuego interior",
-        "Libreta de momentos" to "Cuaderno de relatos",
+        "Libreta de momentos" to "Libro plegado de relatos",
         "Libros" to "Códices",
         "Lista y pendientes" to "Lista de encargos",
         "Listas para abrir" to "Misivas por abrir",

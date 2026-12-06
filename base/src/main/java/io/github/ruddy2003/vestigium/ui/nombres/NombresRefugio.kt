@@ -107,7 +107,7 @@ internal object NombresRefugio {
         "Lectura del día" to "LECTURA DEL TURNO",
         "Leyendo ahora" to "EN LA MESILLA",
         "Libido" to "ÍNDICE PERSONAL",
-        "Libreta de momentos" to "CUADERNO DE SUCESOS",
+        "Libreta de momentos" to "CARPETA DE SUCESOS",
         "Libros" to "BIBLIOTECA DEL REFUGIO",
         "Lista y pendientes" to "ESTANTERÍA Y PENDIENTES",
         "Llamadas y mensajes" to "COMUNICACIONES",

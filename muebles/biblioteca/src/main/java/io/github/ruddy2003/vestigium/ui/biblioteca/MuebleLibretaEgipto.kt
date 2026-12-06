@@ -312,15 +312,6 @@ internal fun DrawScope.planoEgipto(l: LuzLibretaEgipto, r: Rect, col: Color, sol
 }
 
 /**
- * Un color bajo la luna: el mismo, virado a frío y un paso más claro que la noche. Guarda la distancia entre los colores (la cal
- * queda gris azulada clara, el ocre malva pardo, el papiro gris verdoso) para que la luna pinte cada cosa con su color.
- * Sin uso desde la primera vuelta de la libreta: solo lo llama la rama de noche de `RinconLibretaEgipto.enPano`, y de noche el
- * paño de la puerta ya no se pinta (la luna va en [LuzLibretaEgipto.noche]).
- */
-internal fun lunaLibretaEgipto(c: Color): Color =
-    Color((c.red * 0.32f + 0.05f).coerceAtMost(1f), (c.green * 0.38f + 0.08f).coerceAtMost(1f), (c.blue * 0.5f + 0.2f).coerceAtMost(1f), c.alpha)
-
-/**
  * La libreta de momentos de Egipto: el «Papiro del escriba», abierto en la mesa baja de acacia de otro rincón de la Casa de la
  * Vida del Ideario: a la derecha, el rollo de lo escrito, que engorda con las columnas (su canto en espiral mira a quien lo ve);
  * en medio, la hoja tendida con las últimas columnas a tinta negra y sus rúbricas rojas (pautas y trazos sin forma de signo); a
