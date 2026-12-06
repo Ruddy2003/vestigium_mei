@@ -169,6 +169,12 @@ internal object ObraEstanteUrss {
     private const val MINIMO_ROTULO = 6.5f
 
     /**
+     * El ancho que pide cada rótulo a la letra mínima, por texto, densidad y escala de la letra del sistema. Medirlo en cada
+     * dibujo encarecía el estante (la caché del medidor es chica y el estante mide muchos textos); son pocos meses.
+     */
+    private val anchoMinimo = HashMap<String, Float>()
+
+    /**
      * El texto de la tarjeta sin repetir el año: «НОЯБРЬ 2026 · noviembre de 2026» queda en «НОЯБРЬ · noviembre de 2026», con el
      * año solo en la mitad en español. Con el año dos veces no cabía en la tarjeta («СЕНТЯБРЬ 2026 · septiembre de…»). Se quita
      * solo aquí: el texto lo arma `Estilo.mesConComun`, que usan otras pantallas y otros temas. Si el texto no tiene esa forma
@@ -195,8 +201,11 @@ internal object ObraEstanteUrss {
     fun DrawScope.placa(p: PlacaEstante, medidor: TextMeasurer, g: MarcoUrss) {
         val u = density
         val texto = sinAnioRepetido(p.texto)
-        val necesita = medidor.measure(texto, TextStyle(fontFamily = P.LETRA, fontSize = MINIMO_ROTULO.sp, lineHeight = (MINIMO_ROTULO * 1.05f).sp,
-            letterSpacing = 0.6f.sp), maxLines = 1, softWrap = false).size.width * 1.02f + 2f
+        if (anchoMinimo.size > 64) anchoMinimo.clear()
+        val necesita = anchoMinimo.getOrPut("$texto|$density|$fontScale") {
+            medidor.measure(texto, TextStyle(fontFamily = P.LETRA, fontSize = MINIMO_ROTULO.sp, lineHeight = (MINIMO_ROTULO * 1.05f).sp,
+                letterSpacing = 0.6f.sp), maxLines = 1, softWrap = false).size.width * 1.02f + 2f
+        }
         // El ancho para el texto: el de la tarjeta menos sus márgenes (los 3.2 dp de la tarjeta y los 3 dp del texto, menos los
         // 3 dp que el portaetiquetas sobresale de la placa, a cada lado).
         val crece = ((necesita - (p.r.width - 6.4f * u)) / 2f).coerceIn(0f, (size.width * 0.3f - p.r.width / 2f).coerceAtLeast(0f))
