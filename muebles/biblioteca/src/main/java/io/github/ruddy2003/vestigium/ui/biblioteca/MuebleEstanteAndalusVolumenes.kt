@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.biblioteca.MuebleEstanteAndalus.LETRA
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.BRONCE
 import io.github.ruddy2003.vestigium.ui.biblioteca.PaletaAndalus.CARMESI
@@ -62,13 +63,20 @@ private fun DrawScope.filoAndalus(a: AireAndalus, k: Float, arriba: Float, ancho
 
 /**
  * El color del cuerpo de una entrada: el del ánimo entero (el cuero o la seda teñidos), apenas llevado hacia lo hondo para que
- * tenga cuerpo de cuero sin agrisarse; sin ánimo, el tono [natural] del material.
+ * tenga cuerpo de cuero sin agrisarse; sin ánimo, el tono [natural] del material. De noche, el ánimo con su color de día (no el
+ * de la escala de noche, que invierte lo claro y lo oscuro), apagado por la ley del ánimo según la luz del candil y sin que un
+ * ánimo claro brille lejos más que el extremo claro de la escala.
  */
 private fun cuerpoAndalus(v: Volumen, a: AireAndalus, k: Float, natural: Color): Color {
     // Cada pieza tiñe un poco distinto: los vecinos del mismo ánimo no salen iguales.
     val s = v.semilla and 0x7fffffff
     val hacia = if (azar(s, 91) < 0.5f) TINTA_CUERO_ANDALUS else CUERO
-    return v.tono?.let { a.animo(mezcla(it, hacia, 0.05f + 0.16f * azar(s, 92)), k) } ?: a.luz(natural, k)
+    val tinte = 0.05f + 0.16f * azar(s, 92)
+    val t = tonoDeDiaEstante(v.tono, TemaId.ANDALUS, a.oscuro) ?: return a.luz(natural, k)
+    val c = a.animo(mezcla(t, hacia, tinte), k)
+    if (!a.oscuro) return c
+    val kk = k.coerceIn(0f, 1f)
+    return recogerClaroNoche(c, claridadOklab(a.animo(mezcla(extremoClaroDia(TemaId.ANDALUS), hacia, tinte), kk)), 0.4f + 0.6f * kk)
 }
 
 /** El roce del uso en los cantos de un rectángulo: trechos más claros donde se gasta el cuero, no un filete entero. */
@@ -176,7 +184,8 @@ internal fun DrawScope.codiceAndalus(v: Volumen, medidor: TextMeasurer, a: AireA
     }
     textoEn(medidor, v.dia, Rect(cm.x - rm, cm.y - rm * 0.8f, cm.x + rm, cm.y + rm * 0.86f), LETRA, a.tinta, 14f, peso = FontWeight.SemiBold)
     // El mes, dorado (o a tinta en los cueros claros), de abajo arriba, a la izquierda del pico de la solapa.
-    val pluma = if (piel.luminance() > 0.3f) a.tinta.copy(alpha = 0.85f) else mezcla(dorado, PERGAMINO, 0.35f)
+    val pluma = if (a.oscuro) tintaQueSeLee(piel, a.tinta.copy(alpha = 0.85f), mezcla(dorado, PERGAMINO, 0.35f))
+        else if (piel.luminance() > 0.3f) a.tinta.copy(alpha = 0.85f) else mezcla(dorado, PERGAMINO, 0.35f)
     val mes = Rect(w * 0.08f, cm.y + rm + 4f * u, tapa * 0.55f, h - 5f * u)
     if (mes.height > 9f * u) textoEn(medidor, v.mes, mes, LETRA, pluma, 8.5f, vertical = true, minimo = 4.5f)
     // La solapa: el canto que tapa las hojas y el pico que dobla sobre la tapa, con su sombra y su filo de luz.
@@ -246,7 +255,8 @@ internal fun DrawScope.estucheAndalus(v: Volumen, medidor: TextMeasurer, a: Aire
     borlaAndalus(nudo + Offset(-1f * u, 5f * u), minOf(15f * u, h - nudo.y - 6f * u), cordon, a)
     // El mes, dorado (o a tinta en los cueros claros), entre las dos vueltas del cordón.
     val dorado = a.luz(ORO, k + 0.1f)
-    val pluma = if (cuero.luminance() > 0.3f) a.tinta.copy(alpha = 0.85f) else mezcla(dorado, PERGAMINO, 0.35f)
+    val pluma = if (a.oscuro) tintaQueSeLee(cuero, a.tinta.copy(alpha = 0.85f), mezcla(dorado, PERGAMINO, 0.35f))
+        else if (cuero.luminance() > 0.3f) a.tinta.copy(alpha = 0.85f) else mezcla(dorado, PERGAMINO, 0.35f)
     val mes = Rect(cuerpo.left + 1f * u, maxOf(yTapa + 26f * u, ys[0] - 26f * u), cuerpo.right - 1f * u, ys[0] - 2f * u)
     if (mes.height > 9f * u) textoEn(medidor, v.mes, mes, LETRA, pluma, 8.5f, vertical = true, minimo = 4.5f)
     // La virola de abajo y la tapa abovedada de bronce, con su remate.
@@ -344,7 +354,8 @@ internal fun DrawScope.legajoAndalus(v: Volumen, medidor: TextMeasurer, a: AireA
     drawRect(a.etiqueta(k), pap.topLeft, pap.size)
     textoEn(medidor, v.dia, Rect(pap.left + 0.5f * u, pap.top + 0.8f * u, pap.right - 0.5f * u, minOf(pap.bottom, yc) - 0.5f * u), LETRA, a.tinta, 14f, peso = FontWeight.SemiBold)
     // El mes, a tinta o dorado según lo claro de la badana, entre la papeleta y la cinta.
-    val pluma = if (badana.luminance() > 0.3f) a.tinta.copy(alpha = 0.88f) else mezcla(a.luz(PaletaAndalus.ORO, k + 0.1f), PERGAMINO, 0.35f)
+    val pluma = if (a.oscuro) tintaQueSeLee(badana, a.tinta.copy(alpha = 0.88f), mezcla(a.luz(PaletaAndalus.ORO, k + 0.1f), PERGAMINO, 0.35f))
+        else if (badana.luminance() > 0.3f) a.tinta.copy(alpha = 0.88f) else mezcla(a.luz(PaletaAndalus.ORO, k + 0.1f), PERGAMINO, 0.35f)
     val mes = Rect(w * 0.1f, pap.bottom + 2f * u, w * 0.6f, yc - 1.5f * u)
     if (mes.height > 8f * u) textoEn(medidor, v.mes, mes, LETRA, pluma, 8f, vertical = true, minimo = 4.5f)
     // La cinta de lino, que da la vuelta, y la lazada con sus dos cabos.

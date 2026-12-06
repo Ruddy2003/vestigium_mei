@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.ruddy2003.vestigium.ui.LetraExtra
+import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.ideario.azar
 import io.github.ruddy2003.vestigium.ui.ideario.mancha
 import io.github.ruddy2003.vestigium.ui.ideario.mezcla
@@ -166,6 +168,18 @@ internal object MuebleEstanteGotico {
         fun claro(a: Float): Color = luzMueble(if (oscuro) a * 0.12f else if (noche) a * 0.5f else a)
         /** El filo del farol en lo que lo mira; de día no hay. */
         fun filo(a: Float): Color = LLAMA.copy(alpha = if (oscuro) a.coerceIn(0f, 1f) else if (noche) (a * 0.4f).coerceIn(0f, 1f) else 0f)
+        /**
+         * El color del ánimo del volumen [v], con [pelo] de la sombra del pelo o del tinte (la misma mezcla que de día): de
+         * noche, el de día (no el de la escala de noche, que invierte lo claro y lo oscuro), apagado por [animo] según la luz y
+         * sin que un ánimo claro brille lejos más que el extremo claro de la escala.
+         */
+        fun animoDe(v: Volumen, cerca: Float, pelo: Float): Color? {
+            val t = tonoDeDiaEstante(v.tono, TemaId.GOTICO, oscuro) ?: return null
+            val c = animo(mezcla(t, PELO, pelo), cerca)
+            if (!oscuro) return c
+            val k = cerca.coerceIn(0f, 1f)
+            return recogerClaroNoche(c, claridadOklab(animo(mezcla(extremoClaroDia(TemaId.GOTICO), PELO, pelo), k)), 0.4f + 0.6f * k)
+        }
         /** El color del ánimo: de noche se apaga menos que lo demás, para que se siga viendo en la repisa más lejana. */
         fun animo(t: Color, cerca: Float): Color {
             val k = cerca.coerceIn(0f, 1f)
@@ -1490,7 +1504,7 @@ internal object MuebleEstanteGotico {
         val w = size.width; val h = size.height
         val s = v.semilla and 0x7fffffff
         val tinte = TERCIOPELOS[s % TERCIOPELOS.size]
-        val tela = v.tono?.let { a.animo(mezcla(it, PELO, if (a.oscuro) 0.18f else 0.4f), k) } ?: a.luz(tinte, k)
+        val tela = a.animoDe(v, k, if (a.oscuro) 0.18f else 0.4f) ?: a.luz(tinte, k)
         // Los registros, que salen de entre las hojas por abajo.
         val regs = 1 + (v.lleno * 3f).toInt()
         for (j in 0 until regs) {
@@ -1529,9 +1543,11 @@ internal object MuebleEstanteGotico {
         drawRect(a.etiqueta(k), vit.topLeft, vit.size)
         drawRect(a.claro(0.5f), cart.topLeft, Size(cart.width, 0.7f * u))
         textoEn(medidor, v.dia, Rect(vit.left, vit.top + 0.4f * u, vit.right, vit.bottom), LETRA, a.tinta, 14.5f, peso = FontWeight.Bold)
-        // El mes, en oro a lo largo.
+        // El mes, en oro a lo largo; de noche, sobre un terciopelo claro (el ánimo con su color de día), el oro gastado y oscuro
+        // si se lee más.
         val mes = Rect(w * 0.18f, cart.bottom + 3f * u, w * 0.7f, h * 0.76f)
-        if (mes.height > 10f * u) textoEn(medidor, v.mes, mes, LETRA, if (a.oscuro) mezcla(ORO, a.hondo, 0.35f - 0.3f * k) else mezcla(ORO, LUZ_MUEBLE, 0.2f), 9f, vertical = true, minimo = 5f)
+        val oro = if (a.oscuro) tintaQueSeLee(tela, mezcla(ORO, a.hondo, 0.35f - 0.3f * k), mezcla(TINTA, ORO, 0.25f)) else mezcla(ORO, LUZ_MUEBLE, 0.2f)
+        if (mes.height > 10f * u) textoEn(medidor, v.mes, mes, LETRA, oro, 9f, vertical = true, minimo = 5f)
         // El filo del farol en la cabeza y el costado que lo miran.
         if (a.oscuro && k > 0.08f) {
             drawRect(a.filo(0.65f * k), Offset(cuerpo.left + 2f * u, cuerpo.top), Size(cuerpo.width - 4f * u, 1f * u))
@@ -1587,7 +1603,7 @@ internal object MuebleEstanteGotico {
         textoEn(medidor, v.dia, Rect(et.left + 2f * u, et.top + 0.5f * u, et.right - 2f * u, et.bottom), LETRA, a.tinta, 14.5f, peso = FontWeight.Bold)
         // La cinta de seda ancha del color del ánimo (cruda si no se marcó), con su cabo.
         val yc = top + (h - top) * 0.5f
-        val seda = v.tono?.let { a.animo(mezcla(it, PELO, if (a.oscuro) 0.05f else 0.15f), k) } ?: a.luz(mezcla(VITELA, CUERNO, 0.3f), k)
+        val seda = a.animoDe(v, k, if (a.oscuro) 0.05f else 0.15f) ?: a.luz(mezcla(VITELA, CUERNO, 0.3f), k)
         val gc = (h - top) * 0.13f
         drawRect(a.sombra(0.35f), Offset(0f, yc + gc), Size(w, 1.2f * u))
         drawRect(seda, Offset(0f, yc), Size(w, gc))
@@ -1672,7 +1688,7 @@ internal object MuebleEstanteGotico {
             drawRect(a.sombra(0.2f), Offset(w * 0.76f, yCamisa), Size(w * 0.24f, h - yCamisa))
         }
         // La correa en cruz, ancha, del color del ánimo (cuero sin teñir si no se marcó).
-        val correa = v.tono?.let { a.animo(mezcla(it, PELO, if (a.oscuro) 0.05f else 0.15f), k) } ?: a.luz(CUERO, k)
+        val correa = a.animoDe(v, k, if (a.oscuro) 0.05f else 0.15f) ?: a.luz(CUERO, k)
         val honda = mezcla(correa, a.hondo, 0.35f)
         val yc = h * 0.27f; val gc = maxOf(7f * u, h * 0.13f)
         val xv = w * 0.5f; val gv = w * 0.26f
@@ -1708,9 +1724,21 @@ internal object MuebleEstanteGotico {
         drawLine(hilo, Offset(et.left + 1.6f * u, et.top - 1f * u), Offset(et.left + 1.6f * u, et.top + 2.4f * u), 0.8f * u)
         drawLine(hilo, Offset(et.right - 1.6f * u, et.top - 1f * u), Offset(et.right - 1.6f * u, et.top + 2.4f * u), 0.8f * u)
         textoEn(medidor, v.dia, Rect(et.left + 2f * u, et.top + 0.5f * u, et.right - 2f * u, et.bottom), LETRA, a.tinta, 14.5f, peso = FontWeight.Bold)
-        // El mes, a pluma en la camisa, si cabe.
+        // El mes, a pluma en la camisa, si cabe. De noche, clara en la camisa y, donde pasa la correa, si con el color de día
+        // del ánimo es tan clara que la tinta clara no se lee, la oscura.
         val mes = Rect(w * 0.08f, et.bottom + 1.5f * u, w * 0.92f, h - 1.5f * u)
-        if (mes.height > 6f * u) textoEn(medidor, v.mes, mes, LETRA, if (a.oscuro) a.etiqueta(k).copy(alpha = 0.8f) else TINTA.copy(alpha = 0.75f), 7.5f, minimo = 4.5f)
+        if (mes.height > 6f * u) {
+            if (a.oscuro) {
+                val clara = a.etiqueta(k).copy(alpha = 0.8f)
+                val sobreCorrea = if (contrasteSobre(correa, clara) >= 2f) clara else tintaQueSeLee(correa, clara, TINTA.copy(alpha = 0.8f))
+                if (sobreCorrea == clara) textoEn(medidor, v.mes, mes, LETRA, clara, 7.5f, minimo = 4.5f)
+                else {
+                    val x0 = xv - gv / 2; val x1 = xv + gv / 2
+                    clipRect(x0, mes.top, x1, mes.bottom, ClipOp.Difference) { textoEn(medidor, v.mes, mes, LETRA, clara, 7.5f, minimo = 4.5f) }
+                    clipRect(x0, mes.top, x1, mes.bottom) { textoEn(medidor, v.mes, mes, LETRA, sobreCorrea, 7.5f, minimo = 4.5f) }
+                }
+            } else textoEn(medidor, v.mes, mes, LETRA, TINTA.copy(alpha = 0.75f), 7.5f, minimo = 4.5f)
+        }
         if (a.oscuro && k > 0.08f) drawRect(a.filo(0.4f * k), Offset(1f * u, 2f * u), Size(1f * u, h - 2f * u))
     }
 }
