@@ -137,6 +137,9 @@ object EstanteEdo : DisenoBiblioteca {
         }
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara de aceite, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -1247,6 +1250,9 @@ object EstanteRenacimiento : DisenoBiblioteca {
         }
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la bugía, abajo a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -2310,6 +2316,9 @@ object EstantePirata : DisenoBiblioteca {
         return r
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, al pie, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -3372,6 +3381,9 @@ object EstanteRevolucion : DisenoBiblioteca {
         }
         drawCircle(t(HIERRO_LUZ, oscuro, noche), r * 0.1f, o)
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, abajo a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density

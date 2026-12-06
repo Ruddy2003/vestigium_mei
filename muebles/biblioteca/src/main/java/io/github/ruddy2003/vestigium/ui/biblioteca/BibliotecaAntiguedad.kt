@@ -162,6 +162,10 @@ object EstanteCueva : DisenoBiblioteca {
         drawLine(color, Offset(o.x - m * 0.5f, o.y), Offset(o.x - m * 0.6f, o.y + m * 0.1f), g, StrokeCap.Round)
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lamparilla de grasa, abajo a la
+    // izquierda.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }
 
@@ -1475,6 +1479,9 @@ object EstanteRomano : DisenoBiblioteca {
 
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = legibleAnt(hojaTapa(oscuro, noche), TINTA, HUESO)
     override fun palabrasTapa(n: Int): String = palabrasAnt(n)
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lucerna, abajo a la izquierda.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }
@@ -3632,6 +3639,10 @@ object EstanteEgipto : DisenoBiblioteca {
         }
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara de barro, a la
+    // izquierda.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }
 
@@ -4741,6 +4752,10 @@ object EstanteMeso : DisenoBiblioteca {
         ImageBitmap(maxOf(1, (size.width + 0.999f).toInt()), maxOf(1, (size.height + 0.999f).toInt())).also { im ->
             CanvasDrawScope().draw(Density(density, fontScale), layoutDirection, androidx.compose.ui.graphics.Canvas(im), size, dibujo)
         }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la tea de ocote, fuera del cuadro a
+    // la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }

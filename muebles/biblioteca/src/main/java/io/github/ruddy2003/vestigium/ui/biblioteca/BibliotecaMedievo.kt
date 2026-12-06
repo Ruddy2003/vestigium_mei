@@ -122,6 +122,9 @@ object EstanteMedieval : DisenoBiblioteca {
     override fun tintaTapa(oscuro: Boolean, noche: Boolean): Color = if (noche) mezcla(TINTA, NOCHE, 0.15f) else TINTA
     override fun palabrasTapa(n: Int): String = LibroTapaMedieval.palabrasTapa(n)
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lucerna de la izquierda.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /** El libro del día: el códice de hoy sobre la mesa larga del scriptorium (el dibujo está en [MuebleTapaMedieval]). */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = with(MuebleTapaMedieval) { tapa(e, medidor, oscuro) }
 
@@ -1056,6 +1059,9 @@ object EstanteTemplario : DisenoBiblioteca {
         if (noche) r = mezcla(r, NOCHE, 0.24f)
         return r
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, abajo a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
@@ -2186,6 +2192,9 @@ object EstanteSeda : DisenoBiblioteca {
         drawOval(Color(0xFFFFF4D6), Offset(f.x - 0.7f * k, f.y - 2.6f * k), Size(1.4f * k, 2.4f * k))
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lamparilla, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -3297,6 +3306,9 @@ object EstanteGotico : DisenoBiblioteca {
         }
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, abajo a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -4381,6 +4393,9 @@ object EstanteAndalus : DisenoBiblioteca {
         drawLine(LLAMA_TAPA.copy(alpha = 0.6f), Offset(pie.x - 5f * u, pie.y - 7.4f * u), Offset(punta.x + 1f * u, punta.y - 0.6f * u), 0.6f * u)
         llamaCandilAndalus(punta - Offset(0f, 0.6f * u), 5.8f * u)
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra el candil, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
@@ -5580,6 +5595,9 @@ object EstanteMongol : DisenoBiblioteca {
         drawPath(z.lengua, Color(0xFFFF9A36))
         drawPath(z.corazon, Color(0xFFFFF3D6))
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la lámpara de sebo, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density

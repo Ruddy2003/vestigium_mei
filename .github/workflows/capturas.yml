@@ -68,3 +68,40 @@ jobs:
           git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
           git add . && git commit -qm "capturas ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
+      # Las dos órdenes de Gradle de «Generar capturas» terminan en «|| true» para que las capturas se publiquen aunque algo
+      # falle; por eso el flujo marcaba «success» aunque no hubiera compilado (la corrida 347). Este paso va al final, ya
+      # publicada la rama: mira lo que se publicó (/tmp/cap) y hace fallar el trabajo si Gradle o las pruebas fallaron.
+      - name: Comprobar que compiló y que las pruebas pasaron
+        if: ${{ !cancelled() }}
+        run: |
+          if ! cd /tmp/cap 2>/dev/null; then
+            echo "::error::No está la carpeta de lo publicado (/tmp/cap): el paso «Publicar en la rama capturas» no llegó a armarla."
+            exit 1
+          fi
+          mal=0
+          for f in errores.txt fallas.txt; do
+            if [ ! -f "$f" ]; then
+              echo "::error::No se generó $f: el paso «Publicar en la rama capturas» se cortó antes de escribirlo."
+              mal=1
+            fi
+          done
+          if [ -s errores.txt ]; then
+            echo "::error::Gradle falló o avisó errores: errores.txt no está vacío (renglones: $(wc -l < errores.txt); abajo, los primeros 30). Está en la rama capturas, con el final del registro de Gradle en final.txt."
+            head -30 errores.txt
+            mal=1
+          fi
+          if [ -s fallas.txt ]; then
+            echo "::error::Hay pruebas que fallaron: fallas.txt no está vacío (fallas: $(grep -c '<failure' fallas.txt); abajo, los primeros 30 renglones). Está en la rama capturas."
+            head -30 fallas.txt
+            mal=1
+          fi
+          imagenes=$(find . -maxdepth 1 -name '*.png' | wc -l)
+          if [ "$imagenes" -eq 0 ]; then
+            echo "::error::No se generó ninguna imagen: Paparazzi no llegó a correr (casi siempre, porque no compiló)."
+            mal=1
+          fi
+          if [ "$mal" -ne 0 ]; then
+            echo "Las capturas que sí salieron quedaron publicadas en la rama capturas (imágenes: $imagenes), pero esta corrida no compiló o tuvo fallas: no la des por buena."
+            exit 1
+          fi
+          echo "Todo bien: errores.txt y fallas.txt vacíos; imágenes: $imagenes."

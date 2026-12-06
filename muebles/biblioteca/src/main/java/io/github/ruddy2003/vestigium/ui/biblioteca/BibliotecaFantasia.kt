@@ -182,6 +182,9 @@ object EstanteArcano : DisenoBiblioteca {
         for (j in -1..1) drawLine(color, Offset(o.x + j * m * 0.45f, o.y - m * 0.5f), Offset(o.x + j * m * 0.6f, o.y - m * 0.85f), 0.9f * u)
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }
 
@@ -1238,6 +1241,9 @@ object EstanteAntiguas : DisenoBiblioteca {
         lucesTapaClave = clave
         return lucesTapaHechas
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     /** La tapa, recortada a su lienzo: lo que se aparta al abrir y la luz de noche no se salen de su lugar. */
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect { dibujarTapa(e, medidor, oscuro) }

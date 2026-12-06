@@ -150,6 +150,10 @@ object EstanteUrbe : DisenoBiblioteca {
         return r
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la velita, abajo a la izquierda (y
+    // el bar, frío, a la derecha).
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -1330,6 +1334,10 @@ object EstanteCiber : DisenoBiblioteca {
         return r
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra el fósforo, frío, arriba a la
+    // izquierda, y el ámbar del monitor a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -2232,6 +2240,9 @@ object EstanteVapor : DisenoBiblioteca {
         luzTapa = l
         return l
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra el gas, a la izquierda.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
@@ -3214,6 +3225,9 @@ object EstanteNapoleon : DisenoBiblioteca {
         drawOval(oro, Offset(o.x - s * 0.26f, o.y - s * 0.45f), Size(s * 0.52f, s * 1.15f))
         drawCircle(oro, s * 0.2f, Offset(o.x, o.y - s * 0.55f))
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
@@ -4206,6 +4220,10 @@ object EstanteDeco : DisenoBiblioteca {
         if (noche) r = mezcla(r, NOCHE, 0.12f)
         return r
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, delante del lomo (y el
+    // frío, a la derecha).
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
@@ -5420,6 +5438,9 @@ object EstanteBotanico : DisenoBiblioteca {
         drawOval(P.FUEGO, Offset(llama.x - 1f * u, llama.y - 2.6f * u), Size(2f * u, 4.4f * u))
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) {
         val u = density
         val w = size.width; val h = size.height
@@ -6371,6 +6392,9 @@ object EstanteNavidad : DisenoBiblioteca {
         moveTo(r.left + k, r.top); lineTo(r.right, r.top); lineTo(r.right, r.bottom); lineTo(r.left + k, r.bottom)
         lineTo(r.left, r.bottom - k); lineTo(r.left, r.top + k); close()
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect {
         val u = density
@@ -7550,6 +7574,9 @@ object EstanteAbismo : DisenoBiblioteca {
         drawArc(mezcla(pa.LATON, pa.NOCHE, 0.4f), 180f, 180f, false, Offset(pie.x - 3 * u, cr.top - 8 * u), Size(6 * u, 7 * u), style = Stroke(1.1f * u))
     }
 
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra el farol, a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
+
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect {
         val u = density
         val w = size.width; val h = size.height
@@ -8516,6 +8543,9 @@ object EstanteUrss : DisenoBiblioteca {
         drawRect(aire.sombra(if (oscuro || noche) 0.42f else 0.24f), cu.topLeft + Offset(dx, 4f * u), cu.size)
         drawRect(aire.sombra(if (oscuro || noche) 0.5f else 0.3f), Offset(cu.left + dx * 0.5f, cu.bottom + 2.5f * u), Size(cu.width + 3f * u, 2.2f * u))
     }
+
+    // El libro del día va sin la lámpara de la escena de Diario: de noche ya lo alumbra la vela, abajo a la derecha.
+    override val lamparaDeEscenaEnTapa: Boolean = false
 
     override fun DrawScope.tapa(e: EstadoTapa, medidor: TextMeasurer, oscuro: Boolean) = clipRect {
         val u = density
