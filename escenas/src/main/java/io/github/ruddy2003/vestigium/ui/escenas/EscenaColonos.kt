@@ -391,12 +391,20 @@ internal object EscenaColonos : EscenaVida {
         val asedio = if (lugar(m) == Lugar.ASEDIO) 1f else 0f
         val ambiente = lerp(lerp(l.ambiente, Color(0xFFF0F0F2), 0.16f * dia * k), Color(0xFF96A0D4), (0.38f + 0.18f * k) * n)
         val bruma = lerp(lerp(l.bruma, lerp(Color(0xFFD9C9A8), Color(0xFFE2E6EC), k), 0.3f * dia), Color(0xFF545E98), 0.5f * n)
+        // El crepúsculo del llano, menos violeta: la franja de la raya se va a un gris tibio, sin rosa.
+        val crepusculo = (1f - kotlin.math.abs(l.noche - 0.65f) / 0.45f).coerceIn(0f, 1f) * (1f - l.nublado)
+        fun tibio(c: Color, cuanto: Float): Color {
+            val g = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
+            return lerp(c, Color((g * 1.05f).coerceAtMost(1f), g, (g * 0.94f).coerceAtMost(1f)), cuanto)
+        }
+        val bajo = tibio(lerp(lerp(l.bajo, Color(0xFFF0E6D2), 0.16f * dia * despejado), Color(0xFFD2B07C), 0.5f * polvo), 0.85f * crepusculo)
+        val medio0 = tibio(l.medio, 0.55f * crepusculo)
         return l.con(
             ambiente = lerp(ambiente, Color(0xFFD8B888), 0.35f * polvo * dia),
             bruma = lerp(lerp(bruma, Color(0xFFC09A6A), 0.5f * polvo), Color(0xFF8C8478), 0.3f * asedio * dia),
             alto = lerp(lerp(l.alto, Color(0xFF3F74B8), 0.22f * dia * despejado), Color(0xFFB89468), 0.55f * polvo),
-            medio = lerp(lerp(l.medio, Color(0xFFD4DCE6), 0.12f * dia * k), Color(0xFFC6A472), 0.5f * polvo),
-            bajo = lerp(lerp(l.bajo, Color(0xFFF0E6D2), 0.16f * dia * despejado), Color(0xFFD2B07C), 0.5f * polvo),
+            medio = lerp(lerp(medio0, Color(0xFFD4DCE6), 0.12f * dia * k), Color(0xFFC6A472), 0.5f * polvo),
+            bajo = bajo,
             brumaFuerza = (l.brumaFuerza + 0.25f * polvo + 0.15f * asedio).coerceAtMost(1f),
         )
     }
@@ -405,14 +413,14 @@ internal object EscenaColonos : EscenaVida {
 
     /**
      * El cuadro por planos, de lo lejano a lo cercano (S21, la recomposición): el cielo con sus cúmulos y el llano en tres
-     * capas con los sauces del arroyo ([FondoColonos]); el muro de frente ([MuroFrenteColonos]); la plaza con su capa de
+     * capas ([FondoColonos]); el muro de frente ([MuroFrenteColonos]); la plaza con su capa de
      * sombras y la lumbre de la fogata ([ClaroColonos]); los edificios y la torre ([EdificiosColonos]); la milpa; los
      * animales ([BestiasColonos]); el patio y la casa de Ruth ([DelanteColonos]); el tiempo y el grano. Desde dónde se
      * mira: [CamaraColonos].
      */
     override fun DrawScope.quieta(m: Momento) {
         val v = MiradaColonos(m)
-        with(FondoColonos) { cielo(v); llano(v); sauces(v) }
+        with(FondoColonos) { cielo(v); llano(v) }
         with(MuroFrenteColonos) { muro(v) }
         with(ClaroColonos) { plaza(v); sombras(v); lumbre(v) }
         with(EdificiosColonos) { edificios(v) }

@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
@@ -25,15 +26,15 @@ import kotlin.math.tan
  * El muro cruza casi de frente, con una fuga leve (más lejos a la izquierda), y fuera queda el llano, un poco más bajo.
  */
 internal object CamaraColonos {
-    const val H = 100f
+    const val H = 92f
     const val F = 250f
     const val CX = 190f
     const val OJO = 1.65f
-    /** Donde se acaba el patio de Ruth (z) y baja el altillo. */
-    const val BORDE = 3.3f
-    /** La plaza junto al altillo y junto al muro, y el llano de fuera. */
-    const val PLAZA_ALTA = -2.2f
-    const val PLAZA_BAJA = -3.0f
+    /** Donde se acaba el patio de Ruth (z) y baja el altillo (en el lienzo, y ≈ 238). */
+    const val BORDE = 2.83f
+    /** La plaza junto al altillo y junto al muro (S21b: el muro, más cerca, manda), y el llano de fuera. */
+    const val PLAZA_ALTA = -2.4f
+    const val PLAZA_BAJA = -2.7f
     const val LLANO = -3.4f
 
     // ---------------------------------------------------------------- La proyección
@@ -69,10 +70,10 @@ internal object CamaraColonos {
 
     // ---------------------------------------------------------------- El muro
 
-    const val MURO_X0 = -16f
-    const val MURO_Z0 = 18.6f
-    const val MURO_X1 = 16f
-    const val MURO_Z1 = 15.4f
+    const val MURO_X0 = -14f
+    const val MURO_Z0 = 11.5f
+    const val MURO_X1 = 14f
+    const val MURO_Z1 = 10.1f
     val MURO_LARGO = hypot(MURO_X1 - MURO_X0, MURO_Z1 - MURO_Z0)
     private val UX = (MURO_X1 - MURO_X0) / MURO_LARGO
     private val UZ = (MURO_Z1 - MURO_Z0) / MURO_LARGO
@@ -103,14 +104,33 @@ internal object CamaraColonos {
             val t = ((q.y - suelo) / dir.y.coerceAtLeast(0.05f)).coerceAtMost(60f)
             return V3(q.x - dir.x * t, suelo, q.z - dir.z * t)
         }
+
+        /**
+         * Como [cae], pero la sombra no pasa de [veces] la altura del punto **[Diseño propio]**: la de los edificios, la
+         * torre y los animales con el sol bajo, para que no apaguen la plaza (el claro del cuadro). La del muro, no.
+         */
+        fun caeCorta(q: V3, suelo: Float, veces: Float = 1.2f): V3 {
+            val alto = q.y - suelo
+            val t = (alto / dir.y.coerceAtLeast(0.05f)).coerceAtMost(60f)
+            val horiz = sqrt(dir.x * dir.x + dir.z * dir.z) * t
+            val tt = if (horiz > veces * alto && horiz > 1e-4f) t * veces * alto / horiz else t
+            return V3(q.x - dir.x * tt, suelo, q.z - dir.z * tt)
+        }
     }
 
     /**
-     * Hacia dónde está el sol respecto de quien mira, en grados (positivo, a la derecha) **[Aproximación]**: sale casi
-     * enfrente, un poco a la derecha, se va a la derecha del cuadro hacia las ocho, pasa a la espalda a mediodía (a la
-     * derecha y detrás) y se pone detrás, algo a la izquierda. La altura es la de siempre ([LuzColonos.altura]).
+     * Hacia dónde está el sol respecto de quien mira, en grados (positivo, a la derecha) **[Aproximación]**: quien mira da
+     * la cara al nordeste; por la mañana el sol viene de la derecha y un poco de enfrente, casi rasante al muro (el muro, a
+     * contraluz, tiende su sombra larga hacia la izquierda y entra un metro largo en la plaza, sin llegar a la fogata);
+     * pasa a la espalda a mediodía (detrás y un poco a la derecha) y por la tarde baja detrás y a la izquierda.
      */
-    fun rumbo(h: Float): Float = 26f + 16f * (h - 7f)
+    fun rumbo(h: Float): Float = 84f + 13.3f * (h - 7f)
+
+    /**
+     * La altura del sol aquí, en grados **[Aproximación]**: la de siempre ([LuzColonos.altura]), algo más alta por la
+     * mañana (hasta 7° a las 7), para que la sombra del muro entre en la plaza sin taparla entera.
+     */
+    fun altura(h: Float): Float = LuzColonos.altura(h) + 7f * ((12f - h) / 5f).coerceIn(0f, 1f)
 
     /** El color de las sombras de El Remanso: azul pizarra, no lila (la tierra roja rebota en ellas). */
     val SOMBRA = Color(0xFF7D88AA)
@@ -119,7 +139,7 @@ internal object CamaraColonos {
         val base = Rayo(l)
         if (base.fuerza > 0.05f || l.noche < 0.55f) {
             val h = LuzColonos.horaDelSol(l)
-            val az = Math.toRadians(rumbo(h).toDouble()); val el = Math.toRadians(LuzColonos.altura(h).toDouble())
+            val az = Math.toRadians(rumbo(h).toDouble()); val el = Math.toRadians(altura(h).toDouble())
             val dir = V3((sin(az) * cos(el)).toFloat(), sin(el).toFloat(), (cos(az) * cos(el)).toFloat())
             val color = lerp(SOMBRA, base.color, 0.25f)
             return Sol(dir, rayoDe(dir, base.fuerza, color, base.contraste, base.dia), false, (base.fuerza / 0.72f).coerceIn(0f, 1f) * ((0.6f - l.nublado) / 0.3f).coerceIn(0f, 1f))
@@ -139,12 +159,17 @@ internal object CamaraColonos {
             fuerza = fuerza, color = color, contraste = contraste)
     }
 
-    /** Dónde se ve el disco del sol en el lienzo, o null si queda a un lado o a la espalda. */
+    /**
+     * Dónde se ve el disco del sol en el lienzo, o null si queda a la espalda. Por la mañana, cuando está a la derecha y
+     * fuera del cuadro, se pone justo pasado el borde, para que su resplandor entre por la derecha (el contraluz).
+     */
     fun solEnElCielo(l: Luces): Offset? {
         if (l.solAltura < -0.2f) return null
         val h = LuzColonos.horaDelSol(l); val az = rumbo(h)
-        if (az < -58f || az > 58f) return null
-        val ra = Math.toRadians(az.toDouble()); val el = Math.toRadians(LuzColonos.altura(h).toDouble())
+        if (az < -58f || az > 95f) return null
+        val el = Math.toRadians(altura(h).toDouble())
+        if (az > 52f) return Offset(ANCHO + 24f + 2.2f * (az - 52f), H - F * tan(el).toFloat() * 0.8f)
+        val ra = Math.toRadians(az.toDouble())
         return Offset(CX + F * tan(ra).toFloat(), H - F * (tan(el) / cos(ra)).toFloat())
     }
 
@@ -160,40 +185,53 @@ internal object CamaraColonos {
     // ---------------------------------------------------------------- La sombra de la casa de Ruth
 
     /**
-     * La casa de Ruth queda a la espalda: su alero (a 3.2 m, en z = 0.8) y su cumbrera (a 4.8 m, en z = −3), de x = −14 a
-     * 3.4. Por la tarde, con el sol detrás, su sombra baja por el patio, cruza la plaza y sube por el muro hasta dejar
-     * encendidos solo el tanque de la torre y la punta de la antena **[Aproximación]**. Devuelve la altura por debajo de la
-     * cual el punto (x, ·, z) queda en esa sombra (−99 si no hay).
+     * Un canto de la casa de Ruth que tumba sombra: en el plano z = [fijo] (de x = [desde] a [hasta]) o, con [enX], en el
+     * plano x = [fijo] (de z = [desde] a [hasta]), a [alto] metros sobre su suelo.
      */
+    private class Canto(val enX: Boolean, val fijo: Float, val desde: Float, val hasta: Float, val alto: Float)
+
+    /**
+     * La casa de Ruth (S21b) **[Diseño propio]**: el cuerpo, a la izquierda de quien mira y un poco por delante (de x = −12
+     * a −1.7, con el frente en z = 1.2, el alero a 2.6 m y la cumbrera a 3.6 m en z = −2.4), y el tejadillo del escalón
+     * sobre quien mira (de x = −1.7 a 3.2, hasta z = 1.3, a 2.35 m). Al mediodía el tejadillo deja en sombra la franja de
+     * abajo del patio; por la tarde, con el sol detrás y a la izquierda, la casa tapa el patio entero y muerde el borde de
+     * la plaza, y la fogata sigue al sol.
+     */
+    private val CANTOS = listOf(
+        Canto(false, 1.2f, -12f, -1.7f, 2.6f), Canto(true, -1.7f, -6f, 1.2f, 2.6f),
+        Canto(false, -2.4f, -12f, -1.7f, 3.6f), Canto(true, -1.7f, -3.4f, -1.4f, 3.6f),
+        Canto(false, 1.3f, -1.7f, 3.2f, 2.35f), Canto(true, 3.2f, -0.5f, 1.3f, 2.35f),
+    )
+
+    /** La altura por debajo de la cual el punto (x, ·, z) queda en la sombra de la casa de Ruth (−99 si no hay). */
     fun sombraDeLaCasa(x: Float, z: Float, sol: Sol): Float {
         val d = sol.dir
-        if (sol.luna || d.z > -0.05f || sol.fuerza <= 0.01f) return -99f
+        if (sol.luna || sol.fuerza <= 0.01f || d.y <= 0.02f) return -99f
         var h = -99f
-        for ((zc, yc) in BORDES_DE_LA_CASA) {
-            val t = (z - zc) / -d.z
-            val hx = x + d.x * t
-            if (hx > -14f && hx < 3.4f) h = maxOf(h, yc - d.y * t)
+        for (c in CANTOS) {
+            // Lo que hay que andar hacia el sol, desde el punto, para llegar al plano del canto.
+            val s = if (c.enX) (if (abs(d.x) < 1e-4f) -1f else (c.fijo - x) / d.x) else (if (abs(d.z) < 1e-4f) -1f else (c.fijo - z) / d.z)
+            if (s <= 0f) continue
+            val otro = if (c.enX) z + d.z * s else x + d.x * s
+            if (otro > c.desde && otro < c.hasta) h = maxOf(h, c.alto - d.y * s)
         }
         return h
     }
 
-    private val BORDES_DE_LA_CASA = listOf(0.8f to 3.2f, -3f to 4.8f)
-
     /**
      * La línea del suelo donde acaba la sombra de la casa, de izquierda a derecha, con el suelo [alSuelo]: la profundidad
-     * en cada x del mundo de −16 a 4.5 (o null si no hay sombra).
+     * más lejana en sombra en cada x del mundo de −16 a 12 (0.9 si no hay sombra en esa x), o null si no hay sombra.
      */
     fun lineaDeLaSombra(sol: Sol, alSuelo: (Float) -> Float): List<Offset>? {
-        if (sol.luna || sol.dir.z > -0.05f || sol.fuerza <= 0.01f) return null
+        if (sol.luna || sol.fuerza <= 0.01f || sol.dir.z > -0.05f) return null
         val puntos = ArrayList<Offset>()
         var x = -16f
-        while (x <= 5f) {
+        while (x <= 12f) {
             fun dentro(z: Float) = alSuelo(z) < sombraDeLaCasa(x, z, sol)
-            var a = 0.9f; var b = 80f
-            if (!dentro(a)) { puntos += Offset(x, a); x += 0.75f; continue }
-            if (dentro(b)) { puntos += Offset(x, b); x += 0.75f; continue }
-            repeat(18) { val c = (a + b) / 2f; if (dentro(c)) a = c else b = c }
-            puntos += Offset(x, a)
+            var lejos = 0.9f; var z = 0.9f
+            while (z < 30f) { if (dentro(z)) lejos = z; z += 0.3f }
+            if (lejos > 0.9f) { var a = lejos; var b = lejos + 0.3f; repeat(10) { val c = (a + b) / 2f; if (dentro(c)) a = c else b = c }; lejos = a }
+            puntos += Offset(x, lejos)
             x += 0.75f
         }
         return puntos
@@ -240,6 +278,9 @@ internal class MiradaColonos(val m: Momento, ligera: Boolean = false) {
 
     /** Si es la hora de la sombra de la casa (con el sol detrás). */
     val tarde: Boolean = !sol.luna && sol.dir.z < -0.05f && sol.fuerza > 0.01f
+
+    /** Cuánto es «la hora dorada», de 0 a 1: el sol bajo a la espalda, que dora el muro mientras el llano se apaga. */
+    val ocaso: Float = if (!tarde || sol.dir.z > -0.1f) 0f else ((0.85f - sol.dir.y) / 0.3f).coerceIn(0f, 1f) * (sol.fuerza * 1.6f).coerceAtMost(1f)
 
     /** Cuánto le llega la fogata al punto (x, z) del mundo, de 0 a 1: se apaga de los 2 a los 9 m. */
     fun lumbreEn(x: Float, z: Float): Float {

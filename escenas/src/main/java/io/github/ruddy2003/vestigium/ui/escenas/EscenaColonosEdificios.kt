@@ -1,6 +1,8 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -39,19 +41,32 @@ internal object EdificiosColonos {
         val zm: Float get() = (z0 + z1) / 2f
     }
 
-    val CASA_COMUN = Volumen(-8.0f, -3.6f, 10.8f, 15.2f, 2.6f, 1.45f, Techo.DOS_AGUAS, lerp(C.TABLA, C.PINO, 0.15f), lerp(lerp(C.LAMINA, C.OXIDO, 0.7f), C.NEGRA, 0.2f))
-    val RADIO = Volumen(6.0f, 9.0f, 14.0f, 15.8f, 2.5f, 0.45f, Techo.UN_AGUA, lerp(C.LAMINA, C.CAL, 0.3f), lerp(C.LAMINA, C.OXIDO, 0.25f))
-    val TROJES = Volumen(6.9f, 9.5f, 10.2f, 11.8f, 2.1f, 0.55f, Techo.DOS_AGUAS, C.ADOBE, lerp(C.LAMINA, C.TABLA, 0.4f), patas = 0.6f)
+    /** La casa común: tablas grises, techo de lámina a dos aguas con óxido. */
+    val CASA_COMUN = Volumen(-6.3f, -3.4f, 8.0f, 10.2f, 2.3f, 1.1f, Techo.DOS_AGUAS, lerp(lerp(C.TABLA, C.LAMINA, 0.4f), C.CAL, 0.12f), lerp(lerp(C.LAMINA, C.OXIDO, 0.7f), C.NEGRA, 0.2f))
+    /** La casa de la radio: madera rojiza y cálida, más oscura que el adobe de las trojes, techo de un agua de lámina gris. */
+    val RADIO = Volumen(5.0f, 6.8f, 9.4f, 10.3f, 2.3f, 0.35f, Techo.UN_AGUA, lerp(lerp(C.TABLA, C.OXIDO, 0.45f), C.NEGRA, 0.12f), lerp(C.LAMINA, C.AZUL, 0.15f))
+    /** Las trojes: **dos cuartos** de adobe claro, cada uno sobre sus patas de piedra y con su techo de lámina. */
+    private val ADOBE_TROJES = lerp(C.ADOBE, C.CAL, 0.12f)
+    private val TECHO_TROJES = lerp(C.LAMINA, C.TABLA, 0.4f)
+    val TROJE_A = Volumen(2.6f, 3.5f, 8.7f, 9.7f, 1.5f, 0.45f, Techo.DOS_AGUAS, ADOBE_TROJES, TECHO_TROJES, patas = 0.55f)
+    val TROJE_B = Volumen(3.7f, 4.6f, 8.7f, 9.7f, 1.5f, 0.45f, Techo.DOS_AGUAS, ADOBE_TROJES, TECHO_TROJES, patas = 0.55f)
 
     /** La torre del agua: el centro de sus cuatro postes (x, z), lo alto de los postes y el radio del tanque. */
-    val TORRE = Offset(-3.6f, 16.4f)
-    const val POSTES = 5.8f
-    const val TANQUE = 1.0f
-    const val TANQUE_ALTO = 2.1f
+    val TORRE = Offset(-2.0f, 10.0f)
+    const val POSTES = 4.2f
+    const val TANQUE = 0.85f
+    const val TANQUE_ALTO = 1.6f
+
+    /**
+     * El poste de la campana (la bombona): su pie (x, z) y lo alto. Es el de la esquina de delante a la izquierda de la
+     * torre: la torre se levantó alrededor de él, y desde entonces la bombona cuelga de su brazo, en la torre.
+     */
+    val POSTE = Offset(-2.75f, 9.25f)
+    const val POSTE_ALTO = 4.3f
 
     /** La antena de la casa de la radio: su pie en el techo (x, z) y lo alto. */
-    val ANTENA = Offset(8.7f, 15.5f)
-    const val ANTENA_ALTO = 6.5f
+    val ANTENA = Offset(5.2f, 10.15f)
+    const val ANTENA_ALTO = 5.5f
 
     private fun lejos(z: Float) = CamaraColonos.lejos(z)
 
@@ -66,36 +81,41 @@ internal object EdificiosColonos {
     private fun DrawScope.sombraDe(v: MiradaColonos, b: Volumen, c: Color) {
         val pie = b.pie + v.nieveAlta
         val base = listOf(V3(b.x0, pie, b.z0), V3(b.x1, pie, b.z0), V3(b.x1, pie, b.z1), V3(b.x0, pie, b.z1))
-        val puntos = base.map { p(it) } + cima(b).map { val q = v.sol.cae(it, pie); p(q.x, v.piso(q.z), q.z) }
+        val puntos = base.map { p(it) } + cima(b).map { val q = v.sol.caeCorta(it, pie); p(q.x, v.piso(q.z), q.z) }
         sombra(poligono(envolvente(puntos)), c)
     }
 
     /** Las sombras de los edificios y de la torre en la plaza (van en la capa de [ClaroColonos.sombras]). */
     fun DrawScope.sombras(v: MiradaColonos, c: Color) {
         for (b in hoy(v)) sombraDe(v, b, c)
+        if (v.torre == Torre.NADA) {
+            val g = v.piso(POSTE.y); val q = v.sol.caeCorta(V3(POSTE.x, g - v.nieveAlta + POSTE_ALTO, POSTE.y), g)
+            drawLine(c, p(POSTE.x, g, POSTE.y), p(q.x, v.piso(q.z), q.z), 2.4f)
+        }
         if (v.torre != Torre.NADA) {
             val g = v.piso(TORRE.y); val alto = if (v.torre == Torre.TERMINADA) POSTES + TANQUE_ALTO else POSTES * (0.4f + 0.6f * EscenaColonos.obraDeLaTorre(v.m))
             for (dx in listOf(-0.75f, 0.75f)) for (dz in listOf(-0.75f, 0.75f)) {
-                val a = V3(TORRE.x + dx, g, TORRE.y + dz); val q = v.sol.cae(V3(a.x, g - v.nieveAlta + POSTES, a.z), g)
+                val a = V3(TORRE.x + dx, g, TORRE.y + dz); val q = v.sol.caeCorta(V3(a.x, g - v.nieveAlta + POSTES, a.z), g)
                 drawLine(c, p(a), p(q.x, v.piso(q.z), q.z), 2f)
             }
             if (v.torre == Torre.TERMINADA) {
                 val n = 10
-                val puntos = (0 until n).flatMap { i -> val t = i * 6.283f / n; listOf(POSTES, POSTES + TANQUE_ALTO).map { h -> val q = v.sol.cae(V3(TORRE.x + TANQUE * kotlin.math.cos(t), g - v.nieveAlta + h, TORRE.y + TANQUE * kotlin.math.sin(t)), g); p(q.x, v.piso(q.z), q.z) } }
+                val puntos = (0 until n).flatMap { i -> val t = i * 6.283f / n; listOf(POSTES, POSTES + TANQUE_ALTO).map { h -> val q = v.sol.caeCorta(V3(TORRE.x + TANQUE * kotlin.math.cos(t), g - v.nieveAlta + h, TORRE.y + TANQUE * kotlin.math.sin(t)), g); p(q.x, v.piso(q.z), q.z) } }
                 sombra(poligono(envolvente(puntos)), c)
             }
         }
     }
 
     /** Los edificios de hoy (en el encierro, enterrados hasta media pared: lomas blancas). */
-    private fun hoy(v: MiradaColonos): List<Volumen> = listOf(CASA_COMUN, RADIO, TROJES)
+    private fun hoy(v: MiradaColonos): List<Volumen> = listOf(CASA_COMUN, RADIO, TROJE_A, TROJE_B)
 
     /** Los edificios y la torre, de lo lejano a lo cercano. */
     fun DrawScope.edificios(v: MiradaColonos) {
         torre(v); ventisquero(v, TORRE.x - 1.1f, TORRE.x + 1.1f, TORRE.y - 1.1f, TORRE.y + 1.1f)
+        poste(v)
         volumen(v, RADIO); radio(v); ventisquero(v, RADIO)
         volumen(v, CASA_COMUN); casaComun(v); ventisquero(v, CASA_COMUN)
-        volumen(v, TROJES); trojes(v); ventisquero(v, TROJES)
+        for (b in listOf(TROJE_B, TROJE_A)) { volumen(v, b); troje(v, b); ventisquero(v, b) }
     }
 
     /** En el encierro, lo que se mueve: el hilo de humo de la casa común y el de la radio, lo único vivo del pueblo. */
@@ -196,12 +216,21 @@ internal object EdificiosColonos {
         if (v.nieve > 0.25f) nieveEnElTecho(v, b)
     }
 
-    /** Las patas de piedra de las trojes y, entre ellas, el hueco en sombra. */
+    /**
+     * Las patas de piedra de una troje (una en cada esquina de delante, con su cara de luz y su lado en sombra) y, entre
+     * ellas, el hueco hondo de debajo del piso, por donde no suben los ratones.
+     */
     private fun DrawScope.patas(v: MiradaColonos, b: Volumen) {
         val g = b.pie
-        drawPath(trazoColonos(listOf(V3(b.x0, g, b.z0), V3(b.x1, g, b.z0), V3(b.x1, b.base, b.z0), V3(b.x0, b.base, b.z0))), lerp(v.cara(C.NEGRA, V3(0f, 0f, -1f), lejos(b.z0)), Color.Black, 0.2f))
-        val piedra = v.cara(C.PIEDRA, V3(0f, 0f, -1f), lejos(b.z0))
-        for (x in listOf(b.x0, b.xm - 0.15f, b.x1 - 0.3f)) drawPath(trazoColonos(listOf(V3(x, g, b.z0), V3(x + 0.3f, g, b.z0), V3(x + 0.3f, b.base, b.z0), V3(x, b.base, b.z0))), piedra)
+        drawPath(trazoColonos(listOf(V3(b.x0, g, b.z0), V3(b.x1, g, b.z0), V3(b.x1, b.base, b.z0), V3(b.x0, b.base, b.z0))), lerp(v.cara(C.NEGRA, V3(0f, 0f, -1f), lejos(b.z0)), Color.Black, 0.25f))
+        val piedra = v.cara(C.PIEDRA, V3(0f, 0f, -1f), lejos(b.z0)); val lado = v.cara(C.PIEDRA, V3(if (v.sol.dir.x >= 0f) -1f else 1f, 0f, 0f), lejos(b.z0))
+        for (x in listOf(b.x0 + 0.03f, b.x1 - 0.27f)) {
+            drawPath(trazoColonos(listOf(V3(x, g, b.z0), V3(x + 0.24f, g, b.z0), V3(x + 0.24f, b.base, b.z0), V3(x, b.base, b.z0))), Brush.verticalGradient(listOf(lerp(piedra, Color.White, 0.05f), lerp(piedra, C.NEGRA, 0.2f)), p(x, b.base, b.z0).y, p(x, g, b.z0).y))
+            val canto = if (v.sol.dir.x >= 0f) x else x + 0.24f
+            drawLine(lado, p(canto, g, b.z0), p(canto, b.base, b.z0), 0.9f)
+        }
+        // La laja de encima de las patas, que sobresale (el piso de la troje).
+        drawPath(trazoColonos(listOf(V3(b.x0 - 0.06f, b.base - 0.08f, b.z0 - 0.06f), V3(b.x1 + 0.06f, b.base - 0.08f, b.z0 - 0.06f), V3(b.x1 + 0.06f, b.base, b.z0 - 0.06f), V3(b.x0 - 0.06f, b.base, b.z0 - 0.06f))), lerp(piedra, C.NEGRA, 0.1f))
     }
 
     private fun DrawScope.nieveEnElTecho(v: MiradaColonos, b: Volumen) {
@@ -234,9 +263,9 @@ internal object EdificiosColonos {
     /** La casa común: la puerta grande en su costado de la plaza, una ventana con postigo y la bombilla de la plaza en su esquina. */
     private fun DrawScope.casaComun(v: MiradaColonos) {
         val b = CASA_COMUN
-        hueco(v, b, 11.8f, 12.9f, 0f, 2.0f, adentro(v, b), lado = true)
-        hueco(v, b, 13.7f, 14.5f, 1.0f, 1.75f, adentro(v, b), lado = true)
-        hueco(v, b, -6.6f, -5.6f, 1.1f, 1.8f, adentro(v, b))
+        hueco(v, b, 8.5f, 9.3f, 0f, 1.95f, adentro(v, b), lado = true)
+        hueco(v, b, 9.6f, 10.0f, 1.0f, 1.7f, adentro(v, b), lado = true)
+        hueco(v, b, -4.7f, -3.95f, 1.05f, 1.75f, adentro(v, b))
         if (HorasColonos.Bombilla.PLAZA in v.bombillas || HorasColonos.Bombilla.COMUN in v.bombillas) {
             val foco = p(b.x1 + 0.15f, b.arriba - 0.2f, b.z0 + 0.15f); val k = CamaraColonos.k(b.z0)
             resplandor(foco + Offset(0f, 0.6f * k), 3f * k, 0.9f * v.noche, C.BOMBILLA)
@@ -247,13 +276,13 @@ internal object EdificiosColonos {
     /** La casa de la radio: la única ventana de cristal (encendida de noche), su puerta, su bombilla y su antena fina. */
     private fun DrawScope.radio(v: MiradaColonos) {
         val b = RADIO; val k = CamaraColonos.k(b.z0)
-        hueco(v, b, 6.35f, 7.15f, 0f, 1.95f, adentro(v, b))
+        hueco(v, b, 5.2f, 5.75f, 0f, 1.9f, adentro(v, b))
         val encendida = HorasColonos.Bombilla.RADIO in v.bombillas && !v.asedio
         val cristal = if (encendida) lerp(C.BOMBILLA, Color.White, 0.2f) else lerp(v.cara(lerp(C.AZUL, C.LUNA, 0.5f), V3(0f, 0f, -1f), lejos(b.z0)), v.l.alto, 0.25f)
-        hueco(v, b, 7.6f, 8.6f, 1.0f, 1.8f, cristal)
+        hueco(v, b, 5.95f, 6.55f, 1.0f, 1.75f, cristal)
         if (encendida) {
-            resplandor(p(8.1f, b.base + 1.4f, b.z0), 2.2f * k, 0.8f * v.noche, C.BOMBILLA)
-            val foco = p(6.2f, b.base + 2.25f, b.z0 - 0.1f)
+            resplandor(p(6.25f, b.base + 1.4f, b.z0), 2.2f * k, 0.8f * v.noche, C.BOMBILLA)
+            val foco = p(5.1f, b.base + 2.15f, b.z0 - 0.1f)
             resplandor(foco + Offset(0f, 0.5f * k), 2.5f * k, 0.85f * v.noche, C.BOMBILLA)
             drawCircle(C.BOMBILLA, 0.1f * k, foco)
         }
@@ -271,12 +300,43 @@ internal object EdificiosColonos {
         if (v.tarde && lit) drawLine(lerp(v.l.solColor, Color.White, 0.3f).copy(alpha = 0.8f * v.sol.fuerza), p(pie + V3(0f, ANTENA_ALTO * 0.75f, 0f)), p(cima), 1.1f)
     }
 
-    /** Las trojes: dos cuartos de adobe, con la raya que los separa y la puerta alta de cada uno. */
-    private fun DrawScope.trojes(v: MiradaColonos) {
-        val b = TROJES
-        drawLine(lerp(v.cara(b.pared, V3(0f, 0f, -1f), lejos(b.z0)), C.NEGRA, 0.3f), p(b.xm, maxOf(b.base, b.pie + v.nieveAlta), b.z0), p(b.xm, b.arriba, b.z0), 1f)
-        hueco(v, b, b.x0 + 0.35f, b.x0 + 0.95f, 0.15f, 1.75f, adentro(v, b))
-        hueco(v, b, b.xm + 0.35f, b.xm + 0.95f, 0.15f, 1.75f, adentro(v, b))
+    /** Una troje: su puertita alta de tablas (cerrada, con su tranca) en el adobe. */
+    private fun DrawScope.troje(v: MiradaColonos, b: Volumen) {
+        hueco(v, b, b.x0 + 0.24f, b.x0 + 0.66f, 0.2f, 1.25f, lerp(adentro(v, b), v.cara(C.TABLA_OSC, V3(0f, 0f, -1f), lejos(b.z0)), 0.45f))
+        val tranca = v.cara(C.TABLA, V3(0f, 0.3f, -1f), lejos(b.z0))
+        drawLine(tranca, p(b.x0 + 0.18f, b.base + 0.75f, b.z0 - 0.03f), p(b.x0 + 0.72f, b.base + 0.75f, b.z0 - 0.03f), 0.06f * CamaraColonos.k(b.z0))
+    }
+
+    // ---------------------------------------------------------------- El poste de la campana
+
+    /**
+     * El poste de la campana: un tronco rescatado, con su lado de luz, su brazo hacia la izquierda y la bombona roja colgada.
+     * Sin la torre (antes del 1 ago 2028) es el vertical que enmarca el tercio de la izquierda; con ella, el tronco es la
+     * pata de delante de la torre y solo se pintan el brazo y la bombona.
+     */
+    private fun DrawScope.poste(v: MiradaColonos) {
+        val g = plaza(POSTE.y); val k = CamaraColonos.k(POSTE.y); val lejos = lejos(POSTE.y)
+        val lumbre = v.lumbreEn(POSTE.x, POSTE.y)
+        val lado = if (v.sol.dir.x >= 0f) 1f else -1f
+        val luz = v.cara(C.TABLA_OSC, V3(lado, 0f, -0.4f), lejos, lumbre); val sombra = v.cara(C.TABLA_OSC, V3(-lado, 0f, -0.4f), lejos, lumbre)
+        val arriba = g + POSTE_ALTO
+        if (v.torre == Torre.NADA) {
+            val pie = p(POSTE.x, g + v.nieveAlta, POSTE.y); val cima = p(POSTE.x, arriba, POSTE.y); val w = 0.22f * k
+            drawPath(poligono(pie + Offset(-w / 2f, 0f), pie + Offset(w / 2f, 0f), cima + Offset(w * 0.4f, 0f), cima + Offset(-w * 0.4f, 0f)), sombra)
+            drawPath(poligono(pie, pie + Offset(lado * w / 2f, 0f), cima + Offset(lado * w * 0.4f, 0f), cima), luz)
+            // Su pie de piedras.
+            if (v.nieveAlta <= 0f) drawOval(v.cara(C.PIEDRA, V3(0f, 1f, -0.5f), lejos), Offset(pie.x - 0.35f * k, pie.y - 0.1f * k), Size(0.7f * k, 0.2f * k))
+        }
+        // El brazo con su tornapunta, y la bombona colgada de un alambre.
+        val brazo = p(POSTE.x - 0.95f, arriba - 0.3f, POSTE.y)
+        drawLine(sombra, p(POSTE.x, arriba - 0.3f, POSTE.y), brazo, 0.12f * k)
+        drawLine(sombra, p(POSTE.x, arriba - 0.95f, POSTE.y), p(POSTE.x - 0.55f, arriba - 0.32f, POSTE.y), 0.08f * k)
+        val boca = brazo + Offset(0f, 0.25f * k)
+        drawLine(lerp(sombra, C.NEGRA, 0.3f), brazo, boca, 0.6f)
+        val bw = 0.34f * k; val bh = 0.62f * k
+        val tonos = listOf(-1f, 0f, 1f).map { x -> v.cara(lerp(C.LADRILLO, C.OXIDO, 0.15f), V3(x, 0f, -0.6f), lejos, lumbre) }
+        drawRoundRect(Brush.horizontalGradient(tonos, boca.x - bw / 2f, boca.x + bw / 2f), Offset(boca.x - bw / 2f, boca.y), Size(bw, bh), CornerRadius(bw * 0.45f, bw * 0.45f))
+        drawLine(lerp(tonos[1], C.NEGRA, 0.4f), Offset(boca.x - bw / 2f, boca.y + bh * 0.9f), Offset(boca.x + bw / 2f, boca.y + bh * 0.9f), 0.06f * k)
     }
 
     // ---------------------------------------------------------------- La torre del agua
@@ -307,7 +367,8 @@ internal object EdificiosColonos {
         // La plataforma y el tanque.
         drawPath(trazoColonos(listOf(V3(TORRE.x - 1.1f, g + alto, TORRE.y - 1.1f), V3(TORRE.x + 1.1f, g + alto, TORRE.y - 1.1f), V3(TORRE.x + 1.1f, g + alto + 0.15f, TORRE.y - 1.1f), V3(TORRE.x - 1.1f, g + alto + 0.15f, TORRE.y - 1.1f))), luz)
         if (obra < 0.55f) return
-        val cal = if (v.torre == Torre.TERMINADA) C.CAL else lerp(C.LAMINA, C.OXIDO, 0.4f)
+        // La cal vieja del tanque, gastada y con chorreones: clara, pero no más que la plaza al sol.
+        val cal = if (v.torre == Torre.TERMINADA) lerp(lerp(C.CAL, C.LAMINA, 0.55f), C.TIERRA, 0.15f) else lerp(C.LAMINA, C.OXIDO, 0.4f)
         val y0 = g + alto + 0.15f; val y1 = y0 + TANQUE_ALTO * (if (v.torre == Torre.TERMINADA) 1f else ((obra - 0.55f) / 0.45f).coerceIn(0.3f, 1f))
         val izq = p(TORRE.x - TANQUE, y0, TORRE.y); val der = p(TORRE.x + TANQUE, y0, TORRE.y)
         val izqA = p(TORRE.x - TANQUE, y1, TORRE.y); val derA = p(TORRE.x + TANQUE, y1, TORRE.y)
@@ -316,12 +377,12 @@ internal object EdificiosColonos {
         val enS = enSombra(v, TORRE.x, y0 + 0.3f, TORRE.y)
         val claro = if (enS) v.caraEnSombra(cal, V3(0f, 0f, -1f), lejos) else v.cara(cal, V3(0.8f, 0f, -0.6f), lejos)
         val medio = if (enS) claro else v.cara(cal, V3(0f, 0f, -1f), lejos)
-        val oscuro = v.cara(cal, V3(-0.9f, 0f, -0.4f), lejos)
+        val oscuro = lerp(v.cara(cal, V3(-0.9f, 0f, -0.4f), lejos), C.NEGRA, 0.18f)
         val luzALaDerecha = v.sol.dir.x >= 0f
         drawPath(cuerpo, Brush.horizontalGradient(0f to (if (luzALaDerecha) oscuro else claro), 0.5f to medio, 1f to (if (luzALaDerecha) claro else oscuro), startX = izq.x, endX = der.x))
         // El borde de abajo, redondo, y la tapa cónica.
         val k = CamaraColonos.k(TORRE.y)
-        drawOval(lerp(medio, C.NEGRA, 0.2f), Offset(izq.x, izq.y - 0.12f * k), androidx.compose.ui.geometry.Size(der.x - izq.x, 0.24f * k))
+        drawOval(lerp(medio, C.NEGRA, 0.2f), Offset(izq.x, izq.y - 0.12f * k), Size(der.x - izq.x, 0.24f * k))
         drawPath(poligono(izqA, derA, tapa), v.cara(lerp(cal, C.LAMINA, 0.4f), V3(0f, 1f, -0.4f), lejos))
         if (v.nieve > 0.3f) drawPath(poligono(izqA, derA, tapa), v.cara(C.NIEVE, V3(0f, 1f, 0f), lejos).copy(alpha = v.nieve))
     }

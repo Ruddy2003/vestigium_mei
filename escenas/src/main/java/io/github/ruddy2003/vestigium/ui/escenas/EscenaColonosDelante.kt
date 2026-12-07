@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraColonos.p
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
@@ -30,8 +31,11 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 internal object DelanteColonos {
     private val C = ColorColonos
 
-    /** La tierra pisada del patio: parda y honda (el primer plano es lo más oscuro del cuadro). */
-    private val PATIO = lerp(lerp(C.TIERRA, C.OXIDO, 0.3f), C.NEGRA, 0.68f)
+    /**
+     * La tierra pisada del patio: parda y más oscura que la roja de la plaza (es otra tierra, apisonada y con ceniza); lo
+     * que la hace el plano más oscuro del cuadro es **la sombra de verdad** del tejadillo y de la casa ([sombras]).
+     */
+    private val PATIO = lerp(lerp(C.TIERRA, C.OXIDO, 0.3f), C.NEGRA, 0.48f)
     private val MADERA = lerp(C.TABLA, C.NEGRA, 0.42f)
 
     /** El borde del patio en el lienzo (donde baja el altillo a la plaza): un poco irregular. */
@@ -58,10 +62,9 @@ internal object DelanteColonos {
         val arriba = V3(0f, 1f, 0f)
         // En el encierro, el pasillo abierto a pala: nieve pisada y sucia (la de los lados, en [bancos]).
         val tierra = lerp(PATIO, C.NIEVE, if (v.encierro) 0.5f else v.nieve * 0.9f)
-        // La tierra pisada es áspera (terrones, pisadas, huellas de agua): ni al mediodía se enciende como la plaza lisa.
-        val luz = lerp(v.cara(tierra, arriba), v.cara(tierra, V3(0f, 0.2f, -1f)), 0.45f); val honda = lerp(v.cara(lerp(tierra, C.NEGRA, 0.35f), arriba), luz, 0.15f)
+        val luz = v.cara(tierra, arriba); val honda = lerp(v.cara(lerp(tierra, C.NEGRA, 0.25f), arriba), luz, 0.3f)
         val forma = formaDelPatio()
-        drawPath(forma, Brush.verticalGradient(0f to lerp(luz, honda, 0.1f), 0.5f to luz, 1f to honda, startY = 222f, endY = ALTO))
+        drawPath(forma, Brush.verticalGradient(0f to luz, 0.6f to luz, 1f to honda, startY = 236f, endY = ALTO))
         // El canto del altillo: una raya clara donde da el sol y la oscuridad de lo que baja.
         val canto = Path().apply { moveTo(-4f, borde(-4f)); var x = -4f; while (x <= ANCHO + 4f) { lineTo(x, borde(x)); x += 6f } }
         drawPath(canto, lerp(luz, Color.White, 0.18f).copy(alpha = 0.55f * v.dia), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f))
@@ -96,45 +99,77 @@ internal object DelanteColonos {
         drawPath(Path().apply { moveTo(296f, ALTO + 4f); cubicTo(299f, 258f, 312f, 242f, 340f, 239f) }, lerp(cara, CamaraColonos.SOMBRA, 0.3f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f))
     }
 
-    /** La capa de sombras del patio: la de la casa de Ruth por la tarde, la del escalón, el bidón y el poste. */
+    /**
+     * La capa de sombras del patio: **la del tejadillo y la casa de Ruth** (al mediodía cubre la franja de abajo, con su
+     * borde donde empieza el sol; por la tarde, el patio entero), y la del bidón, el escalón, el poste y la leña. Encima,
+     * fuera de la capa, el filo claro del borde de la sombra.
+     */
     private fun DrawScope.sombras(v: MiradaColonos) {
+        val linea = if (v.tarde) CamaraColonos.lineaDeLaSombra(v.sol) { 0f } else null
+        val puntos = linea?.map { q -> p(q.x, 0f, q.y.coerceAtMost(CamaraColonos.BORDE + 0.05f)) }
         capaSombra(v.r) { c ->
-            if (v.tarde) {
-                val linea = CamaraColonos.lineaDeLaSombra(v.sol) { 0f }
-                if (linea != null) {
-                    val puntos = linea.map { q -> p(q.x, 0f, q.y.coerceAtMost(CamaraColonos.BORDE + 0.05f)) }
-                    sombra(poligono(puntos + listOf(Offset(puntos.last().x, ALTO + 40f), Offset(puntos.first().x, ALTO + 40f))), c)
-                }
-            }
+            if (puntos != null) sombra(poligono(puntos + listOf(Offset(puntos.last().x, ALTO + 40f), Offset(puntos.first().x, ALTO + 40f))), c)
             if (v.sol.luna) return@capaSombra
-            // El bidón y el poste tienden su sombra con el sol.
-            val pie = Offset(59f, 249f); val d = v.sol.dir
-            val corre = Offset(-d.x / d.y.coerceAtLeast(0.15f), d.z / d.y.coerceAtLeast(0.15f)).let { Offset(it.x * 26f, it.y * 9f) }
-            drawPath(poligono(pie + Offset(-24f, 0f), pie + Offset(24f, 0f), pie + Offset(24f, 0f) + corre * 2.4f, pie + Offset(-24f, 0f) + corre * 2.4f), c)
-            drawOval(c, Rect(pie.x - 26f, pie.y - 5f, pie.x + 26f, pie.y + 5f))
-            drawPath(poligono(Offset(0f, 270f), Offset(140f, 274f), Offset(140f, 278f) + corre, Offset(0f, 276f) + corre), c)
+            // Lo de pie tiende su sombra con el sol: hacia donde no está, más larga cuanto más bajo.
+            val d = v.sol.dir; val y = d.y.coerceAtLeast(0.15f)
+            fun corre(alto: Float) = Offset((-d.x / y * alto).coerceIn(-90f, 90f), (-d.z / y * alto * 0.35f).coerceIn(-30f, 30f))
+            val pie = Offset(BIDON_X, BIDON_BASE)
+            drawPath(poligono(pie + Offset(-BIDON_R, 0f), pie + Offset(BIDON_R, 0f), pie + Offset(BIDON_R, 0f) + corre(BIDON_ALTO), pie + Offset(-BIDON_R, 0f) + corre(BIDON_ALTO)), c)
+            drawOval(c, Rect(pie.x - BIDON_R - 2f, pie.y - 5f, pie.x + BIDON_R + 2f, pie.y + 5f))
+            drawPath(poligono(Offset(-4f, 262f), Offset(132f, 264f), Offset(132f, 266f) + corre(16f), Offset(-4f, 264f) + corre(16f)), c)
+            drawPath(poligono(Offset(18f, 256f), Offset(33f, 256f), Offset(33f, 256f) + corre(150f), Offset(18f, 256f) + corre(150f)), c)
+            drawPath(poligono(Offset(296f, 279f), Offset(ANCHO + 4f, 279f), Offset(ANCHO + 4f, 279f) + corre(46f), Offset(296f, 279f) + corre(46f)), c)
+        }
+        // El filo claro donde empieza el sol, al borde de la sombra del tejadillo.
+        if (puntos != null && v.sol.fuerza > 0.1f) {
+            val filo = lerp(v.l.solColor, Color.White, 0.4f).copy(alpha = (0.4f * v.sol.fuerza).coerceIn(0f, 1f))
+            val borde = p(0f, 0f, CamaraColonos.BORDE).y + 3f
+            for ((a, b) in puntos.zipWithNext()) if (a.y > borde && b.y > borde && a.y < ALTO && b.y < ALTO) drawLine(filo, a, b, 1.6f)
         }
     }
 
     // ---------------------------------------------------------------- Lo grande
 
-    /** El bidón del agua de lluvia, de lámina vieja con sus aros: un cilindro con su luz y su sombra, a la izquierda. */
+    /** El bidón: dónde pisa (el centro de su base), su radio y su alto en el lienzo. */
+    private const val BIDON_X = 60f
+    private const val BIDON_BASE = 248f
+    private const val BIDON_R = 23f
+    private const val BIDON_ALTO = 58f
+
+    /**
+     * El bidón del agua de lluvia, de lámina vieja: **un cilindro** con su lado de luz hacia el sol (o hacia la lumbre), su
+     * lado de sombra y su reflejo de la tierra abajo; **dos aros** que sobresalen, cada uno con su canto de luz arriba y su
+     * sombra debajo; **la boca**, con el borde encendido y el agua oscura que refleja el cielo; y el óxido que chorrea.
+     */
     private fun DrawScope.bidon(v: MiradaColonos) {
-        val x0 = 36f; val x1 = 82f; val base = 250f; val alto = 60f
-        val tinte = lerp(lerp(C.AZUL, C.LAMINA, 0.5f), C.NEGRA, 0.32f)
-        val claro = v.cara(tinte, V3(0.7f, 0.2f, -0.7f)); val medio = v.cara(tinte, V3(0f, 0f, -1f)); val oscuro = v.cara(tinte, V3(-0.8f, 0f, -0.5f))
-        val sol = v.sol.dir.x >= 0f
+        val x0 = BIDON_X - BIDON_R; val x1 = BIDON_X + BIDON_R; val base = BIDON_BASE; val alto = BIDON_ALTO; val elipse = 6f
+        val tinte = lerp(lerp(C.AZUL, C.LAMINA, 0.45f), C.NEGRA, 0.2f)
+        val lumbre = v.lumbreEn(-1.3f, 2.6f) * 0.6f
+        val lado = if (v.sol.luna || v.sol.fuerza < 0.05f) 1f else if (v.sol.dir.x >= 0f) 1f else -1f
+        val claro = v.cara(tinte, V3(0.75f * lado, 0.2f, -0.65f), calida = lumbre); val medio = v.cara(tinte, V3(0f, 0f, -1f), calida = lumbre)
+        val oscuro = lerp(v.cara(tinte, V3(-0.85f * lado, 0f, -0.5f), calida = lumbre), C.NEGRA, 0.15f)
+        val rebote = lerp(oscuro, v.cara(PATIO, V3(0f, 1f, 0f)), 0.25f)
         val cuerpo = Path().apply {
             moveTo(x0, base - alto); lineTo(x1, base - alto); lineTo(x1, base)
-            cubicTo(x1, base + 5f, x0, base + 5f, x0, base); close()
+            cubicTo(x1, base + elipse * 0.9f, x0, base + elipse * 0.9f, x0, base); close()
         }
-        drawPath(cuerpo, Brush.horizontalGradient(0f to (if (sol) oscuro else claro), 0.35f to medio, 0.75f to (if (sol) claro else oscuro), 1f to lerp(if (sol) claro else oscuro, C.NEGRA, 0.2f), startX = x0, endX = x1))
-        // Los aros y el óxido que chorrea.
-        for (y in listOf(base - alto * 0.3f, base - alto * 0.68f)) drawPath(Path().apply { moveTo(x0, y); cubicTo(x0, y + 4f, x1, y + 4f, x1, y) }, lerp(medio, C.NEGRA, 0.35f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f))
-        drawRect(lerp(medio, C.OXIDO, 0.5f).copy(alpha = 0.5f), Offset(x0 + 12f, base - alto + 4f), Size(5f, alto * 0.5f))
-        // La boca: el agua oscura con el cielo reflejado.
-        drawOval(v.cara(tinte, V3(0f, 1f, 0f)), Offset(x0, base - alto - 6f), Size(x1 - x0, 12f))
-        drawOval(lerp(v.l.tono(Color(0xFF1C2228)), v.l.alto, 0.25f), Offset(x0 + 3f, base - alto - 4f), Size(x1 - x0 - 6f, 8f))
+        val tonos = if (lado > 0f) listOf(0f to rebote, 0.18f to oscuro, 0.5f to medio, 0.78f to claro, 0.92f to lerp(claro, Color.White, 0.08f), 1f to medio)
+        else listOf(0f to medio, 0.08f to lerp(claro, Color.White, 0.08f), 0.22f to claro, 0.5f to medio, 0.82f to oscuro, 1f to rebote)
+        drawPath(cuerpo, Brush.horizontalGradient(*tonos.toTypedArray(), startX = x0, endX = x1))
+        // El óxido que chorrea del aro de arriba.
+        drawPath(poligono(Offset(BIDON_X - 8f, base - alto * 0.66f), Offset(BIDON_X - 2f, base - alto * 0.66f), Offset(BIDON_X - 3f, base - alto * 0.2f), Offset(BIDON_X - 7f, base - alto * 0.28f)), lerp(medio, C.OXIDO, 0.55f))
+        // Los aros: una banda que sobresale, con luz arriba y su sombra debajo.
+        for (f in listOf(0.26f, 0.7f)) {
+            val y = base - alto * f
+            val aro = Path().apply { moveTo(x0 - 1f, y - 2f); cubicTo(x0 - 1f, y + elipse * 0.8f - 2f, x1 + 1f, y + elipse * 0.8f - 2f, x1 + 1f, y - 2f); lineTo(x1 + 1f, y + 1.5f); cubicTo(x1 + 1f, y + elipse * 0.8f + 1.5f, x0 - 1f, y + elipse * 0.8f + 1.5f, x0 - 1f, y + 1.5f); close() }
+            drawPath(aro, Brush.horizontalGradient(*tonos.map { (t, c) -> t to lerp(c, C.NEGRA, 0.12f) }.toTypedArray(), startX = x0, endX = x1))
+            drawPath(Path().apply { moveTo(x0, y - 2f); cubicTo(x0, y + elipse * 0.8f - 2f, x1, y + elipse * 0.8f - 2f, x1, y - 2f) }, lerp(claro, Color.White, 0.18f).copy(alpha = 0.7f), style = Stroke(0.8f))
+            drawPath(Path().apply { moveTo(x0, y + 2.2f); cubicTo(x0, y + elipse * 0.8f + 2.2f, x1, y + elipse * 0.8f + 2.2f, x1, y + 2.2f) }, lerp(oscuro, C.NEGRA, 0.35f).copy(alpha = 0.7f), style = Stroke(1f))
+        }
+        // La boca: el borde de lámina con su canto de luz, y el agua oscura con el cielo reflejado.
+        drawOval(v.cara(tinte, V3(0f, 1f, 0f), calida = lumbre), Offset(x0 - 1f, base - alto - elipse), Size(x1 - x0 + 2f, elipse * 2f))
+        drawOval(lerp(v.l.tono(Color(0xFF1C2228)), v.l.alto, 0.3f), Offset(x0 + 2.5f, base - alto - elipse + 2f), Size(x1 - x0 - 5f, elipse * 2f - 3.5f))
+        drawPath(Path().apply { moveTo(x0 - 1f, base - alto); cubicTo(x0 - 1f, base - alto + elipse * 0.95f, x1 + 1f, base - alto + elipse * 0.95f, x1 + 1f, base - alto) }, lerp(claro, Color.White, 0.3f).copy(alpha = 0.85f), style = Stroke(1.1f))
     }
 
     /**
@@ -192,17 +227,18 @@ internal object DelanteColonos {
         // El poste: su cara de delante y la de la derecha, con la luz del lado del sol.
         val poste = MADERA
         val delante = v.cara(poste, V3(0f, 0f, -1f)); val derecha = v.cara(poste, V3(1f, 0f, 0f))
-        drawRect(delante, Offset(18f, 30f), Size(11f, 222f))
-        drawRect(derecha, Offset(29f, 28f), Size(4.5f, 222f))
-        drawLine(lerp(delante, C.NEGRA, 0.35f), Offset(18f, 30f), Offset(18f, 252f), 0.8f)
+        drawRect(delante, Offset(18f, 22f), Size(11f, 230f))
+        drawRect(derecha, Offset(29f, 20f), Size(4.5f, 230f))
+        drawLine(lerp(delante, C.NEGRA, 0.35f), Offset(18f, 22f), Offset(18f, 252f), 0.8f)
         drawRect(v.cara(C.PIEDRA, V3(0f, 0f, -1f)), Offset(15f, 250f), Size(22f, 8f))
         // El alero: el vuelo de lámina, oscuro por debajo, con su canto encendido.
-        val bajo = v.caraEnSombra(lerp(MADERA, C.TABLA, 0.2f), V3(0f, -1f, 0f))
-        val alero = Path().apply { moveTo(-2f, -2f); lineTo(150f, -2f); lineTo(134f, 4f); cubicTo(96f, 18f, 50f, 30f, -2f, 44f); close() }
-        drawPath(alero, Brush.linearGradient(listOf(lerp(bajo, C.NEGRA, 0.35f), bajo), Offset(0f, 0f), Offset(60f, 40f)))
+        // El alero, más fino: el vuelo de lámina visto por debajo, con el rebote cálido del patio, sus vigas y su canto.
+        val bajo = lerp(v.caraEnSombra(lerp(MADERA, C.TABLA, 0.35f), V3(0f, -1f, 0f)), v.cara(PATIO, V3(0f, 1f, 0f)), 0.2f)
+        val alero = Path().apply { moveTo(-2f, -2f); lineTo(122f, -2f); lineTo(108f, 2f); cubicTo(76f, 11f, 40f, 20f, -2f, 30f); close() }
+        drawPath(alero, Brush.linearGradient(listOf(lerp(bajo, C.NEGRA, 0.2f), bajo), Offset(0f, 0f), Offset(50f, 28f)))
         // Las vigas que asoman, y el canto de la lámina.
-        for (i in 0..4) { val x = 10f + i * 28f; val y0 = 40f - i * 8.5f; drawLine(lerp(bajo, C.NEGRA, 0.4f), Offset(x, y0 - 2f), Offset(x - 12f, 0f), 2.4f) }
-        val canto = Path().apply { moveTo(134f, 4f); cubicTo(96f, 18f, 50f, 30f, -2f, 44f) }
+        for (i in 0..2) { val x = 14f + i * 34f; val y0 = 27f - i * 8.2f; drawLine(lerp(bajo, C.NEGRA, 0.3f), Offset(x, y0 - 2f), Offset(x - 10f, 0f), 2.2f) }
+        val canto = Path().apply { moveTo(108f, 2f); cubicTo(76f, 11f, 40f, 20f, -2f, 30f) }
         drawPath(canto, v.cara(lerp(C.LAMINA, C.OXIDO, 0.35f), V3(0f, 0.4f, -1f)), style = androidx.compose.ui.graphics.drawscope.Stroke(3.2f))
         drawPath(canto, lerp(v.l.tono(Color(0xFFFFF0D0)), Color.Transparent, 1f - 0.4f * v.dia), style = androidx.compose.ui.graphics.drawscope.Stroke(0.8f))
     }

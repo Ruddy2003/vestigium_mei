@@ -114,9 +114,9 @@ internal object HorasColonos {
         return when {
             grande && !llueve -> Fogata.GRANDE
             llueve -> Fogata.APAGADA
-            h >= 18.0 && h < 21.0 -> Fogata.LLAMAS
+            h >= 18.0 && h < 22.0 -> Fogata.LLAMAS
             hoyEs(m, "elotes") && h >= 11.0 -> Fogata.LLAMAS
-            h >= 21.0 -> Fogata.BRASAS
+            h >= 22.0 -> Fogata.BRASAS
             h < 5.0 -> Fogata.APAGADA
             else -> Fogata.HUMEA
         }
