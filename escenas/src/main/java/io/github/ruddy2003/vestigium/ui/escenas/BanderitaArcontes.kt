@@ -180,37 +180,44 @@ internal object BanderitaArcontes : Banderita {
     // ---------------------------------------------------------------- La lámpara bordada
 
     /**
-     * La lámpara de barro de las casas de Galilea (la «herodiana», hecha a torno), de perfil: el cuerpo redondo y bajo, y el
-     * pico recto, con los lados recortados a cuchillo, que se abre en pala redonda donde va la mecha.
+     * La lámpara de barro de las casas de Galilea, de perfil: el cuerpo alto y redondo, como una lenteja gruesa, con el disco
+     * de arriba hundido, y el pico corto y ancho (un tercio del largo del cuerpo), que sale de él sin estrecharse y acaba
+     * redondo, donde va la mecha.
      */
     private fun silueta(): Path = Path().apply {
-        moveTo(7.2f, 22.8f)
-        cubicTo(Offset(7.3f, 21.0f), Offset(9.3f, 20.3f), Offset(11.1f, 20.3f))
-        cubicTo(Offset(12.8f, 20.3f), Offset(14.2f, 20.9f), Offset(14.8f, 21.7f))
-        cubicTo(Offset(15.8f, 21.9f), Offset(16.8f, 21.7f), Offset(17.7f, 21.3f))
-        cubicTo(Offset(18.8f, 20.9f), Offset(19.4f, 22.0f), Offset(19.2f, 22.6f))
-        cubicTo(Offset(19.0f, 23.3f), Offset(18.4f, 24.1f), Offset(17.5f, 23.9f))
-        cubicTo(Offset(16.6f, 23.6f), Offset(15.6f, 23.5f), Offset(14.8f, 23.8f))
-        cubicTo(Offset(13.8f, 24.9f), Offset(12.4f, 25.3f), Offset(11.1f, 25.3f))
-        cubicTo(Offset(8.9f, 25.3f), Offset(7.1f, 24.5f), Offset(7.2f, 22.8f))
+        moveTo(6.6f, 22.9f)
+        cubicTo(Offset(6.7f, 21.0f), Offset(8.3f, 19.9f), Offset(10.0f, 19.7f))
+        cubicTo(Offset(10.9f, 19.55f), Offset(11.8f, 19.55f), Offset(12.6f, 19.7f))
+        cubicTo(Offset(14.2f, 19.9f), Offset(15.4f, 20.6f), Offset(16.0f, 21.3f))
+        cubicTo(Offset(16.8f, 21.2f), Offset(17.9f, 21.1f), Offset(18.5f, 21.4f))
+        cubicTo(Offset(19.1f, 21.7f), Offset(19.1f, 23.3f), Offset(18.5f, 23.6f))
+        cubicTo(Offset(17.8f, 23.9f), Offset(16.8f, 23.9f), Offset(16.0f, 23.8f))
+        cubicTo(Offset(15.4f, 25.0f), Offset(13.6f, 25.9f), Offset(11.2f, 25.9f))
+        cubicTo(Offset(8.6f, 25.9f), Offset(6.6f, 24.8f), Offset(6.6f, 22.9f))
         close()
     }
 
-    /** La lámpara: su barro con la luz arriba a la izquierda, la carena, el pie, la boca de llenar, la del pico y el tizne. */
+    /**
+     * La lámpara: su barro con la luz arriba a la izquierda, la carena, el pie, el disco hundido de arriba con el agujero de
+     * echar el aceite (oscuro, con su reborde claro), el de la mecha en el pico y el tizne de la punta.
+     */
     private fun DrawScope.lampara() {
         val forma = silueta()
         drawPath(Path().apply { addPath(forma, Offset(0.35f, 0.45f)) }, ORILLA.copy(alpha = 0.35f))
-        drawRoundRect(BARRO_OSC, Offset(9.8f, 25.0f), Size(2.8f, 0.75f), CornerRadius(0.3f))
-        drawPath(forma, Brush.linearGradient(listOf(BARRO_LUZ, BARRO_CLARO, BARRO, BARRO_OSC), Offset(8f, 20f), Offset(15f, 26f)))
+        drawRoundRect(BARRO_OSC, Offset(9.6f, 25.5f), Size(3.2f, 0.8f), CornerRadius(0.35f))
+        drawPath(forma, Brush.linearGradient(listOf(BARRO_LUZ, BARRO_CLARO, BARRO, BARRO_OSC), Offset(8f, 19.5f), Offset(15f, 26.5f)))
         clipPath(forma) {
-            drawLine(BARRO_OSC.copy(alpha = 0.4f), Offset(7.2f, 23f), Offset(14.9f, 23.3f), 0.3f)
-            drawRadialTizne(Offset(18.6f, 22.0f), 1.6f)
+            drawLine(BARRO_OSC.copy(alpha = 0.45f), Offset(6.6f, 23.0f), Offset(16.0f, 23.1f), 0.32f)
+            drawRadialTizne(Offset(18.4f, 22.4f), 1.4f)
         }
-        drawPath(Path().apply { moveTo(8.0f, 21.6f); cubicTo(Offset(8.9f, 20.85f), Offset(10.1f, 20.6f), Offset(11.5f, 20.65f)) }, BARRO_LUZ.copy(alpha = 0.85f), style = Stroke(0.42f, cap = StrokeCap.Round))
-        // La boca de llenar, con su reborde, y el agujero de la mecha en el pico.
-        drawOval(BARRO_LUZ, Offset(9.8f, 20.3f), Size(2.6f, 1.0f))
-        drawOval(TIZNE, Offset(10.2f, 20.52f), Size(1.75f, 0.52f))
-        drawOval(TIZNE, Offset(17.65f, 21.25f), Size(1.15f, 0.42f))
+        drawPath(Path().apply { moveTo(7.3f, 22.0f); cubicTo(Offset(7.7f, 21.0f), Offset(8.6f, 20.4f), Offset(9.6f, 20.15f)) }, BARRO_LUZ.copy(alpha = 0.85f), style = Stroke(0.42f, cap = StrokeCap.Round))
+        // El disco hundido: su reborde claro, el hondo en sombra y, en medio, el agujero de echar el aceite.
+        drawOval(BARRO_LUZ, Offset(8.9f, 19.65f), Size(4.8f, 1.3f))
+        drawOval(BARRO, Offset(9.35f, 19.85f), Size(3.9f, 0.95f))
+        drawOval(BARRO_LUZ, Offset(10.2f, 20.0f), Size(2.1f, 0.72f))
+        drawOval(TIZNE, Offset(10.45f, 20.12f), Size(1.6f, 0.5f))
+        // El agujero de la mecha, en la punta del pico.
+        drawOval(TIZNE, Offset(17.2f, 21.25f), Size(1.15f, 0.42f))
         drawPath(forma, BARRO_OSC.copy(alpha = 0.8f), style = Stroke(0.32f))
     }
 
@@ -234,13 +241,13 @@ internal object BanderitaArcontes : Banderita {
      * corazón blanco. [halo]: si lleva el halo (sobre la luz que sube, no).
      */
     private fun DrawScope.llama(fuera: Color, medio: Color, dentro: Color, halo: Boolean) {
-        val base = Offset(18.25f, 20.5f)
-        val centro = Offset(18.5f, 16.9f)
+        val base = Offset(17.75f, 20.9f)
+        val centro = Offset(18.0f, 17.3f)
         if (halo) drawCircle(Brush.radialGradient(listOf(GRIETA_HALO.copy(alpha = 0.6f), GRIETA_HALO.copy(alpha = 0.2f), Color.Transparent), centro, 6.6f), 6.6f, centro)
         drawLine(TIZNE, base + Offset(0f, 0.8f), base + Offset(0.05f, -0.1f), 0.45f, StrokeCap.Round)
-        drawPath(gota(base + Offset(0f, -1.2f), 1.5f, Offset(19.2f, 12.8f)), fuera)
-        drawPath(gota(base + Offset(0f, -1.0f), 1.05f, Offset(18.95f, 14.4f)), medio)
-        drawPath(gota(base + Offset(0f, -0.85f), 0.58f, Offset(18.65f, 16.4f)), dentro)
+        drawPath(gota(base + Offset(0f, -1.2f), 1.5f, Offset(18.7f, 13.2f)), fuera)
+        drawPath(gota(base + Offset(0f, -1.0f), 1.05f, Offset(18.45f, 14.8f)), medio)
+        drawPath(gota(base + Offset(0f, -0.85f), 0.58f, Offset(18.15f, 16.8f)), dentro)
     }
 
     // ---------------------------------------------------------------- La caña y las hebras
