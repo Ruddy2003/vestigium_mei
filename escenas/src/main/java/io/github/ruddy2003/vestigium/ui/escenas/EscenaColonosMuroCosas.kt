@@ -187,7 +187,7 @@ internal object MuroCosasColonos {
         val sitios = if (cuantos >= 10) (0 until cuantos).map { 2.5f + it * 3.6f } else listOf(9f, 20f, 27f).take(cuantos)
         for (s in sitios) {
             val (e0, n0) = MuroColonos.punto(s); val k = SitioColonos.k(e0, n0)
-            val q = MuroColonos.p(s, 1.2f, 0.3f)
+            val q = MuroColonos.p(s, 1.5f, 0.3f)
             farol(q, (0.3f * k).coerceIn(1.6f, 5f), 1f, v.noche)
             resplandor(q, 1.8f * k, 0.3f * v.noche, C.BOMBILLA)
         }

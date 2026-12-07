@@ -158,6 +158,7 @@ internal object PuebloColonos {
         drawPath(forma, Brush.verticalGradient(listOf(v.p.por(c, arriba, 0.14f), v.p.por(c, arriba, 0.05f), v.p.por(lerp(c, C.NEGRA, 0.08f), arriba, 0f)), startY = 135f, endY = ALTO))
         clipPath(forma) {
             plazaGastada(v, c, arriba)
+            if (v.nieve < 0.7f) with(TierraColonos) { materia(v, c, arriba) }
             if (v.nieve < 0.7f) matasYPiedras(v, arriba)
             if (v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA) charcos(v)
             if (v.nieve > 0.03f) nieve(v)
@@ -197,12 +198,6 @@ internal object PuebloColonos {
         drawPath(banda(CAMINO_RUTH, 1.3f), clara.copy(alpha = 0.4f))
         drawPath(banda(CAMINO_MILPA, 0.9f), clara.copy(alpha = 0.3f))
         drawPath(banda(PORTON_CAMINO, 2.4f), clara.copy(alpha = 0.35f))
-        // Las rodadas del carro, del portón a la plaza.
-        val oscura = v.p.por(lerp(c, C.NEGRA, 0.35f), arriba, 0.05f).copy(alpha = 0.55f)
-        for (lado in listOf(-0.65f, 0.65f)) {
-            val linea = PORTON_CAMINO.map { g(it.x - lado * 0.29f, it.y + lado * 0.96f) }
-            drawPath(PiezasColonos.linea(linea), oscura, style = Stroke(0.9f))
-        }
         // La ceniza de la fogata, que el viento esparce.
         drawPath(ovalo(SitioColonos.FOGATA.x, SitioColonos.FOGATA.z, 1.6f, 1.2f, az), v.p.por(lerp(C.PIEDRA, C.NEGRA, 0.4f), arriba, 0.05f).copy(alpha = 0.3f))
     }

@@ -77,13 +77,13 @@ internal object MuroColonos {
         while (s < LARGO - 0.01f) {
             if (s >= PORTON0 - 0.01f && s < PORTON1) { lista += Tramo(PORTON0, PORTON1, Tipo.PORTON, 2.5f, 99, false, false); s = PORTON1; continue }
             // El hueco del este se cierra con tablas (y la de la flecha): un tramo propio.
-            if (s >= HUECO0 - 0.01f && s < HUECO1) { lista += Tramo(HUECO0, HUECO1, Tipo.TABLAS, 1.95f, 98, true, true); s = HUECO1; continue }
+            if (s >= HUECO0 - 0.01f && s < HUECO1) { lista += Tramo(HUECO0, HUECO1, Tipo.TABLAS, 2.25f, 98, true, true); s = HUECO1; continue }
             val cual = tipos[i % tipos.size]; i++
             var fin = (s + ancho(cual)).coerceAtMost(LARGO)
             if (s < HUECO0 && fin > HUECO0) fin = HUECO0
             if (s < PORTON0 && fin > PORTON0) fin = PORTON0
             if (fin - s < 0.5f) { lista.lastOrNull()?.let { lista[lista.size - 1] = Tramo(it.s0, fin, it.tipo, it.alto, it.semilla, it.quemable, it.enHueco) }; s = fin; continue }
-            val alto = when (cual) { Tipo.CAJA_CAMION -> 2.35f; Tipo.PUERTA_COCHE -> 1.75f; Tipo.PUERTA_AZUL -> 2.05f; Tipo.ARMARIO -> 1.95f; else -> az.entre(1.8f, 2.2f) }
+            val alto = when (cual) { Tipo.CAJA_CAMION -> 2.5f; Tipo.PUERTA_COCHE -> 1.95f; Tipo.PUERTA_AZUL -> 2.2f; Tipo.ARMARIO -> 2.1f; else -> az.entre(2.05f, 2.45f) }
             val medio = (s + fin) / 2f
             lista += Tramo(s, fin, cual, alto, lista.size, medio in QUEMA0..QUEMA1, false)
             s = fin
@@ -184,6 +184,10 @@ internal object MuroColonos {
             }
             Hecho.NADA -> Unit
         }
+        if (hecho == Hecho.TABLAS || hecho == Hecho.ARDIENDO) {
+            // El poste de la junta, por dentro: un tronco de sauce más alto que lo clavado, con su lado de luz.
+            PiezasColonos.run { poste(p(t.s0, alto + 0.12f, 0.07f), p(t.s0, 0f, 0.07f), (0.13f * k).coerceIn(0.7f, 4f), pinta(lerp(C.TABLA, C.PINO, 0.3f)), pinta(C.TABLA_OSC)) }
+        }
         if (hecho == Hecho.ARDIENDO) with(MuroCosasColonos) { fuego(v, t, alto) }
         // El canto de arriba (el muro tiene grueso) y la nieve que se queda en él.
         val grueso = if (hecho == Hecho.PIEDRA) 0.45f else 0.08f
@@ -197,7 +201,11 @@ internal object MuroColonos {
         val ancho = if (k > 8f) 0.24f else 0.45f
         val cuantas = ((t.s1 - t.s0) / ancho).toInt().coerceAtLeast(1)
         val flecha = t.enHueco && EscenaColonos.tablaDeLaFlecha(v.m)
-        val nuevas = if (Senal.TABLAS_NUEVAS in v.senales) 0.25f else 0.08f
+        val nuevas = when {
+            t.enHueco && EscenaColonos.muro(v.m) == Muro.TABLAS -> 0.8f            // las que cerraron el hueco, aún claras
+            Senal.TABLAS_NUEVAS in v.senales -> 0.25f
+            else -> 0.08f
+        }
         for (i in 0 until cuantas) {
             val a = t.s0 + (t.s1 - t.s0) * i / cuantas; val b = t.s0 + (t.s1 - t.s0) * (i + 1) / cuantas
             val tope = alto + az.entre(-0.12f, 0.1f)
@@ -294,22 +302,51 @@ internal object MuroColonos {
     }
 
     /**
-     * El andador de madera de los guardias, por dentro, a 1.1 m del suelo: un tablón sobre postes a lo largo del muro (las
-     * tablas de cada año: las viejas grises y, el día de la fundación, las nuevas claras), con su nieve.
+     * El andador de madera de los guardias, por dentro, a 1.3 m del suelo: un tablón con su canto sobre pies derechos, con
+     * un puntal en diagonal en tramos alternos (las tablas de cada año: las viejas grises y, el día de la fundación, las
+     * nuevas claras), su nieve, y dos escaleras de mano para subir.
      */
     private fun DrawScope.andador(v: VistaColonos) {
         val az = SitioColonos.fijo("andador")
         val tramos = TRAMOS.filter { it.tipo != Tipo.PORTON && hecho(v.m, it) != Hecho.NADA && hecho(v.m, it) != Hecho.QUEMADO }
         for (t in tramos.sortedByDescending { val (e, n) = punto((it.s0 + it.s1) / 2f); SitioColonos.hondo(e, n) }) {
             val (e, n) = punto((t.s0 + t.s1) / 2f); val k = SitioColonos.k(e, n); val lejos = SitioColonos.lejos(e, n)
-            val y = if (hecho(v.m, t) == Hecho.PIEDRA && EscenaColonos.muro(v.m) != Muro.TERMINADO) 0.9f else 1.15f
+            val y = alturaDelAndador(v.m, t)
             val centro = p((t.s0 + t.s1) / 2f, y)
-            val tablon = poligono(p(t.s0, y, 0.02f), p(t.s1, y, 0.02f), p(t.s1, y, 0.55f), p(t.s0, y, 0.55f))
+            val madera = { c: Color -> v.cara(c, normal(t.s0), centro, lejos) }
+            // Los pies derechos y, en tramos alternos, el puntal que sube del suelo al canto del tablón.
+            for (s in listOf(t.s0 + 0.2f, t.s1 - 0.2f)) PiezasColonos.run { poste(p(s, y, 0.55f), p(s, 0f, 0.55f), (0.08f * k).coerceIn(0.5f, 2.4f), madera(C.TABLA), madera(C.TABLA_OSC)) }
+            if (t.semilla % 2 == 1 || t.enHueco) {
+                val s = (t.s0 + t.s1) / 2f
+                PiezasColonos.run { poste(p(s - 0.5f, y - 0.05f, 0.55f), p(s + 0.4f, 0f, 1.5f), (0.07f * k).coerceIn(0.5f, 2.2f), madera(lerp(C.TABLA, C.PINO, 0.2f)), madera(C.TABLA_OSC)) }
+            }
+            val tablon = poligono(p(t.s0, y, 0.02f), p(t.s1, y, 0.02f), p(t.s1, y, 0.6f), p(t.s0, y, 0.6f))
             val nueva = Senal.TABLAS_NUEVAS in v.senales && az.real() < 0.5f
             drawPath(tablon, v.cara(if (nueva) C.PINO else lerp(C.TABLA, C.PINO, az.entre(0f, 0.3f)), V3(0f, 1f, 0f), centro, lejos))
-            drawLine(v.cara(C.TABLA_OSC, normal(t.s0), centro, lejos), p(t.s0, y - 0.06f, 0.55f), p(t.s1, y - 0.06f, 0.55f), (0.08f * k).coerceIn(0.4f, 1.6f))
-            for (s in listOf(t.s0 + 0.2f, t.s1 - 0.2f)) drawLine(v.cara(C.TABLA_OSC, normal(t.s0), centro, lejos), p(s, y, 0.5f), p(s, 0f, 0.5f), (0.07f * k).coerceIn(0.4f, 1.4f))
+            // El canto del tablón, de cinco dedos: lo que da grueso al andador visto de lejos.
+            drawPath(poligono(p(t.s0, y, 0.6f), p(t.s1, y, 0.6f), p(t.s1, y - 0.1f, 0.6f), p(t.s0, y - 0.1f, 0.6f)), madera(lerp(C.TABLA, C.TABLA_OSC, 0.4f)))
             if (v.nieve > 0.25f) drawPath(tablon, v.cara(C.NIEVE, V3(0f, 1f, 0f), centro, lejos).copy(alpha = (v.nieve * 0.9f).coerceAtMost(1f)))
+        }
+        for (s in ESCALERAS) tramos.firstOrNull { s in it.s0..it.s1 }?.let { escalera(v, s, alturaDelAndador(v.m, it)) }
+    }
+
+    /** El andador va a 1.3 m; sobre la piedra a medias (que llega al hombro), más bajo. */
+    private fun alturaDelAndador(m: Momento, t: Tramo): Float = if (hecho(m, t) == Hecho.PIEDRA && EscenaColonos.muro(m) != Muro.TERMINADO) 0.95f else 1.3f
+
+    /** Dónde se apoyan las escaleras de mano: al norte del hueco y al norte del portón. */
+    private val ESCALERAS = listOf(HUECO1 + 1.3f, PORTON1 + 2.6f)
+
+    /** Una escalera de mano de palos de sauce, apoyada en el canto del andador, con sus peldaños. */
+    private fun DrawScope.escalera(v: VistaColonos, s: Float, y: Float) {
+        val (e, n) = punto(s); val k = SitioColonos.k(e, n); val lejos = SitioColonos.lejos(e, n)
+        val pinta = { c: Color -> v.cara(c, normal(s), p(s, y * 0.5f, 1f), lejos) }
+        val g = (0.045f * k).coerceIn(0.45f, 1.6f)
+        for (d in listOf(-0.22f, 0.22f)) drawLine(pinta(lerp(C.TABLA, C.PINO, 0.35f)), p(s + d, 0f, 1.45f), p(s + d * 0.9f, y + 0.6f, 0.55f), g)
+        for (i in 1..((y + 0.5f) / 0.32f).toInt()) {
+            val f = i * 0.32f / (y + 0.6f)
+            val a = PiezasColonos.lerpO(p(s - 0.22f, 0f, 1.45f), p(s - 0.2f, y + 0.6f, 0.55f), f)
+            val b = PiezasColonos.lerpO(p(s + 0.22f, 0f, 1.45f), p(s + 0.2f, y + 0.6f, 0.55f), f)
+            drawLine(pinta(C.TABLA_OSC), a, b, g * 0.8f)
         }
     }
 

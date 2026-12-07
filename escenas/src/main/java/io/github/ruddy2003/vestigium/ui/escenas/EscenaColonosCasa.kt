@@ -15,11 +15,9 @@ import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos.sobreElSoporte
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombra
 
 /**
  * La esquina de la casa de Ruth y el suelo de su puerta: el marco de la izquierda y de arriba y el primer plano
@@ -66,7 +64,7 @@ internal object CasaColonos {
     val BULTO_DEL_DIA = Offset(236f, EscenaColonos.PISO_GATO)
 
     /** El punto del suelo cercano (alto 0) que se ve en ([x], [y]) del lienzo, en el mundo. */
-    private fun alSuelo(x: Float, y: Float): Offset {
+    fun alSuelo(x: Float, y: Float): Offset {
         val z = SitioColonos.OJO * SitioColonos.F / (y - SitioColonos.H).coerceAtLeast(1f); val lado = (x - SitioColonos.CX) * z / SitioColonos.F
         return Offset(z * SitioColonos.SN + lado * SitioColonos.CS, z * SitioColonos.CS - lado * SitioColonos.SN)
     }
@@ -75,8 +73,9 @@ internal object CasaColonos {
 
     fun DrawScope.primerPlano(v: VistaColonos) {
         if (!v.encierro) tierraPisada(v)
-        sombras(v)
+        with(EscalonColonos) { sombras(v) }
         with(PuertaColonos) { pared(v); puerta(v); sombraDelAlero(v) }
+        with(EscalonColonos) { ropaTendida(v) }
         alero(v)
         if (v.encierro) with(InviernoColonos) { nieveDeLaPuerta(v) }
         escalon(v)
@@ -172,29 +171,8 @@ internal object CasaColonos {
         }
     }
 
-    /** Las sombras de lo cercano en una capa: el escalón, la leña, la silla, la cubeta, el costal, la escoba y el bulto del día. */
-    private fun DrawScope.sombras(v: VistaColonos) {
-        if (v.encierro || v.sol.luna && v.r.fuerza < 0.1f) return
-        val sol = v.sol
-        val cajas = buildList {
-            add(caja(0.4f, 0.24f, 0.95f, 0.48f, 0.24f))
-            add(caja(1.45f, 0.38f, 0.34f, 0.34f, 0.36f))
-            add(caja(1.95f, 0.3f, 0.7f, 0.45f, 0.4f))
-            add(caja(2.0f, 0.9f, 0.45f, 0.45f, 0.85f))
-        }
-        val costal = alSuelo(304f, 263f)
-        capaSombra(v.r, (1f - v.sombraEn(Offset(200f, 255f))).coerceIn(0f, 1f) * 0.85f) { c ->
-            clipPath(Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 195f, 400f, ALTO + 5f)) }) {
-                for (cj in cajas) sombra(LuzColonos.sombraDeCaja(cj, sol), c)
-                sombra(LuzColonos.sombraDeCaja(Caja(costal.x, costal.y, 0.36f, 0.3f, 0.28f, 20f, 0f), sol), c)
-                val esc = mundo(0.9f, 0.3f); sombra(LuzColonos.sombraDePalo(esc.x, esc.y, 1.3f, 0.06f, sol), c)
-                if (Senal.SACO_DE_SAL in v.senales || Senal.CAJA_EN_EL_ESCALON in v.senales) { val b = alSuelo(BULTO_DEL_DIA.x, BULTO_DEL_DIA.y); sombra(LuzColonos.sombraDeCaja(Caja(b.x, b.y, 0.4f, 0.3f, 0.35f, 20f, 0f), sol), c) }
-            }
-        }
-    }
-
     /** Una caja pegada a la pared: [t] y [o] su centro, [ancho] a lo largo de la pared, [fondo] hacia fuera, [alto]. */
-    private fun caja(t: Float, o: Float, ancho: Float, fondo: Float, alto: Float): Caja { val w = mundo(t, o); return Caja(w.x, w.y, ancho, fondo, alto, 23f, 0f) }
+    fun caja(t: Float, o: Float, ancho: Float, fondo: Float, alto: Float): Caja { val w = mundo(t, o); return Caja(w.x, w.y, ancho, fondo, alto, 23f, 0f) }
 
     /** El alero visto desde abajo, su filo ondulado, las piedras de encima, el alambre, el canal y su bajante, y lo colgado. */
     private fun DrawScope.alero(v: VistaColonos) {
@@ -267,18 +245,31 @@ internal object CasaColonos {
             if (HorasColonos.botas(v.m)) botas(v)
             if (ObjetosColonos.elCuadroPinta(v.m, "lata")) lata(v)
             piedraDeClavos(v)
+            with(EscalonColonos) { martillo(v) }
             costal(v)
+            with(EscalonColonos) { canasta(v) }
         }
         senalesDeLaPuerta(v)
     }
 
     private fun DrawScope.lenaDeSauce(v: VistaColonos) {
         val pinta = v.pintaCerca(V3(-0.3f, 0.6f, -0.7f), q(1.95f, 0.2f, 0.3f)); val az = SitioColonos.fijo("leña")
-        for (i in 0 until 9) {
-            val fila = i / 3; val t0 = 1.62f + (i % 3) * 0.04f; val o = 0.12f + 0.16f * (i % 3); val y = 0.06f + 0.11f * fila
-            val a = q(t0, y, o); val b = q(t0 + 0.65f + az.entre(-0.08f, 0.08f), y + az.entre(-0.02f, 0.03f), o)
-            drawLine(pinta(lerp(C.TABLA, C.SAUCE, 0.2f)), a, b, 0.11f * k(t0, o), StrokeCap.Round)
-            drawCircle(pinta(lerp(C.PINO, C.CAL, 0.25f)), 0.045f * k(t0 + 0.65f, o), b)
+        val corteza = lerp(C.TABLA_OSC, C.SAUCE, 0.25f)
+        // De atrás (contra la pared) a delante, de abajo arriba: cuatro hiladas, la de arriba incompleta.
+        for (i in 0 until 11) {
+            val fila = i / 3; if (fila == 3 && i % 3 == 0) continue
+            val col = 2 - i % 3; val o = 0.1f + 0.13f * col + az.entre(-0.02f, 0.02f); val y = 0.06f + 0.1f * fila
+            val t0 = 1.6f + az.entre(-0.06f, 0.06f); val t1 = t0 + az.entre(0.56f, 0.72f)
+            val g = az.entre(0.075f, 0.11f); val kk = k(t1, o)
+            val a = q(t0, y, o); val b = q(t1, y + az.entre(-0.015f, 0.02f), o)
+            drawLine(pinta(lerp(corteza, C.NEGRA, 0.25f)), a, b, g * kk, StrokeCap.Butt)
+            drawLine(pinta(lerp(corteza, C.PINO, 0.35f)), a + Offset(0f, -g * kk * 0.28f), b + Offset(0f, -g * kk * 0.28f), g * kk * 0.3f, StrokeCap.Butt)
+            for (j in 1..3) { val m = lerpO(a, b, j / 4f + az.entre(-0.05f, 0.05f)); drawLine(pinta(lerp(corteza, C.NEGRA, 0.45f)).copy(alpha = 0.6f), m + Offset(-1f, -g * kk * 0.3f), m + Offset(1.5f, g * kk * 0.2f), 0.5f) }
+            // El corte, de cara: claro, con su anillo oscuro y el corazón.
+            val r = g * kk * 0.5f
+            drawOval(pinta(lerp(C.PINO, C.CAL, 0.2f)), Offset(b.x - r * 0.8f, b.y - r), Size(r * 1.6f, r * 2f))
+            drawOval(pinta(lerp(C.TABLA, C.PINO, 0.4f)).copy(alpha = 0.7f), Offset(b.x - r * 0.45f, b.y - r * 0.6f), Size(r * 0.9f, r * 1.2f), style = Stroke(0.5f))
+            drawOval(pinta(lerp(corteza, C.NEGRA, 0.2f)), Offset(b.x - r * 0.8f, b.y - r), Size(r * 1.6f, r * 2f), style = Stroke(0.6f))
         }
     }
 

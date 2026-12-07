@@ -301,9 +301,9 @@ internal object LuzColonos {
         }
     }
 
-    /** La sombra de una caja en el suelo: la envolvente de su pie y de sus esquinas de arriba empujadas por el sol. */
-    fun sombraDeCaja(caja: Caja, sol: Sol): Path {
-        val c = sol.corre; val w = caja.ancho / 2f + 0.2f; val f = caja.fondo / 2f + 0.2f
+    /** La sombra de una caja en el suelo: la envolvente de su pie y de sus esquinas de arriba empujadas por el sol; [margen], lo que vuela el alero. */
+    fun sombraDeCaja(caja: Caja, sol: Sol, margen: Float = 0.2f): Path {
+        val c = sol.corre; val w = caja.ancho / 2f + margen; val f = caja.fondo / 2f + margen
         val puntos = ArrayList<Offset>()
         for ((x, z) in listOf(-w to -f, w to -f, w to f, -w to f)) {
             val (e, n) = caja.en(x, z); val alto = caja.techo(z) + caja.pie

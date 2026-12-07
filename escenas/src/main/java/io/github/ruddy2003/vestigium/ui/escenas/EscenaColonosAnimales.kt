@@ -55,8 +55,9 @@ internal object AnimalesColonos {
             val juntas = v.asedio
             for (i in 0..5) {
                 // Sueltas por la plaza, a distancias distintas (alguna cerca del escalón), nunca en la milpa.
-                val e = if (juntas) 12.2f + i * 0.35f else az.entre(3.6f, 11.0f)
-                val n0 = if (juntas) 11.4f - (i % 2) * 0.3f else az.entre(0.9f, 5.6f)
+                // La segunda, siempre cerca del escalón: grande en el cuadro.
+                val e = if (juntas) 12.2f + i * 0.35f else if (i == 1) az.entre(3.3f, 4.1f) else az.entre(3.6f, 11.0f)
+                val n0 = if (juntas) 11.4f - (i % 2) * 0.3f else if (i == 1) az.entre(0.6f, 1.1f) else az.entre(0.9f, 5.6f)
                 val n = if (!juntas && SitioColonos.alaCerca(e, n0) > -0.4f) n0 + 1.6f else n0
                 val gesto = if (juntas) 2 else az.entero(3)
                 val mira = if (az.real() < 0.5f) -1f else 1f

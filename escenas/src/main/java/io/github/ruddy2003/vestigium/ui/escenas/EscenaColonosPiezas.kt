@@ -115,7 +115,7 @@ internal object SitioColonos {
     const val OJO = 1.65f
     const val CAIDA = 3.3f
     /** Lo que baja la milpa, en su bancal de piedra, respecto de la plaza. */
-    const val BANCAL = 1.5f
+    const val BANCAL = 1.8f
     /** Lo que baja de más el barrio de las casas, hacia el muro del norte: desde el escalón se ven sus techos. */
     const val BARRIO = 2.6f
     private val RUMBO = Math.toRadians(62.0)
@@ -289,6 +289,8 @@ internal class Caja(val e: Float, val n: Float, val ancho: Float, val fondo: Flo
     /** La altura del techo en la profundidad [z] (de un agua: sube hacia atrás). */
     fun techo(z: Float): Float = alto + caida * (z / fondo + 0.5f)
     val hondo: Float get() = SitioColonos.hondo(e, n)
+    /** Lo hondo de su punto (x, z). */
+    fun hondoDe(x: Float, z: Float): Float { val (we, wn) = en(x, z); return SitioColonos.hondo(we, wn) }
     val k: Float get() = SitioColonos.k(e, n)
     val centro: Offset get() = p(0f, alto * 0.5f, 0f)
     val lejos: Float get() = SitioColonos.lejos(e, n)
