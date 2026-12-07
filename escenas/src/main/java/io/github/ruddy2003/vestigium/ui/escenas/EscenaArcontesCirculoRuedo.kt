@@ -424,7 +424,7 @@ internal object RuedoCirculo {
         val esq = listOf(w + e - a * 0.2f - b * 0.15f, w + e + a * 0.2f - b * 0.15f, w + e + a * 0.2f + b * 0.15f, w + e - a * 0.2f + b * 0.15f)
         drawPath(CamCirculo.forma(esq.map { it - e }), v.c(w, lerp(ColorCirculo.TABLA, ColorCirculo.HOLLIN, 0.3f), PiezasCirculo.A_QUIEN_MIRA))
         drawPath(CamCirculo.forma(esq), v.c(w + e, ColorCirculo.TABLA, ARRIBA))
-        val cuantas = when (h) { CirculoArcontes.Hojas.POCAS -> 2; CirculoArcontes.Hojas.VARIAS -> 5; else -> 3 }
+        val cuantas = CirculoArcontes.hojasSueltas(h)
         val az = Azar(4242L)
         for (i in 0 until cuantas) {
             val g = az.entre(-0.25f, 0.25f) + (if (h == CirculoArcontes.Hojas.VARIAS) (i - 2) * 0.12f else 0f)
@@ -466,7 +466,7 @@ internal object RuedoCirculo {
     private fun DrawScope.hojasExtendidas(v: VistaCirculo) {
         val az = Azar(2929L)
         val c = v.base + V3(-0.1f, 0.004f, -0.35f)
-        for (i in 0 until 6) {
+        for (i in 0 until CirculoArcontes.hojasSueltas(CirculoArcontes.Hojas.EXTENDIDAS)) {
             val g = az.entre(-0.6f, 0.6f)
             hoja(v, c + V3(((i % 3) - 1) * 0.2f + az.entre(-0.03f, 0.03f), 0.001f * i, (i / 3) * 0.16f + az.entre(-0.03f, 0.03f)), g, 0.17f, 0.11f)
         }
@@ -500,8 +500,8 @@ internal object RuedoCirculo {
  * - Los **grandes** ([ObjetosArcontes.GRANDES]) van de pie fuera del ruedo, a la derecha, entre los sitios 6 y 7: pisan en
  *   [PIE_GRANDE] (hacia x 338, y 233) y se arriman a [APOYO_GRANDE]. Devuelven una
  *   [io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa]; el cuarto le tumba la sombra de la lámpara.
- * - **Lo que ya está en el cuarto** ([YA_EN_EL_CUARTO]): la lámpara, el cesto y la red; y las hojas, desde `hojas_29`. Ese
- *   día no se pinta otro. A diferencia de la orilla, aquí no están el cuchillo, las ánforas, la sal, los plomos ni la barca:
+ * - **Lo que ya está en el cuarto** ([YA_EN_EL_CUARTO]): la lámpara y el cesto; y las hojas, desde `hojas_29`. Ese
+ *   día no se pinta otro. A diferencia de la orilla, aquí no están el cuchillo, la red, las ánforas, la sal, los plomos ni la barca:
  *   esos días el objeto sí sale en el cuarto.
  */
 internal object ObjetosCirculo {

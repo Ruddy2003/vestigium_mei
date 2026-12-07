@@ -92,6 +92,18 @@ internal object CirculoArcontes {
         return when { c < 0.52f -> Hojas.POCAS; c < 0.63f -> Hojas.VARIAS; else -> Hojas.FAJO }
     }
 
+    /** Cuántas hojas sueltas se ven (las del fajo, aparte): las seis extendidas, dos, cinco; con el fajo, tres encima. */
+    fun hojasSueltas(h: Hojas): Int = when (h) {
+        Hojas.NINGUNA -> 0
+        Hojas.EXTENDIDAS -> 6
+        Hojas.POCAS -> 2
+        Hojas.VARIAS -> 5
+        Hojas.FAJO -> 3
+    }
+
+    /** Si hay fajo (desde que el arco `codice` pasa de 0,63, hacia marzo de 2030). */
+    fun hayFajo(m: Momento): Boolean = hojas(m) == Hojas.FAJO
+
     /**
      * Quién lee: Ismael hasta que se le nublan los ojos (`ojos_30`, 25 ene 2029); desde entonces lee Eleazar, «porque Ismael
      * ya no puede», y la tabla con las hojas está delante de nuestro sitio **[Diseño propio, sale del cuento]**.
@@ -112,16 +124,22 @@ internal object CirculoArcontes {
         return Lampara.ENCENDIDA
     }
 
-    /** Dónde está la lámpara (en el suelo, en metros del cuarto): en medio del ruedo; el día del sello, «delante de él». */
+    /**
+     * Dónde está la lámpara (en el suelo, en metros del cuarto): en medio del ruedo; el día del sello, «delante de él»; la
+     * noche de las hojas, demasiado cerca de ellas; y las dos noches en que lee él con los ojos de Ismael ya nublados (la
+     * primera, `ojos_30`, y la de los guardianes, `guardianes_31`), arrimada a nuestra tabla para que vea **[Diseño propio]**.
+     */
     fun dondeLaLampara(m: Momento): V3 = when {
         EscenaArcontes.hoyEs(m, "sello_28") -> LAMPARA_DELANTE
         EscenaArcontes.hoyEs(m, "hojas_29") -> LAMPARA_SOBRE_LAS_HOJAS
+        EscenaArcontes.hoyEs(m, "ojos_30") || EscenaArcontes.hoyEs(m, "guardianes_31") -> LAMPARA_A_LA_TABLA
         else -> LAMPARA
     }
 
     val LAMPARA = V3(2.45f, 0f, 1.9f)
     val LAMPARA_DELANTE = V3(2.85f, 0f, 2.35f)
     val LAMPARA_SOBRE_LAS_HOJAS = V3(2.3f, 0f, 2.05f)
+    val LAMPARA_A_LA_TABLA = V3(2.66f, 0f, 2.16f)
 
     /** La llama se tuerce y se vuelve a enderezar (`circulo_30`, 5 may 2029), de 20:00 a 20:20 **[Diseño propio]**. */
     fun llamaTorcida(m: Momento): Boolean { val h = m.hora.toFloat(); return EscenaArcontes.hoyEs(m, "circulo_30") && h >= 20f && h < 20.3f }
@@ -258,8 +276,8 @@ internal object CirculoArcontes {
         "hojas_29" to Senal.HOJAS_EXTENDIDAS,
         "ojos_30" to Senal.LEE_EL, "guardianes_31" to Senal.LEE_EL,
         "circulo_30" to Senal.LLAMA_TORCIDA,
+        // (`januca_31`, el 30 nov 2030, ya es en la cueva: no está aquí.)
         "januca_28" to Senal.LAMPARAS_DE_JANUCA, "januca_29" to Senal.LAMPARAS_DE_JANUCA, "januca_30" to Senal.LAMPARAS_DE_JANUCA,
-        "januca_31" to Senal.LAMPARAS_DE_JANUCA,
         "sucot_30" to Senal.CABANA_DE_SUCOT,
         "maria_31" to Senal.SIN_LUZ_DE_CAMINO,
     )
