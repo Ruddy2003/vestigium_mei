@@ -402,6 +402,7 @@ internal object EscenaColonos : EscenaVida {
         with(LlanoColonos) { cielo(v); llano(v); arroyo(v) }
         with(InviernoColonos) { nieblaEntre(v, 0) }
         with(MuroColonos) { muro(v) }
+        with(LuzColonos) { filoDelMuro(v) }
         with(InviernoColonos) { nieblaEntre(v, 1) }
         if (v.encierro) with(InviernoColonos) { encierro(v) } else pueblo(v)
         with(LuzColonos) { sombraQueSube(v); nubesQuePasan(v) }

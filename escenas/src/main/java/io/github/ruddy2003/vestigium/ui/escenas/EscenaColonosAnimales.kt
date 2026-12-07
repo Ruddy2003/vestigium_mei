@@ -48,14 +48,16 @@ internal object AnimalesColonos {
     fun DrawScope.animales(v: VistaColonos) {
         if (v.encierro) return
         val lista = ArrayList<Triple<Float, Float, () -> Unit>>()
-        if (EscenaColonos.mula(v.m)) { val (e, n) = 14.8f to 4.4f; lista += Triple(e, n) { mula(v, e, n) } }
+        if (EscenaColonos.mula(v.m)) { val (e, n) = 14.6f to 3.6f; lista += Triple(e, n) { mula(v, e, n) } }
         perro(v)?.let { (e, n, echado) -> lista += Triple(e, n) { perro(v, e, n, echado) } }
         if (gallinasFuera(v.m)) {
             val az = v.m.azar("gallinas", (v.m.hora * 3).toInt())
             val juntas = v.asedio
             for (i in 0..5) {
-                val e = if (juntas) 12.2f + i * 0.35f else az.entre(7.0f, 14.0f)
-                val n = if (juntas) 11.4f - (i % 2) * 0.3f else az.entre(2.4f, 7.4f)
+                // Sueltas por la plaza, a distancias distintas (alguna cerca del escalón), nunca en la milpa.
+                val e = if (juntas) 12.2f + i * 0.35f else az.entre(3.6f, 11.0f)
+                val n0 = if (juntas) 11.4f - (i % 2) * 0.3f else az.entre(0.9f, 5.6f)
+                val n = if (!juntas && SitioColonos.alaCerca(e, n0) > -0.4f) n0 + 1.6f else n0
                 val gesto = if (juntas) 2 else az.entero(3)
                 val mira = if (az.real() < 0.5f) -1f else 1f
                 lista += Triple(e, n) { if (i == 0) gallo(v, e, n, mira) else gallina(v, e, n, mira, GALLINAS[i - 1], gesto) }
@@ -147,9 +149,9 @@ internal object AnimalesColonos {
         val f = HorasColonos.fogata(v.m)
         val lluvia = v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA
         return when {
-            lluvia -> Triple(12.6f, 11.6f, true)
-            f == HorasColonos.Fogata.BRASAS || f == HorasColonos.Fogata.LLAMAS || f == HorasColonos.Fogata.GRANDE -> Triple(9.4f, 3.2f, true)
-            v.noche > 0.5f -> Triple(24.6f, 9.0f, true)
+            lluvia -> Triple(11.9f, 4.8f, true)
+            f == HorasColonos.Fogata.BRASAS || f == HorasColonos.Fogata.LLAMAS || f == HorasColonos.Fogata.GRANDE -> Triple(6.1f, 1.3f, true)
+            v.noche > 0.5f -> Triple(16.4f, 6.6f, true)
             v.m.hacer == Hacer.TRABAJO -> Triple(6.2f, 4.0f, false)
             else -> Triple(11.0f, 3.1f, true)
         }

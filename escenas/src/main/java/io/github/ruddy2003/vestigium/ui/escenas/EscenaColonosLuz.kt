@@ -74,8 +74,11 @@ internal object LuzColonos {
     /** Cuánto alumbra la luna, de 0 (de día, sin luna o cubierto) a 1. */
     fun luna(l: Luces): Float = if (l.lunaAltura <= 0.05f) 0f else ((l.noche - 0.45f) / 0.3f).coerceIn(0f, 1f) * ((0.62f - l.nublado) / 0.3f).coerceIn(0f, 1f)
 
-    /** Por dónde va el sol en el mundo a la hora [h]: el rumbo (de 62° al salir a 298° al ponerse) y la altura (baja por la mañana y por la tarde). */
-    fun rumbo(h: Float): Float = 180f + 16f * (h - 13f)
+    /**
+     * Por dónde va el sol en el mundo a la hora [h]: el rumbo (en los ejes del pueblo, de 62° al salir a 298° al ponerse;
+     * en los del mundo, [SitioColonos.GIRO] más) y la altura (baja por la mañana y por la tarde).
+     */
+    fun rumbo(h: Float): Float = 180f + SitioColonos.GIRO + 16f * (h - 13f)
     fun altura(h: Float): Float = maxOf(1.5f, 62f * sin(PI.toFloat() * ((h - 5.6f) / 14.8f).coerceIn(0f, 1f)).pow(1.6f))
 
     /**
@@ -212,7 +215,7 @@ internal object LuzColonos {
      * muro tiene huecos (el hueco del este, lo quemado), no hay sombra: entran las franjas de sol.
      */
     fun sombraDelMuro(m: Momento, sol: Sol): SombraDelMuro? {
-        if (sol.luna || sol.mundo.x <= 0.05f) return null
+        if (sol.luna || SitioColonos.pueblo(sol.mundo).x <= 0.05f) return null
         val cuanta = cuantaDeSol(EscenaColonos.luces(m)); if (cuanta <= 0.05f) return null
         val tramos = MuroColonos.perfil(m)
         val formas = ArrayList<List<Offset>>()
@@ -411,7 +414,7 @@ internal object LuzColonos {
     /** Cada bombilla: dónde cuelga (en el mundo) y dónde cae su charco. */
     fun dondeCuelga(b: HorasColonos.Bombilla): V3 = when (b) {
         HorasColonos.Bombilla.PLAZA -> V3(SitioColonos.POSTE.x + 0.9f, 3.5f, SitioColonos.POSTE.z - 0.5f)
-        HorasColonos.Bombilla.PORTON -> V3(SitioColonos.MURO_E - 0.3f, 2.7f, SitioColonos.PORTON_N + SitioColonos.PORTON_ANCHO / 2f + 0.4f)
+        HorasColonos.Bombilla.PORTON -> SitioColonos.mundo(SitioColonos.MURO_E - 0.3f, SitioColonos.PORTON_N + SitioColonos.PORTON_ANCHO / 2f + 0.4f).let { V3(it.x, 2.7f, it.y) }
         HorasColonos.Bombilla.RADIO -> V3(PuebloColonos.RADIO.e - 1.6f, 2.3f, PuebloColonos.RADIO.n - 0.6f)
         HorasColonos.Bombilla.COMUN -> V3(PuebloColonos.COMUN.e - 1.2f, 2.6f, PuebloColonos.COMUN.n - 2.9f)
     }
@@ -440,30 +443,57 @@ internal object LuzColonos {
      * encendido de lo que está a contraluz. Al caer la tarde, el aire dorado del llano.
      */
     fun DrawScope.luzEnElAire(v: VistaColonos) {
-        val h = LuzColonos.horaDelSol(v.l)
-        val fuerza = v.r.fuerza / 0.72f * ((0.55f - v.l.nublado) / 0.25f).coerceIn(0f, 1f)
-        if (v.sol.luna || v.encierro || fuerza < 0.1f || h < 5.9f || h > 9.6f) return
-        val k = fuerza * (if (h < 6.4f) (h - 5.9f) / 0.5f else if (h > 8.6f) (9.6f - h) else 1f).coerceIn(0f, 1f)
+        val k = contraluz(v); if (k <= 0f) return
         val calido = lerp(v.l.solColor, Color(0xFFFFD49A), 0.4f)
         val sol = solEnElCielo(v.l) ?: Offset(ANCHO + 120f, H - 60f)
         val polvo = if (v.clima == Clima.POLVO || v.clima == Clima.VIENTO) 1.5f else 1f
-        for (rendija in MuroColonos.rendijas(v.m)) {
-            val (arriba, abajo, ancho) = rendija
-            val dir = (abajo - sol).let { it / it.getDistance().coerceAtLeast(1f) }
-            val fin = abajo + dir * (60f + 40f * ancho)
-            val haz = poligono(arriba + Offset(-ancho * 0.5f, 0f), arriba + Offset(ancho * 0.5f, 0f), fin + Offset(ancho * 2.4f, 0f), fin + Offset(-ancho * 2.4f, 0f))
-            drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.16f * k * polvo).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
-            val az = SitioColonos.fijo("motas", arriba.x.toInt())
-            repeat(14) {
-                val t = az.real(); val q = arriba + (fin - arriba) * t + Offset(az.entre(-1f, 1f) * ancho * (0.5f + 2f * t), 0f)
-                drawCircle(calido.copy(alpha = (0.6f * k * az.real()).coerceIn(0f, 1f)), az.entre(0.25f, 0.55f), q, blendMode = BlendMode.Plus)
+        // Las casas del pueblo están delante del muro: tapan los rayos que salen de detrás de ellas.
+        clipPath(casasDelPueblo(v), androidx.compose.ui.graphics.ClipOp.Difference) {
+            for (rendija in MuroColonos.rendijas(v.m)) {
+                val (arriba, abajo, ancho) = rendija
+                val dir = (abajo - sol).let { it / it.getDistance().coerceAtLeast(1f) }
+                val fin = abajo + dir * (60f + 40f * ancho)
+                val haz = poligono(arriba + Offset(-ancho * 0.5f, 0f), arriba + Offset(ancho * 0.5f, 0f), fin + Offset(ancho * 2.4f, 0f), fin + Offset(-ancho * 2.4f, 0f))
+                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.16f * k * polvo).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
+                val az = SitioColonos.fijo("motas", arriba.x.toInt())
+                repeat(14) {
+                    val t = az.real(); val q = arriba + (fin - arriba) * t + Offset(az.entre(-1f, 1f) * ancho * (0.5f + 2f * t), 0f)
+                    drawCircle(calido.copy(alpha = (0.6f * k * az.real()).coerceIn(0f, 1f)), az.entre(0.25f, 0.55f), q, blendMode = BlendMode.Plus)
+                }
             }
         }
-        // El filo de sol a contraluz por encima del muro, y el humo de las cocinas encendido donde lo cruza el sol.
-        val filo = MuroColonos.cumbre(v.m)
-        if (filo.size >= 2) drawPath(PiezasColonos.linea(filo), calido.copy(alpha = 0.55f * k), style = Stroke(0.8f), blendMode = BlendMode.Plus)
+        // El humo de las cocinas, encendido donde lo cruza el sol.
         for (q in PuebloColonos.chimeneas(v)) mancha(q + Offset(2f, -10f), 9f, 7f, calido, 0.16f * k * HorasColonos.humoDeCocinas(v.m))
     }
+
+    /**
+     * El filo de sol a contraluz en lo alto del muro: más fuerte cerca del sol y débil lejos de él. Se pinta con el muro
+     * (antes que las casas), para que las casas que tiene delante lo tapen.
+     */
+    fun DrawScope.filoDelMuro(v: VistaColonos) {
+        val k = contraluz(v); val filo = MuroColonos.cumbre(v.m); if (k <= 0f || filo.size < 2) return
+        val calido = lerp(v.l.solColor, Color(0xFFFFD49A), 0.4f)
+        val sol = solEnElCielo(v.l) ?: Offset(ANCHO + 120f, H - 60f)
+        for (i in 0 until filo.size - 1) {
+            val a = filo[i]; val b = filo[i + 1]
+            val cerca = (1f - abs((a.x + b.x) / 2f - sol.x) / 240f).coerceIn(0.2f, 1f)
+            drawLine(calido.copy(alpha = (0.55f * k * cerca).coerceIn(0f, 1f)), a, b, 0.8f, blendMode = BlendMode.Plus)
+        }
+    }
+
+    /** Cuánto se ve el sol de la mañana a contraluz, detrás del muro (de 0 a 1): de 5:54 a 9:36, solo con sol. */
+    private fun contraluz(v: VistaColonos): Float {
+        val h = horaDelSol(v.l)
+        val fuerza = v.r.fuerza / 0.72f * ((0.55f - v.l.nublado) / 0.25f).coerceIn(0f, 1f)
+        if (v.sol.luna || v.encierro || fuerza < 0.1f || h < 5.9f || h > 9.6f) return 0f
+        return fuerza * (if (h < 6.4f) (h - 5.9f) / 0.5f else if (h > 8.6f) (9.6f - h) else 1f).coerceIn(0f, 1f)
+    }
+
+    /** Las casas del pueblo en el lienzo (cada caja, con su alero), para que tapen lo que pasa detrás de ellas. */
+    private fun casasDelPueblo(v: VistaColonos): Path = union(PuebloColonos.cajas(v).map { caja ->
+        val w = caja.ancho / 2f + 0.25f; val f = caja.fondo / 2f + 0.25f
+        poligono(envolvente(listOf(-w to -f, w to -f, w to f, -w to f).flatMap { (x, z) -> listOf(caja.p(x, -caja.pie, z), caja.p(x, caja.techo(z) + 0.15f, z)) }))
+    })
 
     /** Lo que se mueve de la luz: el titilar de los faroles y la lumbre de la fogata (la fogata la pinta la plaza). */
     fun DrawScope.vivo(v: VistaColonos, reloj: Float) {

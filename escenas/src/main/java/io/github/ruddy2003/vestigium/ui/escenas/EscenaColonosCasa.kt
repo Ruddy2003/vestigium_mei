@@ -11,9 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
-import io.github.ruddy2003.vestigium.ui.escenas.HorasColonos.Puerta
 import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos.sobreElSoporte
-import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lamina
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
@@ -21,7 +19,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombra
 
 /**
@@ -39,20 +36,20 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombra
 internal object CasaColonos {
     private val C = ColorColonos
     private val P0 = Offset(1.06f, 2.56f)
-    private val U = Offset(0.9205f, 0.3907f)
+    val U = Offset(0.9205f, 0.3907f)
     private val N = Offset(0.3907f, -0.9205f)
     /** La normal de la pared, en el mundo. */
-    private val NORMAL = V3(0.3907f, 0f, -0.9205f)
+    val NORMAL = V3(0.3907f, 0f, -0.9205f)
     const val ESQUINA = 1.5f
-    private const val ALERO = 2.15f
-    private const val VUELO = 0.5f
-    private const val PUERTA0 = 0.08f
-    private const val PUERTA1 = 0.78f
+    const val ALERO = 2.15f
+    const val VUELO = 0.5f
+    const val PUERTA0 = 0.08f
+    const val PUERTA1 = 0.78f
 
     /** Un punto de la casa en el lienzo. */
     fun q(t: Float, y: Float, o: Float = 0f): Offset { val w = P0 + U * t + N * o; return SitioColonos.p(w.x, y, w.y) }
     /** El punto del mundo (este, norte). */
-    private fun mundo(t: Float, o: Float): Offset = P0 + U * t + N * o
+    fun mundo(t: Float, o: Float): Offset = P0 + U * t + N * o
     /** Cuántas unidades del lienzo mide un metro allí. */
     fun k(t: Float, o: Float = 0f): Float { val w = mundo(t, o); return SitioColonos.k(w.x, w.y) }
 
@@ -79,11 +76,11 @@ internal object CasaColonos {
     fun DrawScope.primerPlano(v: VistaColonos) {
         if (!v.encierro) tierraPisada(v)
         sombras(v)
-        pared(v)
-        puerta(v)
+        with(PuertaColonos) { pared(v); puerta(v); sombraDelAlero(v) }
         alero(v)
         if (v.encierro) with(InviernoColonos) { nieveDeLaPuerta(v) }
         escalon(v)
+        with(PuertaColonos) { rayaDeLuz(v) }
         cosas(v)
         objeto(v)
     }
@@ -198,68 +195,6 @@ internal object CasaColonos {
 
     /** Una caja pegada a la pared: [t] y [o] su centro, [ancho] a lo largo de la pared, [fondo] hacia fuera, [alto]. */
     private fun caja(t: Float, o: Float, ancho: Float, fondo: Float, alto: Float): Caja { val w = mundo(t, o); return Caja(w.x, w.y, ancho, fondo, alto, 23f, 0f) }
-
-    /** La pared de láminas, de la puerta a la esquina, cortada por el borde; con la sombra del alero si le da el sol. */
-    private fun DrawScope.pared(v: VistaColonos) {
-        val cuatro = listOf(q(-1.8f, ALERO, 0f), q(ESQUINA, ALERO, 0f), q(ESQUINA, 0f, 0f), q(-1.8f, 0f, 0f))
-        val pinta = v.pintaCerca(NORMAL, q(1.1f, 1f, 0.05f))
-        val az = SitioColonos.fijo("pared de Ruth")
-        lamina(cuatro, pinta, 40f, az, 5, lerp(C.LAMINA, C.TABLA, 0.15f))
-        // Un paño con pintura vieja (el azul de otra casa) entre la puerta y la esquina.
-        drawPath(poligono(q(0.95f, 1.9f, 0.005f), q(1.35f, 1.86f, 0.005f), q(1.35f, 0.5f, 0.005f), q(0.95f, 0.55f, 0.005f)), pinta(lerp(C.AZUL, C.LAMINA, 0.45f)).copy(alpha = 0.55f))
-        // La arista de la esquina, con su luz o su sombra.
-        drawLine(pinta(lerp(C.LAMINA, Color.White, 0.35f)), q(ESQUINA, ALERO, 0f), q(ESQUINA, 0f, 0f), 1.2f)
-        // La escarcha en las láminas, las mañanas de invierno.
-        val mes = v.m.ficha.dia.substring(5, 7).toInt()
-        if (mes in listOf(12, 1, 2) && v.m.hora < 9.5 && v.m.hora > 5.5) drawPath(poligono(cuatro), Brush.verticalGradient(listOf(Color.Transparent, C.NIEVE.copy(alpha = 0.22f)), cuatro[0].y, cuatro[3].y))
-        // La sombra del alero en la pared: baja con el sol alto de frente.
-        val s = v.sol.mundo; val h = s.x * N.x + s.z * N.y
-        if (!v.sol.luna && h > 0.05f && v.r.fuerza > 0.05f) {
-            val baja = (VUELO * s.y / h).coerceIn(0.05f, 1.9f); val corre = VUELO * (s.x * U.x + s.z * U.y) / h
-            val sombra = poligono(q(-1.8f, ALERO, 0f), q(ESQUINA, ALERO, 0f), q((ESQUINA - corre).coerceAtMost(ESQUINA), ALERO - baja, 0f), q(-1.8f - corre, ALERO - baja, 0f))
-            drawPath(sombra, lerp(v.r.color, C.SOMBRA, 0.35f).copy(alpha = 0.5f * v.r.fuerza * (1f - v.sombraEn(q(1f, 1.5f)))))
-        }
-    }
-
-    /** La puerta: el marco de tablas y la hoja según [HorasColonos.puerta]; con la luz de dentro de noche; el trapo negro del luto. */
-    private fun DrawScope.puerta(v: VistaColonos) {
-        val estado = HorasColonos.puerta(v.m)
-        val pinta = v.pintaCerca(NORMAL, q(0.45f, 1f))
-        val hueco = listOf(q(PUERTA0, 1.98f), q(PUERTA1, 1.98f), q(PUERTA1, 0.24f), q(PUERTA0, 0.24f))
-        val dentro = HorasColonos.luzDeDentro(v.m) * v.noche
-        // Dentro, en penumbra cálida (no un agujero negro): más oscuro arriba; de día, la luz de fuera entra por el suelo.
-        val hondo = lerp(lerp(Color(0xFF17120F), C.TABLA_OSC, 0.22f), C.LUMBRE, 0.5f * dentro)
-        drawPath(poligono(hueco), Brush.verticalGradient(listOf(lerp(hondo, Color.Black, 0.3f), hondo, lerp(hondo, C.TABLA, 0.18f * (1f - v.noche))), hueco[0].y, hueco[3].y))
-        if (v.noche < 0.6f) {
-            val umbral = listOf(lerpO(hueco[3], hueco[2], 0.15f), hueco[2], lerpO(hueco[2], hueco[1], 0.12f), lerpO(lerpO(hueco[3], hueco[0], 0.08f), lerpO(hueco[2], hueco[1], 0.08f), 0.45f))
-            drawPath(poligono(umbral), lerp(v.l.bajo, C.TIERRA, 0.5f).copy(alpha = 0.22f * (1f - v.noche)))
-        }
-        when (estado) {
-            Puerta.ENTORNADA, Puerta.DESPEJADA -> {
-                // La hoja abierta hacia dentro: se ve de canto, pegada al marco de la izquierda.
-                val abre = if (estado == Puerta.DESPEJADA) 0.75f else 0.4f
-                val hoja = listOf(q(PUERTA0, 1.96f), lerpO(q(PUERTA0, 1.96f, -0.55f), q(PUERTA1, 1.96f, -0.55f), 1f - abre), lerpO(q(PUERTA0, 0.26f, -0.55f), q(PUERTA1, 0.26f, -0.55f), 1f - abre), q(PUERTA0, 0.26f))
-                drawPath(poligono(hoja), lerp(pinta(C.TABLA_OSC), C.LUMBRE, 0.35f * dentro))
-                if (dentro > 0.02f) resplandor(lerpO(hueco[0], hueco[2], 0.6f), 40f, 0.45f * dentro, C.LUMBRE)
-            }
-            Puerta.CERRADA, Puerta.TRANCADA -> {
-                drawPath(poligono(hueco), pinta(C.TABLA))
-                for (i in 1..4) drawLine(pinta(C.TABLA_OSC), lerpO(hueco[0], hueco[1], i / 5f), lerpO(hueco[3], hueco[2], i / 5f), 0.8f)
-                for (y in listOf(0.55f, 1.6f)) drawLine(pinta(C.TABLA_OSC), q(PUERTA0, y), q(PUERTA1, y), 2.2f)
-                drawCircle(pinta(C.LAMINA_OSC), 1.6f, q(PUERTA1 - 0.1f, 1.05f, 0.02f))
-                if (estado == Puerta.TRANCADA) {
-                    drawLine(pinta(lerp(C.TABLA, C.PINO, 0.4f)), q(PUERTA0 - 0.1f, 1.1f, 0.06f), q(PUERTA1 + 0.12f, 1.0f, 0.06f), 5f, StrokeCap.Round)
-                    for (t in listOf(PUERTA0 - 0.06f, PUERTA1 + 0.08f)) drawRect(pinta(C.LAMINA_OSC), q(t, 1.15f, 0.04f) + Offset(-1.5f, 0f), Size(3f, 6f))
-                }
-            }
-        }
-        // El marco de tablas.
-        for ((a, b) in listOf(hueco[0] to hueco[3], hueco[1] to hueco[2], hueco[0] to hueco[1])) drawLine(pinta(lerp(C.TABLA, C.PINO, 0.2f)), a, b, 3.2f)
-        if (Senal.TRAPO_NEGRO in v.senales) {
-            val a = q(PUERTA1 + 0.04f, 1.95f, 0.03f)
-            drawPath(poligono(a, a + Offset(5f, 1f), a + Offset(4f, 26f), a + Offset(1f, 30f), a + Offset(-1f, 22f)), pinta(Color(0xFF1C1A1C)))
-        }
-    }
 
     /** El alero visto desde abajo, su filo ondulado, las piedras de encima, el alambre, el canal y su bajante, y lo colgado. */
     private fun DrawScope.alero(v: VistaColonos) {

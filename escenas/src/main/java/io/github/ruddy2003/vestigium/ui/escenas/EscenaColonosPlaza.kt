@@ -43,6 +43,7 @@ internal object PlazaColonos {
     fun DrawScope.plaza(v: VistaColonos) {
         banco(v)
         barril(v)
+        asientos(v)
         if (Senal.MONTON_CON_SILLON in v.senales) monton(v)
         fogata(v)
         if (Senal.SILLAS_EN_CORRO in v.senales) sillas(v)
@@ -125,14 +126,41 @@ internal object PlazaColonos {
 
     /** El banco de la plaza: un tablón sobre dos bloques, con la leña de sauce apilada al lado. */
     private fun DrawScope.banco(v: VistaColonos) {
-        val e0 = 8.9f; val n0 = 6.7f; val pinta = v.pintaLejos(V3(0f, 1f, 0f), s(e0, n0), 0.07f)
+        val w0 = SitioColonos.mundo(7.6f, 6.6f); val e0 = w0.x; val n0 = w0.y; val pinta = v.pintaLejos(V3(0f, 1f, 0f), s(e0, n0), 0.07f)
         val a = s(e0 - 0.9f, n0 + 0.35f, 0.45f); val b = s(e0 + 0.9f, n0 - 0.35f, 0.45f); val kk = k(e0, n0)
         for (q in listOf(a, b)) drawRect(pinta(lerp(C.PIEDRA, C.TIERRA, 0.3f)), q + Offset(-0.12f * kk, 0f), Size(0.24f * kk, 0.45f * kk))
         drawLine(pinta(C.TABLA), a, b, 0.14f * kk)
         drawLine(pinta(C.TABLA_OSC), a + Offset(0f, 0.08f * kk), b + Offset(0f, 0.08f * kk), 0.05f * kk)
         // La leña.
-        val l = s(10.2f, 7.0f)
+        val l = SitioColonos.mundo(4.0f, 6.0f).let { s(it.x, it.y) }
         for (i in 0 until 6) { val y = l.y - (i % 3) * 0.12f * kk - (i / 3) * 0.1f * kk; drawLine(pinta(lerp(C.TABLA, C.SAUCE, 0.25f)), Offset(l.x - 0.4f * kk + (i / 3) * 3f, y), Offset(l.x + 0.4f * kk + (i / 3) * 3f, y - 0.05f * kk), 0.11f * kk, StrokeCap.Round) }
+    }
+
+    /**
+     * Los asientos de todos los días junto al fuego: un tronco de sauce aserrado, de pie, y un cajón de fruta boca abajo
+     * con un costal doblado encima (las sillas del corro, solo los días de canciones).
+     */
+    private fun DrawScope.asientos(v: VistaColonos) {
+        if (v.encierro) return
+        val lumbre = when (HorasColonos.fogata(v.m)) { Fogata.GRANDE, Fogata.LLAMAS -> 0.6f; Fogata.BRASAS -> 0.3f; Fogata.HUMEA, Fogata.APAGADA -> 0f } * v.noche
+        // El tronco: un cilindro corto, con la cara de arriba clara y los anillos.
+        val t = SitioColonos.mundo(5.0f, 3.9f); val pie = s(t.x, t.y); val kk = k(t.x, t.y)
+        val lado = v.pintaLejos(V3(-0.5f, 0f, -0.85f), pie, 0.05f, lumbre); val tapa = v.pintaLejos(V3(0f, 1f, 0f), pie, 0.05f, lumbre)
+        val r = 0.22f * kk; val h = 0.42f * kk
+        drawOval(Color.Black.copy(alpha = 0.3f), Offset(pie.x - r * 1.2f, pie.y - r * 0.25f), Size(r * 2.4f, r * 0.55f))
+        drawRect(Brush.horizontalGradient(listOf(lado(lerp(C.TABLA_OSC, C.SAUCE, 0.2f)), lado(lerp(C.TABLA, C.SAUCE, 0.3f)), lado(C.TABLA_OSC)), pie.x - r, pie.x + r), Offset(pie.x - r, pie.y - h), Size(r * 2f, h))
+        drawOval(lado(C.TABLA_OSC), Offset(pie.x - r, pie.y - r * 0.3f), Size(r * 2f, r * 0.6f))
+        drawOval(tapa(lerp(C.PINO, C.CAL, 0.2f)), Offset(pie.x - r, pie.y - h - r * 0.3f), Size(r * 2f, r * 0.6f))
+        drawOval(tapa(lerp(C.PINO, C.TABLA, 0.5f)), Offset(pie.x - r * 0.55f, pie.y - h - r * 0.17f), Size(r * 1.1f, r * 0.33f), style = Stroke(0.5f))
+        // El cajón boca abajo, con el costal.
+        val c = SitioColonos.mundo(7.1f, 4.0f); val pc = s(c.x, c.y); val kc = k(c.x, c.y)
+        val frente = v.pintaLejos(V3(-0.5f, 0f, -0.85f), pc, 0.05f, lumbre); val arriba = v.pintaLejos(V3(0f, 1f, 0f), pc, 0.05f, lumbre)
+        val w = 0.5f * kc; val hc = 0.34f * kc
+        drawOval(Color.Black.copy(alpha = 0.3f), Offset(pc.x - w * 0.65f, pc.y - 0.05f * kc), Size(w * 1.3f, 0.14f * kc))
+        drawRect(frente(lerp(C.PINO, C.TABLA, 0.35f)), Offset(pc.x - w / 2f, pc.y - hc), Size(w, hc))
+        for (i in 1..2) drawLine(frente(C.TABLA_OSC).copy(alpha = 0.7f), Offset(pc.x - w / 2f, pc.y - hc * i / 3f), Offset(pc.x + w / 2f, pc.y - hc * i / 3f), (0.02f * kc).coerceAtLeast(0.5f))
+        drawPath(poligono(Offset(pc.x - w / 2f, pc.y - hc), Offset(pc.x + w / 2f, pc.y - hc), Offset(pc.x + w * 0.42f, pc.y - hc - 0.1f * kc), Offset(pc.x - w * 0.58f, pc.y - hc - 0.1f * kc)), arriba(lerp(C.PINO, C.TABLA, 0.2f)))
+        drawPath(poligono(Offset(pc.x - w * 0.4f, pc.y - hc - 0.02f * kc), Offset(pc.x + w * 0.3f, pc.y - hc - 0.03f * kc), Offset(pc.x + w * 0.34f, pc.y - hc * 0.45f), Offset(pc.x - w * 0.36f, pc.y - hc * 0.5f)), frente(lerp(C.GACETA, C.TABLA, 0.45f)).copy(alpha = 0.9f))
     }
 
     // ---------------------------------------------------------------- El poste de la campana
@@ -184,7 +212,8 @@ internal object PlazaColonos {
 
     /** Las sillas de las canciones, en corro alrededor del fuego: cada una distinta (de palo, un cajón, una cubeta boca abajo). */
     private fun DrawScope.sillas(v: VistaColonos) {
-        val lista = (0 until 9).map { i -> val a = i / 9f * 6.2832f + 0.2f; Triple(FOGATA.x + cos(a) * 2.3f, FOGATA.z + sin(a) * 2.0f, i) }
+        val lista = (0 until 9).map { i -> val a = i / 9f * 6.2832f + 0.2f; Triple(FOGATA.x + cos(a) * 2.1f, FOGATA.z + 0.3f + sin(a) * 1.7f, i) }
+            .filter { (e, n, _) -> SitioColonos.alaCerca(e, n) < -0.4f }
             .sortedByDescending { SitioColonos.hondo(it.first, it.second) }
         for ((e, n, i) in lista) {
             val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.5f, 0.4f, -0.8f), pie, 0.07f)
@@ -206,7 +235,8 @@ internal object PlazaColonos {
 
     /** Las canastas de elotes junto al fuego. */
     private fun DrawScope.canastas(v: VistaColonos) {
-        for ((e, n) in listOf(9.0f to 3.7f, 12.0f to 3.5f, 9.8f to 3.0f)) {
+        for ((pe, pn) in listOf(5.0f to 3.6f, 7.0f to 3.6f, 6.2f to 3.1f)) {
+            val sitio = SitioColonos.mundo(pe, pn); val e = sitio.x; val n = sitio.y
             val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
             val w = 0.6f * kk; val h = 0.35f * kk
             drawPath(poligono(pie + Offset(-w / 2f, -h), pie + Offset(w / 2f, -h), pie + Offset(w * 0.4f, 0f), pie + Offset(-w * 0.4f, 0f)), pinta(lerp(C.ESPIGA, C.TABLA, 0.4f)))
@@ -217,7 +247,8 @@ internal object PlazaColonos {
 
     /** El montón de la noche larga: tablas viejas, ramas y, encima, un sillón destripado. */
     private fun DrawScope.monton(v: VistaColonos) {
-        val e = 7.8f; val n = 4.7f; val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
+        val w = SitioColonos.mundo(8.4f, 4.4f); val e = w.x; val n = w.y
+        val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
         val az = v.m.azar("monton")
         repeat(12) { val a = az.entre(-0.6f, 0.6f); val l = az.entre(0.6f, 1.2f) * kk; val y = pie.y - az.entre(0f, 0.6f) * kk; val x = pie.x + az.entre(-0.7f, 0.7f) * kk
             drawLine(pinta(listOf(C.TABLA, C.TABLA_OSC, C.PINO, C.SAUCE)[it % 4]), Offset(x - l / 2f, y - a * l * 0.3f), Offset(x + l / 2f, y + a * l * 0.3f), 0.1f * kk, StrokeCap.Round) }

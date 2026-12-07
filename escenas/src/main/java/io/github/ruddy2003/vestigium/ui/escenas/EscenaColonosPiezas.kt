@@ -105,17 +105,52 @@ internal class VistaColonos(val m: Momento, ligera: Boolean = false) {
  * escalón de Ruth, con los ojos a 1.65 m del suelo de su casa, mirando al este-nordeste (62° desde el norte), con el
  * horizonte en y = 108 y una focal de 230 (un gran angular, como el de los demás cuadros al aire libre). El mundo va en
  * metros: E hacia el este, N hacia el norte, Y hacia arriba desde el suelo de su casa. **El pueblo está en un altillo**:
- * el suelo baja cuatro metros hacia el muro del este y el del norte ([suelo]); así el llano se ve por encima del muro.
+ * el suelo baja unos tres metros hacia el muro del este y el del norte ([suelo]); así el llano se ve por encima del muro.
+ * La milpa va en un bajo, metro y medio por debajo de la plaza ([enElBajo]): así el maíz crecido no tapa el muro.
  */
 internal object SitioColonos {
     const val H = 108f
     const val F = 230f
     const val CX = 190f
     const val OJO = 1.65f
-    const val CAIDA = 4f
+    const val CAIDA = 3.3f
+    /** Lo que baja la milpa, en su bancal de piedra, respecto de la plaza. */
+    const val BANCAL = 1.5f
+    /** Lo que baja de más el barrio de las casas, hacia el muro del norte: desde el escalón se ven sus techos. */
+    const val BARRIO = 2.6f
     private val RUMBO = Math.toRadians(62.0)
     val SN = sin(RUMBO).toFloat()
     val CS = cos(RUMBO).toFloat()
+
+    /**
+     * **El pueblo va con sus ejes** (el este y el norte de verdad: los del muro, las casas y el sol), girados [GIRO] grados
+     * hacia el este respecto de los del mundo (los de la cámara y la casa de Ruth): mirado con los ejes del pueblo, quien
+     * mira lo hace hacia el nordeste (42°), y así el muro del este cruza el cuadro en diagonal, grande a la derecha.
+     */
+    const val GIRO = 20f
+    private val GC = cos(Math.toRadians(GIRO.toDouble())).toFloat()
+    private val GS = sin(Math.toRadians(GIRO.toDouble())).toFloat()
+
+    /** El punto (este, norte) del pueblo en el mundo. */
+    fun mundo(e: Float, n: Float): Offset = Offset(e * GC + n * GS, -e * GS + n * GC)
+
+    /** El punto (este, norte) del mundo en el pueblo. */
+    fun pueblo(e: Float, n: Float): Offset = Offset(e * GC - n * GS, e * GS + n * GC)
+
+    /** Una dirección (este, arriba, norte) del pueblo en el mundo. */
+    fun mundo(d: V3): V3 = V3(d.x * GC + d.z * GS, d.y, -d.x * GS + d.z * GC)
+
+    /** Una dirección (este, arriba, norte) del mundo en el pueblo. */
+    fun pueblo(d: V3): V3 = V3(d.x * GC - d.z * GS, d.y, d.x * GS + d.z * GC)
+
+    /** El punto (este, norte) del pueblo a [alto] metros sobre el suelo, en el lienzo. */
+    fun sp(e: Float, n: Float, alto: Float = 0f): Offset { val w = mundo(e, n); return s(w.x, w.y, alto) }
+
+    /** Cuántas unidades mide un metro en el punto (este, norte) del pueblo. */
+    fun kp(e: Float, n: Float): Float { val w = mundo(e, n); return k(w.x, w.y) }
+
+    /** Un punto del pueblo en el mundo, con su altura (para las cosas que van como [V3]). */
+    fun v3(e: Float, n: Float): V3 { val w = mundo(e, n); return V3(w.x, 0f, w.y) }
 
     /** La profundidad (metros hacia donde se mira) y lo que se aparta a la derecha de un punto del suelo. */
     fun hondo(e: Float, n: Float): Float = (e * SN + n * CS).coerceAtLeast(0.3f)
@@ -134,13 +169,38 @@ internal object SitioColonos {
     fun lejos(e: Float, n: Float): Float = (hondo(e, n) / 220f).coerceIn(0f, 1f)
 
     /**
-     * La altura del suelo en (e, n): el altillo de la casa de Ruth, que baja hacia el muro **[Diseño propio]**. La bajada
-     * es cóncava (más empinada arriba, plana al llegar al muro), como una grada: desde el escalón se ve todo el pueblo, sin
-     * lomo que tape nada (la pendiente nunca pasa del ángulo con que se mira el suelo), y la plaza queda más abajo en el cuadro.
+     * La altura del suelo en (e, n): el altillo de la casa de Ruth, que baja parejo hacia el muro **[Diseño propio]**, 3.3 m
+     * en 30 m: el muro del este sale alto por la derecha (cerca, casi a nivel) y baja en fuga hasta la esquina del nordeste,
+     * y ningún lomo tapa nada (la pendiente nunca pasa del ángulo con que se mira el suelo). **El barrio** de las casas
+     * baja [BARRIO] metros más hacia el muro del norte (lejos del del este): así sus filas se escalonan y se ven sus techos
+     * desde arriba, con las piedras. La milpa, en su bajo.
      */
     fun suelo(e: Float, n: Float): Float {
-        val t = ((hypot(e - 1f, n - 3f) - 3.5f) / 19f).coerceIn(0f, 1f)
-        return -CAIDA * t * (2f - t)
+        val r = hypot(e - 1f, n - 3f)
+        val t = ((r - 3.5f) / 30f).coerceIn(0f, 1f)
+        val q = pueblo(e, n)
+        val barrio = ((q.y - 2f) / 8f).coerceIn(0f, 1f) * ((13f - q.x) / 4f).coerceIn(0f, 1f) * ((r - 3.5f) / 3f).coerceIn(0f, 1f)
+        return -CAIDA * t - BARRIO * barrio - BANCAL * enElBajo(e, n)
+    }
+
+    /** La cerca de la milpa, en el filo del bancal: empieza en [CERCA0] y corre hacia [CERCA_DIR]; el bajo queda hacia [CERCA_HACIA]. */
+    val CERCA0 = Offset(2.6f, 0.1f)
+    val CERCA_DIR = Offset(0.9985f, 0.0531f)
+    val CERCA_HACIA = Offset(0.0531f, -0.9985f)
+
+    /** Cuánto se mete (e, n) hacia la milpa desde el filo de la cerca, en metros (negativo: del lado de la plaza). */
+    fun alaCerca(e: Float, n: Float): Float = (e - CERCA0.x) * CERCA_HACIA.x + (n - CERCA0.y) * CERCA_HACIA.y
+
+    /**
+     * Cuánto está (e, n) dentro del bajo de la milpa: 0 en la plaza, 1 abajo. El talud, de 0.6 m, va del filo de la cerca
+     * hacia dentro; junto al muro del este queda una vereda alta de metro y medio (la del andador) y otra junto al del sur.
+     */
+    fun enElBajo(e: Float, n: Float): Float {
+        val d = alaCerca(e, n)
+        if (d <= 0.05f) return 0f
+        val q = pueblo(e, n)
+        val k = minOf(d - 0.05f, MURO_E - 1.6f - q.x, q.y - (MURO_SUR + 1.2f)) / 0.6f
+        return k.coerceIn(0f, 1f)
     }
 
     /** Una normal del mundo (este, arriba, norte) en los ejes de quien mira (derecha, arriba, adelante). */
@@ -154,47 +214,58 @@ internal object SitioColonos {
 
     // ---------------------------------------------------------------- El muro
 
-    /** La cara de dentro del muro del este (E constante) y del norte (N constante), y sus puntas. */
-    const val MURO_E = 26.6f
-    const val MURO_N = 26.5f
-    const val MURO_SUR = -8f
-    const val MURO_OESTE = 4f
-    /** El portón, en el muro del este (de N = 9.6 a 11.6) y el hueco del este hasta `muro_este`. */
-    const val PORTON_N = 10.6f
+    /**
+     * La cara de dentro del muro del este (E constante) y del norte (N constante), y sus puntas, **en los ejes del
+     * pueblo**: el pueblo es chico (del escalón al portón hay unos 19 m; a la esquina del nordeste, 33), y el muro del este
+     * sale grande por el borde derecho y baja en fuga hasta la esquina, hacia x = 120.
+     */
+    const val MURO_E = 14.5f
+    const val MURO_N = 31f
+    const val MURO_SUR = -3f
+    const val MURO_OESTE = -2f
+    /** El portón, en el muro del este (de N = 11.65 a 13.75, hacia x = 215) y el hueco del este (a su derecha, más cerca) hasta `muro_este`. */
+    const val PORTON_N = 12.7f
     const val PORTON_ANCHO = 2.1f
-    const val HUECO_DESDE = -0.6f
-    const val HUECO_HASTA = 3.4f
+    const val HUECO_DESDE = 6.6f
+    const val HUECO_HASTA = 10.2f
 
     /** La línea del pie del muro en el lienzo, de la izquierda (el muro del norte, detrás de las casas) a la derecha. */
     val PIE_DEL_MURO: List<Offset> by lazy {
-        val norte = (0..10).map { i -> val e = MURO_OESTE + (MURO_E - MURO_OESTE) * i / 10f; s(e, MURO_N) }
-        val este = (1..14).map { i -> val n = MURO_N + (MURO_SUR - MURO_N) * i / 14f; s(MURO_E, n) }
+        val norte = (0..10).map { i -> val e = MURO_OESTE + (MURO_E - MURO_OESTE) * i / 10f; sp(e, MURO_N) }
+        val este = (1..14).map { i -> val n = MURO_N + (MURO_SUR - MURO_N) * i / 14f; sp(MURO_E, n) }
         norte + este
     }
 
     /** La altura del pie del muro en la columna [x] del lienzo. */
     fun pieDelMuro(x: Float): Float = TrazosValle.alturaEn(PIE_DEL_MURO, x)
 
-    // ---------------------------------------------------------------- La plaza y lo alto
+    /** Si el punto (este, norte) del mundo está dentro del muro, con [margen] metros. */
+    fun dentro(e: Float, n: Float, margen: Float = 0f): Boolean {
+        val q = pueblo(e, n); return q.x < MURO_E - margen && q.y < MURO_N - margen && q.y > MURO_SUR + margen
+    }
 
-    val FOGATA = V3(10.4f, 0f, 4.3f)
+    // ---------------------------------------------------------------- La plaza y lo alto (en el mundo)
+
+    /** La fogata, en medio de la plaza, a unos 7.5 m: grande, con sus piedras, sus sillas y el barril de la radio. */
+    val FOGATA = v3(6.0f, 4.7f)
     val FOGATA_EN: Offset get() = s(FOGATA.x, FOGATA.z)
-    val POSTE = V3(8.25f, 0f, 7.9f)
+    /** El poste de la campana, entre la plaza y la casa nueva, junto al camino del portón: cruza el horizonte. */
+    val POSTE = v3(6.8f, 8.0f)
     const val POSTE_ALTO = 4.6f
-    val BARRIL = V3(11.7f, 0f, 5.1f)
+    val BARRIL = v3(5.0f, 6.2f)
 
-    /** La casa de la radio: su esquina de la antena y la antena (11.5 m, lo más alto del pueblo). */
-    val ANTENA = V3(23.6f, 0f, 15.6f)
-    const val ANTENA_ALTO = 12.4f
+    /** La casa de la radio: su esquina de la antena y la antena (12.4 m, lo más alto del pueblo). */
+    val ANTENA = v3(10.9f, 12.5f)
+    const val ANTENA_ALTO = 9.6f
     /** La torre del agua, fuera del muro del este, junto al tubo que baja a los filtros. */
-    val TORRE = V3(32f, 0f, 8.5f)
+    val TORRE = v3(19.5f, 12.0f)
     const val TORRE_ALTO = 10.8f
 
     /** Lo alto que la sombra de la tarde deja para el final, en el lienzo. */
     val PUNTA_ANTENA: Offset get() = s(ANTENA.x, ANTENA.z, ANTENA_ALTO)
     val TECHO_TANQUE: Offset get() = s(TORRE.x, TORRE.z, TORRE_ALTO + 0.4f)
     val PUNTA_POSTE: Offset get() = s(POSTE.x, POSTE.z, POSTE_ALTO)
-    val CUMBRE_MURO: Offset get() = s(MURO_E, PORTON_N, 2.2f)
+    val CUMBRE_MURO: Offset get() = sp(MURO_E, PORTON_N, 2.2f)
 }
 
 /**
@@ -221,6 +292,13 @@ internal class Caja(val e: Float, val n: Float, val ancho: Float, val fondo: Flo
     val k: Float get() = SitioColonos.k(e, n)
     val centro: Offset get() = p(0f, alto * 0.5f, 0f)
     val lejos: Float get() = SitioColonos.lejos(e, n)
+
+    companion object {
+        /** Una caja puesta con los ejes del pueblo: su centro y su [giro] (del este del pueblo hacia su norte). */
+        fun enElPueblo(e: Float, n: Float, ancho: Float, fondo: Float, alto: Float, giro: Float = 0f, caida: Float = 0.4f, pie: Float = 0f): Caja {
+            val w = SitioColonos.mundo(e, n); return Caja(w.x, w.y, ancho, fondo, alto, giro - SitioColonos.GIRO, caida, pie)
+        }
+    }
 
     /** Las cuatro caras de pared que se pueden ver, de la de atrás a la de delante: (nx, nz, cuatro esquinas a, b, c, d). */
     fun paredes(): List<Pair<V3, List<Offset>>> = buildList {
@@ -298,6 +376,12 @@ internal object PiezasColonos {
 
     /** Un trazo de [puntos] como línea. */
     fun linea(puntos: List<Offset>): Path = Path().apply { moveTo(puntos[0].x, puntos[0].y); for (q in puntos.drop(1)) lineTo(q.x, q.y) }
+
+    /** La forma de un palo de [a] a [b], con [medio] de cada lado: justo lo pintado, no el cielo de al lado. */
+    fun palo(a: Offset, b: Offset, medio: Float): Path {
+        val d = b - a; val n = Offset(-d.y, d.x) / d.getDistance().coerceAtLeast(0.01f) * medio
+        return poligono(a + n, b + n, b - n, a - n)
+    }
 
     /** Un frasco-farol: el cristal con su mecha encendida (la luz amarilla «que no llega lejos»). */
     fun DrawScope.farol(q: Offset, alto: Float, encendido: Float, noche: Float) {

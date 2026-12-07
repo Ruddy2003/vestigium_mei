@@ -51,13 +51,16 @@ internal object PuebloColonos {
      */
     internal class Casa(val cual: Cual, val caja: Caja, val propio: Color, val paneles: Int, val puerta: Float, val ventana: Float?, val chimenea: Offset?)
 
-    val GABINO = Caja(8.4f, 10.4f, 4.0f, 3.4f, 2.3f, 18f, 0.35f)
-    val AZUL = Caja(13.8f, 13.7f, 4.4f, 3.2f, 2.4f, 6f)
-    val RADIO = Caja(20.4f, 13.8f, 4.0f, 3.4f, 2.6f, 0f)
-    val GENERADOR = Caja(21.3f, 16.7f, 2.6f, 2.0f, 2.0f, 0f, 0.25f)
-    val COMUN = Caja(18.6f, 21.3f, 7.2f, 4.6f, 3.1f, 2f, 0.5f)
-    val NORTE = Caja(24.0f, 24.0f, 3.6f, 2.8f, 2.2f, -4f)
-    val NUEVA = Caja(23.5f, 6.9f, 3.0f, 2.6f, 2.2f, -90f, 0.3f)
+    // Con los ejes del pueblo: un puñado apretado a la izquierda de la plaza, en tres filas que bajan hacia el muro del
+    // norte (la de Gabino y la de la radio, cerca; la azul y el cuarto del generador; la común, la más grande, y la del
+    // norte, al fondo), y la nueva contra el muro del este.
+    val GABINO = Caja.enElPueblo(3.9f, 10.3f, 4.0f, 3.2f, 2.3f, 8f, 0.35f)
+    val RADIO = Caja.enElPueblo(9.2f, 10.8f, 4.0f, 3.4f, 2.6f, 3f)
+    val AZUL = Caja.enElPueblo(5.6f, 14.6f, 4.2f, 3.2f, 2.4f, -6f)
+    val GENERADOR = Caja.enElPueblo(11.6f, 13.9f, 2.4f, 2.0f, 2.0f, 3f, 0.25f)
+    val COMUN = Caja.enElPueblo(7.4f, 21.0f, 7.2f, 4.6f, 3.3f, 2f, 0.5f)
+    val NORTE = Caja.enElPueblo(12.5f, 20.0f, 2.8f, 2.6f, 2.2f, -4f)
+    val NUEVA = Caja.enElPueblo(12.6f, 16.7f, 3.0f, 2.6f, 2.2f, -90f, 0.3f)
 
     private val CASAS: List<Casa> = listOf(
         Casa(Cual.COMUN, COMUN, C.LAMINA, 6, -1.7f, 1.5f, Offset(2.4f, 0.9f)),
@@ -87,14 +90,35 @@ internal object PuebloColonos {
 
     /** El poste de la campana, como forma (la sombra de la tarde sube por él). */
     fun siluetaDelPoste(): Path {
-        val a = SitioColonos.s(SitioColonos.POSTE.x, SitioColonos.POSTE.z); val b = SitioColonos.PUNTA_POSTE
-        return poligono(a + Offset(-1.6f, 0f), a + Offset(1.6f, 0f), b + Offset(3.5f, -1f), b + Offset(-3.5f, -1f))
+        val p = SitioColonos.POSTE; val g = SitioColonos.suelo(p.x, p.z); val kk = SitioColonos.k(p.x, p.z)
+        fun q(alto: Float, de: Float = 0f) = SitioColonos.p(p.x - de * 0.47f, g + alto, p.z + de * 0.2f)
+        // Justo lo que pinta [PlazaColonos.poste]: el tronco, el brazo con su tornapunta y la bombona colgada. Una forma más
+        // ancha que el palo oscurece (o dora) el cielo de al lado y se lee como una columna.
+        val arriba = SitioColonos.POSTE_ALTO
+        val brazo = q(arriba - 0.35f, 1.1f); val w = 0.17f * kk; val fondo = brazo.y + 0.97f * kk
+        val bombona = poligono(Offset(brazo.x - w, brazo.y), Offset(brazo.x + w, brazo.y), Offset(brazo.x + w, fondo), Offset(brazo.x - w, fondo))
+        return union(listOf(
+            PiezasColonos.palo(SitioColonos.s(p.x, p.z), SitioColonos.PUNTA_POSTE, 0.1f * kk + 0.25f),
+            PiezasColonos.palo(q(arriba - 0.35f), brazo, 0.06f * kk + 0.25f),
+            PiezasColonos.palo(q(arriba - 1f), lerpO(q(arriba - 0.35f), brazo, 0.6f), 0.04f * kk + 0.25f),
+            bombona,
+        ))
     }
 
-    /** La antena de la casa de la radio, como forma. */
+    /** La antena de la casa de la radio, como forma: el mástil (sus dos largueros) y lo de arriba, como lo pinta [antena]. */
     fun siluetaDeLaAntena(): Path {
-        val a = SitioColonos.s(SitioColonos.ANTENA.x, SitioColonos.ANTENA.z); val b = SitioColonos.PUNTA_ANTENA
-        return poligono(a + Offset(-2f, 0f), a + Offset(2f, 0f), b + Offset(5f, -1.5f), b + Offset(-5f, -1.5f))
+        val a = SitioColonos.ANTENA; val g = SitioColonos.suelo(a.x, a.z); val alto = SitioColonos.ANTENA_ALTO
+        fun q(y: Float, d: Float = 0f) = SitioColonos.p(a.x + d * 0.47f, g + y, a.z - d * 0.88f)
+        val abajo = kotlin.math.abs(q(0f, 0.2f).x - q(0f, -0.2f).x) / 2f + 0.4f
+        val arriba = kotlin.math.abs(q(alto, 0.06f).x - q(alto, -0.06f).x) / 2f + 0.4f
+        val pie = q(0f); val punta = q(alto)
+        val formas = buildList {
+            add(poligono(pie + Offset(-abajo, 0f), pie + Offset(abajo, 0f), punta + Offset(arriba, 0f), punta + Offset(-arriba, 0f)))
+            for (lado in listOf(-1f, 1f)) add(PiezasColonos.palo(q(alto - 0.35f), q(alto + 0.7f, lado * 1.05f), 0.35f))
+            add(PiezasColonos.palo(q(alto - 1.4f, -0.15f), q(alto - 1.4f, 1.7f), 0.35f))
+            for (d in listOf(0.3f, 0.75f, 1.2f, 1.62f)) add(PiezasColonos.palo(q(alto - 1.68f, d), q(alto - 1.12f, d), 0.3f))
+        }
+        return union(formas)
     }
 
     /** La boca de la chimenea de [c] en el lienzo. */
@@ -159,15 +183,19 @@ internal object PuebloColonos {
         return poligono(izq + der.reversed())
     }
 
-    private val PORTON_CAMINO = listOf(Offset(10.6f, 5.1f), Offset(14.5f, 6.6f), Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.6f, 10.6f))
-    private val CAMINO_RUTH = listOf(Offset(2.4f, 1.6f), Offset(4.6f, 2.8f), Offset(7.0f, 4.0f), Offset(9.4f, 5.0f))
+    /** Los caminos (en el mundo): de la fogata al portón, rodeando la casa de la radio; del escalón de Ruth a la fogata; a la puerta de la milpa. */
+    val PORTON_CAMINO = listOf(Offset(8.2f, 2.8f), Offset(11.6f, 4.1f), Offset(14.8f, 5.7f), Offset(17.8f, 7.0f))
+    val CAMINO_RUTH = listOf(Offset(2.4f, 1.6f), Offset(4.0f, 2.0f), Offset(5.6f, 2.2f), Offset(6.7f, 2.3f))
+    private val CAMINO_MILPA = listOf(Offset(7.4f, 1.9f), Offset(8.0f, 1.1f), Offset(8.4f, 0.5f))
 
     private fun DrawScope.plazaGastada(v: VistaColonos, c: Color, arriba: Float) {
         val az = SitioColonos.fijo("plaza")
         val clara = v.p.por(lerp(c, C.CAL, 0.12f), arriba, 0.05f)
-        drawPath(ovalo(9.8f, 5.2f, 4.6f, 3.6f, az), clara.copy(alpha = 0.45f))
-        drawPath(ovalo(10.2f, 5.0f, 3.0f, 2.3f, az), clara.copy(alpha = 0.35f))
+        val f = SitioColonos.FOGATA
+        drawPath(ovalo(f.x + 0.4f, f.z + 0.5f, 3.6f, 2.2f, az), clara.copy(alpha = 0.45f))
+        drawPath(ovalo(f.x + 0.1f, f.z + 0.3f, 2.4f, 1.5f, az), clara.copy(alpha = 0.35f))
         drawPath(banda(CAMINO_RUTH, 1.3f), clara.copy(alpha = 0.4f))
+        drawPath(banda(CAMINO_MILPA, 0.9f), clara.copy(alpha = 0.3f))
         drawPath(banda(PORTON_CAMINO, 2.4f), clara.copy(alpha = 0.35f))
         // Las rodadas del carro, del portón a la plaza.
         val oscura = v.p.por(lerp(c, C.NEGRA, 0.35f), arriba, 0.05f).copy(alpha = 0.55f)
@@ -196,7 +224,7 @@ internal object PuebloColonos {
         }
         // Las piedras sueltas.
         repeat(46) {
-            val e = az.entre(4f, 26f); val n = az.entre(-1f, 25f); val q = g(e, n); val k = SitioColonos.k(e, n)
+            val w = SitioColonos.mundo(az.entre(2f, 14f), az.entre(0f, 28f)); val e = w.x; val n = w.y; val q = g(e, n); val k = SitioColonos.k(e, n)
             val r = az.entre(0.04f, 0.11f) * k
             drawOval(v.p.por(C.PIEDRA, -0.4f, 0.06f).copy(alpha = 0.7f), q + Offset(-r, -r * 0.2f), androidx.compose.ui.geometry.Size(r * 2f, r * 0.8f))
             drawOval(v.p.por(C.PIEDRA, 0.6f, 0.06f), q + Offset(-r * 0.8f, -r * 0.6f), androidx.compose.ui.geometry.Size(r * 1.4f, r * 0.6f))
@@ -207,7 +235,7 @@ internal object PuebloColonos {
     private fun DrawScope.charcos(v: VistaColonos) {
         val az = SitioColonos.fijo("charcos")
         val cielo = lerp(v.l.medio, v.l.alto, 0.35f)
-        for ((e, n) in listOf(12.2f to 6.7f, 8.2f to 6.3f, 20.5f to 9.2f, 9.0f to 5.0f, 23.0f to 10.0f, 6.0f to 3.6f)) {
+        for ((e, n) in listOf(12.6f to 4.6f, 5.2f to 3.2f, 15.6f to 6.1f, 9.0f to 3.3f, 18.0f to 8.0f, 4.4f to 1.9f)) {
             val re = az.entre(0.6f, 1.3f)
             drawPath(ovalo(e, n, re * 1.15f, re * 0.75f, az), lerp(C.BARRO, C.NEGRA, 0.35f).copy(alpha = 0.6f))
             drawPath(ovalo(e, n, re, re * 0.6f, az), lerp(cielo, Color.White, 0.08f).copy(alpha = 0.85f))
@@ -223,7 +251,7 @@ internal object PuebloColonos {
         val pisada = v.p.por(lerp(C.TIERRA, C.NIEVE_SOMBRA, 0.55f), arriba, 0.05f).copy(alpha = (0.75f - 0.35f * k).coerceIn(0.2f, 0.7f))
         drawPath(banda(CAMINO_RUTH, 0.8f), pisada)
         drawPath(banda(PORTON_CAMINO, 1.4f), pisada)
-        for (c in hoy(v.m)) drawPath(banda(listOf(c.caja.en(c.puerta, -c.caja.fondo / 2f - 0.3f).let { Offset(it.first, it.second) }, Offset(10.0f, 5.3f)), 0.6f), pisada.copy(alpha = pisada.alpha * 0.7f))
+        for (c in hoy(v.m)) drawPath(banda(listOf(c.caja.en(c.puerta, -c.caja.fondo / 2f - 0.3f).let { Offset(it.first, it.second) }, Offset(7.6f, 2.9f)), 0.6f), pisada.copy(alpha = pisada.alpha * 0.7f))
         // Al pie de las paredes, la nieve amontonada en azul.
         for (c in hoy(v.m)) for ((_, q) in c.caja.paredes()) drawLine(azul.copy(alpha = 0.55f), q[3] + Offset(0f, 1f), q[2] + Offset(0f, 1f), (0.25f * c.caja.k).coerceIn(1.5f, 4f))
     }

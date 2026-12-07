@@ -47,22 +47,25 @@ internal object MuroColonos {
     private val PORTON1 = PORTON0 + SitioColonos.PORTON_ANCHO
     private val HUECO0 = SitioColonos.HUECO_DESDE - MURO_SUR
     private val HUECO1 = SitioColonos.HUECO_HASTA - MURO_SUR
-    /** Lo que arde el 2 de agosto de 2029: el lado este al sur del portón (de N = −6.5 a 7.5). */
+    /** Lo que arde el 2 de agosto de 2029: el lado este al sur del portón, lo más cercano y grande (de N = −1.5 a 10.5). */
     private const val QUEMA0 = 1.5f
-    private const val QUEMA1 = 15.5f
+    private const val QUEMA1 = 13.5f
 
-    /** Dónde está el punto [s] del muro (este, norte). */
-    fun punto(s: Float): Pair<Float, Float> = if (s <= ESTE) MURO_E to (MURO_SUR + s) else (MURO_E - (s - ESTE)) to MURO_N
+    /** Dónde está el punto [s] del muro, en el mundo (este, norte). */
+    fun punto(s: Float): Pair<Float, Float> { val w = enElPueblo(s, 0f); return w.x to w.y }
+
+    /** El punto [s] del muro, [adentro] metros hacia el pueblo, en el mundo. */
+    private fun enElPueblo(s: Float, adentro: Float): Offset =
+        if (s <= ESTE) SitioColonos.mundo(MURO_E - adentro, MURO_SUR + s) else SitioColonos.mundo(MURO_E - (s - ESTE), MURO_N - adentro)
 
     /** El punto [s] del muro a [alto] metros, en el lienzo. */
     fun p(s: Float, alto: Float, adentro: Float = 0f): Offset {
-        val (e, n) = punto(s)
-        val (de, dn) = if (s <= ESTE) -adentro to 0f else 0f to -adentro
-        return SitioColonos.p(e + de, SitioColonos.suelo(e, n) + alto, n + dn)
+        val (e, n) = punto(s); val w = enElPueblo(s, adentro)
+        return SitioColonos.p(w.x, SitioColonos.suelo(e, n) + alto, w.y)
     }
 
-    /** La normal de la cara de dentro (este, arriba, norte) en [s]. */
-    fun normal(s: Float): V3 = if (s <= ESTE) V3(-1f, 0f, 0f) else V3(0f, 0f, -1f)
+    /** La normal de la cara de dentro (este, arriba, norte) en [s], en el mundo. */
+    fun normal(s: Float): V3 = SitioColonos.mundo(if (s <= ESTE) V3(-1f, 0f, 0f) else V3(0f, 0f, -1f))
 
     /** Los tramos, de la esquina del sureste a la del noroeste, fijos (no cambian con el día). */
     val TRAMOS: List<Tramo> by lazy {
@@ -70,19 +73,19 @@ internal object MuroColonos {
         val tipos = listOf(Tipo.LAMINA, Tipo.TABLAS, Tipo.PUERTA_COCHE, Tipo.TABLAS, Tipo.LETRERO, Tipo.LAMINA, Tipo.TABLAS, Tipo.CAJA_CAMION, Tipo.TABLAS,
             Tipo.PUERTA_AZUL, Tipo.LAMINA, Tipo.TABLAS, Tipo.ARMARIO, Tipo.TABLAS, Tipo.LAMINA, Tipo.PUERTA_COCHE, Tipo.TABLAS, Tipo.LAMINA, Tipo.TABLAS, Tipo.TABLAS)
         val lista = ArrayList<Tramo>(); var s = 0f; var i = 0
-        fun ancho(t: Tipo) = when (t) { Tipo.PUERTA_COCHE -> 1.3f; Tipo.PUERTA_AZUL -> 1.0f; Tipo.ARMARIO -> 1.6f; Tipo.LETRERO -> 3.4f; Tipo.CAJA_CAMION -> 3.8f; Tipo.LAMINA -> az.entre(1.8f, 2.8f); Tipo.TABLAS -> az.entre(1.8f, 3.4f); Tipo.PORTON -> 0f }
+        fun ancho(cual: Tipo) = when (cual) { Tipo.PUERTA_COCHE -> 1.3f; Tipo.PUERTA_AZUL -> 1.0f; Tipo.ARMARIO -> 1.6f; Tipo.LETRERO -> 3.4f; Tipo.CAJA_CAMION -> 3.8f; Tipo.LAMINA -> az.entre(1.8f, 2.8f); Tipo.TABLAS -> az.entre(1.8f, 3.4f); Tipo.PORTON -> 0f }
         while (s < LARGO - 0.01f) {
             if (s >= PORTON0 - 0.01f && s < PORTON1) { lista += Tramo(PORTON0, PORTON1, Tipo.PORTON, 2.5f, 99, false, false); s = PORTON1; continue }
             // El hueco del este se cierra con tablas (y la de la flecha): un tramo propio.
             if (s >= HUECO0 - 0.01f && s < HUECO1) { lista += Tramo(HUECO0, HUECO1, Tipo.TABLAS, 1.95f, 98, true, true); s = HUECO1; continue }
-            val t = tipos[i % tipos.size]; i++
-            var fin = (s + ancho(t)).coerceAtMost(LARGO)
+            val cual = tipos[i % tipos.size]; i++
+            var fin = (s + ancho(cual)).coerceAtMost(LARGO)
             if (s < HUECO0 && fin > HUECO0) fin = HUECO0
             if (s < PORTON0 && fin > PORTON0) fin = PORTON0
             if (fin - s < 0.5f) { lista.lastOrNull()?.let { lista[lista.size - 1] = Tramo(it.s0, fin, it.tipo, it.alto, it.semilla, it.quemable, it.enHueco) }; s = fin; continue }
-            val alto = when (t) { Tipo.CAJA_CAMION -> 2.35f; Tipo.PUERTA_COCHE -> 1.75f; Tipo.PUERTA_AZUL -> 2.05f; Tipo.ARMARIO -> 1.95f; else -> az.entre(1.8f, 2.2f) }
+            val alto = when (cual) { Tipo.CAJA_CAMION -> 2.35f; Tipo.PUERTA_COCHE -> 1.75f; Tipo.PUERTA_AZUL -> 2.05f; Tipo.ARMARIO -> 1.95f; else -> az.entre(1.8f, 2.2f) }
             val medio = (s + fin) / 2f
-            lista += Tramo(s, fin, t, alto, lista.size, medio in QUEMA0..QUEMA1, false)
+            lista += Tramo(s, fin, cual, alto, lista.size, medio in QUEMA0..QUEMA1, false)
             s = fin
         }
         // El orden de la piedra: lo quemado primero (de sur a norte), luego el resto del este, luego el norte.

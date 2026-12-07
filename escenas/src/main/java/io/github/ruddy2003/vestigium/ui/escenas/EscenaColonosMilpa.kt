@@ -38,22 +38,23 @@ import kotlin.math.hypot
 internal object MilpaColonos {
     private val C = ColorColonos
 
-    /** La cerca: empieza en [CERCA0] y corre en la dirección [DIR]; la milpa queda hacia [HACIA] (el sur). */
-    private val CERCA0 = Offset(2.6f, 0.1f)
-    private val DIR = Offset(0.971f, 0.2365f)
-    private val HACIA = Offset(0.2365f, -0.971f)
-    const val LARGO = 24.7f
+    /** La cerca: empieza en [CERCA0] y corre en la dirección [DIR]; la milpa queda hacia [HACIA] (el sur), en su bajo. */
+    private val CERCA0 = SitioColonos.CERCA0
+    private val DIR = SitioColonos.CERCA_DIR
+    private val HACIA = SitioColonos.CERCA_HACIA
+    /** Hasta el pie del muro del este (hacia x = 300 del lienzo). */
+    const val LARGO = 12.8f
     /** La puerta de la milpa, entre estos dos puntos de la cerca. */
     private const val PUERTA0 = 5.2f
     private const val PUERTA1 = 6.4f
-    /** Lo cercano de la milpa por debajo de esta x del lienzo es de calabazas (que el maíz no suba por la zona de los astros). */
-    private const val MARCO_X = 338f
 
-    val TROJE1 = Caja(19.8f, -1.4f, 2.5f, 2.3f, 2.2f, 13.7f, 0.35f, 0.7f)
-    val TROJE2 = Caja(22.6f, -0.7f, 2.5f, 2.3f, 2.2f, 13.7f, 0.35f, 0.7f)
-    private val CLARO = Offset(21.2f, -1.0f)
-    val CARRO = Offset(21.4f, 2.2f)
-    val POZO = Offset(9.2f, 2.9f)
+    // Al fondo del bajo, junto a la vereda del muro (con los ejes del pueblo): la segunda, cortada por el borde derecho.
+    // Van abajo, en la tierra de la milpa: el muro asoma por encima de sus techos.
+    val TROJE1 = Caja.enElPueblo(11.6f, 3.4f, 2.2f, 2.0f, 1.9f, -84f, 0.3f, 0.6f)
+    val TROJE2 = Caja.enElPueblo(11.8f, 0.9f, 2.2f, 2.0f, 1.9f, -94f, 0.3f, 0.6f)
+    private val CLARO: Offset = SitioColonos.mundo(11.7f, 2.2f)
+    val CARRO: Offset = SitioColonos.mundo(10.4f, 5.4f)
+    val POZO = Offset(11.2f, 2.4f)
 
     /** Un punto de la milpa: [a] metros a lo largo de la cerca y [d] hacia dentro. */
     fun w(a: Float, d: Float): Offset = CERCA0 + DIR * a + HACIA * d
@@ -71,9 +72,10 @@ internal object MilpaColonos {
             var a = 0.5f
             while (a < LARGO) {
                 val q = w(a, d)
-                if (q.x < 26.2f && q.y > -7.6f && hypot(q.x - CLARO.x, q.y - CLARO.y) > 3.8f) {
+                if (SitioColonos.dentro(q.x, q.y, 0.5f) && hypot(q.x - CLARO.x, q.y - CLARO.y) > 2.4f) {
                     val base = s(q); val z = SitioColonos.hondo(q.x, q.y)
-                    if (base.x in 238f..400f && !(z < 12f && base.x < MARCO_X)) lista += Mata(q, base, SitioColonos.k(q.x, q.y), z, fila * 100 + (a * 10).toInt())
+                    // Lo cercano es de calabazas: ninguna caña suelta gigante en el primer plano.
+                    if (base.x in 296f..430f && z > 3.2f) lista += Mata(q, base, SitioColonos.k(q.x, q.y), z, fila * 100 + (a * 10).toInt())
                 }
                 a += if (SitioColonos.hondo(q.x, q.y) < 9f) 0.55f else 0.7f
             }
@@ -86,6 +88,7 @@ internal object MilpaColonos {
     fun DrawScope.milpa(v: VistaColonos) {
         val forma = tierra(v)
         clipPath(forma) { surcos(v) }
+        talud(v)
         val maiz = v.maiz; val alto = EscenaColonos.alturaDelMaiz(v.m)
         val cosas = ArrayList<Pair<Float, () -> Unit>>()
         if (!v.encierro && alto > 0.01f) {
@@ -109,13 +112,37 @@ internal object MilpaColonos {
     /** La tierra negra de la milpa (con nieve, blanca), recortada entre la cerca y el borde derecho. */
     private fun DrawScope.tierra(v: VistaColonos): Path {
         val cerca = (0..10).map { i -> s(w(LARGO * i / 10f, 0f)) }
-        val lejos = (1..8).map { i -> val n = 5.9f - 13.9f * i / 8f; SitioColonos.s(26.6f, n) }
+        val lejos = (1..8).map { i -> SitioColonos.sp(SitioColonos.MURO_E - 1.5f, 6.0f - 9.5f * i / 8f) }
         val forma = poligono(cerca + lejos + listOf(Offset(440f, 180f), Offset(440f, ALTO + 10f), Offset(390f, ALTO + 10f), s(w(0f, 0.6f)), s(w(0f, 0.3f))))
         val arriba = v.luzDe(V3(0f, 1f, 0f))
         val negra = lerp(C.NEGRA, C.TIERRA, 0.3f)
         drawPath(forma, Brush.verticalGradient(listOf(v.pincelEn(Offset(300f, 160f)).por(negra, arriba, 0.1f), v.pincelEn(Offset(330f, 260f)).por(negra, arriba, 0f)), startY = 150f, endY = ALTO))
         if (v.nieve > 0.03f) drawPath(forma, Brush.verticalGradient(listOf(v.pincelEn(Offset(300f, 160f)).por(C.NIEVE, arriba, 0.08f), v.pincelEn(Offset(330f, 260f)).por(C.NIEVE, arriba, 0f)), startY = 150f, endY = ALTO), alpha = (0.4f + 0.6f * v.nieve).coerceIn(0f, 1f))
         return forma
+    }
+
+    /**
+     * El bancal: el talud de piedra redonda del arroyo que sostiene la plaza sobre el bajo de la milpa, bajo la cerca. Se
+     * ve de canto: una franja de piedras a hiladas, con la tierra entre ellas y la mata que sale en las juntas.
+     */
+    private fun DrawScope.talud(v: VistaColonos) {
+        val arriba = (0..12).map { i -> s(w(LARGO * i / 12f, 0.02f)) }
+        val abajo = (0..12).map { i -> s(w(LARGO * i / 12f, 0.7f)) }
+        val pinta = v.pintaCerca(V3(HACIA.x, 0.5f, HACIA.y), Offset(310f, 200f))
+        drawPath(poligono(arriba + abajo.reversed()), pinta(lerp(C.TIERRA, C.NEGRA, 0.35f)))
+        val az = SitioColonos.fijo("bancal")
+        for (hilada in 0 until 3) {
+            val d = 0.12f + 0.2f * hilada
+            var a = az.entre(0f, 0.3f)
+            while (a < LARGO) {
+                val q = w(a, d); val c = s(q, 0f); val kk = SitioColonos.k(q.x, q.y); val r = az.entre(0.1f, 0.16f) * kk
+                if (c.y < ALTO + r) {
+                    drawOval(pinta(lerp(C.PIEDRA, C.NEGRA, 0.3f)), c + Offset(-r, -r * 0.5f), Size(r * 2f, r * 1.1f))
+                    drawOval(pinta(lerp(C.PIEDRA, C.CAL, az.entre(0f, 0.2f))), c + Offset(-r * 0.85f, -r * 0.55f), Size(r * 1.6f, r * 0.8f))
+                }
+                a += az.entre(0.26f, 0.4f)
+            }
+        }
     }
 
     /** Los surcos: el lomo de cada fila con su lado de luz y el fondo oscuro; recién abiertos, más marcados y húmedos. */
@@ -125,7 +152,7 @@ internal object MilpaColonos {
         val hondo = v.caraCerca(if (nieve > 0.4f) C.NIEVE_SOMBRA else lerp(C.NEGRA, Color.Black, 0.25f), V3(0.3f, 0.8f, 0.5f), Offset(320f, 200f))
         for (fila in 0 until 13) {
             val d = 0.1f + 0.9f * fila
-            val lomo = (0..12).map { i -> w(LARGO * i / 12f, d) }.filter { it.x < 26.4f && it.y > -7.8f }.map { s(it) }
+            val lomo = (0..12).map { i -> w(LARGO * i / 12f, d) }.filter { SitioColonos.dentro(it.x, it.y, 0.2f) }.map { s(it) }
             if (lomo.size < 2) continue
             val ancho = (0.18f * SitioColonos.k(w(4f, d).x, w(4f, d).y)).coerceIn(0.6f, 6f)
             drawPath(PiezasColonos.linea(lomo.map { it + Offset(0f, ancho * 0.35f) }), hondo.copy(alpha = if (frescos) 0.7f else 0.45f), style = Stroke(ancho))
@@ -228,8 +255,8 @@ internal object MilpaColonos {
         val az = SitioColonos.fijo("calabazas")
         val seca = mes == 10 || v.maiz == Maiz.SECO || v.maiz == Maiz.RASTROJO
         val verde = if (seca) lerp(C.MAIZ, C.ESPIGA, 0.55f) else lerp(C.MAIZ, Color(0xFF3E6A34), 0.35f)
-        val hojas = (0 until 26).map { val a = az.entre(0.4f, 9f); val d = az.entre(0.3f, 2.6f); w(a, d) }
-            .filter { s(it).x < MARCO_X + 12f && s(it).x > 250f }
+        val hojas = (0 until 34).map { val a = az.entre(0.2f, 8.5f); val d = az.entre(0.3f, 3.6f); w(a, d) }
+            .filter { s(it).x > 262f && SitioColonos.hondo(it.x, it.y) < 10f }
             .sortedByDescending { SitioColonos.hondo(it.x, it.y) }
         // La mata, pegada a la tierra: una sombra baja debajo de todas las hojas, que las asienta.
         for (q in hojas) { val pie = s(q); val r = 0.36f * SitioColonos.k(q.x, q.y); drawOval(v.pincelEn(pie).por(lerp(verde, C.NEGRA, 0.6f), -0.6f, 0f).copy(alpha = 0.45f * crece), pie + Offset(-r, -r * 0.3f), Size(r * 2f, r * 0.55f)) }
@@ -286,7 +313,7 @@ internal object MilpaColonos {
 
     /** Un tramo de la cerca, de palos con dos alambres; la puerta de tablas en su sitio. */
     fun DrawScope.cerca(v: VistaColonos, a0: Float, a1: Float) {
-        val n = V3(-0.2365f, 0f, 0.971f)
+        val n = V3(-HACIA.x, 0f, -HACIA.y)
         for (a in listOf(a0, a1)) {
             val q = w(a, 0f); val pie = s(q); val k = SitioColonos.k(q.x, q.y); val top = s(q, 1.25f)
             val pinta = v.pintaCerca(n, pie)
