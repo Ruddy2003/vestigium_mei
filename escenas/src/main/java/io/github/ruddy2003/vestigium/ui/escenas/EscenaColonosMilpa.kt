@@ -191,7 +191,13 @@ internal object MilpaColonos {
         drawPath(poligono(arriba + abajo.reversed()), pinta(lerp(C.TIERRA, C.NEGRA, 0.45f)))
         // Al pie del bordo, del lado de la milpa: una franja de sombra blanda.
         val pie = (0..12).map { i -> s(w(LARGO * i / 12f, 0.55f)) }
-        drawPath(poligono(abajo + pie.reversed()), pinta(lerp(C.NEGRA, C.TIERRA, 0.2f)).copy(alpha = 0.4f))
+        drawPath(poligono(abajo + pie.reversed()), pinta(if (v.nieve > 0.15f) C.NIEVE_SOMBRA else lerp(C.NEGRA, C.TIERRA, 0.2f)).copy(alpha = 0.4f))
+        // Con nieve, el bordo blanco: su cara en sombra azul y el filo claro; las piedras, con su gorro.
+        val nieve = (0.35f + 0.65f * v.nieve).coerceAtMost(1f)
+        if (v.nieve > 0.15f) {
+            drawPath(poligono(arriba + abajo.reversed()), pinta(C.NIEVE_SOMBRA).copy(alpha = nieve))
+            drawPath(poligono(arriba + (12 downTo 0).map { i -> s(w(LARGO * i / 12f, 0.12f)) }), pinta(C.NIEVE).copy(alpha = nieve))
+        }
         val az = SitioColonos.fijo("bancal")
         // Piedra de arroyo a hueso, apretada y desigual: grandes y chicas, unas metidas en la tierra, sin hilera de cuentas.
         for (hilada in 0 until 1) {
@@ -203,6 +209,7 @@ internal object MilpaColonos {
                     val tono = lerp(lerp(C.PIEDRA, C.TIERRA, az.entre(0.3f, 0.65f)), C.NEGRA, az.entre(0.05f, 0.25f))
                     drawOval(pinta(lerp(tono, C.NEGRA, 0.35f)), c + Offset(-r * ancho, -r * alto * 0.85f), Size(r * ancho * 2f, r * alto * 2f))
                     drawOval(pinta(tono), c + Offset(-r * ancho * 0.85f, -r * alto), Size(r * ancho * 1.6f, r * alto * 1.5f))
+                    if (v.nieve > 0.15f) drawOval(pinta(C.NIEVE).copy(alpha = nieve), c + Offset(-r * ancho * 0.75f, -r * alto * 1.15f), Size(r * ancho * 1.5f, r * alto * 0.85f))
                 }
                 a += az.entre(0.18f, 0.36f)
             }

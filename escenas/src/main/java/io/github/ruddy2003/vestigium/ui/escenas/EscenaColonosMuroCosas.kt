@@ -105,15 +105,22 @@ internal object MuroCosasColonos {
 
     /**
      * Una capa del fuego: el lomo de la llama a lo largo del tramo, con el borde de arriba suave (una curva que pasa por
-     * todas las alturas sin quebrarse: sin dientes) y dos o tres lenguas más altas, tumbadas hacia donde va el viento.
+     * todas las alturas sin quebrarse: sin dientes) y dos o tres lenguas: bultos redondos y anchos (campanas de medio
+     * metro), en el mismo sitio en las tres capas, tumbados hacia donde va el viento (más cuanto más altos: sin picos).
      */
+    @Suppress("UNUSED_PARAMETER")
     private fun DrawScope.llama(t: Tramo, alto: Float, k: Float, sube: Float, alfa: Float, colores: List<Color>, az: Azar) {
-        val s0 = t.s0 - 0.1f; val s1 = t.s1 + 0.1f
-        val pasos = ((s1 - s0) / 0.35f).toInt().coerceIn(3, 12)
+        // Cada tramo se mete un poco en los de al lado y baja poco en sus puntas: el fuego de dos tramos seguidos es uno.
+        val s0 = t.s0 - 0.25f; val s1 = t.s1 + 0.25f; val largo = s1 - s0
+        val sitio = SitioColonos.fijo("lenguas", t.semilla)
+        val lenguas = (0 until 1 + (sitio.real() * 3f).toInt()).map { Triple(s0 + largo * sitio.entre(0.15f, 0.85f), sitio.entre(0.22f, 0.6f), sitio.entre(0.3f, 1f)) }
+        val lomo = sitio.entre(0.25f, 0.38f)
+        val pasos = (largo / 0.1f).toInt().coerceIn(8, 40)
         val tope = (0..pasos).map { i ->
-            val u = i / pasos.toFloat(); val orilla = (minOf(u, 1f - u) * 4f).coerceAtMost(1f)
-            val lengua = if (i % 3 == 1 && az.real() < 0.75f) az.entre(0.6f, 1.1f) else 0f
-            MuroColonos.p(s0 + (s1 - s0) * u, alto + sube * orilla * (az.entre(0.22f, 0.45f) + lengua)) + Offset(0.35f * k * sube * orilla * lengua, 0f)
+            val u = i / pasos.toFloat(); val s = s0 + largo * u; val orilla = 0.5f + 0.5f * (minOf(u, 1f - u) * 4f).coerceAtMost(1f)
+            val bultos = lenguas.sumOf { (c, ancho, h) -> val d = (s - c) / ancho; (h * kotlin.math.exp(-d * d)).toDouble() }.toFloat()
+            val sobre = sube * orilla * (lomo + 0.05f * kotlin.math.sin(u * 11f + lomo * 20f) + bultos)
+            MuroColonos.p(s, alto + sobre) + Offset(0.12f * k * sobre, 0f)
         }
         val raiz = (0..pasos).map { i -> MuroColonos.p(s0 + (s1 - s0) * i / pasos.toFloat(), alto * 0.55f) }
         val forma = Path().apply {
