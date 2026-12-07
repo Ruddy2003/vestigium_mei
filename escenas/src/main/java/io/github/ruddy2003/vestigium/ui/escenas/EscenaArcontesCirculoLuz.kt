@@ -87,7 +87,7 @@ internal object LuzCirculo {
      */
     fun DrawScope.sombras(v: VistaCirculo) {
         if (v.lampara != CirculoArcontes.Lampara.ENCENDIDA) return
-        val contornos = vigas() + CosasCirculo.contornos(v) + RuedoCirculo.contornos(v) + deLaLampara(v)
+        val contornos = vigas() + CosasCirculo.contornos(v) + RuedoCirculo.contornos(v) + deLaLampara(v) + ObjetosCirculo.contornos(v)
         val l = v.luzDeLasSombras
         val centro = CamCirculo.p(v.llama)
         capaSombra(rayoFijo(0.5f, 30f, 0.85f, ColorCirculo.SOMBRA)) { c ->

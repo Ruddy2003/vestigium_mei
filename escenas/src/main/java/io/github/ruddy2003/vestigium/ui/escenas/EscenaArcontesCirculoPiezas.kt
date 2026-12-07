@@ -13,9 +13,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.rayoFijo
 import io.github.ruddy2003.vestigium.vidas.Azar
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -64,10 +62,13 @@ internal object CamCirculo {
     fun forma(puntos: List<V3>): Path = poligono(puntos.map { p(it) })
 
     /** El punto del suelo que se ve en [en] (para la luz del gato). */
-    fun enElSuelo(en: Offset): V3 {
-        val z = F * OJO / (en.y - CY).coerceAtLeast(20f)
+    fun enElSuelo(en: Offset): V3 = enAltura(en, 0f)
+
+    /** El punto a [alto] metros del suelo que se ve en [en] (el gato en el poyo pisa a su altura, no en el suelo de detrás). */
+    fun enAltura(en: Offset, alto: Float): V3 {
+        val z = F * (OJO - alto) / (en.y - CY).coerceAtLeast(20f)
         val x = (en.x - CX) * z / F
-        return V3(CU + x * RX + z * FX, 0f, CV + x * RZ + z * FZ)
+        return V3(CU + x * RX + z * FX, alto, CV + x * RZ + z * FZ)
     }
 }
 
@@ -223,21 +224,13 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
 
     fun c(w: V3, propio: Long, n: V3): Color = c(w, Color(propio), n)
 
-    /**
-     * Las luces de un sitio, para lo que se pinta con `Pincel` (los objetos del día): su ambiente es la luz que llega ahí a
-     * algo que mira arriba y a quien mira; la sombra la tumba la lámpara, hacia fuera del ruedo.
-     */
+    /** Las luces de un sitio, para lo que se pinta con las piezas de la biblioteca (el humo): su ambiente es la luz que llega ahí a algo que mira arriba y a quien mira. */
     fun luces(w: V3): Luces {
         val luz = c(w, Color.White, V3(0f, 0.6f, 1f))
         val f = fuera
         return Luces(alto = f.alto, medio = f.medio, bajo = f.bajo, ambiente = luz, bruma = Color(0xFF2A2234), brumaFuerza = 0.5f, solX = 0.5f,
             solAltura = -1f, solColor = f.solColor, solFuerza = 0f, lunaX = f.lunaX, lunaAltura = f.lunaAltura, estrellas = 0f, noche = 0.9f,
             nublado = f.nublado, eclipse = 0f)
-    }
-
-    fun pincel(w: V3): Pincel {
-        val lat = if (llama.x >= w.x) 0.8f else -0.8f
-        return Pincel(luces(w), rayoFijo(lat, 30f, 0.5f * fuerza, ColorCirculo.SOMBRA), 0.3f * fuerza, ColorCirculo.LUZ)
     }
 
     companion object {
@@ -297,8 +290,11 @@ internal object PiezasCirculo {
     /** Un plano del cuarto donde caen las sombras: el suelo, el techo y las dos paredes que se ven. */
     enum class Plano { SUELO, TECHO, VENTANA, PUERTA }
 
-    private fun eje(w: V3, p: Plano): Float = when (p) { Plano.SUELO, Plano.TECHO -> w.y; Plano.VENTANA -> w.z; Plano.PUERTA -> w.x }
+    /** El eje que es fijo en cada plano (0, x; 1, y; 2, z) y cuánto vale. */
+    private fun ejeDe(p: Plano): Int = when (p) { Plano.SUELO, Plano.TECHO -> 1; Plano.VENTANA -> 2; Plano.PUERTA -> 0 }
     private fun valor(p: Plano): Float = when (p) { Plano.SUELO -> 0f; Plano.TECHO -> CuartoCirculo.ALTO; Plano.VENTANA -> 0f; Plano.PUERTA -> 0f }
+    private fun V3.en(e: Int): Float = if (e == 0) x else if (e == 1) y else z
+    private fun V3.sinEje(e: Int): V3 = if (e == 0) V3(0f, y, z) else if (e == 1) V3(x, 0f, z) else V3(x, y, 0f)
 
     /**
      * La sombra que la luz en [luz] echa de un contorno ([contorno], en metros) sobre el [plano]: cada punto se lleva por el
@@ -307,11 +303,14 @@ internal object PiezasCirculo {
      * además de lado, tanto más cuanto más lejos queda de lo que la tumba: la sombra se estira hacia ese lado. Devuelve null
      * si no cae nada.
      */
-    fun sombraEn(plano: Plano, luz: V3, contorno: List<V3>, estira: V3? = null): Path? {
-        val la = eje(luz, plano); val hacia = valor(plano) - la
+    fun sombraEn(plano: Plano, luz: V3, contorno: List<V3>, estira: V3? = null): Path? = sombraEn(ejeDe(plano), valor(plano), luz, contorno, estira)
+
+    /** Lo mismo sobre cualquier plano de los ejes: donde el eje [e] (0, x; 1, y; 2, z) vale [valor] (la cara de una cosa, como el poyo). */
+    fun sombraEn(e: Int, valor: Float, luz: V3, contorno: List<V3>, estira: V3? = null): Path? {
+        val la = luz.en(e); val hacia = valor - la
         if (kotlin.math.abs(hacia) < 0.01f) return null
         val signo = if (hacia > 0f) 1f else -1f
-        fun f(q: V3) = (eje(q, plano) - la) * signo - 0.012f
+        fun f(q: V3) = (q.en(e) - la) * signo - 0.012f
         // Sutherland–Hodgman contra el semiespacio de lo que va hacia el plano.
         val dentro = ArrayList<V3>()
         for (i in contorno.indices) {
@@ -323,20 +322,14 @@ internal object PiezasCirculo {
         if (dentro.size < 3) return null
         val hl = CamCirculo.hondo(luz)
         val puntos = dentro.map { q ->
-            var t = (hacia / (eje(q, plano) - la)).coerceIn(0f, 14f)
+            var t = (hacia / (q.en(e) - la)).coerceIn(0f, 14f)
             val hq = CamCirculo.hondo(q)
             if (hq < hl) t = minOf(t, (hl - 0.45f) / (hl - hq))
             val s = luz + (q - luz) * t
-            CamCirculo.p(if (estira == null) s else s + enPlano(estira, plano) * (s - q).largo())
+            // Con viento, corrida de lado sin salirse del plano.
+            CamCirculo.p(if (estira == null) s else s + estira.sinEje(e) * (s - q).largo())
         }
         return poligono(puntos)
-    }
-
-    /** [w] sin lo que se sale del [plano] (lo que queda tendido en él). */
-    private fun enPlano(w: V3, plano: Plano): V3 = when (plano) {
-        Plano.SUELO, Plano.TECHO -> V3(w.x, 0f, w.z)
-        Plano.VENTANA -> V3(w.x, w.y, 0f)
-        Plano.PUERTA -> V3(0f, w.y, w.z)
     }
 
     /**

@@ -145,10 +145,15 @@ internal object RuedoCirculo {
         val orden = SITIOS.sortedByDescending { CamCirculo.hondo(it.centro) }
         val hondoLampara = CamCirculo.hondo(v.base)
         var lamparaPintada = false
+        val hondoGrande = ObjetosCirculo.hondo(v.m)
+        var grandePintado = false
         for (s in orden) {
-            if (!lamparaPintada && CamCirculo.hondo(s.centro) < hondoLampara) { lamparaYLoSuyo(v); lamparaPintada = true }
+            val hondo = CamCirculo.hondo(s.centro)
+            if (!grandePintado && hondo < hondoGrande) { with(ObjetosCirculo) { grande(v) }; grandePintado = true }
+            if (!lamparaPintada && hondo < hondoLampara) { lamparaYLoSuyo(v); lamparaPintada = true }
             sitio(v, s, vacio == s.i)
         }
+        if (!grandePintado) with(ObjetosCirculo) { grande(v) }
         if (!lamparaPintada) lamparaYLoSuyo(v)
     }
 
@@ -382,10 +387,10 @@ internal object RuedoCirculo {
         }
     }
 
-    /** Lo de nuestro sitio: el zurrón del viaje, las noches que vuelve; y la tabla con las hojas, desde que lee él. */
+    /** Lo de nuestro sitio: el zurrón del viaje, las noches que vuelve; y el objeto chico del día, en el suelo de delante. */
     private fun DrawScope.nuestroSitio(v: VistaCirculo) {
         if (CirculoArcontes.zurron(v.m)) zurron(v)
-        with(ObjetosCirculo) { objetos(v) }
+        with(ObjetosCirculo) { chico(v) }
     }
 
     /**

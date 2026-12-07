@@ -9,11 +9,13 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.ruddy2003.vestigium.ui.escenas.AnimGato
+import io.github.ruddy2003.vestigium.ui.escenas.CamCirculo
 import io.github.ruddy2003.vestigium.ui.escenas.CirculoArcontes
 import io.github.ruddy2003.vestigium.ui.escenas.CirculoArcontes.Cae
 import io.github.ruddy2003.vestigium.ui.escenas.CirculoArcontes.Fuera
 import io.github.ruddy2003.vestigium.ui.escenas.CirculoArcontes.Hojas
 import io.github.ruddy2003.vestigium.ui.escenas.CirculoArcontes.Lampara
+import io.github.ruddy2003.vestigium.ui.escenas.CosasCirculo
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes.Cuadro
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes.Lugar
@@ -23,6 +25,8 @@ import io.github.ruddy2003.vestigium.ui.escenas.ObjetosArcontes
 import io.github.ruddy2003.vestigium.ui.escenas.ObjetosCirculo
 import io.github.ruddy2003.vestigium.ui.escenas.RuedoCirculo
 import io.github.ruddy2003.vestigium.ui.escenas.TipoAncla
+import io.github.ruddy2003.vestigium.ui.escenas.V3
+import io.github.ruddy2003.vestigium.ui.escenas.VistaCirculo
 import io.github.ruddy2003.vestigium.ui.escenas.gatoQuieto
 import io.github.ruddy2003.vestigium.ui.escenas.lienzo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
@@ -256,14 +260,31 @@ class EscenaArcontesCirculoPrueba {
         }
     }
 
-    @Test fun losObjetosDelDiaTienenSuSitioYNoSeDibujanTodavia() {
+    @Test fun losObjetosDelDiaTienenSuSitioYDejanElMirador() {
         val m = momento("2027-05-05")
+        val mirador = CosasCirculo.MIRADOR
         for (o in ObjetosArcontes.TODOS) {
             val mo = Momento(m.ficha.copy(objeto = o), 20.0)
             assertEquals(o, o !in ObjetosCirculo.YA_EN_EL_CUARTO, ObjetosCirculo.sale(mo))
             val objeto = EscenaArcontes.anclas(mo).single { it.tipo == TipoAncla.OBJETO }
             assertEquals(o, if (o in ObjetosArcontes.GRANDES) 322f else ObjetosCirculo.xChico(mo), objeto.x, 0f)
+            if (o !in ObjetosArcontes.GRANDES) continue
+            // El grande pisa fuera del ruedo, entre los sitios de detrás y el 6, y a la izquierda del mirador del gato.
+            val s = ObjetosCirculo.sitio(o)
+            val pie = CamCirculo.p(s.pie)
+            assertTrue(o, pie.x < mirador.x - 25f && pie.y > mirador.y + 30f && pie.x in 0f..ANCHO)
+            assertTrue(o, ObjetosCirculo.hondo(mo) in CamCirculo.hondo(RuedoCirculo.SITIOS[6].centro)..CamCirculo.hondo(RuedoCirculo.SITIOS[3].centro))
+            val luz = ObjetosCirculo.luz(VistaCirculo(mo), s.pie + V3(0f, 0.3f, 0f))
+            assertTrue(o, luz.lumbreDesde < 0f && luz.p.calida in 0.2f..1f && luz.luna in 0f..1f)
+            // Su sombra va con las de la lámpara (la red, casi transparente, no tiene).
+            assertEquals(o, if (o == "red") 0 else 1, ObjetosCirculo.contornos(VistaCirculo(mo)).size)
         }
+        // A las 19:00 el trapo es de cobre: sin luz fría en los objetos; desde la hora azul, sí.
+        val chico = Momento(m.ficha.copy(objeto = "cuchillo", clima = Clima.DESPEJADO), 19.0)
+        assertEquals(0f, ObjetosCirculo.luz(VistaCirculo(chico), ObjetosCirculo.SOPORTE).luna, 0f)
+        assertTrue(ObjetosCirculo.luz(VistaCirculo(Momento(chico.ficha, 20.67)), ObjetosCirculo.SOPORTE).luna > 0f)
+        // El día de la lámpara y el del cesto no se pinta otro: son los del cuarto.
+        for (o in listOf("lampara", "cesto")) assertFalse(o, ObjetosCirculo.sale(Momento(m.ficha.copy(objeto = o), 20.0)))
         // Desde que hay hojas en el cuarto, el objeto «hojas» ya está.
         val conHojas = momento(LocalDate.parse(primerDia("hojas_29")).plusDays(5).toString())
         assertFalse(ObjetosCirculo.sale(Momento(conHojas.ficha.copy(objeto = "hojas"), 20.0)))

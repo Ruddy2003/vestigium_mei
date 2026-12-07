@@ -364,7 +364,8 @@ internal object CirculoArcontes {
 
     fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val v = VistaCirculo(m, ligera = true)
-        val w = CamCirculo.enElSuelo(en)
+        // Arriba del suelo del gato, en el poyo (el mirador): la luz de ahí, no la del suelo que se vería detrás, fuera del cuarto.
+        val w = if (en.y < PISO_GATO - 40f) CamCirculo.enAltura(en, CosasCirculo.POYO_ALTO) else CamCirculo.enElSuelo(en)
         val aqui = v.c(w + V3(0f, 0.25f, 0f), Color.White, V3(0f, 0.5f, 1f))
         val lumbre = v.cuanto(w + V3(0f, 0.25f, 0f), V3(0f, 0.4f, 1f))
         val filo = lerp(v.colorFuera, ColorArcontes.LLAMA, (lumbre * 3f).coerceIn(0f, 1f))
