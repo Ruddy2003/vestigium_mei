@@ -17,7 +17,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.POSTE
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.POSTE_ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.humo
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.llama
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
@@ -280,13 +279,48 @@ internal object PlazaColonos {
     fun DrawScope.vivo(v: VistaColonos, reloj: Float) {
         val f = HorasColonos.fogata(v.m); val c = SitioColonos.FOGATA_EN + Offset(0f, -1f); val kk = k(FOGATA.x, FOGATA.z)
         when (f) {
-            Fogata.GRANDE -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 1f); for (i in 0 until 3) llama(c + Offset((i - 1) * 0.35f * kk, 0f), (1.3f - 0.25f * (i % 2)) * kk, reloj, i); chispas(v, c, kk, reloj, 9); humo(v.l, c + Offset(0f, -1.6f * kk), 50f, 7f, reloj, 0.3f, 0.25f, 0.1f, 61, 7, 0.5f) }
-            Fogata.LLAMAS -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 0.8f); llama(c, 0.7f * kk, reloj, 1); llama(c + Offset(0.25f * kk, 0f), 0.5f * kk, reloj, 2); chispas(v, c, kk, reloj, 5); humo(v.l, c + Offset(0f, -0.8f * kk), 34f, 5f, reloj, 0.3f, 0.2f, 0.1f, 62, 6, 0.4f) }
+            Fogata.GRANDE -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 1f); lumbre(c + Offset(0f, 0.4f), 1.15f * kk, 1.45f * kk, reloj, 1); chispas(v, c, kk, reloj, 9); humo(v.l, c + Offset(0f, -1.6f * kk), 50f, 7f, reloj, 0.3f, 0.25f, 0.1f, 61, 7, 0.5f) }
+            Fogata.LLAMAS -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 0.8f); lumbre(c + Offset(0f, 0.4f), 0.8f * kk, 0.8f * kk, reloj, 2); chispas(v, c, kk, reloj, 5); humo(v.l, c + Offset(0f, -0.8f * kk), 34f, 5f, reloj, 0.3f, 0.2f, 0.1f, 62, 6, 0.4f) }
             Fogata.BRASAS -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 0.65f); chispas(v, c, kk, reloj, 2) }
             Fogata.HUMEA -> humo(v.l, c, 28f, 4f, reloj, 0.35f, 0.18f, 0.1f, 63, 5, 0.35f)
             Fogata.APAGADA -> Unit
         }
         if (EscenaColonos.hoyEs(v.m, "jabon")) humo(v.l, c + Offset(0f, -0.9f * kk), 24f, 6f, reloj, 0.2f, 0f, 0.1f, 64, 6, 0.5f)
+    }
+
+    /**
+     * Las llamas de la fogata, pintadas como las del muro que arde: tres capas (la masa roja, las lenguas naranjas y el
+     * corazón amarillo), cada una de lenguas desiguales, más altas al centro, que se mecen y se tuercen; juntas por abajo
+     * (los valles no bajan hasta la leña) y deshechas en el rescoldo, sin raya de corte.
+     */
+    private fun DrawScope.lumbre(c: Offset, ancho: Float, alto: Float, reloj: Float, semilla: Int) {
+        val capas = listOf(
+            Triple(1f, 0.6f, listOf(Color(0xFF9A2414), Color(0xFFD8461C), Color(0xFFF07A2A))),
+            Triple(0.78f, 0.9f, listOf(Color(0xFFD23A18), Color(0xFFF2742A), Color(0xFFFFB24A))),
+            Triple(0.45f, 0.95f, listOf(Color(0xFFFFB84E), Color(0xFFFFDC8A), Color(0xFFFFF2C8))))
+        for ((j, capa) in capas.withIndex()) {
+            val (escala, alfa, colores) = capa
+            val az = SitioColonos.fijo("lumbre", semilla, j)
+            val w = ancho * (0.5f + 0.5f * escala); val n = if (j == 2) 3 else 4; val izq = c.x - w / 2f
+            val forma = androidx.compose.ui.graphics.Path().apply {
+                moveTo(izq, c.y)
+                for (i in 0 until n) {
+                    val a = izq + w * i / n; val b = izq + w * (i + 1) / n; val m = (a + b) / 2f
+                    val centro = 1f - kotlin.math.abs((m - c.x) / (w / 2f)) * 0.55f
+                    val fase = reloj * (4.2f + 0.9f * i) + i * 1.9f + semilla + j * 0.7f
+                    val h = alto * escala * centro * az.entre(0.6f, 1.15f) * (0.86f + 0.14f * sin(fase))
+                    val q = Offset(m + alto * escala * (0.1f * sin(fase * 0.7f) + 0.06f), c.y - h)
+                    val ya = if (i == 0) c.y else c.y - alto * escala * 0.22f
+                    val yb = if (i == n - 1) c.y else c.y - alto * escala * 0.22f
+                    cubicTo(a, ya - (ya - q.y) * 0.5f, q.x - (b - a) * 0.25f, q.y + h * 0.3f, q.x, q.y)
+                    cubicTo(q.x + (b - a) * 0.15f, q.y + h * 0.35f, b, yb - (yb - q.y) * 0.45f, b, yb)
+                }
+                lineTo(izq + w, c.y); close()
+            }
+            val arriba = c.y - alto * escala * 1.2f
+            drawPath(forma, Brush.verticalGradient(0f to colores[0].copy(alpha = alfa), 0.45f to colores[1].copy(alpha = alfa), 0.8f to colores[2].copy(alpha = alfa),
+                1f to colores[2].copy(alpha = alfa * 0.3f), startY = arriba, endY = c.y))
+        }
     }
 
     /**

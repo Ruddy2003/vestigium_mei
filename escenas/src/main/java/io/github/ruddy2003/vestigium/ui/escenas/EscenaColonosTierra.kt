@@ -120,7 +120,11 @@ internal object TierraColonos {
         val k = SitioColonos.k(ZANJA[2].x, ZANJA[2].y)
         drawPath(poligono(izq + der.reversed()), v.p.por(lerp(tierra, C.NEGRA, 0.3f), -0.4f, 0.04f).copy(alpha = 0.6f))
         val agua = v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA
-        if (agua) drawPath(PiezasColonos.linea(medio), lerp(v.l.medio, Color.White, 0.25f).copy(alpha = 0.8f), style = Stroke((0.12f * k).coerceIn(0.8f, 3f)))
+        if (agua) {
+            // El agua turbia que corre: el cielo apagado en tramos, no una raya blanca seguida.
+            val brillo = lerp(lerp(v.l.medio, tierra, 0.35f), Color.White, 0.08f)
+            for (j in 0 until 16 step 3) drawPath(PiezasColonos.linea(medio.subList(j, (j + 2).coerceAtMost(16) + 1)), brillo.copy(alpha = 0.5f), style = Stroke((0.09f * k).coerceIn(0.6f, 2.2f)))
+        }
         else if (v.nieve > 0.3f) drawPath(PiezasColonos.linea(medio), v.p.por(C.NIEVE_SOMBRA, -0.2f, 0.04f), style = Stroke((0.14f * k).coerceIn(0.8f, 3f)))
         val (lejos, cerca) = if (izq[8].y < der[8].y) izq to der else der to izq
         drawPath(PiezasColonos.linea(lejos), v.p.por(lerp(tierra, C.CAL, 0.3f), arriba + 0.5f, 0.04f).copy(alpha = 0.7f), style = Stroke((0.04f * k).coerceIn(0.4f, 2f)))

@@ -97,25 +97,34 @@ internal object MuroCosasColonos {
         for ((escala, alfa, colores) in capas) {
             val pasos = ((t.s1 - t.s0) / (0.55f * escala.coerceAtLeast(0.7f))).toInt().coerceAtLeast(2)
             val bajo = alto * (if (escala > 1.1f) 0.12f else if (escala < 1f) 0.8f else 0.55f)
-            val base = (0..pasos).map { i -> MuroColonos.p(t.s0 + (t.s1 - t.s0) * i / pasos, bajo + az.entre(-0.08f, 0.08f)) }
+            // Los pies de las lenguas, a trechos desiguales (unas anchas, otras angostas), no de regla.
+            val trechos = (0 until pasos).map { az.entre(0.5f, 1.6f) }.let { w -> val suma = w.sum(); w.runningFold(0f) { acc, x -> acc + x / suma } }
+            // Un poco más allá de las orillas del tramo, para que se junte con el de al lado sin costura.
+            val s0 = t.s0 - 0.12f; val s1 = t.s1 + 0.12f
+            val base = trechos.map { u -> MuroColonos.p(s0 + (s1 - s0) * u, bajo + az.entre(-0.08f, 0.08f)) }
+            // Unas lenguas altas y torcidas por el viento; otras, lomos bajos y redondos donde la llama se junta.
+            val lomo = (0 until pasos).map { az.real() < 0.35f }
             val puntas = (0 until pasos).map { i ->
-                val sm = t.s0 + (t.s1 - t.s0) * (i + az.entre(0.3f, 0.7f)) / pasos
-                MuroColonos.p(sm, alto + brio * escala * az.entre(0.35f, 1.25f) * (if (i % 3 == 1) 1.45f else 1f)) + Offset(az.entre(0.05f, 0.35f) * k * escala, 0f)
+                val sm = s0 + (s1 - s0) * (trechos[i] + (trechos[i + 1] - trechos[i]) * az.entre(0.3f, 0.7f))
+                val orilla = if (i == 0 || i == pasos - 1) 0.55f else 1f              // en las orillas del tramo, más bajas
+                val sube = brio * escala * az.entre(0.35f, 1.25f) * orilla * (if (lomo[i]) 0.45f else if (i % 3 == 1) 1.45f else 1f)
+                MuroColonos.p(sm, alto + sube) + Offset(az.entre(0.1f, 0.25f) * k * sube, 0f)
             }
             val lengua = Path().apply {
                 moveTo(base[0].x, base[0].y)
                 for (i in 0 until pasos) {
                     val a = base[i]; val b = base[i + 1]; val q = puntas[i]; val w = b.x - a.x
-                    cubicTo(a.x - w * 0.1f, a.y - (a.y - q.y) * 0.55f, q.x - w * 0.22f, q.y + (a.y - q.y) * 0.3f, q.x, q.y)
-                    cubicTo(q.x + w * 0.12f, q.y + (b.y - q.y) * 0.35f, b.x + w * 0.1f, b.y - (b.y - q.y) * 0.5f, b.x, b.y)
+                    val ronda = if (lomo[i]) 0.45f else 0f                              // lo redondo del lomo
+                    cubicTo(a.x - w * 0.1f, a.y - (a.y - q.y) * (0.55f + ronda), q.x - w * (0.22f + ronda), q.y + (a.y - q.y) * (0.3f - ronda * 0.5f), q.x, q.y)
+                    cubicTo(q.x + w * (0.12f + ronda), q.y + (b.y - q.y) * (0.35f - ronda * 0.5f), b.x + w * 0.1f, b.y - (b.y - q.y) * (0.5f + ronda), b.x, b.y)
                 }
-                val fin = MuroColonos.p(t.s1, bajo * 0.9f); val ini = MuroColonos.p(t.s0, bajo * 0.9f)
+                val fin = MuroColonos.p(s1, bajo * 0.9f); val ini = MuroColonos.p(s0, bajo * 0.9f)
                 lineTo(fin.x, fin.y); lineTo(ini.x, ini.y); close()
             }
             val arriba = puntas.minOf { it.y }; val abajo = base.maxOf { it.y }
             // Por abajo se deshace en las tablas que arden: sin raya de corte.
-            val pie = if (escala > 1.1f) 0f else if (escala < 1f) 0.45f else 0.2f
-            drawPath(lengua, Brush.verticalGradient(0f to colores[0].copy(alpha = alfa), 0.45f to colores[1].copy(alpha = alfa), 0.75f to colores[2].copy(alpha = alfa), 1f to colores[2].copy(alpha = alfa * pie), startY = arriba, endY = abajo))
+            val pie = if (escala > 1.1f) 0f else if (escala < 1f) 0.12f else 0.06f
+            drawPath(lengua, Brush.verticalGradient(0f to colores[0].copy(alpha = alfa), 0.35f to colores[1].copy(alpha = alfa), 0.55f to colores[2].copy(alpha = alfa), 1f to colores[2].copy(alpha = alfa * pie), startY = arriba, endY = abajo))
         }
     }
 

@@ -21,7 +21,7 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 /**
  * Las nubes del llano (`revision_1_colonos.md`, punto 7): **nubes largas que corren hacia el este**, con la base plana
  * y su sombra debajo, más chicas y más planas cuanto más cerca de la raya (la lejanía también está en el cielo); y en
- * las tardes de verano, **la torre de una tormenta** lejos, con su yunque. Nada de borbotones redondos repetidos. Los
+ * las tardes de verano, **la torre de una tormenta** lejos, ancha y de tope plano. Nada de borbotones redondos repetidos. Los
  * días de velos y de jirones, los de la biblioteca (`paisaje/Cielo.kt`), que ya son largos; la lluvia, la tormenta y la
  * nieve, sus estratos de siempre.
  */
@@ -33,30 +33,30 @@ internal object NubesColonos {
         val az = Azar(Semilla.de(semilla, "nubes largas"))
         when (v.clima) {
             Clima.DESPEJADO -> if (variante >= 2) nubes(l, H, v.clima, semilla) else largas(v, az, if (variante == 0) 4 else 2, 0f)
-            Clima.VIENTO -> largas(v, az, 5, 0.05f, estiradas = 1.6f)
+            Clima.VIENTO -> largas(v, az, 6, 0.05f, estiradas = 1.9f, grosor = 0.4f)
             Clima.NUBES -> largas(v, az, 8, 0.25f)
             Clima.LLUVIA, Clima.TORMENTA, Clima.NIEVE, Clima.NIEBLA, Clima.POLVO, Clima.SIN_CLIMA -> nubes(l, H, v.clima, semilla)
         }
         if (torre(v, az)) torreDeTormenta(v, az)
     }
 
-    /** Hay torre de tormenta en las tardes de verano: los días nublados y algunos despejados, de las 14 a las 20. */
+    /** Hay torre de tormenta en las tardes de verano: los días nublados y algunos despejados, de las 14 a las 20 (los de tormenta, no: la tormenta ya está encima). */
     private fun torre(v: VistaColonos, az: Azar): Boolean {
         val mes = v.m.ficha.dia.substring(5, 7).toInt(); val h = v.m.hora
         if (mes !in 6..9 || h < 14.0 || h > 20.0 || v.encierro) return false
-        return v.clima == Clima.NUBES || v.clima == Clima.TORMENTA || (v.clima == Clima.DESPEJADO && az.real() < 0.4f)
+        return v.clima == Clima.NUBES || (v.clima == Clima.DESPEJADO && az.real() < 0.4f)
     }
 
     /**
      * [cuantas] nubes largas: las altas, grandes y espesas; las bajas, junto a la raya, chicas y planas. [carga], de 0 a 1,
-     * lo grises que vienen; [estiradas], más de 1 con viento.
+     * lo grises que vienen; [estiradas], más de 1 con viento, y [grosor], menos de 1 (el viento las adelgaza en jirones).
      */
-    private fun DrawScope.largas(v: VistaColonos, az: Azar, cuantas: Int, carga: Float, estiradas: Float = 1f) {
+    private fun DrawScope.largas(v: VistaColonos, az: Azar, cuantas: Int, carga: Float, estiradas: Float = 1f, grosor: Float = 1f) {
         val lista = (0 until cuantas).map {
             val alto = az.real()                                          // 0, junto a la raya; 1, arriba
             val y = H - 8f - 78f * alto * alto - az.entre(0f, 6f)
             val largo = (40f + 160f * alto) * az.entre(0.7f, 1.3f) * estiradas
-            Triple(Offset(az.entre(-60f, ANCHO - 20f), y), largo, (3f + 12f * alto) * az.entre(0.75f, 1.2f))
+            Triple(Offset(az.entre(-60f, ANCHO - 20f), y), largo, (3f + 12f * alto) * az.entre(0.4f, 1.2f) * grosor)
         }.sortedByDescending { it.first.y }                               // de la raya (detrás) a lo alto (delante)
         for ((pie, largo, grueso) in lista) nubeLarga(v, pie, largo, grueso, az, carga)
     }

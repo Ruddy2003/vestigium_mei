@@ -354,7 +354,7 @@ internal object LuzColonos {
     fun DrawScope.nubesQuePasan(v: VistaColonos) {
         val lista = nubes(v.m, v.l)
         if (lista.isNotEmpty()) {
-            val c = lerp(v.r.color, Color(0xFF6668AE), 0.3f)
+            val c = lerp(v.r.color, Color(0xFF6668AE), 0.18f)
             drawIntoCanvas { tela ->
                 tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.6f * v.r.fuerza / 0.72f).coerceIn(0f, 1f) })
                 clipPath(tierra(v)) { for (s in lista) manchaDeNube(s, v.m.azar("nube", s.semilla), c) }
@@ -381,7 +381,7 @@ internal object LuzColonos {
             Triple(s.c + Offset(s.rx * az.entre(-0.2f, 0.3f), s.ry * az.entre(0.3f, 0.55f)), s.rx * az.entre(0.3f, 0.45f), s.ry * 0.6f))
         for ((centro, rx, ry) in lobulos) {
             withTransform({ scale(1f, ry / rx, centro) }) {
-                drawCircle(Brush.radialGradient(0f to c, 0.55f to c, 1f to c.copy(alpha = 0f), center = centro, radius = rx), rx, centro)
+                drawCircle(Brush.radialGradient(0f to c, 0.3f to c, 0.7f to c.copy(alpha = 0.45f), 1f to c.copy(alpha = 0f), center = centro, radius = rx), rx, centro)
             }
         }
     }
