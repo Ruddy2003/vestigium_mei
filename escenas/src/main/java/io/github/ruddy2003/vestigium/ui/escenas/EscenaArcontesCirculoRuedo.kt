@@ -25,8 +25,7 @@ import kotlin.math.sqrt
 /**
  * El ruedo y la puerta: el círculo contado sin personas. Las esteras de junco y los pellejos, en elipse alrededor de la
  * lámpara, cada sitio con lo suyo (un cuenco, un manto doblado, el odre del barquero, las madejas azules de Judit, el cojín
- * de Ismael contra la pared); **las sandalias en fila junto a la puerta atrancada**, cada par distinto y puesto a su manera,
- * con las lamparillas de camino; **la lámpara**, de barro, pequeña como una mano, en su piedra, con el cuenco de taparla a
+ * de Ismael contra la pared; las sandalias, aparte, en [SandaliasCirculo]); **la lámpara**, de barro, pequeña como una mano, en su piedra, con el cuenco de taparla a
  * mano y la aceitera; y, desde `hojas_29`, la tabla con las hojas de papiro, la caña y el tintero de hollín.
  */
 internal object RuedoCirculo {
@@ -53,8 +52,10 @@ internal object RuedoCirculo {
     /** El radio del ruedo: ocho sitios pegados, a un metro de la lámpara (se sientan rodilla con rodilla). */
     const val RADIO = 0.95f
 
-    /** El ancho de una estera (de quien se sienta hacia la lámpara). */
+    /** El ancho de una estera (de quien se sienta hacia la lámpara); lo que alzan la estera y la lana del pellejo (para la franja). */
     const val ANCHO_ESTERA = 0.66f
+    const val ALTO_ESTERA = 0.03f
+    const val ALTO_PELLEJO = 0.07f
 
     /**
      * Los ocho sitios, uno cada 45° **[Diseño propio]**: el 0, el nuestro, queda fuera, debajo del borde (ahí estamos
@@ -136,66 +137,6 @@ internal object RuedoCirculo {
 
     fun tabla(m: Momento): V3 = if (CirculoArcontes.leeEleazar(m)) TABLA_NUESTRA else TABLA_ISMAEL
 
-    // ---------------------------------------------------------------- Las sandalias
-
-    /**
-     * Las sandalias junto a la puerta: un par por cada uno de dentro, en fila al pie de la pared, cada par a su manera (uno
-     * bien puesto, otro con una vuelta, otro separado); con lluvia, con barro. Y las lamparillas de camino, apagadas.
-     */
-    fun DrawScope.sandalias(v: VistaCirculo) {
-        val n = CirculoArcontes.sandalias(v.m)
-        val az = Azar(7700L)
-        val barro = CirculoArcontes.mantosMojados(v.m)
-        val cueros = listOf(ColorCirculo.CUERO, Color(0xFF9A7048), Color(0xFF5E4030), Color(0xFFB08A5A), ColorCirculo.CUERO, Color(0xFF6E4A2E), Color(0xFFA27A50), Color(0xFF4E3A2C))
-        for (i in (0 until n).reversed()) {
-            val z = 0.62f + 0.125f * i + az.entre(-0.02f, 0.02f)
-            val x = 0.18f + az.entre(0f, 0.1f) + (if (i % 3 == 2) 0.08f else 0f)
-            val giro = az.entre(-0.5f, 0.5f) + (if (i == 4) 1.2f else 0f)
-            val cuero = if (barro) lerp(cueros[i], Color(0xFF3A2A20), 0.35f) else cueros[i]
-            for (lado in listOf(-1f, 1f)) {
-                val separa = if (i == 6) 0.11f else 0.055f
-                val c = V3(x + az.entre(-0.02f, 0.02f), 0.004f, z + lado * separa)
-                val g = giro + az.entre(-0.15f, 0.15f) + (if (i == 2 && lado > 0f) 2.6f else 0f)
-                suela(v, c, g, cuero, volteada = i == 5 && lado > 0f)
-            }
-        }
-        for (k in 0 until CirculoArcontes.lamparillasDeCamino(v.m)) {
-            val w = V3(0.2f + 0.09f * (k % 2), 0f, 1.56f + 0.07f * k)
-            lamparita(v, w, apagada = true)
-        }
-        if (CirculoArcontes.cuencoDeLaEntrada(v.m)) {
-            vasija(v, CUENCO_DE_LA_ENTRADA, listOf(0f to 0.1f, 0.05f to 0.17f, 0.08f to 0.19f), lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.CAL, 0.2f), boca = lerp(Color(0xFF2E3A4E), v.colorFuera, 0.3f))
-        }
-    }
-
-    /** Una suela de sandalia con su tira, tendida en el suelo (o volteada, la suela arriba). */
-    private fun DrawScope.suela(v: VistaCirculo, c: V3, giro: Float, cuero: Color, volteada: Boolean) {
-        val largo = 0.125f; val ancho = 0.045f
-        val a = V3(cos(giro), 0f, sin(giro)); val b = V3(-sin(giro), 0f, cos(giro))
-        val puntos = (0 until 10).map { i ->
-            val t = i / 10f * 6.2832f
-            val ensancha = if (cos(t) > 0f) 1f else 0.82f
-            c + a * (largo * cos(t)) + b * (ancho * sin(t) * ensancha)
-        }
-        val forma = TrazoArcontes.suave(puntos.map { CamCirculo.p(it) }, cerrar = true, tension = 0.5f)
-        drawPath(forma, v.c(c, if (volteada) lerp(cuero, ColorCirculo.CAL, 0.12f) else lerp(cuero, ColorCirculo.HOLLIN, 0.15f), ARRIBA))
-        drawPath(forma, v.c(c, lerp(cuero, ColorCirculo.CAL, 0.3f), ARRIBA).copy(alpha = 0.6f), style = Stroke(0.5f))
-        if (!volteada) {
-            // La tira: del dedo a los lados del talón (en «Y», no en cruz).
-            val dedo = CamCirculo.p(c + a * (largo * 0.55f)); val iz = CamCirculo.p(c + b * (ancho * 0.9f) - a * (largo * 0.1f)); val de = CamCirculo.p(c - b * (ancho * 0.9f) - a * (largo * 0.1f))
-            val tira = v.c(c + V3(0f, 0.02f, 0f), lerp(cuero, ColorCirculo.CAL, 0.2f), V3(0.3f, 0.6f, 0.7f))
-            drawLine(tira, dedo, iz, 0.6f, StrokeCap.Round); drawLine(tira, dedo, de, 0.6f, StrokeCap.Round)
-        }
-    }
-
-    /** Una lamparita de barro (de camino, apagada; o la del nicho). */
-    private fun DrawScope.lamparita(v: VistaCirculo, w: V3, apagada: Boolean) {
-        val k = CamCirculo.k(w); val p = CamCirculo.p(w + V3(0f, 0.02f, 0f))
-        drawOval(v.c(w + V3(0f, 0.03f, 0f), ColorCirculo.BARRO_COCIDO, V3(0.5f, 0.6f, 0.6f)), p - Offset(0.05f * k, 0.022f * k), Size(0.1f * k, 0.035f * k))
-        drawLine(v.c(w, ColorCirculo.BARRO_COCIDO, ARRIBA), p + Offset(0.04f * k, -0.005f * k), p + Offset(0.07f * k, -0.012f * k), 0.035f * k, StrokeCap.Round)
-        if (apagada) drawCircle(ColorCirculo.HOLLIN, 0.4f, p + Offset(0.07f * k, -0.013f * k))
-    }
-
     // ---------------------------------------------------------------- El ruedo
 
     fun DrawScope.ruedo(v: VistaCirculo) {
@@ -239,7 +180,7 @@ internal object RuedoCirculo {
             charco(v, propio, 0.75f)
             // Lo gastado donde se sientan: más oscuro y liso, hacia fuera.
             manchaEnPlano(c - bb * (ancho * 0.12f) + e, aa * (largo * 0.3f), bb * (ancho * 0.28f), lerp(propio, ColorCirculo.HOLLIN, 0.45f), 0.3f, 0.6f, suma = false)
-            with(VentanaCirculo) { franjaSobreLoTendido(v) }
+            with(FranjaCirculo) { franjaSobreLoTendido(v, ALTO_ESTERA, 0.7f) }
             trama(v, c + e, aa, bb, largo, ancho, propio)
         }
         // El canto que se ve (el largo más cerca de quien mira), con su grueso, y los cabos sueltos de las dos puntas.
@@ -294,7 +235,7 @@ internal object RuedoCirculo {
         val lado = (v.llama - c).let { it * (1f / it.largo()) }
         val cerca = c + lado * 0.28f; val lejos = c - lado * 0.28f
         drawPath(forma, Brush.linearGradient(0f to v.c(lejos, propio, V3(0f, 1f, 0f)), 1f to v.c(cerca, lerp(propio, Color.White, 0.08f), V3(lado.x, 0.8f, lado.z)), start = CamCirculo.p(lejos), end = CamCirculo.p(cerca)))
-        clipPath(forma) { charco(v, propio, 0.5f); with(VentanaCirculo) { franjaSobreLoTendido(v) } }
+        clipPath(forma) { charco(v, propio, 0.5f); with(FranjaCirculo) { franjaSobreLoTendido(v, ALTO_PELLEJO, 0.3f) } }
         // La lana gruesa del borde hace sombra en el suelo; dentro, los rizos (arcos cortos, el lado de la lámpara claro).
         val kc = CamCirculo.k(c)
         drawPath(forma, v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.45f), ARRIBA).copy(alpha = 0.4f), style = Stroke(0.012f * kc))

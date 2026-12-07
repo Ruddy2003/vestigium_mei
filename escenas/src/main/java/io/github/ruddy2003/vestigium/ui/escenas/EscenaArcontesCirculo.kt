@@ -340,8 +340,8 @@ internal object CirculoArcontes {
         with(CuartoCirculo) { puerta(v); suelo(v) }
         with(LuzCirculo) { luzEnElCuarto(v); sombras(v) }
         with(CosasCirculo) { colgadas(v); dePared(v); delSuelo(v) }
-        with(RuedoCirculo) { sandalias(v) }
-        with(VentanaCirculo) { franjaFria(v) }
+        with(SandaliasCirculo) { sandalias(v) }
+        with(FranjaCirculo) { franjaFria(v) }
         with(RuedoCirculo) { ruedo(v) }
         with(LuzCirculo) { aire(v) }
     }

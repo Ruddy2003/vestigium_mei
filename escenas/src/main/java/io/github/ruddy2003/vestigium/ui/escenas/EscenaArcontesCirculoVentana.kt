@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -26,7 +25,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.vidas.Azar
 import kotlin.math.abs
 import kotlin.math.sin
@@ -77,7 +75,7 @@ internal object VentanaCirculo {
     }
 
     /** La rendija: entre el borde izquierdo del trapo y el derrame (de un dedo arriba a un palmo abajo). Y lo de debajo, si el trapo es corto. */
-    private fun huecosAbiertos(corto: Boolean, abre: Float = 0f): List<List<V3>> {
+    fun huecosAbiertos(corto: Boolean, abre: Float = 0f): List<List<V3>> {
         val h = huecoEn(TRAPO_Z); val z = TRAPO_Z
         val b = bordeDelTrapo(corto, abre)
         val rendija = listOf(V3(h[0], h[3], z), b[0], b[8], b[7], b[6], V3(h[0], b[6].y, z))
@@ -222,7 +220,7 @@ internal object VentanaCirculo {
     }
 
     /** La rama de la higuera fuera, en el plano de [z]: de abajo a la izquierda (lo que se ve por la rendija) a arriba a la derecha. */
-    private fun ramaDeHiguera(z: Float): List<V3> = listOf(en(-0.25f, 0.18f, z), en(0.15f, 0.4f, z), en(0.55f, 0.62f, z), en(1.05f, 0.86f, z))
+    fun ramaDeHiguera(z: Float): List<V3> = listOf(en(-0.25f, 0.18f, z), en(0.15f, 0.4f, z), en(0.55f, 0.62f, z), en(1.05f, 0.86f, z))
 
     /** La rama de la higuera que cruza la rendija: oscura contra el cielo, con hojas, higos o pelada según el mes. */
     private fun DrawScope.higuera(v: VistaCirculo) {
@@ -429,134 +427,6 @@ internal object VentanaCirculo {
         val forma = CamCirculo.forma(r)
         drawPath(forma, Color(0xFF3A2E30).copy(alpha = (0.18f + 0.14f * k).coerceIn(0f, 1f)))
         drawPath(forma, Color(0xFF2A2026).copy(alpha = 0.35f), style = Stroke(0.6f))
-    }
-
-    // ---------------------------------------------------------------- La franja fría
-
-    /**
-     * La franja fría **[Diseño propio]**: la rendija proyectada por la luz de fuera ([CirculoArcontes.direccionFria]) sobre la
-     * pared de la puerta y el suelo, cada trozo recortado a su plano; en el aire, el haz tenue con su polvo. Con luna, la
-     * sombra de la rama la corta. La noche del sello, blanca con borde violeta.
-     */
-    fun DrawScope.franjaFria(v: VistaCirculo) {
-        val f = franja(v) ?: return
-        for (plano in listOf(PiezasCirculo.Plano.PUERTA, PiezasCirculo.Plano.SUELO)) clipPath(CuartoCirculo.formaDe(plano)) { franjaEn(f, plano) }
-        haz(v, f.d, f.rendija, f.color, f.k)
-    }
-
-    /**
-     * La franja sobre lo que está tendido en el suelo (las esteras, los pellejos), que se pintan después que ella: quien
-     * llama ya recortó a su forma. Así la luz de la rendija cae también encima del ruedo.
-     */
-    fun DrawScope.franjaSobreLoTendido(v: VistaCirculo) {
-        val f = franja(v) ?: return
-        if (f.cae == CirculoArcontes.Cae.SUELO) franjaEn(f, PiezasCirculo.Plano.SUELO)
-    }
-
-    /** Lo que hace falta para pintar la franja de esta noche (o null si no hay). */
-    private class Franja(val d: V3, val color: Color, val k: Float, val rendija: List<V3>, val grieta: Boolean, val plata: Boolean,
-        val cae: CirculoArcontes.Cae, val dondeCae: V3, val nitida: Boolean)
-
-    private fun franja(v: VistaCirculo): Franja? {
-        if (!CirculoArcontes.hayFranja(v.m) && !CirculoArcontes.grieta(v.m)) return null
-        val (color0, k) = colorDeLaRendija(v)
-        val fuera = CirculoArcontes.fuera(v.m)
-        // A las 19:00 la franja es rosada (el cobre del ocaso, aclarado); en la hora azul, de un azul hondo.
-        val color = when {
-            CirculoArcontes.grieta(v.m) -> color0
-            fuera == CirculoArcontes.Fuera.COBRE -> lerp(color0, Color(0xFFFF7A86), 0.65f)
-            fuera == CirculoArcontes.Fuera.AZUL -> lerp(color0, Color(0xFF4A64D0), 0.35f)
-            else -> color0
-        }
-        val (cae, dondeCae) = CirculoArcontes.franja(v.m)
-        return Franja(CirculoArcontes.direccionFria(v.m), color, k, huecosAbiertos(false)[0].map { it.copy(z = -0.01f) }, CirculoArcontes.grieta(v.m),
-            fuera == CirculoArcontes.Fuera.PLATA, cae, dondeCae, directa(v) >= 0.6f)
-    }
-
-    /**
-     * La franja en un [plano] (sin recortar): la mancha blanda donde cae, la raya con su filo y, con luna, en el suelo, **la
-     * mancha de plata** (la luna atraviesa el trapo entero: la ventana tendida en el suelo, blanda, que cruza el ruedo) con
-     * la sombra de la rama de la higuera dentro.
-     */
-    private fun DrawScope.franjaEn(f: Franja, plano: PiezasCirculo.Plano) {
-        val d = f.d; val k = f.k; val color = f.color
-        val enLaPuerta = plano == PiezasCirculo.Plano.PUERTA
-        fun alPlano(q: V3) = q + d * (if (enLaPuerta) -q.x / d.x else -q.y / d.y)
-        val caida = f.rendija.map { alPlano(it) }
-        val forma = poligono(caida.map { CamCirculo.p(it) })
-        val aqui = enLaPuerta == (f.cae == CirculoArcontes.Cae.PARED)
-        if (f.plata && !f.grieta && !enLaPuerta && d.y < -0.05f) lunaEnElSuelo(f, listOf(en(0f, 0f), en(1f, 0f), en(1f, 1f), en(0f, 1f)).map { alPlano(it) },
-            ramaDeHiguera(-MURO - 0.2f).map { alPlano(it) })
-        // La mancha blanda alrededor (la luz del cielo entra ancha) y, dentro, la franja con su filo. Sin luz directa (el
-        // cielo azul después de ponerse el sol) la rendija dibuja una raya blanda, ancha y sin filo.
-        val ancha = if (f.nitida) 1f else 1.5f
-        if (aqui) {
-            val (e1, e2) = if (enLaPuerta) V3(0f, 0f, 0.42f) to V3(0f, 0.95f, 0f) else V3(d.x, 0f, d.z).unidad() * 0.8f to V3(-d.z, 0f, d.x).unidad() * 0.38f
-            manchaEnPlano(f.dondeCae, e1 * ancha, e2 * ancha, color, ((if (f.nitida) 0.62f else 0.55f) * k).coerceIn(0f, 1f), 0.5f)
-        }
-        if (f.nitida) {
-            // Con luna, la raya de la rendija es solo lo más vivo de la mancha de plata (no un blanco que deslumbra).
-            val viva = if (f.plata) 0.36f else if (f.grieta) 0.72f else 0.5f
-            // El ocaso en la pared: la raya es ancha y rosada (la rendija más la tela de su orilla, que también deja pasar),
-            // pintada encima y no sumada (sumada se quemaba a blanco); dentro, lo más vivo.
-            if (!f.plata && !f.grieta && enLaPuerta) {
-                val cz = caida.map { it.z }.average().toFloat()
-                for ((abre, a) in listOf(0.1f to 0.22f, 0.05f to 0.32f)) {
-                    val ancha = poligono(caida.map { q -> CamCirculo.p(q + V3(0f, 0f, if (q.z > cz) abre else -abre)) })
-                    drawPath(ancha, lerp(color, Color(0xFFFF8890), 0.4f).copy(alpha = (a * k).coerceIn(0f, 1f)))
-                }
-            }
-            drawPath(forma, color.copy(alpha = (0.2f * k).coerceIn(0f, 1f)), style = Stroke(7f), blendMode = BlendMode.Plus)
-            drawPath(forma, color.copy(alpha = (viva * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
-        } else {
-            drawPath(forma, color.copy(alpha = (0.14f * k).coerceIn(0f, 1f)), style = Stroke(6f), blendMode = BlendMode.Plus)
-            drawPath(forma, color.copy(alpha = (0.32f * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
-        }
-        if (f.grieta) drawPath(forma, ColorArcontes.FIGURA_BORDE.copy(alpha = 0.7f), style = Stroke(1.2f))
-    }
-
-    /** La luna por el trapo, en el suelo: la ventana tendida, plata blanda de borde ancho, y dentro la sombra de la rama con sus hojas. */
-    private fun DrawScope.lunaEnElSuelo(f: Franja, ventana: List<V3>, rama: List<V3>) {
-        val forma = poligono(ventana.map { CamCirculo.p(it) })
-        val plata = lerp(f.color, Color(0xFF9CB0F0), 0.5f)
-        // El borde, muy ancho y blando (la luna atraviesa la tela: no hay filo); dentro, un velo de plata, no un blanco.
-        for ((ancho, alfa) in listOf(22f to 0.04f, 14f to 0.05f, 7f to 0.06f)) drawPath(forma, plata.copy(alpha = (alfa * f.k).coerceIn(0f, 1f)), style = Stroke(ancho, join = androidx.compose.ui.graphics.StrokeJoin.Round), blendMode = BlendMode.Plus)
-        drawPath(forma, plata.copy(alpha = (0.26f * f.k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
-        clipPath(forma) {
-            val sombra = Color(0xFF242036).copy(alpha = 0.5f)
-            val trazo = rama.map { CamCirculo.p(it) }
-            val kk = CamCirculo.k(rama[1])
-            drawPath(TrazoArcontes.suave(trazo), sombra, style = Stroke(0.035f * kk, cap = StrokeCap.Round))
-            val az = Azar(8282L)
-            for (i in 0 until 6) {
-                val q = trazo[0] + (trazo[3] - trazo[0]) * ((i + 0.5f) / 6f) + Offset(az.entre(-3f, 3f), az.entre(-3f, 3f))
-                hoja(q, 0.08f * kk, az.entre(-0.8f, 0.8f), sombra)
-            }
-        }
-    }
-
-    /** Cuánto de directa es la luz de fuera: el sol bajo, la luna, la grieta; el cielo azul, apenas. */
-    private fun directa(v: VistaCirculo): Float = when (CirculoArcontes.fuera(v.m)) {
-        CirculoArcontes.Fuera.COBRE -> 1f
-        CirculoArcontes.Fuera.PLATA -> 0.6f
-        else -> if (CirculoArcontes.grieta(v.m)) 0.8f else 0.25f
-    }
-
-    /** El haz en el aire: de la rendija a donde cae, muy tenue, con motas de polvo que brillan. */
-    private fun DrawScope.haz(v: VistaCirculo, d: V3, rendija: List<V3>, color: Color, k: Float) {
-        val (cae, dondeCae) = CirculoArcontes.franja(v.m)
-        val o = CuartoCirculo.RENDIJA_CENTRO
-        val a = CamCirculo.p(o); val b = CamCirculo.p(dondeCae)
-        val directa = directa(v)
-        val ancho = 3f; val dir = b - a; val l = dir.getDistance().coerceAtLeast(1f); val n = Offset(-dir.y / l, dir.x / l)
-        val forma = poligono(listOf(a + n * ancho * 0.5f, b + n * ancho * 2.6f, b - n * ancho * 2.6f, a - n * ancho * 0.5f))
-        drawPath(forma, Brush.linearGradient(0f to color.copy(alpha = (0.14f * k * directa).coerceIn(0f, 1f)), 1f to color.copy(alpha = (0.02f * k * directa).coerceIn(0f, 1f)), start = a, end = b), blendMode = BlendMode.Plus)
-        val az = Azar(9191L)
-        repeat(16) {
-            val t = az.real(); val q = a + dir * t + n * az.entre(-2f, 2f) * (1f + t)
-            drawCircle(color.copy(alpha = (0.45f * k * directa * (1f - 0.6f * t)).coerceIn(0f, 1f)), az.entre(0.3f, 0.6f), q, blendMode = BlendMode.Plus)
-        }
-        if (cae == CirculoArcontes.Cae.SUELO) mancha(b, 10f, 3f, color, (0.08f * k).coerceIn(0f, 1f))
     }
 
     // ---------------------------------------------------------------- Lo que se mueve

@@ -28,7 +28,7 @@ import kotlin.math.sin
 
 /**
  * Las cosas de la casa en el cuarto de atrás: lo que cuelga de las vigas (cebollas, higos, hierbas, un cesto tapado), lo de
- * la pared (las clavijas con los mantos, la calabaza, el bastón, la estera enrollada) y lo del suelo (las
+ * la pared (los mantos en su palo y la calabaza, en [MantosCirculo]; el bastón, el anaquel) y lo del suelo (las
  * tinajas del rincón con su plato, el haz de leña, el molino de mano, el cesto de junco, el poyo de adobe con el cántaro;
  * en invierno, el brasero; con lluvia, el cuenco de la gotera). Cada una se pinta con la luz de su sitio ([VistaCirculo.c])
  * y da su contorno para la sombra que le tumba la lámpara ([contornos]).
@@ -100,12 +100,6 @@ internal object CosasCirculo {
         Colgado(Colgada.CESTO, 0.3f, 0.66f, 1.98f, 1.62f),
     )
 
-    /** Las clavijas de la pared de la puerta (z) y lo que cuelga de cada una: dos mantos y, entre ellos, la calabaza. */
-    val CLAVIJAS = listOf(0.72f, 1.04f, 0.88f)
-    const val CLAVIJA_Y = 1.58f
-    /** Cuál de las clavijas tiene la calabaza (las demás, mantos). */
-    const val DE_LA_CALABAZA = 2
-
     // ---------------------------------------------------------------- Las sombras
 
     /** Los contornos de todo lo que la lámpara tumba en el cuarto (vistos desde la llama). */
@@ -123,7 +117,7 @@ internal object CosasCirculo {
         add(PiezasCirculo.perfil(l, CESTO, PERFIL_CESTO))
         add(PiezasCirculo.perfil(l, CANTARO, PERFIL_CANTARO))
         add(listOf(BASTON_PIE + V3(0.02f, 0f, 0.02f), BASTON_ARRIBA + V3(0.02f, 0f, 0.02f), BASTON_ARRIBA + V3(0.02f, 0f, -0.02f), BASTON_PIE + V3(0.02f, 0f, -0.02f)))
-        for ((i, z) in CLAVIJAS.withIndex()) if (i != DE_LA_CALABAZA) add(contornoDeManto(z, if (i == 0) 0.78f else 0.92f))
+        addAll(MantosCirculo.contornos(l))
         add(listOf(V3(POYO_DESDE, 0f, POYO_FONDO), V3(POYO_DESDE, POYO_ALTO, POYO_FONDO), V3(POYO_DESDE, POYO_ALTO, 0f), V3(POYO_DESDE, 0f, 0f)))
         if (v.brasero) add(PiezasCirculo.perfil(l, BRASERO, listOf(0f to 0.06f, 0.06f to 0.1f, 0.16f to 0.17f, 0.19f to 0.17f)))
         if (CirculoArcontes.gotera(v.m)) add(PiezasCirculo.perfil(l, GOTERA, listOf(0f to 0.08f, 0.07f to 0.13f)))
@@ -184,9 +178,6 @@ internal object CosasCirculo {
         val alto = V3(0f, ROLLO_R, 0f)
         return listOf(ROLLO_PIE - alto, ROLLO_PIE + alto, ROLLO_ARRIBA + alto, ROLLO_ARRIBA - alto)
     }
-
-    private fun contornoDeManto(z: Float, pie: Float): List<V3> =
-        listOf(V3(0.03f, CLAVIJA_Y, z - 0.03f), V3(0.08f, CLAVIJA_Y - 0.1f, z - 0.16f), V3(0.08f, pie, z - 0.2f), V3(0.08f, pie, z + 0.19f), V3(0.08f, CLAVIJA_Y - 0.1f, z + 0.15f), V3(0.03f, CLAVIJA_Y, z + 0.03f))
 
     // ---------------------------------------------------------------- Ayudas: vasijas
 
@@ -317,16 +308,7 @@ internal object CosasCirculo {
     // ---------------------------------------------------------------- Lo de la pared
 
     fun DrawScope.dePared(v: VistaCirculo) {
-        val mojados = CirculoArcontes.mantosMojados(v.m)
-        for ((i, z) in CLAVIJAS.withIndex()) {
-            val p = CamCirculo.p(0f, CLAVIJA_Y, z)
-            when (i) {
-                0 -> manto(v, z, 0.78f, ColorCirculo.MANTO_PARDO, mojados)
-                DE_LA_CALABAZA -> calabaza(v, z)
-                else -> manto(v, z, 0.92f, ColorCirculo.MANTO_ROJO, mojados)
-            }
-            drawLine(v.c(V3(0.04f, CLAVIJA_Y, z), ColorCirculo.VIGA, DE_LA_PUERTA), p, CamCirculo.p(0.08f, CLAVIJA_Y + 0.01f, z), 1.4f, StrokeCap.Round)
-        }
+        with(MantosCirculo) { mantos(v) }
         baston(v)
         esteraEnrollada(v)
         anaquel(v)
@@ -348,57 +330,6 @@ internal object CosasCirculo {
         // Lo de encima: los cuencos apilados, la jarrita del aceite, el frasco de la sal.
         val tonos = listOf(lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.4f), ColorCirculo.BARRO_COCIDO, lerp(ColorCirculo.CAL, ColorCirculo.BARRO, 0.35f))
         for ((i, cosa) in EN_EL_ANAQUEL.withIndex()) vasija(v, cosa.first, cosa.second, tonos[i], veta = ColorCirculo.HOLLIN)
-    }
-
-    /** Un manto colgado de su clavija: la tela que cae en pliegues; mojado, más oscuro, con su goteo en el suelo. */
-    private fun DrawScope.manto(v: VistaCirculo, z: Float, pie: Float, propio: Color, mojado: Boolean) {
-        val tela = if (mojado) lerp(propio, ColorCirculo.HOLLIN, 0.3f) else propio
-        val c = contornoDeManto(z, pie)
-        val forma = TrazoArcontes.suave(c.map { CamCirculo.p(it) }, cerrar = true, tension = 0.25f)
-        val a = CamCirculo.p(0.08f, 1.2f, z - 0.2f); val b = CamCirculo.p(0.08f, 1.2f, z + 0.19f)
-        drawPath(forma, Brush.linearGradient(0f to v.c(V3(0.08f, 1.2f, z - 0.2f), tela, V3(1f, 0f, -0.5f)), 0.5f to v.c(V3(0.1f, 1.2f, z), tela, V3(1f, -0.2f, 0.2f)),
-            1f to v.c(V3(0.08f, 1.2f, z + 0.19f), tela, V3(1f, 0f, 0.6f)), start = a, end = b))
-        // Los pliegues: rayas de sombra que bajan de la clavija y se abren, con el lomo claro al lado.
-        val arriba = CamCirculo.p(0.05f, CLAVIJA_Y - 0.04f, z)
-        val kk = CamCirculo.k(V3(0.08f, 1.2f, z))
-        for (s in listOf(-0.12f, -0.04f, 0.05f, 0.13f)) {
-            val abajo = CamCirculo.p(0.08f, pie + 0.03f, z + s)
-            drawLine(lerp(tela, ColorCirculo.HOLLIN, 0.55f).copy(alpha = 0.5f), arriba + (abajo - arriba) * 0.2f, abajo, 0.014f * kk)
-            drawLine(v.c(V3(0.1f, 1.2f, z + s), lerp(tela, Color.White, 0.2f), V3(1f, 0f, 0.3f)).copy(alpha = 0.45f), arriba + (abajo - arriba) * 0.25f + Offset(0.01f * kk, 0f), abajo + Offset(0.012f * kk, 0f), 0.007f * kk)
-        }
-        if (mojado) chorrea(v, z, pie, tela)
-    }
-
-    /**
-     * El manto mojado chorrea: el bajo más oscuro y empapado, gotas colgando del borde y, en el suelo, la mancha oscura del
-     * agua con el brillo de la lámpara.
-     */
-    private fun DrawScope.chorrea(v: VistaCirculo, z: Float, pie: Float, tela: Color) {
-        val kk = CamCirculo.k(V3(0.1f, pie, z))
-        val bajo = poligono(listOf(CamCirculo.p(0.08f, pie + 0.25f, z - 0.2f), CamCirculo.p(0.08f, pie + 0.25f, z + 0.19f), CamCirculo.p(0.08f, pie, z + 0.19f), CamCirculo.p(0.08f, pie, z - 0.2f)))
-        drawPath(bajo, Brush.verticalGradient(0f to Color(0xFF1C1620).copy(alpha = 0f), 1f to Color(0xFF1C1620).copy(alpha = 0.4f), startY = CamCirculo.p(0.08f, pie + 0.25f, z).y, endY = CamCirculo.p(0.08f, pie, z).y))
-        val suelo = CuartoCirculo.formaDe(PiezasCirculo.Plano.SUELO)
-        clipPath(suelo) {
-            PiezasCirculo.run {
-                manchaEnPlano(V3(0.2f, 0f, z), V3(0.24f, 0f, 0f), V3(0f, 0f, 0.26f), Color(0xFF1C1A26), 0.6f, 0.6f, suma = false)
-                manchaEnPlano(V3(0.24f, 0f, z + 0.05f), V3(0.12f, 0f, 0f), V3(0f, 0f, 0.14f), ColorCirculo.LUZ, 0.22f * v.fuerza, 0.4f)
-            }
-        }
-        val az = Azar((z * 1000f).toLong())
-        for (s in listOf(-0.14f, -0.03f, 0.09f, 0.16f)) {
-            val q = CamCirculo.p(0.08f, pie - 0.005f, z + s)
-            val largo = az.entre(0.02f, 0.05f) * kk
-            drawLine(lerp(tela, ColorCirculo.HOLLIN, 0.4f), q, q + Offset(0f, largo), 0.012f * kk, StrokeCap.Round)
-            drawCircle(lerp(v.colorFuera, Color.White, 0.5f).copy(alpha = 0.7f), 0.006f * kk, q + Offset(0f, largo))
-        }
-    }
-
-    /** La calabaza del agua, colgada de su cuerda. */
-    private fun DrawScope.calabaza(v: VistaCirculo, z: Float) {
-        val clavija = CamCirculo.p(0.06f, CLAVIJA_Y, z)
-        val pie = V3(0.1f, 1.16f, z)
-        drawLine(v.c(pie, ColorCirculo.CANIZO, DE_LA_PUERTA), clavija, CamCirculo.p(0.1f, 1.38f, z), 0.5f)
-        vasija(v, pie, listOf(0f to 0.03f, 0.05f to 0.07f, 0.1f to 0.075f, 0.15f to 0.045f, 0.19f to 0.05f, 0.24f to 0.025f, 0.26f to 0.02f), Color(0xFFC0A060))
     }
 
     /** El bastón apoyado en la pared, junto al rincón. */
