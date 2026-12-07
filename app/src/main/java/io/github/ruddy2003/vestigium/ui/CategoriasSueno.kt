@@ -94,6 +94,7 @@ fun FormularioSueno(fecha: String, d: Dia, narracionPrimero: Boolean = false, gu
         if (narracionPrimero) libro()
         Etiqueta("Calidad del sueño, como la sentiste")
         Escala(d.sueno_calidad, 1, 5, Catalogo.ANCLAS["sueno_calidad"]) { v -> cambiar { it.copy(sueno_calidad = v) } }
+        DiarioDeSueno(d) { f -> cambiar(f) }
         Interruptor("¿Recordaste un sueño?", d.sueno_recordado) { v -> cambiar { it.copy(sueno_recordado = v) } }
         AnimatedVisibility(d.sueno_recordado || narracionPrimero && d.sueno_texto.isNotBlank()) {
             Column {
@@ -118,3 +119,54 @@ fun FormularioSueno(fecha: String, d: Dia, narracionPrimero: Boolean = false, gu
     }
     if (escribiendo) DialogoEscritor(fecha, d.sueno_texto, { t -> ponerTexto(t) }, Escrito.SUENO) { escribiendo = false }
 }
+
+/**
+ * El diario de sueño (esquema 30): lo que el reloj no sabe, como lo viviste. Las preguntas del núcleo del Consensus Sleep
+ * Diary (Carney y colaboradores, 2012) que la app no tenía: cuándo te acostaste y te levantaste, cuánto tardaste en
+ * dormirte, cuántas veces despertaste, cuánto rato estuviste despierto y qué tan descansado te sentiste. La calidad ya
+ * estaba arriba; las horas de dormirte y despertar las da el reloj (o las corriges en «corregir las horas de sueño»).
+ * Plegado: se abre solo si ya hay algo.
+ */
+@Composable
+private fun DiarioDeSueno(d: Dia, cambiar: ((Dia) -> Dia) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val hay = listOf(d.hora_acostarse, d.latencia_sueno_min, d.despertares, d.despierto_noche_min, d.hora_levantarse, d.descanso).any { it != null }
+    var abierto by remember(d.fecha) { mutableStateOf(hay) }
+    BotonTexto(onClick = { abierto = !abierto }, contentPadding = PaddingValues(0.dp)) {
+        Text(if (abierto) "− tu noche, según tú" else "＋ tu noche, según tú: a qué hora te acostaste, cuánto tardaste en dormirte…",
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+    AnimatedVisibility(abierto) {
+        Column {
+            fun reloj(valor: String?, base: String, poner: (String?) -> Unit) {
+                val (h, m) = (valor ?: base).split(":").mapNotNull { it.toIntOrNull() }.let { (it.getOrNull(0) ?: 0) to (it.getOrNull(1) ?: 0) }
+                elegirHora(ctx, h, m) { hh, mm -> poner("%02d:%02d".format(hh, mm)) }
+            }
+            Etiqueta("Me acosté a las")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BotonTexto(onClick = { reloj(d.hora_acostarse, "23:00") { v -> cambiar { it.copy(hora_acostarse = v) } } }) {
+                    Text(d.hora_acostarse ?: "elegir hora", style = MaterialTheme.typography.labelLarge)
+                }
+                if (d.hora_acostarse != null) BotonTexto(onClick = { cambiar { it.copy(hora_acostarse = null) } }) { Text("quitar", style = MaterialTheme.typography.labelMedium) }
+            }
+            Etiqueta("¿Cuánto tardaste en dormirte?")
+            SelectorDuracion(d.latencia_sueno_min, listOf(5, 10, 15, 30, 45, 60, 90)) { v -> cambiar { it.copy(latencia_sueno_min = v) } }
+            Etiqueta("¿Cuántas veces despertaste en la noche?")
+            FilaFichas(DESPERTARES, d.despertares?.let { if (it >= 5) "5" else "$it" }) { v -> cambiar { it.copy(despertares = v?.toIntOrNull()) } }
+            Etiqueta("¿Cuánto rato estuviste despierto en total?")
+            SelectorDuracion(d.despierto_noche_min, listOf(5, 10, 15, 30, 45, 60, 90, 120)) { v -> cambiar { it.copy(despierto_noche_min = v) } }
+            Etiqueta("Me levanté a las")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BotonTexto(onClick = { reloj(d.hora_levantarse, "07:00") { v -> cambiar { it.copy(hora_levantarse = v) } } }) {
+                    Text(d.hora_levantarse ?: "elegir hora", style = MaterialTheme.typography.labelLarge)
+                }
+                if (d.hora_levantarse != null) BotonTexto(onClick = { cambiar { it.copy(hora_levantarse = null) } }) { Text("quitar", style = MaterialTheme.typography.labelMedium) }
+            }
+            Etiqueta("¿Qué tan descansado te sentiste al levantarte?")
+            Escala(d.descanso, 1, 5, Catalogo.ANCLAS["descanso"]) { v -> cambiar { it.copy(descanso = v) } }
+        }
+    }
+}
+
+/** Cuántas veces despertaste: de 0 a 5 o más («5»). */
+private val DESPERTARES = listOf(Opcion("0", "ninguna"), Opcion("1", "1"), Opcion("2", "2"), Opcion("3", "3"), Opcion("4", "4"), Opcion("5", "5 o más"))

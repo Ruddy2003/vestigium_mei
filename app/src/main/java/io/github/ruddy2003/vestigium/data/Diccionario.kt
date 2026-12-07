@@ -100,6 +100,18 @@ object Diccionario {
         "dia_libre" to "Sábado, domingo o festivo (0/1): la regla de día libre del jet lag social; una noche es libre si despiertas en un día libre", "con_diario" to "Hay registro del diario ese día (0/1)",
         "valencia" to "Qué tan agradable fue (1 muy desagradable a 7 muy agradable; Russell)", "activacion" to "Energía (1 muy baja a 7 muy alta)",
         "dolor" to "Dolor o molestia física (0 nada a 5 muy fuerte)", "sueno_calidad" to "Calidad del sueño percibida (1 a 5)",
+        // Esquema 30: «Solo lo básico», la escala breve de afecto y el diario de sueño (en el día en que despiertas).
+        "basico" to "El día se llenó con «Solo lo básico» (0/1): solo lo mínimo, sin diario ni la escala de afecto; no dice que el día fuera difícil (desde el esquema 30)",
+        "afecto_positivo" to "Afecto positivo del día: suma de las 5 palabras positivas de la escala breve (I-PANAS-SF), de 5 a 25; vacío si falta alguna",
+        "afecto_negativo" to "Afecto negativo del día: suma de las 5 palabras negativas de la escala breve (I-PANAS-SF), de 5 a 25; vacío si falta alguna",
+        "hora_acostarse" to "A qué hora te acostaste, según tú (HH:MM; diario de sueño)", "hora_levantarse" to "A qué hora te levantaste, según tú (HH:MM; diario de sueño)",
+        "latencia_sueno_min" to "Cuánto tardaste en dormirte, según tú (minutos; diario de sueño)", "despertares" to "Cuántas veces despertaste en la noche, según tú (5 = 5 o más)",
+        "despierto_noche_min" to "Cuánto rato estuviste despierto en la noche, según tú (minutos; aparte de lo que mide el reloj)",
+        "descanso" to "Qué tan descansado te sentiste al levantarte (1 nada a 5 muy bien descansado)",
+        "acostarse_h" to "Hora de acostarte en decimal (la madrugada suma 24: 1:00 = 25)", "levantarse_h" to "Hora de levantarte en decimal (7.5 = 7:30)",
+        "malestar" to "Registro de ánimo: malestar o dolor físico en ese momento (0 nada a 5 no puedo funcionar normal; desde el esquema 30)",
+        "eyaculacion" to "Intimidad: eyaculación propia (si, no, no_se; desde el esquema 30)", "eyaculacion_otra" to "Intimidad: eyaculación de la otra persona (si, no, no_se; desde el esquema 30)",
+        "placer_otra" to "Intimidad: el placer que percibiste en la otra persona (1 nada a 5 muchísimo; desde el esquema 30)",
         "valencia_muestreo" to "Promedio de la valencia en los avisos del día", "n_muestreos" to "Avisos de ánimo respondidos (registros «muestreo», con o sin valencia)", "n_momentos" to "Momentos registrados (sin contar avisos; incluye los privados: impulsos, recaídas y libido)",
         "gasto_total" to "Gasto del día (tu moneda); 0 desde tu primer gasto, en días con diario; antes, vacío", "vm_panel_extendido.csv:personas" to "Personas distintas nombradas con @ ese día, en el diario y en los momentos no privados; vale 0 los días con diario escrito o con un momento que nombra a alguien, y si no, vacío", "gasto_imprevisto_monto" to "Suma de los gastos imprevistos del día (tu moneda); gasto_imprevisto solo dice si hubo alguno (0/1)", "error_prediccion_signo" to "Valencia del día menos la predicción de la noche anterior (−6 a +6): positivo, el día salió mejor de lo predicho; error_prediccion es su valor absoluto", "ingreso_total" to "Ingresos del día (tu moneda); 0 desde tu primer ingreso, en días con diario; antes, vacío", "fijo" to "Ingreso que se repite, como sueldo o beca (0/1)", "schema_v" to "Versión del esquema de datos (0 = importado de Obsidian o de la versión web sin versión propia)", "origen" to "De dónde vino el registro (app, web, obsidian, widget…)",
         "retroactivo" to "La valencia se llenó otro día, después (0/1). Desde el esquema 13 se decide con ts_valencia; los días de antes, por si el registro del día se creó después",
@@ -400,6 +412,8 @@ object Diccionario {
             }
             col.startsWith("horas_tipo_") -> "Horas en lugares de tipo ${Catalogo.nombreTipoLugar(col.removePrefix("horas_tipo_")).lowercase()}"
             col.startsWith("ctx_") -> "Contexto del día: ${col.removePrefix("ctx_").replace('_', ' ')} (0/1)"
+            col.startsWith("afecto_") -> Catalogo.AFECTO.firstOrNull { it.id == col.removePrefix("afecto_") }?.let { o ->
+                "Escala breve de afecto del día (I-PANAS-SF): «${o.nombre}», de 1 nada o casi nada a 5 muchísimo (afecto ${o.detalle}; desde el esquema 30)" } ?: col
             col.startsWith("campana_") -> "En campaña ese día: ${io.github.ruddy2003.vestigium.ciencia.Campanas.reto(col.removePrefix("campana_").let { if (it.startsWith("hab_")) "habito:" + it.removePrefix("hab_") else it })?.nombre ?: col.removePrefix("campana_")} (0/1; la tenías aceptada, la cumplieras o no)"
             col.startsWith("hab_") -> "Hábito cumplido: ${Repo.config.habitos.firstOrNull { it.id == col.removePrefix("hab_") }?.nombre ?: col.removePrefix("hab_")} (0/1; vacío si ese día no lo contestaste, desde el esquema 17)"
             col.startsWith("m_") -> "Momentos de tipo ${col.removePrefix("m_")} (registros de antes de unir ánimo y momentos)"
@@ -499,6 +513,13 @@ object Diccionario {
      * primera versión publicada en `main` que lo traiga.
      */
     private const val VERSION_ESQUEMA_29 = 313
+    /**
+     * La versión que trae el esquema 30 (lo decidido tras la auditoría del piloto, 7 dic 2026: avisos que caducan, cuestionarios
+     * en día fijo, Spotify sin repetir, «Solo lo básico», la escala breve de afecto, el diario de sueño, el malestar de los
+     * registros y dos datos de intimidad): **provisional**, la misma que el 29 mientras los dos van en la misma rama. Se
+     * corrige con la primera versión publicada en `main` que lo traiga.
+     */
+    private const val VERSION_ESQUEMA_30 = 313
     // Los esquemas 26 y 27 no agregan ni cambian columnas. El 26 es una preferencia de interfaz (`Config.modo`, D.198). El 27
     // (D.199) guarda en `Config` los personajes que sigues, los cuentos leídos, los días de uso de algunas funciones y los
     // cuadros guardados: es estado de la app (qué leíste, qué te gustó), no una medida de tu día, y no se exporta a CSV ni a
@@ -700,7 +721,6 @@ object Diccionario {
         // Esquema 18: deseados y listas libres.
         "vm_visitas.csv:cierre" to (VERSION_ESQUEMA_19 to "nueva: cómo se supo la salida (D.147)"),
         "mostrado_ts" to (VERSION_ESQUEMA_20 to "nueva: hora real en que salió el aviso (D.153)"),
-        "latencia_min" to (VERSION_ESQUEMA_20 to "desde que el aviso salió de verdad; antes, desde la hora planeada (ahora latencia_plan_min) (D.153)"),
         "latencia_plan_min" to (VERSION_ESQUEMA_20 to "nueva: la latencia de antes, desde la hora planeada (D.153)"),
         "en_casa_min" to (VERSION_ESQUEMA_19 to "con las visitas corregidas: sin las que quedaban abiertas estando en otro lado (D.147)"),
         "horas_tipo_*" to (VERSION_ESQUEMA_19 to "con las visitas corregidas: sin las que quedaban abiertas estando en otro lado (D.147)"),
@@ -748,6 +768,21 @@ object Diccionario {
         "vm_ideas.csv:postura" to (VERSION_ESQUEMA_25 to "valor nuevo: hecho (hecho comprobado); los demás no cambian (D.193)"),
         "personas_llamadas" to (VERSION_ESQUEMA_28 to "nueva: cuántas de personas_mensajes fueron llamada; vacía antes del primer día con una llamada marcada (D.200)"),
         "vm_dias.csv:presencias_llamada" to (VERSION_ESQUEMA_28 to "nueva: con quiénes fue llamada; en presencias siguen saliendo como mensajes (D.200)"),
+        // Esquema 30 (D.204 a D.210).
+        "aviso_ts" to (VERSION_ESQUEMA_30 to "solo si respondiste dentro de la hora en que el aviso vale; después, el registro es tuyo (animo) y va vacío (D.204)"),
+        "latencia_min" to (VERSION_ESQUEMA_30 to "como mucho unos 60 min: pasada la hora ya no se contesta el aviso (D.204); desde la v129, desde que el aviso salió de verdad y no desde la hora planeada (ahora latencia_plan_min) (D.153)"),
+        "vm_escalas.csv:fecha" to (VERSION_ESQUEMA_30 to "los semanales tocan el domingo y los mensuales el día 1; antes, la última respuesta más 7 o 30 días (D.205)"),
+        "vm_musica.csv:ts" to (VERSION_ESQUEMA_30 to "lo de la notificación ya no se repite si Android reinicia el oyente: la misma canción dentro de su duración más 1 min se guarda una vez (D.206)"),
+        "basico" to (VERSION_ESQUEMA_30 to "nueva: el día se llenó con «Solo lo básico»; dia_dificil ya no se escribe (D.207)"),
+        "dia_dificil" to (VERSION_ESQUEMA_30 to "ya no se escribe: el botón corto del aviso pasó a «Solo lo básico» (basico) (D.207)"),
+        "afecto_*" to (VERSION_ESQUEMA_30 to "nueva: escala breve de afecto del día (I-PANAS-SF) (D.208)"),
+        "hora_acostarse" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"), "hora_levantarse" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"),
+        "latencia_sueno_min" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"), "despertares" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"),
+        "despierto_noche_min" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"), "descanso" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"),
+        "acostarse_h" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"), "levantarse_h" to (VERSION_ESQUEMA_30 to "nueva: diario de sueño (D.209)"),
+        "malestar" to (VERSION_ESQUEMA_30 to "nueva: malestar o dolor en cada registro de ánimo (D.210)"),
+        "eyaculacion" to (VERSION_ESQUEMA_30 to "nueva (D.210)"), "eyaculacion_otra" to (VERSION_ESQUEMA_30 to "nueva (D.210)"),
+        "placer_otra" to (VERSION_ESQUEMA_30 to "nueva (D.210)"),
     )
 
     // Las claves con «*», como patrones; la más larga primero, para que «app_min_*» gane a «app_*».

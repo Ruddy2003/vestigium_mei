@@ -407,8 +407,11 @@ fun PantallaNoche(nav: Nav) {
     LaunchedEffect(guardado) { if (!sucio && guardado != null) d = guardado }
     LaunchedEffect(d, sucio) { if (sucio) { delay(700); Repo.guardarDia(d); sucio = false } }
     DisposableEffect(fecha) { onDispose { if (sucioActual) Repo.guardarDia(dActual) } }
+    // «Solo lo básico» (esquema 30): se pide desde el aviso de la noche o con su ficha; un día que se llena así lo dice.
+    var basico by remember { mutableStateOf(Seleccion.basico) }
+    LaunchedEffect(Seleccion.basico) { if (Seleccion.basico) { basico = true; Seleccion.basico = false } }
     // Cada día que pasa por la hoja guarda con qué orden de preguntas se llenó.
-    fun cambiar(n: Dia) { d = n.copy(version_noche = io.github.ruddy2003.vestigium.data.VERSION_NOCHE); sucio = true }
+    fun cambiar(n: Dia) { d = n.copy(version_noche = io.github.ruddy2003.vestigium.data.VERSION_NOCHE, basico = n.basico || basico); sucio = true }
     var escribiendo by remember(fecha) { mutableStateOf(false) }
     if (escribiendo) io.github.ruddy2003.vestigium.ui.DialogoEscritor(fecha, d.nota, { cambiar(d.copy(nota = it)) }) {
         Repo.guardarDia(dActual); sucio = false; escribiendo = false
@@ -440,10 +443,11 @@ fun PantallaNoche(nav: Nav) {
     val habitosActivos = io.github.ruddy2003.vestigium.data.Privado.habitosVisibles(c).filter { it.activo }
     // Lo que pide «Sellar el día» (ánimo y diario) es lo que cuenta la barra; predicción y hábitos van aparte, como extras.
     // Los hábitos están hechos cuando todos tienen respuesta, «sí» o «no».
-    val pasos = listOf(Triple("ánimo", d.valencia != null, reqAnimo), Triple("diario", d.nota.isNotBlank(), reqDiario))
+    // En «Solo lo básico» no hay diario: solo cuenta el ánimo.
+    val pasos = listOfNotNull(Triple("ánimo", d.valencia != null, reqAnimo), if (basico) null else Triple("diario", d.nota.isNotBlank(), reqDiario))
     val extras = listOfNotNull(
         Triple("predicción", d.prediccion_manana != null, reqPred),
-        if (habitosActivos.isNotEmpty()) Triple("hábitos", habitosActivos.all { d.habitos.containsKey(it.id) }, reqHabitos) else null,
+        if (habitosActivos.isNotEmpty() && !basico) Triple("hábitos", habitosActivos.all { d.habitos.containsKey(it.id) }, reqHabitos) else null,
     )
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Hoja("Llenar el día", nav.atras,
@@ -469,6 +473,10 @@ fun PantallaNoche(nav: Nav) {
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             Ficha(if (soloFalta) "solo lo que falta" else "mostrar todo", soloFalta) { Repo.cambiarConfig { cc -> cc.copy(noche_solo_falta = !cc.noche_solo_falta) } }
         }
+        // «Solo lo básico»: lo mínimo para un día en que llegas tarde. Esconde hábitos, diario, lectura del día, obras, ideas
+        // y la escala de afecto; lo que ya llenaste ahí no se borra. Al apagarla, el día sigue diciendo que se llenó así si
+        // ya guardaste algo con ella puesta.
+        Row(Modifier.padding(top = 6.dp)) { Ficha((if (basico) "✓ " else "") + "solo lo básico", basico) { basico = !basico } }
         // Poniéndote al día: los días que faltan, para pasar de uno a otro.
         if (Seleccion.ponerse.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Ponerte al día:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -504,6 +512,10 @@ fun PantallaNoche(nav: Nav) {
                 if (mu.isNotEmpty() && d.valencia != null) ClaveDia("avisos", mu.joinToString("  ") { "${Fechas.horaDe(it.ts)}→${it.valencia}" })
             }
         }
+        // 2 bis. La escala breve de afecto (esquema 30): después del juicio general y antes de escribir. No en «Solo lo básico».
+        if (!basico) Seccion("Cómo te sentiste hoy", "Diez palabras, de 1 a 5.", numero = n()) {
+            AfectoDelDia(d.afecto) { cambiar(d.copy(afecto = it)) }
+        }
         // 3. La predicción, junto al juicio del día y antes de escribir.
         if (ver("predicción")) Seccion("Predicción", "¿Cómo estará tu ánimo mañana?", numero = n(), modifier = Modifier.bringIntoViewRequester(reqPred)) {
             Escala(d.prediccion_manana, 1, 7, Catalogo.ANCLAS["prediccion_manana"]) { cambiar(d.copy(prediccion_manana = it)) }
@@ -519,7 +531,7 @@ fun PantallaNoche(nav: Nav) {
             CampoTexto(value = d.ctx_otro, onValueChange = { cambiar(d.copy(ctx_otro = it.take(80))) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 singleLine = true, placeholder = { Text("otro (opcional)", style = MaterialTheme.typography.bodyMedium) })
         }
-        Seccion("Hábitos", "Para marcarlos al cerrar el día.", numero = n(), modifier = Modifier.bringIntoViewRequester(reqHabitos)) {
+        if (!basico) Seccion("Hábitos", "Para marcarlos al cerrar el día.", numero = n(), modifier = Modifier.bringIntoViewRequester(reqHabitos)) {
             val activos = io.github.ruddy2003.vestigium.data.Privado.habitosVisibles(c).filter { it.activo }
             if (activos.isEmpty()) {
                 Tarjeta {
@@ -546,7 +558,7 @@ fun PantallaNoche(nav: Nav) {
         if (io.github.ruddy2003.vestigium.data.Suplementos.activos(c).isNotEmpty())
             Seccion("Suplementos de este día", "Toca + por cada toma; − quita la última.", numero = n(), plegable = true) { SuplementosDelDia(fecha) }
         // 6. El diario, lo que más mueve el ánimo, al final de lo esencial.
-        if (ver("diario")) Seccion("Diario", "Escribe libre, con @persona y #tema.", numero = n(), modifier = Modifier.bringIntoViewRequester(reqDiario)) {
+        if (ver("diario") && !basico) Seccion("Diario", "Escribe libre, con @persona y #tema.", numero = n(), modifier = Modifier.bringIntoViewRequester(reqDiario)) {
             // El diario es un objeto del tema (rollo, libro, carta…): al tocarlo se abre a pantalla completa para escribir.
             io.github.ruddy2003.vestigium.ui.ObjetoDiario(fecha, d.nota) { Repo.guardarDia(d); sucio = false; escribiendo = true }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -563,7 +575,7 @@ fun PantallaNoche(nav: Nav) {
 
         // 7. Lo opcional, plegado y en orden fijo: lectura, lo mejor y lo peor, episodios, fechas señaladas, obras, foto y lo privado.
         Text("opcional", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 28.dp))
-        Seccion("Lectura del día", "Tres preguntas; «cómo elegir» si dudas.", numero = n(), plegable = true, plegadaPorDefecto = true) {
+        if (!basico) Seccion("Lectura del día", "Tres preguntas; «cómo elegir» si dudas.", numero = n(), plegable = true, plegadaPorDefecto = true) {
             Tarjeta {
                 Catalogo.CIENTIFICAS.forEachIndexed { i, p ->
                     var abierta by remember { mutableStateOf(false) }
@@ -580,7 +592,7 @@ fun PantallaNoche(nav: Nav) {
                 }
             }
         }
-        Seccion("Lo mejor y lo peor", "Unas palabras de cada uno.", numero = n(), plegable = true, plegadaPorDefecto = true) {
+        Seccion("Lo mejor y lo peor", "Unas palabras de cada uno.", numero = n(), plegable = true, plegadaPorDefecto = !basico) {
             CampoTexto(value = d.mejor_momento, onValueChange = { cambiar(d.copy(mejor_momento = it)) }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("lo mejor", style = MaterialTheme.typography.labelMedium) }, textStyle = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.padding(top = 8.dp))
@@ -598,10 +610,10 @@ fun PantallaNoche(nav: Nav) {
             numero = n(), plegable = true, plegadaPorDefecto = Senaladas.de(d).isEmpty()) {
             FechasSenaladas(d) { cambiar(it) }
         }
-        Seccion("Lo que leí o vi hoy", "Toca la portada de lo que le dedicaste tiempo hoy.", numero = n(), plegable = true, plegadaPorDefecto = true) {
+        if (!basico) Seccion("Lo que leí o vi hoy", "Toca la portada de lo que le dedicaste tiempo hoy.", numero = n(), plegable = true, plegadaPorDefecto = true) {
             ObrasDeHoy(fecha, nav)
         }
-        Seccion("¿Aprendiste algo hoy?", "Se guarda en tu Ideario.", numero = n(), plegable = true,
+        if (!basico) Seccion("¿Aprendiste algo hoy?", "Se guarda en tu Ideario.", numero = n(), plegable = true,
             plegadaPorDefecto = Repo.ideas.none { it.fecha == fecha }) {
             IdeasDelDia(fecha, nav) { if (sucio) { Repo.guardarDia(d); sucio = false } }
         }
@@ -627,7 +639,7 @@ fun PantallaNoche(nav: Nav) {
         val faltan = listOfNotNull(if (d.valencia == null) "la valencia" else null, if (d.nota.isBlank()) "la nota del diario" else null)
         Spacer(Modifier.height(24.dp))
         io.github.ruddy2003.vestigium.ui.BotonPrincipal(if (completo) "Sellar el día" else "Listo",Modifier.fillMaxWidth().bringIntoViewRequester(reqSellar)) { sellar() }
-        if (!completo) Ayuda("Para sellar el día con tu huella falta " + faltan.joinToString(" y ") + ".", Modifier.padding(top = 6.dp))
+        if (!completo && !basico) Ayuda("Para sellar el día con tu huella falta " + faltan.joinToString(" y ") + ".", Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(72.dp))
     }
     // Barra fija abajo: cuánto llevas y un salto a lo siguiente que falta.
@@ -635,6 +647,25 @@ fun PantallaNoche(nav: Nav) {
         val sig = pasos.firstOrNull { !it.second } ?: extras.firstOrNull { !it.second }
         scope.launch { (sig?.third ?: reqSellar).bringIntoView() }
     }
+    }
+}
+
+/**
+ * La escala breve de afecto del día (Catalogo.AFECTO, esquema 30): cada palabra con sus cinco respuestas. Tocar otra vez la
+ * respuesta marcada la quita. Las anclas van una vez arriba.
+ */
+@Composable
+private fun AfectoDelDia(afecto: Map<String, Int>, cambiar: (Map<String, Int>) -> Unit) {
+    Tarjeta {
+        Ayuda("¿Cuánto te sentiste así hoy? " + Catalogo.AFECTO_ESCALA.entries.joinToString(" · ") { "${it.key} ${it.value.lowercase()}" } + ".")
+        Catalogo.AFECTO.forEach { o ->
+            val v = afecto[o.id]
+            // La palabra arriba y sus cinco respuestas debajo: en una sola fila no caben en un teléfono angosto.
+            Text(o.nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..5).forEach { k -> Ficha("$k", v == k) { cambiar(if (v == k) afecto - o.id else afecto + (o.id to k)) } }
+            }
+        }
     }
 }
 

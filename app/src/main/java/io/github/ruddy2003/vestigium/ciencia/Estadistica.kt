@@ -238,6 +238,11 @@ object Estadistica {
             Variable("avisos_planeados", "Avisos de ánimo planeados", "Ánimo"), Variable("avisos_mostrados", "Avisos de ánimo mostrados", "Ánimo"),
             Variable("avisos_respondidos", "Avisos de ánimo respondidos", "Ánimo"), Variable("tasa_respuesta", "Proporción de avisos respondidos", "Ánimo"),
             Variable("dolor", "Dolor físico", "Cuerpo"), Variable("sueno_calidad", "Calidad de sueño percibida", "Sueño"),
+            Variable("afecto_positivo", "Afecto positivo del día (I-PANAS-SF, 5 a 25)", "Ánimo"), Variable("afecto_negativo", "Afecto negativo del día (I-PANAS-SF, 5 a 25)", "Ánimo"),
+            Variable("latencia_sueno_min", "Minutos en dormirte, según tú", "Sueño"), Variable("despertares", "Veces que despertaste en la noche", "Sueño"),
+            Variable("despierto_noche_min", "Minutos despierto en la noche, según tú", "Sueño"), Variable("descanso", "Qué tan descansado al levantarte (1 a 5)", "Sueño"),
+            Variable("acostarse_h", "Hora de acostarte (decimal; la madrugada suma 24)", "Sueño"), Variable("levantarse_h", "Hora de levantarte (decimal)", "Sueño"),
+            Variable("basico", "Día llenado con «Solo lo básico» (0/1)", "Ánimo"),
             Variable("sueno_horas", "Horas de sueño (reloj)", "Sueño"), Variable("sueno_profundo", "Minutos de sueño profundo", "Sueño"),
             Variable("sueno_rem", "Minutos de sueño REM", "Sueño"), Variable("sueno_recordado", "Recordé un sueño (0/1)", "Sueño"),
             Variable("sueno_valencia", "Valencia del sueño", "Sueño"),
@@ -477,6 +482,15 @@ object Estadistica {
             val r = fila(f)
             r["valencia"] = d.valencia?.toDouble(); r["activacion"] = d.activacion?.toDouble(); r["dolor"] = d.dolor?.toDouble()
             r["sueno_calidad"] = d.sueno_calidad?.toDouble()
+            // Esquema 30: la escala breve de afecto (5 a 25 cada una, solo con sus cinco palabras) y el diario de sueño.
+            r["afecto_positivo"] = Catalogo.afectoTotal(d.afecto, true)?.toDouble(); r["afecto_negativo"] = Catalogo.afectoTotal(d.afecto, false)?.toDouble()
+            r["latencia_sueno_min"] = d.latencia_sueno_min?.toDouble(); r["despertares"] = d.despertares?.toDouble()
+            r["despierto_noche_min"] = d.despierto_noche_min?.toDouble(); r["descanso"] = d.descanso?.toDouble()
+            // Las horas, en decimal; la de acostarte, con la madrugada sumando 24 (1:00 = 25), como las demás horas de dormir.
+            r["acostarse_h"] = d.hora_acostarse?.let { io.github.ruddy2003.vestigium.data.Exportar.horaTexto(it) }?.let { if (it < 12) it + 24 else it }
+            r["levantarse_h"] = d.hora_levantarse?.let { io.github.ruddy2003.vestigium.data.Exportar.horaTexto(it) }
+            // Solo en los días guardados desde el esquema 30: antes no existía y un 0 diría algo que no se sabe.
+            r["basico"] = if (d.schema_v >= 30) b(d.basico) else null
             // «No recordé un sueño» solo si ese día dijiste algo del sueño; si no, no se sabe.
             r["sueno_recordado"] = if (d.sueno_recordado) 1.0 else if (d.sueno_calidad != null || d.sueno_texto.isNotBlank()) 0.0 else null
             r["sueno_valencia"] = if (d.sueno_recordado) d.sueno_valencia?.toDouble() else null

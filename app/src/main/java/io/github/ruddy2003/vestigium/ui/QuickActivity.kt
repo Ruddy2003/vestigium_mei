@@ -113,6 +113,11 @@ class QuickActivity : FragmentActivity() {
         val modo = intent.getStringExtra(MODO) ?: M_MENU
         // El enfoque y la siesta viven en su propio reloj a pantalla completa.
         if (modo == M_ENFOQUE || modo == M_SIESTA) { abrirReloj(modo == M_SIESTA); finish(); return }
+        // El botón corto del aviso de la noche de antes («día difícil», un solo número) abre ahora «Solo lo básico» (esquema 30).
+        if (modo == M_MINIMO) {
+            startActivity(android.content.Intent(this, MainActivity::class.java).putExtra(MainActivity.PANTALLA, "basico").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            finish(); return
+        }
         val origen = intent.getStringExtra(ORIGEN) ?: if (intent.hasExtra(AVISO_MS)) "notificacion" else "acceso_directo"
         // Un aviso que ya pasó su hora de vigencia no se contesta: lo que se registre es tuyo («animo»; esquema 30).
         val avisoMs = intent.getLongExtra(AVISO_MS, 0L).takeIf { it > 0 && io.github.ruddy2003.vestigium.data.AvisosAnimo.vigente(it) }
@@ -241,7 +246,6 @@ class QuickActivity : FragmentActivity() {
                             M_MENU -> menu()
                             M_GASTO -> GastoRapido(catInicial, subInicial, gastoInicial)
                             M_SUENO -> SuenoRapido()
-                            M_MINIMO -> Minimo()
                             M_ENFOQUE, M_SIESTA -> androidx.compose.runtime.LaunchedEffect(Unit) { abrirReloj(pantalla == M_SIESTA); terminar() }
                             M_CONSUMO -> SinIntensidad { ConsumoRapido(consumoId, sustanciaMenu ?: sustanciaInicial, origen) }
                             else -> menu()
@@ -444,6 +448,7 @@ class QuickActivity : FragmentActivity() {
         var pensamientos by remember { mutableStateOf(inicial?.let { Catalogo.pensamientosDe(it) }.orEmpty()) }
         var nota by remember { mutableStateOf(inicial?.texto.orEmpty()) }
         var con by remember { mutableStateOf(inicial?.con_quien.orEmpty()) }
+        var malestar by remember { mutableStateOf(inicial?.malestar) }
         val discreto = Repo.config.discreto
         // Cuándo: null = ahora. Para anotar tarde («ayer», otra hora); no en la respuesta a un aviso, que es de ese momento.
         // Desde «＋ agregar a este día» de otro día: empieza a mediodía de ese día, con el selector abierto (N-26).
@@ -459,6 +464,7 @@ class QuickActivity : FragmentActivity() {
             val actual = m ?: crear(if (avisoMs != null) "muestreo" else "animo", origen, null, avisoMs, cuando?.aMillis())
             var base = Repo.momento(actual.id) ?: actual
             if (nuevo && con.isNotEmpty()) base = base.copy(con_quien = con)
+            if (nuevo && malestar != null) base = base.copy(malestar = malestar)
             val n = f(base)
             Repo.guardarMomento(n); m = n
         }
@@ -500,6 +506,9 @@ class QuickActivity : FragmentActivity() {
             // Solo se guarda si ya hay registro; si no, espera a lo primero del ánimo.
             if (m != null) asegurar { it.copy(con_quien = c) }
         }
+        // Esquema 30: el malestar o dolor físico de este momento (0 a 5, como el del día). Como «con quién», no crea el registro solo.
+        Etiqueta("Malestar o dolor físico (opcional)")
+        Escala(malestar, 0, 5, Catalogo.ANCLAS["dolor"]) { v -> malestar = v; if (m != null) asegurar { it.copy(malestar = v) } }
         // Lo que no es ánimo, a un toque: dinero, sustancias, impulso y recaída.
         var dinero by remember { mutableStateOf(false) }
         var anotado by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -1106,18 +1115,6 @@ class QuickActivity : FragmentActivity() {
         // La narración arriba, en el libro de noche del tema (es lo que se olvida primero); lo demás, debajo.
         // «Listo» va fijo al pie de la hoja: todo esto se guarda al tocar.
         io.github.ruddy2003.vestigium.ui.FormularioSueno(fecha, d, narracionPrimero = true) { guardar(it) }
-    }
-
-    @Composable
-    private fun Minimo() {
-        val fecha = Fechas.diaLogico()
-        var d by remember { mutableStateOf(Repo.dia(fecha)) }
-        Encabezado("Día difícil", "Solo un número. Un día registrado así vale mucho más que un día vacío.")
-        Escala(d.valencia, 1, 7, Catalogo.ANCLAS["valencia"]) { v -> d = d.copy(valencia = v, dia_dificil = true); Repo.guardarDia(d) }
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End) {
-            Spacer(Modifier.width(1.dp))
-            BotonPrincipal("Listo", habilitado = d.valencia != null) { terminar() }
-        }
     }
 }
 
@@ -1879,21 +1876,28 @@ internal fun CamposIntimidad(m: Momento, cambiar: ((Momento) -> Momento) -> Unit
     Escala(m.satisfaccion, 1, 5, Catalogo.ANCLAS["satisfaccion"]) { v -> cambiar { it.copy(satisfaccion = v) } }
     Etiqueta("Placer (1 a 5)")
     Escala(m.placer, 1, 5, Catalogo.ANCLAS["placer"]) { v -> cambiar { it.copy(placer = v) } }
+    // Esquema 30: cómo lo viviste tú en la otra persona (tu percepción, no la suya).
+    Etiqueta("Placer que percibiste en la otra persona (1 a 5)")
+    Escala(m.placer_otra, 1, 5, Catalogo.ANCLAS["placer"]) { v -> cambiar { it.copy(placer_otra = v) } }
     Etiqueta("Conexión (1 a 5)")
     Escala(m.conexion, 1, 5, Catalogo.ANCLAS["conexion"]) { v -> cambiar { it.copy(conexion = v) } }
     Etiqueta("Comodidad (1 a 5)")
     Escala(m.comodidad, 1, 5, Catalogo.ANCLAS["comodidad"]) { v -> cambiar { it.copy(comodidad = v) } }
     EmocionesDespues(m, cambiar)
     // Los detalles, plegados; se abren solos si ya hay alguno.
-    var detalles by remember(m.id) { mutableStateOf(listOf(m.orgasmo, m.orgasmo_otra, m.proteccion, m.iniciativa, m.sitio).any { it != null } || m.duracion_min != null) }
+    var detalles by remember(m.id) { mutableStateOf(listOf(m.orgasmo, m.orgasmo_otra, m.eyaculacion, m.eyaculacion_otra, m.proteccion, m.iniciativa, m.sitio).any { it != null } || m.duracion_min != null) }
     BotonTexto(onClick = { detalles = !detalles }, modifier = Modifier.padding(top = 8.dp)) {
-        Text(if (detalles) "− detalles" else "＋ detalles: orgasmo, protección, quién empezó, dónde, duración", style = MaterialTheme.typography.labelLarge)
+        Text(if (detalles) "− detalles" else "＋ detalles: orgasmo, eyaculación, protección, quién empezó, dónde, duración", style = MaterialTheme.typography.labelLarge)
     }
     if (detalles) {
         Etiqueta("Orgasmo, tú")
         FilaFichas(Catalogo.SI_NO_NOSE, m.orgasmo) { v -> cambiar { it.copy(orgasmo = v) } }
         Etiqueta("Orgasmo, la otra persona")
         FilaFichas(Catalogo.SI_NO_NOSE, m.orgasmo_otra) { v -> cambiar { it.copy(orgasmo_otra = v) } }
+        Etiqueta("Eyaculación, tú")
+        FilaFichas(Catalogo.SI_NO_NOSE, m.eyaculacion) { v -> cambiar { it.copy(eyaculacion = v) } }
+        Etiqueta("Eyaculación, la otra persona")
+        FilaFichas(Catalogo.SI_NO_NOSE, m.eyaculacion_otra) { v -> cambiar { it.copy(eyaculacion_otra = v) } }
         Etiqueta("Protección")
         FilaFichas(Catalogo.PROTECCION, m.proteccion) { v -> cambiar { it.copy(proteccion = v) } }
         Etiqueta("Quién empezó")

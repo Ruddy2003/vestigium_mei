@@ -967,7 +967,9 @@ object Avisos {
             .setContentText(voz().diarioTexto)
             // Abre «Llenar el día» (la hoja de la noche de hoy), no solo la pestaña (N-23).
             .setContentIntent(abrirApp(ctx, 2002, "diario"))
-            .addAction(0, voz().dificil, quick(ctx, 2003, QuickActivity.M_MINIMO))
+            // «Solo lo básico» (esquema 30): la hoja del día con solo lo mínimo. Antes era «día difícil», un solo número
+            // (`Voz.dificil`, que ya no se usa).
+            .addAction(0, "Solo lo básico", abrirApp(ctx, 2003, "basico"))
             .setAutoCancel(true)
         mostrar(ctx, 2002, b)
     }

@@ -105,7 +105,7 @@ object Exportar {
         return Repo.dias.values.sortedBy { it.fecha }.map { d ->
             val r = linkedMapOf<String, Any?>(
                 "fecha" to d.fecha, "schema_v" to d.schema_v, "origen" to d.origen, "retroactivo" to d.retroactivo, "ts_valencia" to d.ts_valencia,
-                "dia_dificil" to d.dia_dificil, "dificil" to d.dificil, "ts_creado" to d.ts_creado, "ts_editado" to d.ts_editado, "version_noche" to d.version_noche,
+                "dia_dificil" to d.dia_dificil, "dificil" to d.dificil, "basico" to d.basico, "ts_creado" to d.ts_creado, "ts_editado" to d.ts_editado, "version_noche" to d.version_noche,
                 "valencia" to d.valencia, "activacion" to d.activacion, "dolor" to d.dolor,
             )
             Catalogo.CONTEXTOS.forEach { r["ctx_${it.id}"] = d.ctx[it.id] == true }
@@ -116,6 +116,11 @@ object Exportar {
             r["sueno_vividez"] = d.sueno_vividez; r["sueno_tipo"] = d.sueno_tipo; r["sueno_temas"] = d.sueno_temas
             r["sueno_rareza"] = Catalogo.rarezaDe(d); r["sueno_pesadilla"] = Catalogo.pesadillaDe(d)
             r["sueno_calidad"] = d.sueno_calidad; r["sueno_categorias"] = Catalogo.categoriasSuenoDe(d); r["sueno_texto"] = d.sueno_texto
+            // Esquema 30: el diario de sueño (como lo viviste) y la escala breve de afecto del día, palabra por palabra y sus sumas.
+            r["hora_acostarse"] = d.hora_acostarse; r["latencia_sueno_min"] = d.latencia_sueno_min; r["despertares"] = d.despertares
+            r["despierto_noche_min"] = d.despierto_noche_min; r["hora_levantarse"] = d.hora_levantarse; r["descanso"] = d.descanso
+            Catalogo.AFECTO.forEach { o -> r["afecto_${o.id}"] = d.afecto[o.id] }
+            r["afecto_positivo"] = Catalogo.afectoTotal(d.afecto, true); r["afecto_negativo"] = Catalogo.afectoTotal(d.afecto, false)
             r["mejor_momento"] = d.mejor_momento; r["peor_momento"] = d.peor_momento
             // Esquema 22: el nombre de la copia de la foto del día (en fotos_dia/ dentro del respaldo y de la cápsula del año).
             r["foto_archivo"] = d.foto_archivo
@@ -182,7 +187,8 @@ object Exportar {
             "estimulo" to it.estimulo, "estimulo_otro" to it.estimulo_otro, "sitio" to it.sitio, "sitio_otro" to it.sitio_otro,
             "practicas" to it.practicas, "practica_otra" to it.practica_otra, "nivel" to it.nivel,
             "satisfaccion" to it.satisfaccion, "placer" to it.placer, "conexion" to it.conexion, "comodidad" to it.comodidad,
-            "orgasmo" to it.orgasmo, "orgasmo_otra" to it.orgasmo_otra, "proteccion" to it.proteccion, "iniciativa" to it.iniciativa,
+            "orgasmo" to it.orgasmo, "orgasmo_otra" to it.orgasmo_otra, "eyaculacion" to it.eyaculacion, "eyaculacion_otra" to it.eyaculacion_otra,
+            "placer_otra" to it.placer_otra, "malestar" to it.malestar, "proteccion" to it.proteccion, "iniciativa" to it.iniciativa,
             "episodio" to it.episodio, "episodio_otro" to it.episodio_otro, "sintomas" to it.sintomas, "vinculo" to it.vinculo,
             "bajo_sustancia" to if (it.tipo == "intimidad" || it.tipo == "masturbacion") bajoSustancia(ms, todos) else null,
             "alcohol_nivel" to nivelSustancia("alcohol", ms, cons), "cannabis_nivel" to nivelSustancia("cannabis", ms, cons), "otra_nivel" to nivelSustancia("otra", ms, cons),

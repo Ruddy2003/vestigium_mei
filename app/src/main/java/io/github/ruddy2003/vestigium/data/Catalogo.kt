@@ -29,6 +29,8 @@ object Catalogo {
             5 to "Algo agradable", 6 to "Agradable", 7 to "Muy agradable"),
         "sueno_calidad" to mapOf(
             1 to "Muy mala: casi no descansé", 2 to "Mala", 3 to "Regular", 4 to "Buena", 5 to "Muy buena: desperté descansado"),
+        // Esquema 30: el diario de sueño (qué tan descansado te sentiste al levantarte).
+        "descanso" to mapOf(1 to "Nada descansado", 2 to "Poco descansado", 3 to "Algo descansado", 4 to "Bien descansado", 5 to "Muy bien descansado"),
         "impulso" to mapOf(
             0 to "Ninguno", 1 to "Leve, pasó solo", 2 to "Lo noté varias veces", 3 to "Fuerte, me costó",
             4 to "Muy fuerte, casi todo el día", 5 to "Incontrolable"),
@@ -361,6 +363,34 @@ object Catalogo {
     val CON_QUIEN = listOf(Opcion("solo", "Solo"), Opcion("pareja", "Pareja"), Opcion("amigos", "Amigos"), Opcion("familia", "Familia"),
         Opcion("hijos", "Hijos"), Opcion("companeros", "Compañeros de trabajo o escuela"), Opcion("desconocidos", "Desconocidos"), Opcion("mascota", "Mascota"),
         Opcion("mensaje", "Por mensaje o llamada"))
+    /**
+     * Esquema 30: la forma breve internacional del PANAS (I-PANAS-SF; Thompson, 2007): 10 palabras, 5 de afecto positivo
+     * (alerta, inspirado, decidido, atento, activo) y 5 de afecto negativo (molesto, hostil, avergonzado, nervioso,
+     * temeroso), en el orden mezclado de Thompson. Se contesta una vez al día, en la hoja del día, por cómo te sentiste hoy.
+     * El id es el del ítem en inglés traducido y no cambia; [Opcion.nombre] es la palabra que se lee; [Opcion.detalle], la
+     * subescala («positivo» o «negativo»).
+     * **La redacción es provisional:** sale de la versión española del PANAS completo de Sandín y colaboradores (1999,
+     * Psicothema, 11, 37-51), cuyos ítems se comprobaron solo por su nombre y su orden (Nolla, Queral y Miró, 2014, tabla 2:
+     * «Disposición», «Atención», «Decisión», «Inspiración», «Activación», «Disgusto», «Enojo», «Vergüenza», «Nerviosismo»,
+     * «Temor/Miedo»); la forma exacta de cada adjetivo y las anclas de respuesta están por cotejar con el artículo de 1999.
+     */
+    val AFECTO = listOf(
+        Opcion("molesto", "Disgustado/a", "negativo"), Opcion("hostil", "Enojado/a", "negativo"), Opcion("alerta", "Dispuesto/a", "positivo"),
+        Opcion("avergonzado", "Avergonzado/a", "negativo"), Opcion("inspirado", "Inspirado/a", "positivo"), Opcion("nervioso", "Nervioso/a", "negativo"),
+        Opcion("decidido", "Decidido/a", "positivo"), Opcion("atento", "Atento/a", "positivo"), Opcion("temeroso", "Temeroso/a", "negativo"),
+        Opcion("activo", "Activo/a", "positivo"))
+    /** Las respuestas de [AFECTO], de 1 a 5 (provisionales, como sus palabras). */
+    val AFECTO_ESCALA = mapOf(1 to "Nada o casi nada", 2 to "Un poco", 3 to "Bastante", 4 to "Mucho", 5 to "Muchísimo")
+
+    /**
+     * La suma de una subescala de [AFECTO] (5 a 25) solo si están sus cinco palabras; si falta alguna, null: una suma con
+     * huecos no se compara con las demás.
+     */
+    fun afectoTotal(afecto: Map<String, Int>, positivo: Boolean): Int? {
+        val ids = AFECTO.filter { (it.detalle == "positivo") == positivo }.map { it.id }
+        return if (ids.all { (afecto[it] ?: 0) in 1..5 }) ids.sumOf { afecto[it]!! } else null
+    }
+
     /**
      * Marcar o desmarcar a alguien en «¿con quién?». «Solo» excluye a quien está contigo en persona; «por mensaje o llamada»
      * puede ir con «solo» (estás solo, pero hablando con alguien).

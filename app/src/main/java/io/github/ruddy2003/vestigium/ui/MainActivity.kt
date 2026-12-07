@@ -2251,7 +2251,7 @@ private fun Raiz(pedida: String?, apilar: Boolean, consumir: () -> Unit) {
         val esPestana = p == "momentos" || p == "explorar" || p.startsWith("dia:") || PESTANAS.any { it.id == p }
         if ((apilar || pila.isNotEmpty()) && !esPestana) {
             val ruta = when (p) {
-                "diario" -> { S.noche = hoyL; S.seccion = "Ánimo y cuerpo"; "noche" }
+                "diario", "basico" -> { S.noche = hoyL; S.seccion = "Ánimo y cuerpo"; S.basico = p == "basico"; "noche" }
                 "diarios" -> "biblioteca_diario"
                 "idea" -> "idea"
                 "idea_nueva" -> { io.github.ruddy2003.vestigium.ui.pantallas.EdicionIdea.idea = null; io.github.ruddy2003.vestigium.ui.pantallas.EdicionIdea.contexto = null; "idea" }
@@ -2262,7 +2262,7 @@ private fun Raiz(pedida: String?, apilar: Boolean, consumir: () -> Unit) {
             return@LaunchedEffect
         }
         // «diario» (atajo del ícono y avisos de la noche) abre la hoja de la noche de hoy.
-        if (p == "diario") { S.pedida = hoyL; S.noche = hoyL; S.seccion = "Ánimo y cuerpo"; pestana = "dia"; pila = listOf("noche") }
+        if (p == "diario" || p == "basico") { S.pedida = hoyL; S.noche = hoyL; S.seccion = "Ánimo y cuerpo"; S.basico = p == "basico"; pestana = "dia"; pila = listOf("noche") }
         else if (p.startsWith("dia:")) { S.pedida = p.drop(4); pestana = "dia"; pila = emptyList() }
         else if (p == "momentos") { pestana = "diario"; pila = emptyList() }
         else if (p == "diarios") { pestana = "diario"; pila = listOf("biblioteca_diario") }

@@ -90,6 +90,8 @@ object Seleccion {
     var seccion by mutableStateOf<String?>(null)
     /** Día que se está llenando en la hoja de la noche, y día al que vuelve Día al cerrarla. */
     var noche by mutableStateOf<String?>(null)
+    /** La hoja de la noche se pidió en «Solo lo básico» (el botón del aviso de la noche; esquema 30). */
+    var basico by mutableStateOf(false)
     var diaAbierto by mutableStateOf<String?>(null)
     /** Días sin llenar que se están rellenando juntos en la hoja de la noche («ponerte al día», N-09). */
     var ponerse by mutableStateOf<List<String>>(emptyList())

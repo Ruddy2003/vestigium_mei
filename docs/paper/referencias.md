@@ -321,3 +321,15 @@ _Verificación (módulo 11):_ los 18 DOI de este bloque se comprobaron en Crossr
 Android Developers. (s. f.). *Location: getAccuracy()* [Página web]. Android API reference. Recuperado el 28 de octubre de 2026, de https://developer.android.com/reference/android/location/Location#getAccuracy()
 
 _Verificación (módulo 14):_ la página de Android se abrió en la sesión (dice «68th percentile confidence level»). La guía de OWASP se volvió a consultar el 28 de octubre de 2026: 600 000 iteraciones para PBKDF2-HMAC-SHA256 y 220 000 para HMAC-SHA512; qué cifra daba antes para SHA-512 queda [sin verificar].
+
+## Esquema 30 · Capítulo 3 (lo decidido tras la auditoría del piloto, 7 dic 2026)
+
+Carney, C. E., Buysse, D. J., Ancoli-Israel, S., Edinger, J. D., Krystal, A. D., Lichstein, K. L., & Morin, C. M. (2012). The Consensus Sleep Diary: Standardizing prospective sleep self-monitoring. *Sleep, 35*(2), 287–302. https://doi.org/10.5665/sleep.1642 [sin verificar]
+
+Navarrete, J., et al. (s. f.). The International Positive and Negative Affect Schedule Short Form (I-PANAS-SF): Spanish version. *European Journal of Psychological Assessment*. https://doi.org/10.1027/1015-5759/a000932 [sin verificar: autores, año y título completos tomados del resumen de una búsqueda; no se leyó el artículo]
+
+Nolla, M. C., Queral, R., & Miró, J. (2014). Las escalas PANAS de afecto positivo y negativo: nuevos datos de su uso en personas mayores. *Revista de Psicopatología y Psicología Clínica, 19*(1), 15–21. https://revistas.uned.es/index.php/RPPC/article/download/12931/pdf_32/23219 (leído en esta sesión: la tabla 2 da los 20 ítems de la versión de Sandín et al., 1999, por su nombre y en el orden original)
+
+Sandín, B., Chorot, P., Lostao, L., Joiner, T. E., Santed, M. A., & Valiente, R. M. (1999). Escalas PANAS de afecto positivo y negativo: validación factorial y convergencia transcultural. *Psicothema, 11*(1), 37–51. https://www.psicothema.com/pi?pii=229 (se comprobó que la página existe con ese título; no se leyó el texto completo)
+
+Thompson, E. R. (2007). Development and validation of an internationally reliable short-form of the Positive and Negative Affect Schedule (PANAS). *Journal of Cross-Cultural Psychology, 38*(2), 227–242. https://doi.org/10.1177/0022022106297301 [sin verificar: DOI tomado de un resultado de búsqueda]

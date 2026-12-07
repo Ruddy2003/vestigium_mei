@@ -16,7 +16,10 @@ _Se generó a partir del código de la v81 (commit `fa527df`) y está al día co
 | `activacion` | Activación del día | numérica | — | Si hay datos de la fuente |
 | `muestreo_valencia` | Valencia promedio en avisos | numérica | — | Si hay datos de la fuente |
 | `muestreo_activacion` | Activación promedio en avisos | numérica | — | Si hay datos de la fuente |
-| `dia_dificil` | Día difícil (0/1) | binaria (0/1) | — | Si hay datos de la fuente |
+| `dia_dificil` | Registro mínimo: la valencia se anotó desde el botón corto del aviso (0/1); ya no se escribe desde el esquema 30 (D.207) | binaria (0/1) | — | Si hay datos de la fuente |
+| `basico` | El día se llenó con «Solo lo básico» (0/1; esquema 30, D.207) | binaria (0/1) | — | Días guardados desde el esquema 30 |
+| `afecto_positivo` | Afecto positivo del día: suma de las 5 palabras positivas del I-PANAS-SF, 5 a 25 (esquema 30, D.208) | numérica | — | Si están las cinco palabras |
+| `afecto_negativo` | Afecto negativo del día: suma de las 5 palabras negativas del I-PANAS-SF, 5 a 25 (esquema 30, D.208) | numérica | — | Si están las cinco palabras |
 | `prediccion` | Predicción para mañana (1 a 7) | numérica | — | Si hay datos de la fuente |
 | `error_prediccion` | Cuánto falló la predicción de anoche | numérica | — | Si hay datos de la fuente |
 | `error_prediccion_signo` | El día contra la predicción de anoche (+ mejor, − peor): valencia de hoy − predicción de anoche, de −6 a +6 | numérica | — | Si hay datos de la fuente: los mismos días que `error_prediccion` (con valencia hoy y predicción la noche anterior); si falta una, vacía. Desde 10e (D.94) |
@@ -65,6 +68,12 @@ _Se generó a partir del código de la v81 (commit `fa527df`) y está al día co
 | Identificador | Descripción | Tipo | Unidad | Existe |
 |---|---|---|---|---|
 | `sueno_calidad` | Calidad de sueño percibida | numérica | — | Si hay datos de la fuente |
+| `latencia_sueno_min` | Minutos en dormirte, según tú (diario de sueño, esquema 30, D.209) | numérica | — | Si lo contestaste |
+| `despertares` | Veces que despertaste en la noche, según tú (5 = 5 o más; esquema 30) | numérica | — | Si lo contestaste |
+| `despierto_noche_min` | Minutos despierto en la noche, según tú (esquema 30) | numérica | — | Si lo contestaste |
+| `descanso` | Qué tan descansado al levantarte, 1 a 5 (esquema 30) | numérica | — | Si lo contestaste |
+| `acostarse_h` | Hora de acostarte, decimal; la madrugada suma 24 (esquema 30) | numérica | — | Si lo contestaste |
+| `levantarse_h` | Hora de levantarte, decimal (esquema 30) | numérica | — | Si lo contestaste |
 | `sueno_horas` | Horas de sueño (reloj) | numérica | — | Si hay datos de la fuente |
 | `sueno_profundo` | Minutos de sueño profundo | numérica | — | Si hay datos de la fuente |
 | `sueno_rem` | Minutos de sueño REM | numérica | — | Si hay datos de la fuente |

@@ -636,7 +636,10 @@ El autor auditó, fuera del proyecto, una base de datos real de 40 días (16 oct
 - **Experimentos de semanas alternas (20):** completos; falta que el autor elija los de enero.
 - **Sugerir la etiqueta parecida (16):** el diario ya dice «#x es nueva. ¿Quisiste decir #y?» y la corrige; «Tus temas» une y renombra. No habrá catálogo cerrado. Falta que el autor limpie las del piloto.
 
-### Decidido: se hace antes del 1 de enero
+### Hecho el 7 dic 2026 (esquema 30, D.204 a D.210)
+En la rama `ccr-3b4fd67f-5vlhkz`, sobre la mezcla con la rama de los muebles y los módulos: los avisos que caducan a la hora, los cuestionarios en domingo y día 1, Spotify sin repetir, «Solo lo básico» (con las secciones que eligió el autor: 1, 2, 3, 4, 6, 9, 10, 11 y 14 de la hoja completa), la escala breve de afecto, el diario de sueño (plegado bajo la calidad del sueño, hasta que exista «La noche pasada»), el malestar de los registros y la eyaculación (propia y de la otra persona) y el placer percibido de la otra persona en la intimidad. **Falta:** cotejar la redacción española de las 10 palabras y sus respuestas con Sandín et al. (1999) (`Catalogo.AFECTO`; el autor no pudo conseguir el artículo de Navarrete et al. y eligió la versión de Sandín); probarlo en el teléfono; la pantalla «La noche pasada» de la tanda 3, adonde se mueve el diario de sueño.
+
+### Decidido: se hace antes del 1 de enero (lo de abajo ya está hecho, salvo lo que diga «falta»)
 - **Los avisos caducan a los 60 min (8):** pasada una hora, el aviso se borra y Hoy ya no lo ofrece para contestar; lo que registres después se guarda como registro tuyo (`animo`), no como respuesta al aviso.
 - **Cuestionarios en día fijo (15):** WHO-5 y PSS-4 tocan un día fijo de la semana; UCLA-3, un día fijo del mes; TIPI sigue anual. Se pueden llenar después (si tocaba el domingo, el lunes vale), pero el siguiente vuelve a tocar el domingo, no el lunes. Falta elegir el día.
 - **Spotify sin duplicados (4):** al guardar, la misma canción de la misma app no se guarda otra vez dentro de su duración más un minuto, aunque Android reinicie el servicio. Lo ya guardado se marca o se filtra al exportar.

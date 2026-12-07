@@ -32,8 +32,10 @@ class EsquemaCatorcePrueba {
     // el 26, un valor nuevo en la preferencia de claro u oscuro (Config.modo): «hora» (ver ModoHoraPrueba);
     // el 27, los cuadros y las historias en Config: seguidos, cuentos leídos, días de uso y cuadros guardados (ver EsquemaVeintisietePrueba);
     // el 28, un valor nuevo en las presencias del día: «llamada», aparte de «mensajes» (ver LlamadaPrueba);
-    // el 29, las visitas quitadas con «no estuve aquí» o «fue en…» en Config y el día del gato en los días de uso (ver VisitasPrueba).
-    @Test fun esquema() = assertEquals(29, SCHEMA_V)
+    // el 29, las visitas quitadas con «no estuve aquí» o «fue en…» en Config y el día del gato en los días de uso (ver VisitasPrueba);
+    // el 30, lo de la auditoría del piloto: «Solo lo básico», la escala breve de afecto, el diario de sueño, el malestar y la
+    // intimidad (ver EsquemaTreintaPrueba).
+    @Test fun esquema() = assertEquals(30, SCHEMA_V)
 
     @Test fun configDeAntesTraeElCuadroYLaHistoriaEncendidos() {
         // Una configuración guardada antes del esquema 24 no trae los dos ajustes nuevos: toman su valor por omisión.

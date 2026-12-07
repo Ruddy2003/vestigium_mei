@@ -11,11 +11,14 @@ val JSON = Json {
 }
 
 /**
+ * Esquema 30 (7 dic 2026, tras la auditoría del piloto): «Solo lo básico» ([Dia.basico]), la escala breve de afecto
+ * ([Dia.afecto]), el diario de sueño ([Dia.hora_acostarse] y los demás), el malestar de cada registro ([Momento.malestar]) y
+ * dos datos de intimidad; además, los avisos caducan a la hora, los cuestionarios van en día fijo y Spotify no repite.
  * Esquema 29 (25 nov 2026): las visitas que quitaste o pasaste a otro lugar se recuerdan ([Config.visitas_quitadas]) y el
  * día en que acariciaste al gato entra en los días de uso (`UsoDias.GATO`). Esquema 28 (18 nov 2026): «llamada» como tipo
  * de presencia aparte de «mensajes» ([Dia.presencias], `Presencias.LLAMADA`).
  */
-const val SCHEMA_V = 29
+const val SCHEMA_V = 30
 
 /**
  * Orden de las preguntas de la hoja de la noche (esquema 14): se guarda en cada día que pasa por ella ([Dia.version_noche]).
@@ -64,6 +67,20 @@ data class Dia(
     val sueno_categorias: List<String> = emptyList(),
     val sueno_texto: String = "",
     val sueno_calidad: Int? = null,
+    // ---- Esquema 30: el diario de sueño, como lo viviste (Consensus Sleep Diary: Carney y colaboradores, 2012). Van en el
+    // día en que despiertas, como el resto del sueño. Son tu estimación, aparte de lo que mide el reloj.
+    /** A qué hora te acostaste («HH:MM»), que no es lo mismo que la hora en que te dormiste. */
+    val hora_acostarse: String? = null,
+    /** Cuánto tardaste en dormirte, en minutos. */
+    val latencia_sueno_min: Int? = null,
+    /** Cuántas veces despertaste en la noche (sin contar el despertar final). */
+    val despertares: Int? = null,
+    /** Cuánto rato estuviste despierto en la noche, según tú, en minutos (aparte del que mide el reloj). */
+    val despierto_noche_min: Int? = null,
+    /** A qué hora te levantaste («HH:MM»), que no es lo mismo que la hora en que despertaste. */
+    val hora_levantarse: String? = null,
+    /** Qué tan descansado te sentiste al levantarte, de 1 a 5 (Catalogo.ANCLAS["descanso"]). */
+    val descanso: Int? = null,
     val mejor_momento: String = "",
     val peor_momento: String = "",
     val impulso: Int? = null,
@@ -92,6 +109,17 @@ data class Dia(
     val dia_dificil: Boolean = false,
     /** Día difícil, marcado por ti en la hoja del día (esquema 23). */
     val dificil: Boolean = false,
+    /**
+     * Esquema 30: el día se llenó con «Solo lo básico» (la hoja del día con solo lo mínimo: sin hábitos, diario, lectura del
+     * día, obras ni ideas, ni la escala de afecto). Es para los días en que llegas tarde, no dice que el día fuera difícil.
+     * Reemplaza al botón corto del aviso, que solo guardaba la valencia ([dia_dificil], que ya no se escribe).
+     */
+    val basico: Boolean = false,
+    /**
+     * Esquema 30: la escala breve de afecto del día (I-PANAS-SF, 10 palabras): id de Catalogo.AFECTO → 1 a 5
+     * (Catalogo.AFECTO_ESCALA). Sin entrada = no se contestó esa palabra. No sale en «Solo lo básico».
+     */
+    val afecto: Map<String, Int> = emptyMap(),
     /** Foto elegida para representar el día (content:// de la galería). */
     val foto: String? = null,
     /** Esquema 22: la copia de esa foto dentro de la app (`fotos_dia/<fecha>.jpg`), que viaja en el respaldo. */
@@ -149,6 +177,11 @@ data class Momento(
     val pensamientos: List<String> = emptyList(),
     /** Cuánto de cada emoción (esquema 17): id de [emociones] → 1 un poco, 2 bastante, 3 mucho. Sin entrada = no se dijo. */
     val intensidades: Map<String, Int> = emptyMap(),
+    /**
+     * Esquema 30: malestar o dolor físico en ese momento, de 0 a 5, con las mismas anclas que el del día (`Dia.dolor`,
+     * Catalogo.ANCLAS["dolor"]). Solo en los registros de ánimo; null = no se dijo.
+     */
+    val malestar: Int? = null,
     /** El detonante escrito cuando se eligió «otro» (esquema 17, seguimiento privado). */
     val detonante_otro: String? = null,
     /** Libido (seguimiento privado): en qué está el foco (Catalogo.FOCOS: pensando, viendo, conversando, nada, otro). */
@@ -177,6 +210,11 @@ data class Momento(
     /** Intimidad: orgasmo propio y de la otra persona («si», «no», «no_se»). */
     val orgasmo: String? = null,
     val orgasmo_otra: String? = null,
+    /** Esquema 30, intimidad: eyaculación propia y de la otra persona («si», «no», «no_se»). */
+    val eyaculacion: String? = null,
+    val eyaculacion_otra: String? = null,
+    /** Esquema 30, intimidad: el placer que percibiste en la otra persona, de 1 a 5 (las mismas anclas que [placer]). */
+    val placer_otra: Int? = null,
     /** Intimidad: protección (Catalogo.PROTECCION) y quién empezó (Catalogo.INICIATIVA). */
     val proteccion: String? = null,
     val iniciativa: String? = null,
