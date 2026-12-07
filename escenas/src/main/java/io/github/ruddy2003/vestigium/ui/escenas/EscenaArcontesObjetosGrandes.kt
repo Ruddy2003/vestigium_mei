@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -44,9 +43,9 @@ import kotlin.math.sin
  *   tirar enrollada, el cuerpo que cae en pliegues y el borde en el suelo con sus pesas de plomo; se ve a través de ella.
  * - **La jarra**: grande, de barro claro, panzuda y de base plana, con la boca tapada con un plato; el barro suda (la mitad
  *   de abajo, más oscura, y la arena mojada alrededor).
- * - **La barca** **[Diseño propio]**: una barca entera no cabe como objeto de primer plano: va su ancla de piedra (una laja
- *   de basalto horadada, que se ve de lado a lado, con verdina y cal de estar en el agua) con la cuerda anudada y enrollada, y su remo tendido en
- *   la arena, con la pala delante y la caña que se va detrás del ancla.
+ * - **La barca** **[Diseño propio]**: una barca entera no cabe como objeto de primer plano: va su aparejo, que se saca al
+ *   vararla: la vela enrollada en su verga, atada y arrimada a la piedra, con una punta suelta; el par de remos arrimados a
+ *   ella; y el rollo de cuerda en la arena.
  */
 internal object GrandesArcontes {
     private val C = ColorArcontes
@@ -60,8 +59,7 @@ internal object GrandesArcontes {
     private val ARENA_PIE = lerp(C.OCRE_PISADO, C.ARENA, 0.45f)
     private val RED = lerp(C.LINO, C.LINO_CURTIDO, 0.45f)
     private val PLATO = lerp(C.BARRO_ROJO, C.BARRO, 0.35f)
-    private val ANCLA = lerp(lerp(C.BASALTO, C.PLOMO, 0.72f), C.TIERRA, 0.32f)
-    private val VERDINA = lerp(C.CANA_VERDE, C.LAGO_HONDO, 0.45f)
+    private val LONA = lerp(C.VELA_OCRE, C.LINO, 0.3f)                             // la vela: lona ocre, clara de sol y de sal
 
     /**
      * El suelo de un grande, con perspectiva de ojos a [OJO] m: [o] es el pie, [u] las unidades por metro allí y [aplasta]
@@ -419,93 +417,111 @@ internal object GrandesArcontes {
 
     // ---------------------------------------------------------------- La barca
 
+    /**
+     * El aparejo de la barca, que se saca al vararla **[Diseño propio]**: la vela enrollada en su verga y atada, arrimada en
+     * diagonal a [apoyo], con una punta suelta que cae; el par de remos arrimados a ella, casi paralelos (se juntan arriba en
+     * abanico cerrado; ninguno atraviesa a otro); y, a un lado, el rollo de cuerda. Sin ancla: el canto horadado, a tamaño de
+     * teléfono, parecía otra cosa. Todo se dibuja a lo largo de su eje en el lienzo, sin la cámara de nadie.
+     */
     private fun barca(lo: LuzObjetoArcontes, s0: Suelo, apoyo: Offset): Cosa {
-        val g = 0.04f * sign(apoyo.x - s0.o.x).let { if (it == 0f) -1f else it }
-        val s = s0.ladeado(g)
-        val ax = 0.04f; val az0 = 0.03f; val grueso = 0.085f
-        // La laja del ancla: una piedra horadada, de cabeza redonda y algo torcida, y su canto, que se ve desde arriba.
-        // De canto vivo y con facetas (una piedra, no una pieza de torno): el hombro de la izquierda, cortado; el de la derecha, mellado.
-        val perfil = listOf(-0.17f to 0f, -0.158f to 0.05f, -0.15f to 0.094f, -0.122f to 0.145f, -0.1f to 0.175f, -0.06f to 0.212f, -0.015f to 0.246f, 0.04f to 0.255f,
-            0.075f to 0.24f, 0.095f to 0.221f, 0.12f to 0.183f, 0.14f to 0.136f, 0.16f to 0.06f, 0.168f to 0f)
-        fun cara(z: Float) = perfil.map { (x, h) -> s.q(ax + x, z, h) }
-        val delante = cara(az0 - grueso / 2f); val detras = cara(az0 + grueso / 2f)
-        val frente = suave(delante + listOf(s.q(ax, az0 - grueso / 2f, -0.005f)), cerrar = true, tension = 0.12f)
-        val atras = suave(detras + listOf(s.q(ax, az0 + grueso / 2f, -0.005f)), cerrar = true, tension = 0.12f)
-        val arriba = suave((3..11).map { delante[it] } + (11 downTo 3).map { detras[it] }, cerrar = true, tension = 0.12f)
-        val muesca = suave(listOf(s.q(ax + 0.077f, az0 - grueso / 2f, 0.238f), s.q(ax + 0.122f, az0 - grueso / 2f, 0.174f), s.q(ax + 0.092f, az0 - grueso / 2f, 0.2f)), cerrar = true)
-        val faceta = cerrado(listOf(delante[3], delante[4], delante[5], s.q(ax - 0.075f, az0 - grueso / 2f, 0.17f), s.q(ax - 0.118f, az0 - grueso / 2f, 0.12f)))
-        // El agujero, que la atraviesa: por él se ve lo de detrás, y abajo, la pared del taladro.
-        val agujero = s.q(ax - 0.012f, az0 - grueso / 2f, 0.16f); val ra = 0.04f * s.u
-        val salida = s.q(ax - 0.012f, az0 + grueso / 2f, 0.16f); val rs = ra * 0.97f
-        val boca = Path().apply { addOval(Rect(agujero.x - ra, agujero.y - ra * 1.05f, agujero.x + ra, agujero.y + ra * 1.05f)) }
-        val fondo = Path().apply { addOval(Rect(salida.x - rs, salida.y - rs * 1.05f, salida.x + rs, salida.y + rs * 1.05f)) }
-        val forma = Path().apply { addPath(frente); addPath(atras); addPath(arriba) }
+        val u = s0.u
+        val lado = sign(apoyo.x - s0.o.x).let { if (it == 0f) -1f else it }                 // hacia dónde queda lo que la sostiene
+        // La vela: del pie, en la arena, hasta algo más allá del apoyo, y tan alta como el ánfora o la jarra.
+        val a = s0.q(-lado * 0.1f, -0.08f, 0.04f)
+        val dist = (apoyo - a).getDistance().coerceAtLeast(1f)
+        val dir = (apoyo - a) / dist
+        val largo = (dist * 1.12f).coerceIn(0.55f * u, 0.95f * u)
+        val b = a + dir * largo
+        val nIn = Offset(-dir.y, dir.x).let { if (sign(it.x) == lado) it else -it }        // hacia la piedra y hacia delante
+        val r = 0.075f * u
+        fun eje(t: Float, w: Float) = a + dir * (largo * t) + nIn * w
+        // Lo gordo de la lona, de abajo arriba: estrecha en las ataduras, abombada entre ellas; un lado y el otro, distintos.
+        val ataduras = listOf(0.16f, 0.42f, 0.68f, 0.88f)
+        val perfil = listOf(Triple(0f, 0.72f, 0.75f), Triple(0.07f, 0.9f, 0.86f), Triple(0.16f, 0.8f, 0.78f), Triple(0.28f, 1.02f, 1.06f), Triple(0.42f, 0.86f, 0.84f),
+            Triple(0.55f, 1.04f, 0.98f), Triple(0.68f, 0.84f, 0.8f), Triple(0.78f, 0.92f, 0.9f), Triple(0.88f, 0.7f, 0.68f), Triple(0.96f, 0.56f, 0.5f), Triple(1f, 0.32f, 0.3f))
+        val haz = suave(perfil.map { (t, kIn, _) -> eje(t, r * kIn) } + perfil.reversed().map { (t, _, kOut) -> eje(t, -r * kOut) }, cerrar = true, tension = 0.3f)
+        val tapa = cerrado((0 until 18).map { i -> val g = i * 2f * PI_F / 18f; a + nIn * (r * 0.74f * cos(g)) + dir * (r * 0.34f * sin(g)) })
+        // La punta suelta de la vela, que cae por el lado de fuera hasta cerca de la arena.
+        val fuera = -nIn
+        val p1 = eje(0.3f, -r * 0.92f); val p2 = eje(0.5f, -r * 0.9f)
+        val punta = p1 + fuera * (0.09f * u) + Offset(0f, 0.19f * u)
+        val pico = suave(listOf(p2, p2 + fuera * (0.05f * u) + Offset(0f, 0.08f * u), punta, p1 + fuera * (0.025f * u) + Offset(0f, 0.08f * u), p1), cerrar = true, tension = 0.3f)
+        // Los dos remos: del pie (la pala, en la arena) hasta la vela, donde se apoyan.
+        val remos = listOf(Triple(0.1f, 0.12f, 0.03f) to 0.1f, Triple(0.2f, 0.08f, 0.07f) to 0.14f).map { (k, baja) ->
+            val (aparta, atras, arriba) = k
+            (a + nIn * (aparta * u) - dir * (atras * u)) to (b + nIn * (arriba * u) - dir * (baja * u))
+        }
+        fun ancho(t: Float) = if (t < 0.04f) 0.035f + t else if (t < 0.3f) 0.045f else if (t < 0.38f) 0.045f - (t - 0.3f) * 0.36f else 0.016f
+        fun remo(de: Offset, a1: Offset): Path {
+            val e = (a1 - de) / (a1 - de).getDistance().coerceAtLeast(1f); val n = Offset(-e.y, e.x); val l = (a1 - de).getDistance()
+            val ts = listOf(0f, 0.03f, 0.1f, 0.2f, 0.3f, 0.36f, 0.42f, 0.97f, 1f)
+            return suave(ts.map { t -> de + e * (l * t) + n * (ancho(t) * u) } + ts.reversed().map { t -> de + e * (l * t) - n * (ancho(t) * u) }, cerrar = true, tension = 0.2f)
+        }
+        val forma = Path().apply { addPath(haz); addPath(pico); for ((de, a1) in remos) addPath(remo(de, a1)) }
         return Cosa(forma, s0.o) {
-            val p = lo.p; val u = s.u
-            // El remo, tendido en la arena: la caña se va hacia el fondo, detrás del ancla; la pala, delante.
-            val r0 = s0.q(-0.36f, -0.3f); val r1 = s0.q(0.0f, 1.1f, 0.03f); val e = (r1 - r0) / (r1 - r0).getDistance()
-            val n = Offset(-e.y, e.x)
-            val pala = (0..8).map { i -> val t = i / 8f; val w = 0.075f * u * (if (t < 0.15f) 0.85f + t else if (t < 0.7f) 1f else 1f - (t - 0.7f) * 2.4f).coerceAtLeast(0.25f); t to w }
-            val largoPala = 0.5f
-            fun enRemo(t: Float, w: Float): Offset { val q = s0.q(-0.36f + 0.36f * t * largoPala / 1.45f, -0.3f + 1.4f * t * largoPala / 1.45f, 0.012f); return q + n * w }
-            val canaA = enRemo(1f, 0f); val canaB = r1
-            drawLine(C.BREA.a(0.35f), canaA + Offset(0.004f * u, 0.012f * u), canaB + Offset(0.004f * u, 0.01f * u), 0.04f * u, StrokeCap.Round)
-            drawLine(p.medio(K.REMO), canaA, canaB, 0.04f * u, StrokeCap.Round)
-            drawLine(p.luz(K.REMO).a(0.6f), canaA + n * (0.008f * u), canaB + n * (0.006f * u), 0.012f * u, StrokeCap.Round)
-            val palaForma = suave(pala.map { (t, w) -> enRemo(t, w) } + pala.reversed().map { (t, w) -> enRemo(t, -w) }, cerrar = true, tension = 0.35f)
-            contacto(lo, enRemo(0.5f, 0f) + Offset(0f, 0.02f * u), 0.17f * u, 0.12f * u, 0.4f)
-            drawPath(palaForma, p.arriba(K.REMO))
-            clipPath(palaForma) {
-                drawLine(p.sombra(K.REMO).a(0.55f), enRemo(0.05f, 0f), enRemo(1f, 0f), 0.012f * u)                       // la arista del medio
-                drawLine(p.medio(lerp(K.REMO, C.BREA, 0.6f)).a(0.7f), enRemo(0f, -0.09f * u), enRemo(0f, 0.09f * u), 0.035f * u)   // la punta, negra de brea y de agua
-            }
-            drawPath(palaForma, p.sombra(C.BREA).a(0.45f), style = Stroke(0.004f * u))
-            deNoche(lo, palaForma, minOf(enRemo(0f, -0.08f * u).x, enRemo(1f, -0.08f * u).x), maxOf(enRemo(0f, 0.08f * u).x, enRemo(1f, 0.08f * u).x), 0.4f)
-            // La cuerda: enrollada en la arena a la izquierda del ancla.
-            val rollo = s0.q(-0.19f, -0.03f)
+            val p = lo.p
+            val nLuz = if ((nIn.x > 0f) == (lo.lado > 0f)) nIn else -nIn                        // el lado de la vela que mira a la luz
+            // El rollo de cuerda en la arena, con su chicote suelto.
+            val rollo = s0.q(lado * 0.36f, -0.22f)
             for (k in 0 until 3) {
-                val rx = (0.085f - 0.012f * k) * u; val ry = rx * 0.42f; val c = rollo + Offset(0.004f * k * u, -0.018f * k * u)
-                drawOval(p.sombra(K.CUERDA), Offset(c.x - rx, c.y - ry), Size(2f * rx, 2f * ry), style = Stroke(0.026f * u))
-                drawOval(p.medio(K.CUERDA), Offset(c.x - rx, c.y - ry - 0.004f * u), Size(2f * rx, 2f * ry), style = Stroke(0.016f * u))
+                val ex = (0.07f - 0.01f * k) * u; val ey = ex * 0.42f; val q = rollo + Offset(0.004f * k * u, -0.016f * k * u)
+                drawOval(p.sombra(K.CUERDA), Offset(q.x - ex, q.y - ey), Size(2f * ex, 2f * ey), style = Stroke(0.022f * u))
+                drawOval(p.medio(K.CUERDA), Offset(q.x - ex, q.y - ey - 0.004f * u), Size(2f * ex, 2f * ey), style = Stroke(0.013f * u))
             }
-            // El ancla: contacto, canto, cara de arriba y cara de delante, con la verdina y la cal del agua y los poros del basalto.
-            contacto(lo, s0.q(ax, az0), 0.33f * u, 0.06f * u, 0.55f)
-            val x0 = s.q(ax - 0.16f, 0f).x; val x1 = s.q(ax + 0.16f, 0f).x
-            clipPath(boca, ClipOp.Difference) {
-            drawPath(atras, p.sombra(ANCLA))
-            drawPath(arriba, p.arriba(ANCLA))
-            volumen(lo, frente, x0, x1, ANCLA, 0.85f)
-            clipPath(frente) {
-                drawRect(Brush.verticalGradient(listOf(Color.Transparent, VERDINA.a(0.25f), lerp(VERDINA, C.BREA, 0.3f).a(0.38f)), s.q(0f, 0f, 0.1f).y, s.q(0f, 0f, 0f).y), Offset(x0 - 4f, s.q(0f, 0f, 0.1f).y), Size(x1 - x0 + 8f, 0.12f * u))
-                val az = Azar(3307L)
-                repeat(16) { val q = s.q(ax + az.entre(-0.14f, 0.14f), az0 - grueso / 2f, az.entre(0.03f, 0.28f)); drawCircle(p.sombra(C.BREA).a(0.4f), az.entre(0.004f, 0.008f) * u, q) }
-                repeat(7) { val q = s.q(ax + az.entre(-0.13f, 0.13f), az0 - grueso / 2f, az.entre(0.08f, 0.12f)); drawOval(p.luz(C.SAL).a(0.5f), Offset(q.x - 0.015f * u, q.y - 0.004f * u), Size(0.03f * u, 0.008f * u)) }
-                drawPath(faceta, p.arriba(ANCLA).a(0.35f))                                                    // una cara cortada, que mira al cielo
-                drawPath(muesca, p.luz(ANCLA).a(0.55f))                                                       // un desconchón, más claro
-                drawPath(muesca, p.sombra(ANCLA).a(0.6f), style = Stroke(0.004f * u))
+            val chicote = Path().apply {
+                val q0 = rollo + Offset(lado * 0.06f * u, 0.012f * u); val q1 = rollo + Offset(lado * 0.17f * u, 0.07f * u)
+                moveTo(q0.x, q0.y); cubicTo(q0.x + lado * 0.04f * u, q0.y + 0.005f * u, q1.x - lado * 0.03f * u, q1.y - 0.03f * u, q1.x, q1.y)
             }
-            drawPath(frente, p.sombra(C.BREA).a(0.45f), style = Stroke(0.004f * u))
-            deNoche(lo, frente, x0, x1, 0.45f, metal = 0.2f)
+            drawPath(chicote, p.sombra(K.CUERDA), style = Stroke(0.022f * u, cap = StrokeCap.Round))
+            drawPath(chicote, p.medio(K.CUERDA), style = Stroke(0.013f * u, cap = StrokeCap.Round))
+            // La vela: la verga que asoma por arriba, la lona con su volumen, los pliegues, las ataduras, la boca del rollo y la punta suelta.
+            contacto(lo, a + Offset(0f, 0.02f * u), 0.2f * u, 0.05f * u, 0.45f)
+            drawLine(p.sombra(C.BREA).a(0.5f), b - dir * (0.05f * u), b + dir * (0.12f * u), 0.028f * u, StrokeCap.Round)
+            drawLine(p.medio(K.REMO), b - dir * (0.05f * u), b + dir * (0.12f * u), 0.02f * u, StrokeCap.Round)
+            drawPath(haz, Brush.linearGradient(listOf(lerp(p.sombra(LONA), p.medio(LONA), 0.3f), p.sombra(LONA), p.medio(LONA), p.luz(LONA), lerp(p.luz(LONA), p.medio(LONA), 0.3f)),
+                start = a - nLuz * r, end = a + nLuz * r))
+            clipPath(haz) {
+                for ((t0, t1, w) in listOf(Triple(0.02f, 0.15f, 0.3f), Triple(0.19f, 0.4f, -0.2f), Triple(0.45f, 0.66f, 0.35f), Triple(0.7f, 0.86f, -0.3f), Triple(0.24f, 0.38f, 0.65f), Triple(0.5f, 0.64f, -0.6f)))
+                    drawLine(p.sombra(LONA).a(0.4f), eje(t0, r * w), eje(t1, r * (w + 0.25f)), 0.008f * u, StrokeCap.Round)
+                drawLine(p.luz(LONA).a(0.35f), eje(0.05f, r * 0.55f * sign(nLuz.x * nIn.x)), eje(0.95f, r * 0.35f * sign(nLuz.x * nIn.x)), 0.01f * u, StrokeCap.Round)
             }
-            // El agujero: la pared del taladro (lo que no se ve de lado a lado), su borde gastado, y la cuerda que lo atraviesa.
-            clipPath(boca) { clipPath(fondo, ClipOp.Difference) { drawRect(p.sombra(lerp(ANCLA, C.BREA, 0.35f)), Offset(agujero.x - ra, agujero.y - ra * 1.2f), Size(2f * ra, 2.4f * ra)) } }
-            drawPath(boca, p.luz(ANCLA).a(0.5f), style = Stroke(0.006f * u))
-            drawArc(p.sombra(C.BREA).a(0.5f), 190f, 160f, false, Offset(agujero.x - ra, agujero.y - ra * 1.05f), Size(2f * ra, 2.1f * ra), style = Stroke(0.006f * u))
-            drawLine(p.sombra(K.CUERDA), agujero + Offset(-ra * 0.35f, ra * 0.35f), salida + Offset(ra * 0.35f, -ra * 0.5f), 0.024f * u, StrokeCap.Round)
-            val cuerda = Path().apply {
-                val a = agujero + Offset(-ra * 0.2f, ra * 0.1f); val b = s0.q(ax - 0.1f, az0 - 0.07f, 0.1f); val c = s0.q(-0.12f, -0.02f, 0.03f); val d = rollo + Offset(0.06f * u, -0.03f * u)
-                moveTo(a.x, a.y); cubicTo(a.x - 0.03f * u, a.y + 0.04f * u, b.x + 0.01f * u, b.y - 0.03f * u, b.x, b.y); cubicTo(b.x - 0.01f * u, b.y + 0.04f * u, c.x, c.y - 0.03f * u, c.x, c.y)
-                cubicTo(c.x - 0.02f * u, c.y + 0.01f * u, d.x + 0.02f * u, d.y + 0.01f * u, d.x, d.y)
+            deNoche(lo, haz, minOf(a.x, b.x) - r, maxOf(a.x, b.x) + r, 0.75f)                       // la lona clara recoge la luna
+            drawPath(haz, p.sombra(C.BREA).a(0.35f), style = Stroke(0.004f * u))
+            for (t in ataduras) {
+                val k = perfil.first { it.first >= t }.second
+                val de = eje(t, r * k * 1.02f); val hasta = eje(t, -r * k * 1.02f); val medio = (de + hasta) / 2f - dir * (0.018f * u)
+                val lazo = Path().apply { moveTo(de.x, de.y); cubicTo(medio.x + (de.x - medio.x) * 0.4f, medio.y + (de.y - medio.y) * 0.4f, medio.x + (hasta.x - medio.x) * 0.4f, medio.y + (hasta.y - medio.y) * 0.4f, hasta.x, hasta.y) }
+                drawPath(lazo, p.sombra(K.CUERDA), style = Stroke(0.018f * u, cap = StrokeCap.Round))
+                drawPath(lazo, p.medio(K.CUERDA), style = Stroke(0.01f * u, cap = StrokeCap.Round))
             }
-            drawPath(cuerda, p.sombra(K.CUERDA), style = Stroke(0.026f * u, cap = StrokeCap.Round))
-            drawPath(cuerda, p.medio(K.CUERDA), style = Stroke(0.016f * u, cap = StrokeCap.Round))
-            drawPath(cuerda, p.luz(K.CUERDA).a(0.5f), style = Stroke(0.005f * u, cap = StrokeCap.Round))
-            val nudo = agujero + Offset(-ra * 0.6f, ra * 0.9f)
-            drawOval(p.medio(K.CUERDA), Offset(nudo.x - 0.022f * u, nudo.y - 0.018f * u), Size(0.044f * u, 0.036f * u))
-            drawArc(p.sombra(K.CUERDA), 20f, 140f, false, Offset(nudo.x - 0.022f * u, nudo.y - 0.018f * u), Size(0.044f * u, 0.036f * u), style = Stroke(0.006f * u))
-            drawLine(p.medio(K.CUERDA), agujero + Offset(-ra * 0.3f, ra * 0.3f), salida + Offset(ra * 0.3f, -ra * 0.45f), 0.015f * u, StrokeCap.Round)        // por dentro del agujero
-
-            brillo(lo, s.q(ax + 0.05f * lo.lado, az0 - grueso / 2f, 0.235f), 0.02f * u, 0.008f * u, 0.25f)
+            drawPath(tapa, p.medio(lerp(LONA, C.TIERRA, 0.2f)))                                          // la boca del rollo: las vueltas de lona
+            drawPath(tapa, p.sombra(LONA).a(0.6f), style = Stroke(0.006f * u))
+            for (k in listOf(0.55f, 0.32f)) drawOval(p.sombra(LONA).a(0.5f), Offset(a.x - r * 0.74f * k, a.y - r * 0.34f * k), Size(r * 1.48f * k, r * 0.68f * k), style = Stroke(0.005f * u))
+            drawLine(p.sombra(C.BREA).a(0.5f), a + dir * (0.01f * u), a - dir * (0.06f * u), 0.028f * u, StrokeCap.Round)   // la verga, que asoma por abajo
+            drawLine(p.medio(K.REMO), a + dir * (0.01f * u), a - dir * (0.06f * u), 0.02f * u, StrokeCap.Round)
+            drawPath(pico, p.medio(LONA))
+            drawPath(pico, Brush.verticalGradient(listOf(Color.Transparent, p.sombra(LONA).a(0.5f)), p1.y, punta.y))
+            drawPath(pico, p.sombra(C.BREA).a(0.3f), style = Stroke(0.004f * u))
+            drawCircle(p.sombra(K.CUERDA), 0.012f * u, punta, style = Stroke(0.006f * u))                // el puño de la punta
+            deNoche(lo, pico, minOf(p1.x, punta.x) - 2f, maxOf(p2.x, punta.x) + 2f, 0.5f)
+            // Los remos: la pala larga y estrecha en la arena, la caña gastada donde roza el escálamo y el puño oscuro.
+            for ((de, a1) in remos.reversed()) {
+                val e = (a1 - de) / (a1 - de).getDistance().coerceAtLeast(1f); val l = (a1 - de).getDistance()
+                val n = Offset(-e.y, e.x).let { if ((it.x > 0f) == (lo.lado > 0f)) it else -it }
+                val forma1 = remo(de, a1)
+                contacto(lo, de + e * (0.12f * l) + Offset(0f, 0.015f * u), 0.12f * u, 0.035f * u, 0.4f)
+                drawPath(forma1, p.medio(K.REMO))
+                clipPath(forma1) {
+                    drawLine(p.luz(K.REMO).a(0.7f), de + n * (0.03f * u), a1 + n * (0.012f * u), 0.014f * u)
+                    drawLine(p.sombra(K.REMO).a(0.55f), de - n * (0.035f * u), a1 - n * (0.014f * u), 0.012f * u)
+                    drawLine(p.sombra(K.REMO).a(0.45f), de + e * (0.02f * l), de + e * (0.36f * l), 0.006f * u)                   // la arista de la pala
+                    drawLine(p.medio(lerp(K.REMO, C.BREA, 0.6f)).a(0.75f), de - n * (0.06f * u), de + n * (0.06f * u), 0.03f * u)     // la punta, negra de brea y de agua
+                    drawLine(lerp(p.luz(K.REMO), C.LINO, 0.45f).a(0.8f), de + e * (0.6f * l), de + e * (0.7f * l), 0.05f * u)        // lo gastado del escálamo
+                    drawLine(p.sombra(lerp(K.REMO, C.BREA, 0.4f)).a(0.7f), de + e * (0.9f * l), a1, 0.05f * u)                      // el puño, oscuro de manos
+                }
+                drawPath(forma1, p.sombra(C.BREA).a(0.4f), style = Stroke(0.004f * u))
+                deNoche(lo, forma1, minOf(de.x, a1.x) - 4f, maxOf(de.x, a1.x) + 4f, 0.4f)
+            }
         }
     }
 }
