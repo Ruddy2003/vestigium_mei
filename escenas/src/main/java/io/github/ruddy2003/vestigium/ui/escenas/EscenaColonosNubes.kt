@@ -99,41 +99,64 @@ internal object NubesColonos {
     }
 
     /**
-     * La torre de una tormenta de verano, lejos sobre el llano: la columna que sube blanca por el lado del sol y gris por
-     * el otro, el yunque estirado arriba, la base plana y oscura, y una cortina de lluvia que cuelga hasta la raya.
+     * La torre de una tormenta de verano, lejos sobre el llano: un montón ancho y bajo de bultos redondos (la coliflor),
+     * que sube desde una base plana y oscura, se corre un poco al este con la altura y **se corta plano arriba**; blanco
+     * por el lado del sol y gris por el otro, con la panza oscura y una cortina de lluvia hasta la raya. Es más ancho
+     * que alto y no tiene tallo ni sombrero.
      */
     private fun DrawScope.torreDeTormenta(v: VistaColonos, az: Azar) {
         val l = v.l
-        val x = if (az.real() < 0.5f) az.entre(40f, 130f) else az.entre(250f, 340f); val base = H - az.entre(3f, 7f)
-        val ancho = az.entre(34f, 52f); val tope = az.entre(18f, 34f)
+        val w = az.entre(100f, 135f); val x0 = if (az.real() < 0.5f) az.entre(10f, 70f) else az.entre(200f, 260f)
+        val base = H - az.entre(3f, 5f); val alto = az.entre(34f, 46f); val tope = base - alto
         val calido = l.solAltura > -0.1f && l.solAltura < 0.5f
-        val luz = lerp(lerp(l.tono(Color.White), l.solColor, if (calido) 0.45f else 0.1f), l.bajo, 0.3f)
-        val sombra = lerp(l.tono(Color(0xFF6E7084)), l.medio, 0.3f)
-        val columna = Path().apply {
-            moveTo(x - ancho * 0.5f, base)
-            cubicTo(x - ancho * 0.6f, base - 20f, x - ancho * 0.42f, tope + 30f, x - ancho * 0.3f, tope + 10f)
-            // El yunque: plano arriba y estirado hacia el este.
-            cubicTo(x - ancho * 0.9f, tope + 6f, x - ancho * 0.8f, tope - 2f, x - ancho * 0.1f, tope - 3f)
-            cubicTo(x + ancho * 0.7f, tope - 4f, x + ancho * 1.6f, tope + 1f, x + ancho * 1.9f, tope + 5f)
-            cubicTo(x + ancho * 1.2f, tope + 8f, x + ancho * 0.5f, tope + 9f, x + ancho * 0.32f, tope + 14f)
-            cubicTo(x + ancho * 0.48f, tope + 34f, x + ancho * 0.62f, base - 22f, x + ancho * 0.5f, base)
-            close()
-        }
+        val luz = lerp(lerp(lerp(l.tono(Color.White), l.solColor, if (calido) 0.4f else 0.08f), l.bajo, 0.35f), l.medio, 0.15f)
+        val sombra = lerp(lerp(l.tono(Color(0xFF7A7C92)), l.medio, 0.4f), l.bajo, 0.2f)
+        val (macizo, lomos) = silueta(az, x0, w, base, alto)
         val solALaDerecha = LuzColonos.horaDelSol(l) < 13f
-        clipPath(columna) {
-            drawRect(Brush.horizontalGradient(if (solALaDerecha) listOf(sombra, lerp(sombra, luz, 0.5f), luz) else listOf(luz, lerp(sombra, luz, 0.5f), sombra), x - ancho * 0.6f, x + ancho * 0.6f), Offset(x - ancho * 1.2f, tope - 8f), Size(ancho * 3.4f, base - tope + 10f))
-            // Los borbotones de la columna, en franjas tendidas, y la panza oscura.
-            for (i in 0 until 6) {
-                val y = tope + 14f + (base - tope - 18f) * i / 6f
-                mancha(Offset(x + az.entre(-0.2f, 0.2f) * ancho, y), ancho * 0.45f, 3f, if (i % 2 == 0) luz else sombra, 0.25f)
+        clipPath(macizo) {
+            drawRect(Brush.horizontalGradient(if (solALaDerecha) listOf(sombra, lerp(sombra, luz, 0.5f), luz) else listOf(luz, lerp(sombra, luz, 0.5f), sombra), x0, x0 + w),
+                Offset(x0 - w * 0.3f, tope - 4f), Size(w * 1.7f, alto + 6f))
+            // Cada bulto del borde con su luz del lado del sol y su sombra del otro: así se lee la coliflor.
+            val hacia = if (solALaDerecha) 1f else -1f
+            for (p in lomos) {
+                mancha(Offset(p.x + hacia * 2.5f, p.y - 1.5f), w * 0.07f, alto * 0.06f, luz, 0.45f)
+                mancha(Offset(p.x - hacia * 4f, p.y + 3f), w * 0.06f, alto * 0.05f, sombra, 0.35f)
             }
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to lerp(sombra, Color(0xFF3A3C4C), 0.4f), startY = base - 16f, endY = base), Offset(x - ancho, base - 16f), Size(ancho * 3f, 16f))
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to lerp(sombra, Color(0xFF3A3C4C), 0.45f), startY = base - alto * 0.4f, endY = base),
+                Offset(x0 - w * 0.3f, base - alto * 0.4f), Size(w * 1.7f, alto * 0.4f))
         }
         // La cortina de lluvia, de la base a la raya, sin bordes.
         val lluvia = lerp(sombra, l.bajo, 0.3f)
-        for (i in 0 until 14) {
-            val u = az.real(); val cx = x - ancho * 0.4f + ancho * 0.8f * u; val borde = 1f - kotlin.math.abs(u - 0.5f) * 2f
+        for (i in 0 until 16) {
+            val u = az.real(); val cx = x0 + w * (0.15f + 0.6f * u); val borde = 1f - kotlin.math.abs(u - 0.5f) * 2f
             drawLine(Brush.verticalGradient(listOf(lluvia.copy(alpha = 0.22f * borde), lluvia.copy(alpha = 0.05f)), base, H + 1f), Offset(cx, base), Offset(cx - 2f, H + 1f), az.entre(1.2f, 2.4f))
         }
+    }
+
+    /**
+     * El contorno de la torre: un trapecio blando (ancho abajo, tope plano que se tiende un poco al este) cuyo borde va
+     * en bultos que salen hacia fuera, grandes en los costados y casi nada en el tope. Devuelve la forma y el centro de
+     * cada bulto del costado.
+     */
+    private fun silueta(az: Azar, x0: Float, w: Float, base: Float, alto: Float): Pair<Path, List<Offset>> {
+        fun q(x: Float, y: Float) = Offset(x0 + w * (x + az.entre(-0.015f, 0.015f)), base - alto * y)
+        val borde = listOf(q(0f, 0f), q(-0.03f, 0.24f), q(0.04f, 0.46f), q(0.1f, 0.66f), q(0.2f, 0.84f), q(0.3f, 0.97f),
+            q(0.55f, 1f), q(0.82f, 0.99f), q(1.06f, 0.95f), q(0.94f, 0.84f), q(0.99f, 0.64f), q(0.93f, 0.44f), q(1.02f, 0.22f), q(1f, 0f))
+        val lomos = ArrayList<Offset>()
+        val forma = Path().apply {
+            moveTo(borde[0].x, borde[0].y)
+            for (i in 1 until borde.size) {
+                val a = borde[i - 1]; val b = borde[i]; val dx = b.x - a.x; val dy = b.y - a.y
+                val largo = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.01f)
+                val nx = dy / largo; val ny = -dx / largo                       // hacia fuera (el borde va contra reloj)
+                val tope = i in 6..8
+                val sale = if (tope) 0.1f else if (i == borde.size - 1) 0.2f else az.entre(0.42f, 0.6f)
+                val h = largo * sale * 1.33f
+                cubicTo(a.x + dx * 0.1f + nx * h, a.y + dy * 0.1f + ny * h, b.x - dx * 0.1f + nx * h, b.y - dy * 0.1f + ny * h, b.x, b.y)
+                if (!tope) lomos += Offset((a.x + b.x) / 2f + nx * largo * sale * 0.5f, (a.y + b.y) / 2f + ny * largo * sale * 0.5f)
+            }
+            close()
+        }
+        return forma to lomos
     }
 }

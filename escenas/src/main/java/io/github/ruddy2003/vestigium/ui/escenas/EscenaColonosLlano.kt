@@ -124,6 +124,12 @@ internal object LlanoColonos {
         // La raya: la calima del horizonte, y de noche el llano negro bajo ella.
         drawRect(Brush.verticalGradient(0f to l.bruma.copy(alpha = 0.55f), 1f to Color.Transparent, startY = H - 2f, endY = H + 7f), Offset(0f, H - 2f), Size(ANCHO, 9f))
         if (noche > 0.05f) drawRect(Brush.verticalGradient(0f to Color(0xFF0E1020).copy(alpha = 0.3f * noche), 1f to Color(0xFF0A0C18).copy(alpha = 0.75f * noche), startY = H + 1f, endY = 176f), Offset(0f, H + 1f), Size(ANCHO, 176f - H))
+        // Con luna, el llano tiene forma: la carretera, que brilla un poco, y el lomo de la loma.
+        if (v.luna > 0.1f && !v.encierro) {
+            val luna = C.LUNA.copy(alpha = 0.22f * v.luna)
+            drawPath(PiezasColonos.linea((0..12).map { val x = 86f + 300f * it / 12f; Offset(x, carretera(x) - 0.3f) }), luna, style = androidx.compose.ui.graphics.drawscope.Stroke(0.7f))
+            drawPath(PiezasColonos.linea((0..16).map { i -> val x = 88f + 92f * i / 16f; Offset(x, lomaEn(x)) }), C.LUNA.copy(alpha = 0.3f * v.luna), style = androidx.compose.ui.graphics.drawscope.Stroke(0.6f))
+        }
     }
 
     /** La hierba rala y las matas: rayitas tendidas, más largas y separadas cerca; dos semanas de primavera, flores amarillas y moradas. */
@@ -233,7 +239,11 @@ internal object LlanoColonos {
             if (v.noche > 0.4f && Senal.TRES_HUMOS_EN_LA_LOMA !in v.senales) {
                 drawCircle(Color(0xFFFFB050), 0.9f, Offset(x, y - 0.6f))
                 resplandor(Offset(x, y - 1f), 6f, 0.6f * v.noche, Color(0xFFFF8A3A))
-            } else humo(v.l, Offset(x, y), 26f + 6f * (i % 3), 5f, 0f, viento = 0.5f, oscuro = 0.55f, lejos = 0.75f, semilla = i, bocanadas = 5, fuerza = 0.65f)
+            } else {
+                // Los hilos de humo de día: delgados, altos y tumbados por el viento, con la brasa al pie.
+                humo(v.l, Offset(x, y), 34f + 8f * (i % 3), 4.5f, 0f, viento = 0.55f, oscuro = 0.6f, lejos = 0.45f, semilla = i, bocanadas = 6, fuerza = 0.9f)
+                drawCircle(v.l.tono(Color(0xFFE07A3A), 0.4f), 0.55f, Offset(x, y - 0.4f))
+            }
         }
     }
 
