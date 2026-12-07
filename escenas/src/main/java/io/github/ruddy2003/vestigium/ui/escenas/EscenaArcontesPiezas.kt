@@ -155,8 +155,8 @@ internal fun Color.a(a: Float): Color = copy(alpha = a.coerceIn(0f, 1f))
 
 /**
  * El orden de los planos de la orilla (`docs/diseno/ESCENAS.md`): el cielo y lo lejano; el lago con su espejo; el pueblo;
- * la tierra con las sombras arrojadas; la sombra del Arbel sobre todo lo de abajo; lo del plano medio y lo de delante, con
- * su luz; la red; la figura; el tiempo; las lumbres y la luz en el aire; y el grano.
+ * la tierra con las sombras arrojadas; lo del plano medio y lo de delante, con su luz; la red; la sombra del Arbel sobre
+ * todo lo de abajo; la figura; el tiempo; las lumbres y la luz en el aire; y el grano.
  */
 internal object OrillaArcontes {
     fun DrawScope.orilla(v: VistaArcontes) {
@@ -164,13 +164,14 @@ internal object OrillaArcontes {
         with(LagoArcontes) { lago(v) }
         with(PatioArcontes) { tierra(v) }
         with(PuebloArcontes) { pueblo(v) }
-        with(LuzArcontes) { sombrasArrojadas(v); sombraDelArbel(v) }
+        with(LuzArcontes) { sombrasArrojadas(v) }
         with(BarcasArcontes) { barcas(v) }
         with(SecaderoArcontes) { cobertizo(v); canizosLejos(v) }
         with(PatioArcontes) { muelle(v) }
         with(SecaderoArcontes) { canizoCerca(v) }
         with(PatioArcontes) { cosas(v) }
         with(SecaderoArcontes) { red(v) }
+        with(LuzArcontes) { sombraDelArbel(v) }                                 // encima de todo lo de abajo: lo alto sigue al sol
         with(FiguraArcontes) { figura(v) }
         with(TiempoArcontes) { tiempo(v) }
         with(LuzArcontes) { lumbres(v); aire(v) }

@@ -262,7 +262,13 @@ internal object PatioArcontes {
         val az = Azar(665L)
         clipPath(cerrado(PIEDRA)) { repeat(30) { drawCircle(lerp(p.luz(ColorArcontes.PEZ), ColorArcontes.LUNA, 0.5f * v.noche).a(0.6f), 0.4f, Offset(az.entre(120f, 190f), az.entre(229f, 244f))) } }
         if (EscenaArcontes.panoDeLuto(v.m)) {
-            drawPath(cerrado(listOf(Offset(132f, 231f), Offset(176f, 229f), Offset(184f, 241f), Offset(186f, 254f), Offset(140f, 258f), Offset(136f, 244f))), p.medio(lerp(ColorArcontes.BREA, ColorArcontes.PLOMO, 0.3f)))
+            // El paño de saco, pardo oscuro (más claro que el basalto, para que se lea), echado sobre la piedra y caído por delante.
+            val pano = lerp(ColorArcontes.LINO, ColorArcontes.BREA, 0.62f)
+            val forma = cerrado(listOf(Offset(130f, 231f), Offset(178f, 227.5f), Offset(186f, 239f), Offset(187f, 255f), Offset(171f, 252.5f), Offset(156f, 256f),
+                Offset(140f, 253.5f), Offset(133f, 243.5f)))
+            drawPath(forma, Brush.verticalGradient(0f to p.arriba(pano), 0.45f to p.arriba(pano), 0.55f to p.frente(pano), 1f to p.sombra(pano), startY = 228f, endY = 256f))
+            for (x in listOf(146f, 160f, 174f)) drawLine(p.sombra(pano).a(0.8f), Offset(x, 242f), Offset(x + 1f, 254f), 0.8f, StrokeCap.Round)          // los pliegues que caen
+            drawLine(p.luz(pano).a(0.5f), Offset(133f, 243.5f), Offset(186f, 239f), 0.7f)
         }
         if (EscenaArcontes.cuchilloEnLaPiedra(v.m)) { cuchillo(v, p); cesto(v, Offset(128f, 233f), 7f) }
     }

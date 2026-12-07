@@ -92,13 +92,18 @@ internal object TiempoArcontes {
     /** La tormenta: el lago levantado en olas blancas, más grandes cuanto más cerca. */
     private fun DrawScope.olas(v: VistaArcontes) {
         val az = Azar(773L); val blanco = v.l.tono(Color.White)
+        val hondo = lerp(v.l.tono(ColorArcontes.LAGO_HONDO), Color(0xFF0A1420), 0.35f)
         clipPath(cerrado(SitioArcontes.AGUA)) {
+            // Cada ola: la cara oscura que mira a quien mira y, encima, la cresta rota que el viento del oeste tumba hacia la derecha.
             repeat(110) {
                 val prof = az.real().let { it * it }; val y = 121f + (ALTO - 121f) * prof
-                val x = az.entre(190f, ANCHO); val w = 2f + 18f * prof
-                drawPath(Path().apply { moveTo(x, y); cubicTo(x + w * 0.3f, y - 1.2f - 2f * prof, x + w * 0.6f, y - 1.6f - 2.4f * prof, x + w, y) }, blanco.a(0.55f + 0.3f * prof),
-                    style = Stroke(0.6f + 1.4f * prof, cap = StrokeCap.Round))
-                if (prof > 0.4f) mancha(Offset(x + w * 0.5f, y + 1.5f), w * 0.6f, 1.6f, blanco, 0.25f)
+                val x = az.entre(190f, ANCHO); val w = 3f + 22f * prof * az.entre(0.7f, 1.3f); val alto = 0.6f + 3.2f * prof
+                drawPath(cerrado(listOf(Offset(x, y), Offset(x + w * 0.55f, y - alto * 0.5f), Offset(x + w, y - alto * 0.15f), Offset(x + w * 0.9f, y + alto * 0.5f), Offset(x + w * 0.1f, y + alto * 0.35f))),
+                    hondo.a(0.35f + 0.2f * prof))
+                val cresta = Path().apply { moveTo(x + w * 0.2f, y - alto * 0.1f); cubicTo(x + w * 0.45f, y - alto * 0.45f, x + w * 0.7f, y - alto * 0.55f, x + w * 0.95f, y - alto * 0.2f) }
+                drawPath(cresta, blanco.a(0.5f + 0.3f * prof), style = Stroke(0.5f + 1.1f * prof, cap = StrokeCap.Round))
+                if (prof > 0.3f) repeat(3) { drawCircle(blanco.a(0.4f), 0.3f + 0.5f * prof, Offset(x + w * az.entre(0.75f, 1.1f), y - alto * az.entre(0.2f, 0.9f))) }
+                if (prof > 0.4f) mancha(Offset(x + w * 0.55f, y + alto * 0.6f), w * 0.5f, 1.2f + prof, blanco, 0.18f)
             }
         }
     }
