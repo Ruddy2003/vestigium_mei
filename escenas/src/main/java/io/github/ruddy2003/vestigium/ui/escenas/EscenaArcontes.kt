@@ -161,11 +161,11 @@ internal object EscenaArcontes : EscenaVida {
     /** El paño oscuro sobre la piedra de abrir, de luto **[Diseño propio]**: el secadero parado. */
     fun panoDeLuto(m: Momento): Boolean = m.con("luto") && !provisional(m)
 
-    /** Los burros cargados de ánforas, de 13 a 17 h, camino del pueblo (no con tormenta ni en el cuadro provisional). */
+    /** Los burros de la caravana, uno o dos, de 13 a 17 h (no con tormenta ni en el cuadro provisional). */
     fun burros(m: Momento): Int {
         val h = hora(m)
         if (provisional(m) || m.ficha.clima == Clima.TORMENTA || m.con("luto") || h < 13f || h >= 17f) return 0
-        return if (m.ficha.semilla % 3L == 0L) 2 else 3
+        return if (m.ficha.semilla % 3L == 0L) 1 else 2
     }
 
     /** La lámpara de barro del secadero, en su nicho del cobertizo: antes del alba y del anochecer a las 22 h. */

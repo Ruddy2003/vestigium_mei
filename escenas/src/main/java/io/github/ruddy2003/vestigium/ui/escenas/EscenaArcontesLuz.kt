@@ -147,9 +147,8 @@ internal object LuzArcontes {
         drawIntoCanvas { tela ->
             tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.9f * s.cuanta).coerceIn(0f, 1f) })
             drawPath(forma, c)
-            // La penumbra: el borde se aclara hacia fuera (sin raya oscura de contorno).
-            drawPath(forma, Color.Black.a(0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(7f), blendMode = BlendMode.DstOut)
-            drawPath(forma, Color.Black.a(0.3f), style = androidx.compose.ui.graphics.drawscope.Stroke(3.5f), blendMode = BlendMode.DstOut)
+            // La penumbra: ancha, el borde se aclara poco a poco hacia fuera (sin arista ni raya oscura de contorno).
+            for ((ancho, f) in listOf(26f to 0.1f, 18f to 0.12f, 11f to 0.16f, 5f to 0.22f)) drawPath(forma, Color.Black.a(f), style = androidx.compose.ui.graphics.drawscope.Stroke(ancho), blendMode = BlendMode.DstOut)
             clipPath(agua) { sombraEnElAgua(borde, c) }
             for (a in altos) encendido(v, a) { q0, q1, f -> drawLine(Color.Black.a(f), q0, q1, a.grueso + 0.8f, blendMode = BlendMode.DstOut) }
             tela.restore()
@@ -221,7 +220,12 @@ internal object LuzArcontes {
         val ys = ArrayList<Float>(); val crudo = ArrayList<Float>()
         var y = LagoArcontes.LINEA - 2f
         while (y <= ALTO + 6f) { ys += y; crudo += tramo(s, y)?.second?.coerceAtMost(ANCHO + 90f) ?: -80f; y += 4f }
-        val liso = crudo.indices.map { i -> var suma = 0f; for (j in i - 5..i + 5) suma += crudo[j.coerceIn(0, crudo.size - 1)]; suma / 11f }
+        // Suavizada, y con la forma del perfil del cantil: un lomo largo (la meseta) y un saliente (la pared).
+        val liso = crudo.indices.map { i ->
+            var suma = 0f; for (j in i - 5..i + 5) suma += crudo[j.coerceIn(0, crudo.size - 1)]
+            val prof = ((ys[i] - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)).coerceIn(0f, 1f)
+            suma / 11f + 14f * sin(prof * 3.4f + 0.3f) - 6f * sin(prof * 8.5f)
+        }
         return ys to liso
     }
 
@@ -233,7 +237,7 @@ internal object LuzArcontes {
         val (ys, xs) = borde
         val puntos = ys.indices.map { i ->
             val prof = ((ys[i] - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)).coerceIn(0f, 1f)
-            Offset(xs[i] + (16f + 74f * prof) * (1f - f), ys[i])
+            Offset(xs[i] + (28f + 96f * prof) * (1f - f), ys[i])
         }
         return suave(listOf(Offset(-20f, ys.first())) + puntos + listOf(Offset(-20f, ys.last())), cerrar = true, tension = 0.3f)
     }
@@ -245,8 +249,8 @@ internal object LuzArcontes {
     private fun DrawScope.sombraEnElAgua(borde: Pair<List<Float>, List<Float>>, c: Color) {
         drawRect(Color.Black, blendMode = BlendMode.DstOut)
         val tinta = Brush.verticalGradient(0f to c.a(0.55f), 0.5f to c.a(0.85f), 1f to c, startY = LagoArcontes.LINEA, endY = ALTO)
-        val capas = 8
-        for (k in 0 until capas) drawPath(enElAgua(borde, k / (capas - 1f)), tinta, alpha = 0.26f)
+        val capas = 11
+        for (k in 0 until capas) drawPath(enElAgua(borde, k / (capas - 1f)), tinta, alpha = 0.2f)
     }
 
     /**

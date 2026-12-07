@@ -65,17 +65,16 @@ internal object SitioArcontes {
     )
 
     /** El canto de la pared de caliza, la arista que no es silueta (de la meseta al pie): la cara que se ve, de unas 25 unidades. */
-    val CANTO_PARED = listOf(Offset(110f, 44.6f), Offset(110.6f, 55f), Offset(112f, 67f), Offset(115f, 79f), Offset(120f, 91f), Offset(127f, 102f),
-        Offset(137f, 111f), Offset(150f, 117f), Offset(168f, 120.5f))
+    val CANTO_PARED = listOf(Offset(104.5f, 45.2f), Offset(105f, 55f), Offset(106.6f, 67f), Offset(110f, 79f), Offset(115.6f, 91f), Offset(123.4f, 102f),
+        Offset(134.4f, 111f), Offset(149f, 117f), Offset(168f, 120.5f))
 
     /**
-     * Las bocas de las cuevas en la pared (centro, medio ancho, medio alto), de tamaños distintos y en tres corros, como en
-     * el Arbel de verdad; la cuarta es la del punto de luz.
+     * Las bocas de las cuevas en la pared (centro, medio ancho, medio alto): pocas, de tamaños distintos y en dos corros, en el
+     * plano que mira al lago; la grande del corro de abajo es la del punto de luz.
      */
-    val CUEVAS = listOf(floatArrayOf(119.5f, 57.5f, 2.6f, 1.8f), floatArrayOf(124.5f, 59.6f, 1.4f, 1f), floatArrayOf(116.6f, 61f, 1f, 0.8f),
-        floatArrayOf(127f, 69.6f, 2.2f, 1.5f), floatArrayOf(131.6f, 71.6f, 1.5f, 1.1f), floatArrayOf(123.2f, 72.6f, 0.9f, 0.7f),
-        floatArrayOf(135f, 85f, 2.8f, 1.9f), floatArrayOf(139.6f, 87.6f, 1.3f, 0.9f))
-    val PUNTO_CUEVA = Offset(127f, 69.3f)
+    val CUEVAS = listOf(floatArrayOf(127.6f, 57.6f, 2.1f, 1.5f), floatArrayOf(131.6f, 59.4f, 1.1f, 0.8f), floatArrayOf(125.4f, 61.4f, 0.8f, 0.6f),
+        floatArrayOf(131.2f, 71.4f, 2.3f, 1.6f), floatArrayOf(135.8f, 73.8f, 1.2f, 0.9f))
+    val PUNTO_CUEVA = Offset(131.2f, 71.8f)
 
     /** El talud de derrubios al pie de la pared: un cono de piedra suelta y matas que baja hacia el agua, detrás del pueblo. */
     val TALUD = listOf(Offset(126f, 99f), Offset(138f, 94f), Offset(150f, 91.6f), Offset(162f, 92.2f), Offset(174f, 94.4f), Offset(188f, 98.2f),

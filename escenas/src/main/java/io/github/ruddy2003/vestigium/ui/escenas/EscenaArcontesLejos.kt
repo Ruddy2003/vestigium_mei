@@ -163,19 +163,43 @@ internal object LejosArcontes {
 
     // ---------------------------------------------------------------- Los montes
 
+    /**
+     * Lo lejano en tres capas que se aclaran y azulean: delante, las lomas del norte y la otra orilla (de medio tono, con su
+     * escarpe en luz y sombra); detrás, una sierra más pálida y azul, que asoma por encima; y al fondo, el Hermón, blanco y
+     * nítido en los días claros.
+     */
     fun DrawScope.montes(v: VistaArcontes) {
         if (EscenaArcontes.seVeElHermon(v.m)) hermon(v)
+        sierra(v)
         lomas(v)
         otraOrilla(v)
     }
 
+    /** La sierra de la segunda capa: una línea larga y baja, detrás de la otra orilla y por delante del Hermón. */
+    private val SIERRA = listOf(Offset(196f, 112f), Offset(214f, 107.6f), Offset(232f, 105.2f), Offset(250f, 103f), Offset(266f, 101.6f), Offset(282f, 101f),
+        Offset(298f, 100.2f), Offset(314f, 99.6f), Offset(330f, 98.2f), Offset(346f, 96.6f), Offset(362f, 95.8f), Offset(382f, 96.2f))
+
+    /** La segunda capa: pálida y azul, casi sin forma; solo el filo de la cumbre un poco más claro y las cañadas, apenas. */
+    private fun DrawScope.sierra(v: VistaArcontes) {
+        val forma = Path().apply { addPath(suave(SIERRA)); lineTo(382f, 122f); lineTo(196f, 122f); close() }
+        val propio = lerp(ColorArcontes.LOMA, Color(0xFFB2C0DC), 0.55f); val lejos = 0.86f
+        drawPath(forma, Brush.verticalGradient(0f to v.p.medio(propio, lejos), 1f to lerp(v.p.medio(propio, lejos), v.l.bruma, 0.4f), startY = 96f, endY = 116f))
+        clipPath(forma) {
+            for (x in listOf(244f, 276f, 318f, 352f)) {
+                val cima = yEn(SIERRA, x)
+                drawPath(suave(listOf(Offset(x, cima + 1f), Offset(x + 1.4f, cima + 1.5f), Offset(x + 4f, cima + 9f), Offset(x - 5f, cima + 9f)), cerrar = true, tension = 0.3f), v.p.sombra(propio, lejos).a(0.25f))
+            }
+        }
+        if (v.noche > 0.4f) drawPath(suave(SIERRA), ColorArcontes.LUNA.a(0.12f * v.frio), style = Stroke(0.6f))
+    }
+
     /**
-     * Las lomas de la orilla norte, la primera capa de lo lejano: verde gris, de medio tono (más oscuras que la otra orilla y
-     * que el Hermón), con pocos planos grandes: las caras al sol y los barrancos anchos en sombra.
+     * Las lomas de la orilla norte, detrás de la torre: de medio tono, como la otra orilla (son la misma capa), con pocos planos
+     * grandes: las caras al sol y los barrancos anchos en sombra. Son el fondo contra el que la torre se lee clara.
      */
     private fun DrawScope.lomas(v: VistaArcontes) {
         val forma = Path().apply { addPath(suave(SitioArcontes.LOMAS)); lineTo(322f, 124f); lineTo(150f, 124f); close() }
-        val propio = lerp(ColorArcontes.OLIVO, ColorArcontes.LOMA, 0.5f); val lejos = 0.5f
+        val propio = lerp(ColorArcontes.OLIVO, ColorArcontes.LOMA, 0.55f); val lejos = 0.48f
         drawPath(forma, Brush.verticalGradient(0f to v.p.medio(propio, lejos), 1f to v.p.medio(lerp(propio, ColorArcontes.OLIVO, 0.35f), lejos - 0.08f), startY = 104f, endY = 121f))
         clipPath(forma) {
             for ((x, w) in listOf(174f to 9f, 203f to 13f, 233f to 12f, 262f to 10f)) {
@@ -200,27 +224,28 @@ internal object LejosArcontes {
     }
 
     /**
-     * El Hermón, detrás de las lomas: una mole azulada y lejana, con sus barrancos apenas, y la nieve en manto que baja
-     * según el mes (en enero y febrero, casi toda la mole blanca); de noche, un fantasma claro.
+     * El Hermón, al fondo, por encima de todo: una mole ancha y lejana, de roca azul pálida, y la nieve en manto que baja según
+     * el mes (en enero y febrero, casi toda la mole blanca), blanca y de borde nítido, con su cara de sombra; de noche, un
+     * fantasma claro.
      */
     private fun DrawScope.hermon(v: VistaArcontes) {
         val forma = Path().apply { addPath(suave(SitioArcontes.HERMON)); lineTo(326f, 122f); lineTo(166f, 122f); close() }
-        val roca = lerp(ColorArcontes.MONTE, Color(0xFF8C9CC0), 0.5f)
-        drawPath(forma, Brush.verticalGradient(0f to v.p.lado(roca, 0.86f, alReves = true), 1f to lerp(v.p.medio(roca, 0.9f), v.l.bruma, 0.35f), startY = 94f, endY = 118f))
+        val roca = lerp(ColorArcontes.MONTE, Color(0xFFA8B6D6), 0.6f)
+        drawPath(forma, Brush.verticalGradient(0f to v.p.lado(roca, 0.88f, alReves = true), 1f to lerp(v.p.medio(roca, 0.92f), v.l.bruma, 0.45f), startY = 94f, endY = 118f))
         val az = Azar(1351L)
         clipPath(forma) {
             repeat(9) { i ->
                 val x = 184f + 15f * i + az.entre(-3f, 3f); val y0 = 97f + kotlin.math.abs(x - 248f) * 0.12f
-                drawLine(v.p.sombra(roca, 0.86f).a(0.35f), Offset(x, y0), Offset(x + az.entre(-2f, 2f), y0 + az.entre(6f, 11f)), az.entre(0.8f, 1.6f), StrokeCap.Round)
+                drawLine(v.p.sombra(roca, 0.88f).a(0.28f), Offset(x, y0), Offset(x + az.entre(-2f, 2f), y0 + az.entre(6f, 11f)), az.entre(0.8f, 1.6f), StrokeCap.Round)
             }
             val n = EscenaArcontes.nieveDelHermon(v.m)
             if (n > 0.01f) {
                 val hasta = 95f + 21f * n
-                val nieve = lerp(v.p.luz(lerp(ColorArcontes.SAL, Color(0xFFDDE6F6), 0.3f), 0.45f), Color(0xFFE6ECFF), 0.3f * v.noche)
+                val nieve = lerp(lerp(v.p.luz(ColorArcontes.SAL, 0.3f), Color(0xFFF6F7FC), 0.45f * v.r.dia), Color(0xFFE6ECFF), 0.3f * v.noche)
                 val borde = (0..26).map { i -> val x = 164f + 6.4f * i; Offset(x, hasta + 1.4f * kotlin.math.sin(i * 1.9f) + (if (i % 3 == 0) 2.6f * n else 0f)) }
                 drawPath(cerrado(listOf(Offset(160f, 90f), Offset(332f, 90f)) + borde.reversed()), nieve)
                 // La cara de sombra (al este, a la derecha del lomo) y los barrancos que cortan el manto.
-                drawPath(cerrado(listOf(Offset(262f, 96f), Offset(332f, 96f), Offset(332f, 122f), Offset(290f, 122f))), v.p.sombra(ColorArcontes.SAL, 0.6f).a(0.28f))
+                drawPath(cerrado(listOf(Offset(262f, 96f), Offset(332f, 96f), Offset(332f, 122f), Offset(290f, 122f))), v.p.sombra(lerp(ColorArcontes.SAL, Color(0xFF9AAAD0), 0.3f), 0.5f).a(0.32f))
                 repeat(7) { i -> val x = 196f + 18f * i + az.entre(-3f, 3f); drawLine(v.p.sombra(roca, 0.8f).a(0.4f), Offset(x, hasta - 4f), Offset(x + 1f, hasta + 2f), 1f, StrokeCap.Round) }
             }
         }
@@ -228,24 +253,26 @@ internal object LejosArcontes {
     }
 
     /**
-     * La otra orilla, la segunda capa: el escarpe del este, más claro y más azul que las lomas, y más aún cuanto más al norte
-     * (más lejos); sus barrancos, cuñas anchas de sombra que bajan al agua (no rayas); al pie, un pueblo lejano, tres motas
+     * La otra orilla, la capa de delante de lo lejano: el escarpe del este, de medio tono, con sus lomos al sol y sus barrancos,
+     * cuñas anchas de sombra que bajan al agua (no rayas); más pálido hacia el norte. Al pie, un pueblo lejano, tres motas
      * claras. El filo encendido al alba, lo último que se apaga al atardecer.
      */
     private fun DrawScope.otraOrilla(v: VistaArcontes) {
         val l = v.l
         val forma = Path().apply { addPath(suave(SitioArcontes.MONTES)); lineTo(382f, 121f); lineTo(252f, 121f); close() }
-        val propio = lerp(ColorArcontes.MONTE, Color(0xFF8C9EC2), 0.55f); val lejos = 0.7f
-        drawPath(forma, Brush.verticalGradient(0f to v.p.lado(propio, lejos, alReves = true), 1f to v.p.medio(lerp(propio, ColorArcontes.RASTROJO, 0.15f), lejos + 0.05f),
+        val propio = lerp(ColorArcontes.MONTE, ColorArcontes.OLIVO, 0.3f); val lejos = 0.5f
+        drawPath(forma, Brush.verticalGradient(0f to v.p.medio(propio, lejos), 1f to v.p.medio(lerp(propio, ColorArcontes.RASTROJO, 0.2f), lejos),
             startY = 100f, endY = 120f))
         clipPath(forma) {
             for ((x, w) in listOf(266f to 6f, 287f to 9f, 309f to 7f, 331f to 10f, 352f to 8f, 371f to 9f)) {
                 val cima = yEn(SitioArcontes.MONTES, x)
                 drawPath(suave(listOf(Offset(x, cima + 1.5f), Offset(x + 1.6f, cima + 2f), Offset(x + w * 0.45f, 121f), Offset(x - w * 0.55f, 121f)), cerrar = true, tension = 0.3f),
-                    v.p.sombra(propio, lejos).a(0.5f))
+                    v.p.sombra(propio, lejos).a(0.62f))
+                drawPath(suave(listOf(Offset(x - 1f, cima + 1.6f), Offset(x - w * 0.55f, 121f), Offset(x - w * 1.6f, 121f), Offset(x - w * 0.9f, cima + 2.4f)), cerrar = true, tension = 0.3f),
+                    v.p.lado(propio, lejos, alReves = true).a(0.38f))
             }
-            // Lo del norte, más lejos: más claro y más azul.
-            drawRect(Brush.horizontalGradient(0f to l.bruma.a(0.45f * (1f - 0.6f * v.noche)), 1f to l.bruma.a(0f), startX = 252f, endX = 330f), Offset(250f, 98f), Size(82f, 24f))
+            // Lo del norte, más lejos: un poco más claro y más azul.
+            drawRect(Brush.horizontalGradient(0f to l.bruma.a(0.3f * (1f - 0.6f * v.noche)), 1f to l.bruma.a(0f), startX = 252f, endX = 320f), Offset(250f, 98f), Size(72f, 24f))
             if (v.r.dia > 0.3f) for ((x, w) in listOf(337.5f to 1.6f, 340.4f to 1.1f, 343f to 1.4f)) drawRect(l.tono(ColorArcontes.SAL, 0.55f), Offset(x, 118.3f), Size(w, 0.9f))   // el pueblo lejano
             val h = v.sombra.hora
             val alba = (1f - kotlin.math.abs(h - 6.2f) / 0.9f).coerceIn(0f, 1f) * LuzArcontes.sol(l)
@@ -291,62 +318,74 @@ internal object LejosArcontes {
             drawPath(suave(SitioArcontes.ARBEL.takeLast(12)), ColorArcontes.LUNA.a(luna), style = Stroke(1f))
             drawPath(suave(SitioArcontes.ARBEL.take(12)), ColorArcontes.LUNA.a(luna * 0.5f), style = Stroke(0.6f))
             drawPath(suave(SitioArcontes.TALUD), ColorArcontes.LUNA.a(luna * 0.4f), style = Stroke(0.6f))
-            clipPath(cerrado(SitioArcontes.ARBEL.filter { it.x >= 128f } + SitioArcontes.CANTO_PARED.reversed())) {
-                for (k in listOf(0, 2)) drawPath(faceta(k), ColorArcontes.LUNA.a(luna * 0.22f))
+            clipPath(cerrado(SitioArcontes.ARBEL.filter { it.x >= 106f } + SitioArcontes.CANTO_PARED.reversed())) {
+                drawPath(planoDeFrente(), ColorArcontes.LUNA.a(luna * 0.2f))
+                drawPath(suave(QUIEBRO.indices.map { quiebro(it) }), ColorArcontes.LUNA.a(luna * 0.7f), style = Stroke(0.6f))
             }
             for (c in SitioArcontes.CUEVAS) drawLine(ColorArcontes.LUNA.a(luna * 0.6f), Offset(c[0] - c[2], c[1] + c[3] + 0.4f), Offset(c[0] + c[2], c[1] + c[3] + 0.4f), 0.5f)
         }
     }
 
     /**
-     * El relieve de la loma, en planos grandes: tres espolones que bajan de la meseta hacia la izquierda, cada uno con su cara
-     * al sol, y entre ellos las vaguadas en sombra.
+     * El relieve de la loma, en formas grandes: dos lomos que bajan de la meseta hacia quien mira, cada uno con su cara al sol
+     * (la de la derecha) y su cara en sombra (la de la izquierda, la vaguada), anchos abajo y que se afinan arriba.
      */
     private fun DrawScope.relieve(v: VistaArcontes, color: Color) {
         val p = v.p
-        for ((i, x) in listOf(22f, 56f, 90f, 118f).withIndex()) {
-            val y0 = alturaArbel(x) + 1.5f; val baja = 118f - y0
-            val vaguada = suave(listOf(Offset(x - 1.5f, y0), Offset(x + 2.5f, y0 + 1f), Offset(x - baja * 0.18f + 5f, y0 + baja * 0.55f), Offset(x - baja * 0.4f + 10f, 120f),
-                Offset(x - baja * 0.4f - 8f, 120f), Offset(x - baja * 0.2f - 4f, y0 + baja * 0.5f)), cerrar = true, tension = 0.35f)
-            drawPath(vaguada, p.sombra(lerp(color, ColorArcontes.OLIVO, 0.4f), 0.32f).a(0.42f - 0.05f * i))
-            val espolon = suave(listOf(Offset(x + 2.5f, y0 + 1f), Offset(x + 14f, y0 + 2f), Offset(x + 6f - baja * 0.1f, y0 + baja * 0.6f), Offset(x - baja * 0.4f + 22f, 120f),
-                Offset(x - baja * 0.4f + 10f, 120f), Offset(x - baja * 0.18f + 5f, y0 + baja * 0.55f)), cerrar = true, tension = 0.35f)
-            drawPath(espolon, p.luz(lerp(color, ColorArcontes.CALIZA, 0.25f), 0.32f).a(0.26f))
+        for ((arriba, abajo) in listOf(Offset(52f, 51.8f) to Offset(28f, 116f), Offset(96f, 46f) to Offset(78f, 114f))) {
+            fun cresta(t: Float, lado: Float) = Offset(arriba.x + (abajo.x - arriba.x) * t + lado * (2f + 20f * t) + 3f * sin(t * 5f), arriba.y + (abajo.y - arriba.y) * t)
+            val ts = (0..6).map { it / 6f }
+            val sombra = suave(ts.map { cresta(it, 0f) } + ts.reversed().map { cresta(it, -1f) }, cerrar = true, tension = 0.4f)
+            drawPath(sombra, Brush.verticalGradient(0f to p.sombra(lerp(color, ColorArcontes.OLIVO, 0.45f), 0.32f).a(0.55f), 1f to p.sombra(lerp(color, ColorArcontes.OLIVO, 0.45f), 0.32f).a(0.3f), startY = arriba.y, endY = abajo.y))
+            val luz = suave(ts.map { cresta(it, 0f) } + ts.reversed().map { cresta(it, 0.9f) }, cerrar = true, tension = 0.4f)
+            drawPath(luz, Brush.verticalGradient(0f to p.luz(lerp(color, ColorArcontes.CALIZA, 0.25f), 0.32f).a(0.4f), 1f to p.luz(color, 0.32f).a(0.12f), startY = arriba.y, endY = abajo.y))
         }
     }
 
-    /** Las peñas y las matas de la ladera, los bancales y las anémonas: lo poco que se lee a tamaño de teléfono. */
+    /** La y de un bancal de piedra seca que sigue la curva de la loma a [baja] unidades de su silueta. */
+    private fun bancal(x: Float, baja: Float): Float = alturaArbel(x) + baja + 2.2f * sin(x * 0.045f + baja)
+
+    /**
+     * Lo poco que se lee a tamaño de teléfono en la ladera: el labio de caliza de la meseta, el matorral en cinco corros
+     * (más en las vaguadas), dos bancales de piedra seca que siguen la curva de la loma con su franja de campo encima, y en
+     * primavera las anémonas rojas al pie del bancal de abajo.
+     */
     private fun DrawScope.texturaLadera(v: VistaArcontes, color: Color) {
         val az = Azar(733L); val p = v.p
-        // El labio de la meseta: la caliza que asoma bajo el borde, clara, rota en trozos.
-        for (i in 0 until 7) {
-            val x0 = 24f + i * 13f + az.entre(-3f, 3f); val x1 = x0 + az.entre(7f, 12f)
-            val pts = (0..3).map { j -> val x = x0 + (x1 - x0) * j / 3f; Offset(x, alturaArbel(x) + 2.4f + az.entre(-0.4f, 0.6f)) }
-            drawPath(suave(pts), p.luz(ColorArcontes.CALIZA, 0.35f).a(0.5f), style = Stroke(az.entre(1f, 1.8f), cap = StrokeCap.Round))
+        // El labio de la meseta: la caliza que asoma bajo el borde, una línea clara rota en tres.
+        for ((x0, x1) in listOf(16f to 42f, 48f to 76f, 82f to 104f)) {
+            val pts = (0..5).map { j -> val x = x0 + (x1 - x0) * j / 5f; Offset(x, alturaArbel(x) + 2.2f + az.entre(-0.3f, 0.4f)) }
+            drawPath(suave(pts), p.luz(ColorArcontes.CALIZA, 0.35f).a(0.45f), style = Stroke(1.1f, cap = StrokeCap.Round))
         }
-        // El monte bajo: manchas oscuras de matorral, más abajo que arriba.
-        repeat(30) {
-            val x = az.entre(-5f, 130f); val y = alturaArbel(x) + az.entre(3f, 70f) * az.real().let { 0.4f + 0.6f * it }
-            mancha(Offset(x, y), az.entre(2.4f, 6f), az.entre(1.2f, 2.4f), p.sombra(lerp(color, ColorArcontes.OLIVO, 0.7f), 0.3f), 0.55f)
-        }
-        // Los bancales de la ladera baja: hierba y cebada con su color por estación, más vivo que la ladera, con su labio claro.
+        // Los bancales: la franja de campo encima, el muro de piedra seca (la cara de arriba al sol, la sombra debajo), roto.
         val campo = when (v.m.ficha.estacion) {
             Estacion.INVIERNO -> lerp(ColorArcontes.CEBADA, ColorArcontes.OLIVO, 0.15f)
             Estacion.PRIMAVERA -> ColorArcontes.CEBADA_MADURA
             Estacion.VERANO -> lerp(ColorArcontes.RASTROJO, ColorArcontes.CEBADA_MADURA, 0.3f)
             else -> lerp(ColorArcontes.TIERRA, ColorArcontes.RASTROJO, 0.3f)
         }
-        for (i in 0 until 7) {
-            val x0 = 4f + i * 15f + az.entre(-3f, 3f); val y0 = alturaArbel(x0) + az.entre(32f, 56f)
-            val w = az.entre(10f, 16f); val h = az.entre(3f, 5f)
-            val parcela = suave(listOf(Offset(x0, y0), Offset(x0 + w, y0 + w * 0.12f), Offset(x0 + w * 0.92f, y0 + h + w * 0.12f), Offset(x0 + 0.06f * w, y0 + h)), cerrar = true, tension = 0.25f)
-            drawPath(parcela, p.frente(campo, 0.3f).a(0.7f))
-            drawLine(p.luz(campo, 0.3f).a(0.5f), Offset(x0, y0), Offset(x0 + w, y0 + w * 0.12f), 0.6f)
+        for ((baja, tramos) in listOf(30f to listOf(4f to 44f, 50f to 100f), 47f to listOf(-2f to 58f, 64f to 106f))) {
+            for ((x0, x1) in tramos) {
+                val muro = (0..10).map { j -> val x = x0 + (x1 - x0) * j / 10f; Offset(x, bancal(x, baja)) }
+                drawPath(cerrado(muro + muro.reversed().map { it + Offset(0f, -5f) }), p.frente(campo, 0.3f).a(0.28f))
+                drawPath(suave(muro.map { it + Offset(0f, 1f) }), p.sombra(lerp(color, ColorArcontes.OLIVO, 0.5f), 0.3f).a(0.55f), style = Stroke(1.2f, cap = StrokeCap.Round))
+                drawPath(suave(muro), p.luz(lerp(ColorArcontes.CALIZA, color, 0.3f), 0.3f).a(0.6f), style = Stroke(0.7f, cap = StrokeCap.Round))
+            }
         }
-        // En primavera, las anémonas rojas en corros por la ladera baja, entre los bancales.
-        if (v.m.ficha.estacion == Estacion.PRIMAVERA) repeat(9) {
-            val cx = az.entre(6f, 150f); val cy = alturaArbel(cx) + az.entre(34f, 72f)
-            repeat(14) { drawCircle(p.medio(ColorArcontes.ANEMONA, 0.22f).a(0.85f), az.entre(0.35f, 0.75f), Offset(cx + az.entre(-6f, 6f), cy + az.entre(-1.6f, 1.6f))) }
+        // El matorral, en corros: manchas oscuras con su lado de luz arriba a la derecha.
+        val mata = lerp(color, ColorArcontes.OLIVO, 0.7f)
+        for (c in listOf(Offset(22f, 30f), Offset(44f, 14f), Offset(66f, 38f), Offset(90f, 20f), Offset(102f, 44f))) {
+            repeat(6) {
+                val x = c.x + az.entre(-8f, 8f); val y = alturaArbel(x) + c.y + az.entre(-3f, 3f)
+                val rx = az.entre(1.8f, 3.6f); val ry = rx * 0.55f
+                drawOval(p.sombra(mata, 0.3f).a(0.85f), Offset(x - rx, y - ry), Size(2f * rx, 2f * ry))
+                drawOval(p.medio(mata, 0.3f).a(0.7f), Offset(x - rx * 0.55f, y - ry * 1.05f), Size(rx * 1.2f, ry * 1.1f))
+            }
+        }
+        // En primavera, las anémonas rojas en corros al pie del bancal de abajo.
+        if (v.m.ficha.estacion == Estacion.PRIMAVERA) for (cx in listOf(14f, 38f, 74f, 98f)) {
+            val cy = bancal(cx, 47f) + 2.5f
+            repeat(12) { drawCircle(p.medio(ColorArcontes.ANEMONA, 0.22f).a(0.85f), az.entre(0.35f, 0.7f), Offset(cx + az.entre(-5f, 5f), cy + az.entre(-1.2f, 1.4f))) }
         }
     }
 
@@ -357,77 +396,98 @@ internal object LejosArcontes {
         return if (x < 0f) s.first().y else 125f
     }
 
-    /**
-     * Los cantos de los planos de la pared, de la arista (0) a la silueta (1): luz (rosa), sombra, luz (ocre, el grande),
-     * sombra, media luz (la vuelta de la roca hacia el lago).
-     */
-    private val CANTOS = floatArrayOf(0f, 0.26f, 0.4f, 0.74f, 0.86f, 1.06f)
-
     /** El flanco del Arbel, de la cumbre al pie (la silueta de la pared). */
     private val FLANCO by lazy { SitioArcontes.ARBEL.filter { it.x >= 126f } }
 
     /**
-     * Cuánto se abre cada plano de sombra en cada fila: los contrafuertes no van de arriba abajo, salen y se meten (un plano
-     * de sombra se cierra del todo en un tramo y se ensancha en otro).
+     * El quiebro de la pared, fila a fila (cada 4 unidades desde y 40): la parte del ancho, del canto de la izquierda a la
+     * silueta, donde la roca dobla. Con dos saltos: la arista no es de regla.
      */
-    private val SOMBRA_1 = floatArrayOf(1f, 1.1f, 1.3f, 1.2f, 0.9f, 0.6f, 0.8f, 1.2f, 1.5f, 1.1f, 0.5f, 0.15f, 0f, 0f, 0.3f, 0.8f, 1.1f, 1.2f)
-    private val SOMBRA_2 = floatArrayOf(0f, 0f, 0.3f, 0.8f, 1.3f, 1.5f, 1.1f, 0.6f, 0.9f, 1.4f, 1.6f, 1.3f, 0.8f, 0.5f, 0.9f, 1.2f, 1.1f, 1f)
+    private val QUIEBRO = floatArrayOf(0.46f, 0.45f, 0.44f, 0.43f, 0.42f, 0.41f, 0.4f, 0.4f, 0.41f, 0.45f, 0.47f, 0.46f, 0.46f,
+        0.49f, 0.51f, 0.52f, 0.52f, 0.54f, 0.55f, 0.56f, 0.56f, 0.57f)
 
-    /** El canto [k] a la altura de la fila [j] (cada 5 unidades desde y 40), quebrado a saltos: las fisuras no son de regla. */
-    private fun canto(k: Int, j: Int): Offset {
-        val y = 40f + j * 5f; val f = j.coerceIn(0, SOMBRA_1.size - 1)
-        val izq = xEn(SitioArcontes.CANTO_PARED, y); val ancho = xEn(FLANCO, y) - izq
-        val roto = if (k == 0 || k == CANTOS.size - 1) 0f else (((k * 37 + j * 13) % 7) - 3) * 0.014f
-        val s = if (k == 2) CANTOS[1] + (CANTOS[2] - CANTOS[1]) * SOMBRA_1[f] else if (k == 4) CANTOS[3] + (CANTOS[4] - CANTOS[3]) * SOMBRA_2[f] else CANTOS[k]
-        return Offset(izq - (if (k == 0) 3f else 0f) + ancho * (s + roto), y)
+    private fun fila(j: Int): Float = 40f + 4f * j
+    private fun quiebro(j: Int): Offset {
+        val y = fila(j); val a = xEn(SitioArcontes.CANTO_PARED, y); val b = xEn(FLANCO, y)
+        return Offset(a + (b - a) * QUIEBRO[j], y)
     }
 
-    /** El plano [k] de la pared, de la meseta al pie. */
-    private fun faceta(k: Int): Path = cerrado((0..17).map { canto(k, it) } + (17 downTo 0).map { canto(k + 1, it) })
+    /** El plano de frente (mira a quien mira, al sur) y el del lago (al este), del canto a la arista y de la arista a la silueta. */
+    private fun planoDeFrente(): Path = cerrado(QUIEBRO.indices.map { Offset(xEn(SitioArcontes.CANTO_PARED, fila(it)) - 3f, fila(it)) } + QUIEBRO.indices.reversed().map { quiebro(it) })
+    private fun planoDelLago(): Path = cerrado(QUIEBRO.indices.map { quiebro(it) } + QUIEBRO.indices.reversed().map { Offset(xEn(FLANCO, fila(it)) + 3f, fila(it)) })
+
+    /** Las fisuras grandes: la parte del ancho de su plano (0, el canto; 1, la arista), la fila de arriba y la de abajo, y si van en el de frente. */
+    private val FISURAS = listOf(Triple(0.34f, 2 to 12, true), Triple(0.62f, 10 to 19, true), Triple(0.5f, 5 to 15, false))
 
     /**
-     * La pared de caliza, que mira al este: planos de roca ocre y rosa, los de luz anchos y los de sombra estrechos, con las
-     * fisuras verticales en sus cantos y los estratos quebrados (cada plano corta la capa a su altura); las cuevas en corros,
-     * bocas en sombra con el labio de abajo alumbrado. Al sol por la mañana (rosa y oro al alba); por la tarde, en su propia
-     * sombra, violeta, y aun así los planos se distinguen.
+     * La pared de caliza, que mira al este: una sola roca con un quiebro. El plano de frente, grande y ocre, al sol desde media
+     * mañana (a mediodía, un punto más oscuro y más cálido que la cal del pueblo: el claro del plano medio es el pueblo); el
+     * del lago, rosa, al sol del alba y en sombra desde media mañana; entre los dos, la arista clara. Dentro de cada plano,
+     * los estratos como líneas quebradas y sueltas, dos o tres fisuras grandes con su sombra, y las cuevas en corros en el
+     * plano del lago, bocas hondas con el labio de abajo alumbrado. Por la tarde, toda en su sombra, violeta.
      */
     private fun DrawScope.pared(v: VistaArcontes) {
-        val p = v.p; val lejos = 0.3f
-        val cara = cerrado(SitioArcontes.ARBEL.filter { it.x >= 128f } + SitioArcontes.CANTO_PARED.reversed())
-        val tarde = ((v.sombra.hora - 14.5f) / 1.5f).coerceIn(0f, 1f)
-        // De lleno al sol solo por la mañana (mira al este); a mediodía, de refilón: más clara que el monte, menos que la cal del pueblo.
-        val refilon = ((v.sombra.hora - 9.5f) / 3f).coerceIn(0f, 1f) * 0.6f
-        fun deLuz(c: Color) = lerp(lerp(p.luz(c, lejos), p.medio(c, lejos), refilon), lerp(p.sombra(c, lejos), p.medio(c, lejos), 0.45f), tarde)
-        fun deSombra(c: Color) = lerp(lerp(p.sombra(c, lejos), Color(0xFF3E3858), 0.22f), lerp(p.sombra(c, lejos), Color(0xFF2E2846), 0.25f), tarde)
-        fun media(c: Color) = lerp(deLuz(c), deSombra(c), 0.45f)
-        val alba = (1f - kotlin.math.abs(v.sombra.hora - 6.3f) / 1.2f).coerceIn(0f, 1f) * LuzArcontes.sol(v.l)
+        val p = v.p; val lejos = 0.3f; val h = v.sombra.hora
+        val cara = cerrado(SitioArcontes.ARBEL.filter { it.x >= 106f } + SitioArcontes.CANTO_PARED.reversed())
+        val detras = (v.mediodia * 1.6f).coerceIn(0f, 1f)
+        val tarde = ((h - 14.5f) / 1.5f).coerceIn(0f, 1f)
+        fun violeta(c: Color, k: Float) = lerp(lerp(p.sombra(c, lejos), Color(0xFF2E2846), 0.25f), p.medio(c, lejos), k)
+        fun frente(c: Color) = lerp(lerp(lerp(p.frente(c, lejos), p.sombra(c, lejos), 0.3f), lerp(p.luz(c, lejos), p.medio(c, lejos), 0.72f), detras), violeta(c, 0.2f), tarde)
+        fun lago(c: Color) = lerp(lerp(p.lado(c, lejos), lerp(p.sombra(lerp(c, ColorArcontes.CALIZA_SOMBRA, 0.35f), lejos), Color(0xFF4A4250), 0.12f), detras), violeta(c, 0f), tarde)
+        val ocre = lerp(ColorArcontes.CALIZA_OCRE, Color(0xFFC2905A), 0.5f); val rosa = ColorArcontes.CALIZA_ROSA
+        val deFrente = planoDeFrente(); val delLago = planoDelLago()
+        val alba = (1f - kotlin.math.abs(h - 6.3f) / 1.2f).coerceIn(0f, 1f) * LuzArcontes.sol(v.l)
         clipPath(cara) {
-            for (k in 0 until CANTOS.size - 1) {
-                val roca = if (k == 2) ColorArcontes.CALIZA_OCRE else ColorArcontes.CALIZA_ROSA
-                val tono = { c: Color -> if (k == 0 || k == 2) deLuz(c) else if (k == 4) media(c) else deSombra(c) }
-                drawPath(faceta(k), Brush.verticalGradient(0f to tono(lerp(roca, ColorArcontes.CALIZA, 0.3f)), 0.5f to tono(roca), 1f to tono(lerp(roca, ColorArcontes.CALIZA_SOMBRA, 0.5f)), startY = 44f, endY = 112f))
+            drawPath(deFrente, Brush.verticalGradient(0f to frente(lerp(ocre, ColorArcontes.CALIZA, 0.3f)), 0.55f to frente(lerp(ocre, rosa, 0.25f)), 1f to frente(lerp(ocre, ColorArcontes.CALIZA_SOMBRA, 0.45f)), startY = 44f, endY = 118f))
+            drawPath(delLago, Brush.verticalGradient(0f to lago(lerp(rosa, ColorArcontes.CALIZA, 0.25f)), 0.55f to lago(rosa), 1f to lago(lerp(rosa, ColorArcontes.CALIZA_SOMBRA, 0.5f)), startY = 44f, endY = 118f))
+            if (alba > 0.02f) clipPath(delLago) {
+                drawRect(Brush.verticalGradient(0f to Color(0xFFFFB08A).a(0.45f * alba), 1f to Color(0xFFFFD88A).a(0.25f * alba), startY = 40f, endY = 120f), Offset(104f, 40f), Size(90f, 82f), blendMode = BlendMode.Screen)
             }
-            if (alba > 0.02f) drawRect(Brush.verticalGradient(0f to Color(0xFFFFB08A).a(0.45f * alba), 1f to Color(0xFFFFD88A).a(0.25f * alba), startY = 40f, endY = 120f),
-                Offset(104f, 40f), Size(86f, 82f), blendMode = BlendMode.Screen)
-            val grieta = lerp(p.sombra(ColorArcontes.CALIZA_SOMBRA, lejos), ColorArcontes.BREA, 0.25f)
-            // Los estratos: en cada plano, la capa sale un poco (labio claro arriba, sombra debajo), a su altura.
-            for (i in 0 until 4) for (k in 0 until CANTOS.size - 1) {
-                val y = 55f + i * 13f + ((k * 7 + i * 3) % 5 - 2) * 1.1f
-                val j = ((y - 40f) / 5f).toInt(); val x0 = canto(k, j).x + 0.4f; val x1 = canto(k + 1, j).x - 0.2f
-                if (x1 - x0 < 1.5f) continue
-                val caida = 0.06f
-                drawPath(cerrado(listOf(Offset(x0, y), Offset(x1, y + (x1 - x0) * caida), Offset(x1, y + (x1 - x0) * caida + 2.2f), Offset(x0, y + 1.6f))), grieta.a(0.6f))
-                drawLine(p.luz(ColorArcontes.CALIZA, lejos).a(0.65f * (1f - 0.6f * tarde)), Offset(x0, y - 0.35f), Offset(x1, y + (x1 - x0) * caida - 0.35f), 0.8f)
+            val azul = Color(0xFF2E2846)
+            // Los estratos: en cada plano, la capa que sale deja una línea de sombra quebrada y suelta, que salta en la arista.
+            val az = Azar(737L)
+            for (i in 0 until 6) {
+                val y0 = 50f + i * 11.5f + az.entre(-1.5f, 1.5f)
+                for (deLago in listOf(false, true)) {
+                    val j = ((y0 - 40f) / 4f).toInt().coerceIn(0, QUIEBRO.size - 1)
+                    val a = if (deLago) quiebro(j).x + 1.2f else xEn(SitioArcontes.CANTO_PARED, y0) + 1f
+                    val b = if (deLago) xEn(FLANCO, y0) - 0.6f else quiebro(j).x - 1f
+                    val linea = if (deLago) lerp(lago(ColorArcontes.CALIZA_SOMBRA), azul, 0.3f).a(0.42f) else lerp(frente(ColorArcontes.CALIZA_SOMBRA), azul, 0.2f).a(0.55f)
+                    var x = a + az.entre(0f, 2.5f); val baja = if (deLago) 1.4f else 0f
+                    while (x < b - 1.5f) {
+                        val largo = az.entre(2.5f, 6f).coerceAtMost(b - x); val dy = az.entre(-0.5f, 0.5f)
+                        val q0 = Offset(x, y0 + baja + 0.07f * (x - a) + dy); val q1 = Offset(x + largo, q0.y + 0.07f * largo + az.entre(-0.4f, 0.4f))
+                        drawLine(linea, q0, q1, az.entre(0.45f, 0.8f), StrokeCap.Round)
+                        if (!deLago && detras > 0.1f) drawLine(p.luz(ColorArcontes.CALIZA, lejos).a(0.35f * detras * (1f - tarde)), q0 + Offset(0f, -0.6f), q1 + Offset(0f, -0.6f), 0.4f, StrokeCap.Round)
+                        x += largo + az.entre(1.5f, 4.5f)
+                    }
+                }
             }
-            // Las cuevas: la boca honda, la visera de arriba en sombra y el labio de abajo alumbrado.
+            // Las fisuras grandes: una raya honda y quebrada, con su sombra al lado contrario del sol y el filo alumbrado del otro.
+            for ((s, filas, enFrente) in FISURAS) {
+                val pts = (filas.first..filas.second).map { j ->
+                    val y = fila(j); val q = quiebro(j).x
+                    val a = if (enFrente) xEn(SitioArcontes.CANTO_PARED, y) else q; val b = if (enFrente) q else xEn(FLANCO, y)
+                    Offset(a + (b - a) * s + 0.7f * sin(j * 2.1f + s * 5f), y)
+                }
+                val tono = if (enFrente) frente(ColorArcontes.CALIZA_SOMBRA) else lago(ColorArcontes.CALIZA_SOMBRA)
+                // La sombra: una cuña que se ensancha en medio y se cierra en las puntas; la raya honda, solo en el tramo de en medio.
+                val n = pts.size - 1
+                val cuna = pts.mapIndexed { i, q -> q + Offset(-2.6f * sin(PI.toFloat() * i / n), 0f) } + pts.reversed().map { it + Offset(0.3f, 0f) }
+                drawPath(suave(cuna, cerrar = true, tension = 0.4f), lerp(tono, azul, 0.25f).a(0.5f))
+                drawPath(suave(pts.subList(n / 4, n - n / 4 + 1)), lerp(tono, ColorArcontes.BREA, 0.45f).a(0.7f), style = Stroke(0.6f, cap = StrokeCap.Round))
+            }
+            // Las cuevas: la visera en sombra encima, la boca honda y el labio de abajo alumbrado.
             for (c in SitioArcontes.CUEVAS) {
                 val ctr = Offset(c[0], c[1])
                 val boca = cerrado(listOf(ctr + Offset(-c[2], c[3] * 0.85f), ctr + Offset(-c[2] * 0.85f, -c[3] * 0.3f), ctr + Offset(-c[2] * 0.25f, -c[3]),
                     ctr + Offset(c[2] * 0.55f, -c[3] * 0.8f), ctr + Offset(c[2], c[3] * 0.15f), ctr + Offset(c[2] * 0.75f, c[3])))
-                drawOval(grieta.a(0.4f), Offset(ctr.x - c[2] * 1.3f, ctr.y - c[3] * 1.5f), Size(c[2] * 2.6f, c[3] * 1.3f))
-                drawPath(boca, lerp(deSombra(ColorArcontes.CALIZA_OCRE), ColorArcontes.BREA, 0.6f))
-                drawLine(p.luz(ColorArcontes.CALIZA, lejos).a(0.75f * (1f - 0.5f * tarde)), Offset(ctr.x - c[2] * 0.9f, ctr.y + c[3] + 0.35f), Offset(ctr.x + c[2] * 0.8f, ctr.y + c[3] + 0.35f), 0.7f)
+                drawOval(lerp(lago(ColorArcontes.CALIZA_SOMBRA), azul, 0.3f).a(0.45f), Offset(ctr.x - c[2] * 1.35f, ctr.y - c[3] * 1.6f), Size(c[2] * 2.7f, c[3] * 1.4f))
+                drawPath(boca, lerp(lago(ColorArcontes.CALIZA_OCRE), ColorArcontes.BREA, 0.65f))
+                drawLine(lerp(lago(ColorArcontes.CALIZA), p.luz(ColorArcontes.CALIZA, lejos), 0.55f * (1f - 0.6f * tarde)), Offset(ctr.x - c[2] * 0.95f, ctr.y + c[3] + 0.45f), Offset(ctr.x + c[2] * 0.8f, ctr.y + c[3] + 0.3f), 0.8f, StrokeCap.Round)
             }
+            // La arista: el canto donde dobla la roca, que coge la luz.
+            drawPath(suave(QUIEBRO.indices.map { quiebro(it) + Offset(-0.35f, 0f) }), lerp(frente(ColorArcontes.CALIZA), Color.White, 0.2f).a(0.75f), style = Stroke(0.6f))
         }
     }
 

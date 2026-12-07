@@ -77,7 +77,7 @@ internal object PatioArcontes {
         }
         // En primavera, las anémonas rojas en corros por las lindes de los campos.
         if (v.m.ficha.estacion == Estacion.PRIMAVERA) repeat(8) {
-            val cx = az.entre(0f, 170f); val cy = az.entre(121f, 146f); val r = 0.35f + (cy - 116f) * 0.02f
+            val cx = az.entre(0f, 120f); val cy = az.entre(121f, 146f); val r = 0.35f + (cy - 116f) * 0.02f                // no entre los burros
             repeat(12) { drawCircle(p.medio(ColorArcontes.ANEMONA, v.lejos(cy)).a(0.9f), r * az.entre(0.6f, 1.2f), Offset(cx + az.entre(-7f, 7f) * (cy - 110f) / 30f, cy + az.entre(-1.2f, 1.2f))) }
         }
         val torrente = listOf(Offset(92f, 119f), Offset(104f, 124f), Offset(98f, 131f), Offset(112f, 138f), Offset(108f, 147f))

@@ -98,7 +98,7 @@ internal object PuebloArcontes {
 
     fun DrawScope.pueblo(v: VistaArcontes) {
         playaNorte(v)
-        with(BarcasArcontes) { deFuera(v) }
+        with(BarcasArcontes) { velaLejana(v); deFuera(v) }
         // De atrás adelante: las casas, la torre y los árboles, cada uno con su sombra en el suelo antes que él.
         val cosas = ArrayList<Pair<Float, DrawScope.() -> Unit>>()
         for (c in CASAS) cosas += c.y to dibujo { sombraEnElSuelo(v, c); casa(v, c) }
@@ -162,6 +162,7 @@ internal object PuebloArcontes {
         val canas = p.sombra(lerp(ColorArcontes.CEDRO, ColorArcontes.BREA, 0.35f), lejos)
         drawLine(canas.a(0.85f), a + up + Offset(0f, 0.9f), b + up + Offset(0f, 0.9f), 0.7f)
         drawLine(canas.a(0.7f), b + up + Offset(0f, 0.9f), d + up + Offset(0f, 0.9f), 0.6f)
+        sombraDeOtras(v, c)
         // Los huecos: la puerta y una ventana delante, otra en el lado; en sombra, con su jamba al sol.
         val sp = sPuerta(c); val wp = anchoPuerta(c) / c.ancho
         hueco(v, p, c, cal, enFrente(c, sp, 0f), enFrente(c, sp + wp, 0f), altoPuerta(c), delante = true)
@@ -170,6 +171,26 @@ internal object PuebloArcontes {
         cosa(v, c, p, cal, lejos)
         if (EscenaArcontes.sucot(v.m) && c.cosa != Cosa.ESCALERA) cabanaDeAzotea(v, c, p, a + up, b - a, c.alto)
         if (v.noche > 0.4f) drawLine(ColorArcontes.LUNA.a(0.3f * v.frio), a + up + pretil, b + up + pretil, 0.5f)
+    }
+
+    /**
+     * La sombra que le echan a una casa las de delante (y la torre): el volumen de cada una corrido en la dirección del sol,
+     * recortado a las caras de esta; la de delante, que se pinta después, tapa lo suyo y deja ver solo la sombra.
+     */
+    private fun DrawScope.sombraDeOtras(v: VistaArcontes, c: Casa) {
+        val r = v.r; if (r.dia < 0.3f) return
+        val f = r.fuerza * (1f - v.sombra.en(c.x + c.ancho / 2f, c.y)); if (f < 0.04f) return
+        val (a, b, d) = esquinas(c); val up = Offset(0f, -c.alto)
+        val color = lerp(r.color, ColorArcontes.BREA, 0.35f).a(0.45f * f)
+        // A mediodía el rayo casi no se tumba: la sombra entre casas, al menos de media altura, para que se lea.
+        val largo = kotlin.math.sqrt(r.ax * r.ax + r.ay * r.ay); val estira = if (largo < 0.5f && largo > 0.01f) 0.5f / largo else 1f
+        for (o in CASAS + listOf(TORRE)) {
+            if (o === c || o.y <= c.y || o.y - c.y > 22f) continue
+            val (oa, ob, od) = esquinas(o); val oe = oa + (od - ob); val arriba = Offset(0f, -o.alto); val tumba = Offset(r.ax * o.alto * estira, r.ay * o.alto * estira)
+            val base = listOf(oa, ob, od, oe, oa + arriba, ob + arriba, od + arriba, oe + arriba)
+            val forma = cerrado(envolvente(base + base.map { it + tumba }))
+            for (cara in listOf(cerrado(listOf(a, b, b + up, a + up)), cerrado(listOf(b, d, d + up, b + up)))) clipPath(cara) { drawPath(forma, color) }
+        }
     }
 
     /** Un hueco (puerta o ventana) de [de] a [a] en el pie y [alto] de alto: hondo en sombra, la jamba del lado del sol y el dintel. */
@@ -353,10 +374,14 @@ internal object PuebloArcontes {
         val tronco = if (higuera) lerp(ColorArcontes.PLOMO, ColorArcontes.SAL, 0.35f) else ColorArcontes.CEDRO
         val copa = if (higuera) listOf(Offset(-4.5f, -0.62f) to 4.4f, Offset(1.2f, -0.78f) to 5f, Offset(5.4f, -0.6f) to 4f, Offset(0f, -0.5f) to 4.6f)
             else listOf(Offset(0f, -0.62f) to 4.4f, Offset(-1.6f, -0.82f) to 3.4f, Offset(1.4f, -0.4f) to 3.6f, Offset(0.4f, -0.95f) to 2.4f)
+        // La higuera, baja y ancha, echa en el suelo una sombra corta y redonda, del lado contrario al sol.
+        if (higuera && v.r.dia > 0.2f) drawOval(lerp(sombra, ColorArcontes.BREA, 0.45f).a(0.4f * v.r.dia), Offset(pie.x - 8.5f - lado * 2f, pie.y - 1.6f), androidx.compose.ui.geometry.Size(17f, 3.4f))
         drawLine(p.lado(tronco, lejos, alReves = true), pie, pie + Offset(if (higuera) -0.6f else 0.4f, -alto * 0.5f), if (higuera) 1.3f else 0.9f, StrokeCap.Round)
         val alarga = if (higuera) 0.8f else 1.5f
         for ((o, rad) in copa) { val q = pie + Offset(o.x, o.y * alto); drawOval(sombra, Offset(q.x - rad, q.y - rad * alarga), androidx.compose.ui.geometry.Size(rad * 2f, rad * 2f * alarga)) }
         for ((o, rad) in copa) { val q = pie + Offset(o.x + lado * rad * 0.25f, o.y * alto - rad * 0.3f); drawOval(medio, Offset(q.x - rad * 0.75f, q.y - rad * 0.7f * alarga), androidx.compose.ui.geometry.Size(rad * 1.5f, rad * 1.4f * alarga)) }
+        // Debajo de la copa de la higuera, la sombra honda donde entra el tronco.
+        if (higuera) drawOval(lerp(sombra, ColorArcontes.BREA, 0.35f).a(0.7f), Offset(pie.x - 6.5f, pie.y - alto * 0.38f), androidx.compose.ui.geometry.Size(12f, alto * 0.22f))
         for ((o, rad) in copa.take(3)) { val q = pie + Offset(o.x + lado * rad * 0.45f, o.y * alto - rad * 0.55f * alarga); mancha(q, rad * 0.55f, rad * 0.45f * alarga, luz, 0.9f) }
     }
 

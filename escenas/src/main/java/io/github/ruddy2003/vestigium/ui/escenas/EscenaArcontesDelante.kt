@@ -51,7 +51,7 @@ internal object DelanteArcontes {
     private val MOLER = floatArrayOf(-0.45f, 3.25f)
 
     private val PLASTE = Color(0xFF8C7E66)                                       // el revoque de cal, sucio y tibio: la sal es lo blanco
-    private val ARPILLERA = Color(0xFFAA9268)                                    // la arpillera de cáñamo, parda clara
+    private val ARPILLERA = Color(0xFF9A845E)                                    // la arpillera de cáñamo, parda clara
 
     // ---------------------------------------------------------------- El orden
 
@@ -101,7 +101,7 @@ internal object DelanteArcontes {
             drawPath(cerrado(abajo + arco(x, d, r, 0.12f, 0f, -pi, 22)), p.sombra(lerp(PLASTE, ColorArcontes.TIERRA, 0.5f)).a(0.55f))
             repeat(9) {
                 val a = az.entre(-pi * 0.95f, -pi * 0.05f); val q = en(x + r * cos(a), d + r * sin(a), az.entre(0.22f, 0.4f))
-                mancha(q, k * az.entre(0.05f, 0.12f), k * az.entre(0.03f, 0.07f), p.luz(ColorArcontes.SAL), 0.45f)
+                mancha(q, k * az.entre(0.05f, 0.12f), k * az.entre(0.03f, 0.07f), p.medio(ColorArcontes.SAL), 0.3f)
             }
             val a0 = az.entre(-2.2f, -1.2f); val q0 = en(x + r * cos(a0), d + r * sin(a0), 0.2f)
             val hueco = suave(listOf(q0 + Offset(-0.12f * k, -0.04f * k), q0 + Offset(0.02f * k, -0.09f * k), q0 + Offset(0.13f * k, -0.02f * k),
@@ -114,12 +114,12 @@ internal object DelanteArcontes {
             }
         }
         // El brocal: la corona entera, del color del revoque al sol, con la sal pegada en costras.
-        drawPath(elipse(x, d, r, BROCAL), p.arriba(lerp(PLASTE, ColorArcontes.SAL, 0.1f)))
-        drawPath(cerrado(arriba), p.luz(PLASTE).a(0.55f), style = Stroke(0.7f))
+        drawPath(elipse(x, d, r, BROCAL), lerp(p.arriba(PLASTE), p.medio(PLASTE), 0.7f))
+        drawPath(cerrado(arriba), p.medio(PLASTE).a(0.5f), style = Stroke(0.7f))
         repeat(7) {
             val a = az.entre(0f, 2f * pi); val largo = az.entre(0.3f, 0.8f)
             val trozo = arco(x, d, r - MURO * az.entre(0.25f, 0.7f), BROCAL, a, a + largo, 6)
-            drawPath(suave(trozo), lerp(p.luz(ColorArcontes.SAL), ColorArcontes.LUNA, 0.5f * v.noche).a(0.8f), style = Stroke(k * 0.04f, cap = StrokeCap.Round))
+            drawPath(suave(trozo), lerp(lerp(p.medio(ColorArcontes.SAL), PLASTE, 0.3f), ColorArcontes.LUNA, 0.1f * v.noche).a(0.6f - 0.3f * v.noche), style = Stroke(k * 0.04f, cap = StrokeCap.Round))
         }
         // La boca: la pared de dentro, en sombra, y la salmuera.
         val boca = elipse(x, d, r - MURO, BROCAL)
@@ -135,24 +135,24 @@ internal object DelanteArcontes {
             val lejos = en(x, d + r, SALMUERA).y; val cerca = en(x, d - r, SALMUERA).y
             // Lo de lejos copia el cielo bajo; lo de cerca, el alto. Turbia: la mitad es su color propio.
             val turbia = lerp(ColorArcontes.LAGO_HONDO, ColorArcontes.BARRO, 0.3f)
-            drawPath(agua, Brush.verticalGradient(0f to lerp(l.tono(turbia), l.bajo, 0.55f), 0.5f to lerp(l.tono(turbia), l.medio, 0.4f), 1f to lerp(l.tono(turbia), l.alto, 0.3f), startY = lejos, endY = cerca))
+            drawPath(agua, Brush.verticalGradient(0f to lerp(l.tono(turbia), l.bajo, 0.38f), 0.5f to lerp(l.tono(turbia), l.medio, 0.26f), 1f to lerp(l.tono(turbia), l.alto, 0.2f), startY = lejos, endY = cerca))
             // El palo que tiene detrás, del revés y temblando.
             if (d < 4f) {
                 val palo = en(-2.5f, 4.4f).x
                 for (j in 0 until 6) { val y = lejos + j * (cerca - lejos) * 0.12f; drawLine(lerp(ColorArcontes.BREA, l.tono(turbia), 0.3f).a(0.7f - j * 0.09f), Offset(palo + sin(j * 1.9f) * 0.8f, y), Offset(palo + sin(j * 1.9f + 1f) * 0.8f, y + (cerca - lejos) * 0.1f), 1.6f) }
             }
             // La línea de la salmuera en la pared del fondo, la costra que flota pegada al borde y un brillo.
-            drawPath(suave(arco(x, d, r - MURO, SALMUERA, 0.15f, pi - 0.15f, 12)), p.luz(ColorArcontes.SAL).a(0.75f), style = Stroke(k * 0.025f))
+            drawPath(suave(arco(x, d, r - MURO, SALMUERA, 0.15f, pi - 0.15f, 12)), p.medio(ColorArcontes.SAL).a(0.6f), style = Stroke(k * 0.025f))
             repeat(8) {
                 val a = az.entre(0.2f, pi - 0.2f) + if (az.real() > 0.5f) pi else 0f; val q = en(x + (r - MURO * 1.6f) * cos(a), d + (r - MURO * 1.6f) * sin(a), SALMUERA)
                 mancha(q, k * az.entre(0.05f, 0.11f), k * 0.012f + 0.3f, p.luz(ColorArcontes.SAL), 0.7f)
             }
-            val brillo = if (v.noche > 0.4f) ColorArcontes.LUNA.a(0.45f * v.frio) else lerp(l.bajo, Color.White, 0.4f).a(0.35f)
+            val brillo = if (v.noche > 0.4f) ColorArcontes.LUNA.a(0.12f * v.frio) else lerp(l.bajo, Color.White, 0.4f).a(0.3f)
             mancha(en(x + r * 0.15f, d + r * 0.35f, SALMUERA), k * r * 0.35f, k * 0.02f + 0.4f, brillo, 1f)
         }
         // El filo de dentro del brocal de delante, al sol; y de noche, la luna en el filo.
-        drawPath(suave(arco(x, d, r - MURO, BROCAL, -0.2f, -pi + 0.2f, 14)), p.luz(lerp(PLASTE, ColorArcontes.SAL, 0.5f)).a(0.7f), style = Stroke(0.6f))
-        if (v.noche > 0.3f) drawPath(suave(arco(x, d, r, BROCAL, -0.3f, -pi + 0.3f, 14)), ColorArcontes.LUNA.a(0.5f * v.frio * v.noche), style = Stroke(0.8f))
+        drawPath(suave(arco(x, d, r - MURO, BROCAL, -0.2f, -pi + 0.2f, 14)), p.medio(lerp(PLASTE, ColorArcontes.SAL, 0.25f)).a(0.55f), style = Stroke(0.6f))
+        if (v.noche > 0.3f) drawPath(suave(arco(x, d, r, BROCAL, -0.3f, -pi + 0.3f, 14)), ColorArcontes.LUNA.a(0.28f * v.frio * v.noche), style = Stroke(0.8f))
     }
 
     // ---------------------------------------------------------------- La sal
@@ -194,12 +194,12 @@ internal object DelanteArcontes {
     private fun DrawScope.abierto(v: VistaArcontes) {
         val s = ABIERTO; val pie = en(s[0], s[1]); val k = porMetro(s[1]); val w = s[2] * k; val h = s[3] * k
         val p = v.pincel(pie.x, pie.y); val az = Azar(667L)
-        val sal = lerp(ColorArcontes.SAL, ColorArcontes.PLOMO, 0.1f)
+        val sal = lerp(lerp(ColorArcontes.SAL, ColorArcontes.PLOMO, 0.3f), ARPILLERA, 0.15f)                  // gris tibio: la sal no compite con el pueblo
         // Lo derramado, en abanico por el suelo hacia delante y a la derecha.
         val derrame = suave(listOf(pie + Offset(-w * 0.8f, 0f), pie + Offset(-w * 0.2f, w * 0.18f), pie + Offset(w * 0.6f, w * 0.34f), pie + Offset(w * 1.5f, w * 0.3f),
             pie + Offset(w * 1.9f, w * 0.12f), pie + Offset(w * 1.2f, -w * 0.05f), pie + Offset(w * 0.4f, -w * 0.08f)), cerrar = true)
-        drawPath(derrame, p.arriba(sal).a(0.9f))
-        clipPath(derrame) { repeat(40) { drawCircle(p.luz(ColorArcontes.SAL).a(0.8f), az.entre(0.25f, 0.6f), pie + Offset(az.entre(-w, w * 2f), az.entre(-w * 0.1f, w * 0.35f))) } }
+        drawPath(derrame, p.medio(sal).a(0.85f))
+        clipPath(derrame) { repeat(40) { drawCircle(p.medio(ColorArcontes.SAL).a(0.55f), az.entre(0.25f, 0.6f), pie + Offset(az.entre(-w, w * 2f), az.entre(-w * 0.1f, w * 0.35f))) } }
         repeat(14) { drawCircle(p.medio(sal), az.entre(0.25f, 0.5f), pie + Offset(az.entre(w * 1.6f, w * 2.6f), az.entre(-w * 0.05f, w * 0.3f))) }
         // El cuerpo, vencido: ancho de abajo, panzudo, con la tela que se hunde bajo la boca vuelta.
         val cuerpo = suave(listOf(pie + Offset(-w * 1.04f, 0f), pie + Offset(-w * 1.12f, -h * 0.4f), pie + Offset(-w * 0.96f, -h * 0.74f), pie + Offset(-w * 0.92f, -h * 0.9f),
@@ -216,10 +216,10 @@ internal object DelanteArcontes {
         drawOval(p.sombra(ColorArcontes.BREA).a(0.6f), Offset(boca.x - rx * 0.86f, boca.y - ry * 0.8f), Size(2f * rx * 0.86f, 2f * ry * 0.8f))
         val monton = suave(listOf(boca + Offset(-rx * 0.84f, ry * 0.2f), boca + Offset(-rx * 0.5f, -ry * 1.4f), boca + Offset(rx * 0.05f, -ry * 2f), boca + Offset(rx * 0.55f, -ry * 1.3f),
             boca + Offset(rx * 0.84f, ry * 0.2f)), cerrar = true)
-        drawPath(monton, Brush.horizontalGradient(if (p.solALaDerecha) listOf(p.sombra(sal), p.luz(sal)) else listOf(p.luz(sal), p.sombra(sal)), boca.x - rx, boca.x + rx))
-        clipPath(monton) { repeat(24) { drawCircle(p.luz(ColorArcontes.SAL).a(0.7f), az.entre(0.3f, 0.6f), boca + Offset(az.entre(-rx, rx), az.entre(-ry * 2f, ry * 0.3f))) } }
+        drawPath(monton, Brush.horizontalGradient(if (p.solALaDerecha) listOf(p.sombra(sal), p.medio(sal)) else listOf(p.medio(sal), p.sombra(sal)), boca.x - rx, boca.x + rx))
+        clipPath(monton) { repeat(24) { drawCircle(p.medio(ColorArcontes.SAL).a(0.5f), az.entre(0.3f, 0.6f), boca + Offset(az.entre(-rx, rx), az.entre(-ry * 2f, ry * 0.3f))) } }
         drawLine(p.luz(lerp(ARPILLERA, ColorArcontes.LINO, 0.4f)).a(0.7f), boca + Offset(-rx, 0f), boca + Offset(-rx * 0.4f, ry * 0.95f), 0.8f)
-        if (v.noche > 0.4f) { drawPath(monton, ColorArcontes.LUNA.a(0.35f * v.frio)); drawPath(derrame, ColorArcontes.LUNA.a(0.3f * v.frio)) }
+        if (v.noche > 0.4f) { drawPath(monton, ColorArcontes.LUNA.a(0.2f * v.frio)); drawPath(derrame, ColorArcontes.LUNA.a(0.18f * v.frio)) }
     }
 
     /** La piedra de moler, dos ruedas de basalto con el palo de la de arriba; empolvada de sal. */
