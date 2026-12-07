@@ -1,0 +1,261 @@
+package io.github.ruddy2003.vestigium.ui.escenas
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
+import io.github.ruddy2003.vestigium.ui.escenas.HorasColonos.Fogata
+import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
+import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.BARRIL
+import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.FOGATA
+import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.POSTE
+import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.POSTE_ALTO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.brasas
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.humo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.llama
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * La plaza de tierra de El Remanso, que baja delante de las casas: **la fogata** (su corro de piedras, la ceniza, la leña
+ * de sauce; humea de día, arde a la hora de la gente y se queda en brasas), el barril donde se pone la radio, el banco de
+ * tablón y, a la izquierda del centro, **el poste con la campana hecha de una bombona de gas** (un golpe, a comer; muchos,
+ * a las armas), que sube por encima del horizonte, con el alambre de la bombilla de la plaza. Y lo que dejan los días: las
+ * sillas en corro de las canciones, las canastas de elotes, el montón con el sillón de la noche larga, la olla del jabón,
+ * las mantas de colores de las fiestas. Los animales, en [AnimalesColonos].
+ */
+internal object PlazaColonos {
+    private val C = ColorColonos
+
+    private fun s(e: Float, n: Float, alto: Float = 0f) = SitioColonos.s(e, n, alto)
+    private fun k(e: Float, n: Float) = SitioColonos.k(e, n)
+
+    /** Lo de la plaza, de lo lejano a lo cercano: el barril y la fogata, los días, el poste y los animales. */
+    fun DrawScope.plaza(v: VistaColonos) {
+        banco(v)
+        barril(v)
+        if (Senal.MONTON_CON_SILLON in v.senales) monton(v)
+        fogata(v)
+        if (Senal.SILLAS_EN_CORRO in v.senales) sillas(v)
+        if (Senal.CANASTAS_DE_ELOTES in v.senales) canastas(v)
+        with(AnimalesColonos) { animales(v) }
+        poste(v)
+        if (Senal.MANTAS_DE_COLORES in v.senales) mantas(v)
+    }
+
+    // ---------------------------------------------------------------- La fogata
+
+    /** El corro de piedras, la ceniza y la leña; de noche, su luz en la tierra (las llamas y las brasas van en la parte viva). */
+    private fun DrawScope.fogata(v: VistaColonos) {
+        val f = HorasColonos.fogata(v.m); val c = SitioColonos.FOGATA_EN; val kk = k(FOGATA.x, FOGATA.z)
+        val pinta = v.pintaLejos(V3(0f, 1f, 0f), c, 0.07f)
+        // La ceniza y el hueco negro del fuego.
+        drawOval(pinta(lerp(C.PIEDRA, C.NEGRA, 0.45f)), c + Offset(-0.75f * kk, -0.22f * kk), Size(1.5f * kk, 0.45f * kk))
+        drawOval(pinta(C.QUEMADO), c + Offset(-0.45f * kk, -0.13f * kk), Size(0.9f * kk, 0.27f * kk))
+        // La leña: troncos de sauce cruzados (más, la noche grande).
+        val az = v.m.azar("fogata")
+        val troncos = when (f) { Fogata.GRANDE -> 7; Fogata.LLAMAS -> 4; Fogata.APAGADA, Fogata.HUMEA, Fogata.BRASAS -> 3 }
+        repeat(troncos) { i ->
+            val a = i * 1.1f + az.entre(-0.3f, 0.3f); val l = az.entre(0.45f, 0.7f) * kk
+            val q = c + Offset(0f, -0.06f * kk)
+            drawLine(pinta(if (f == Fogata.APAGADA || f == Fogata.HUMEA) C.QUEMADO else lerp(C.TABLA, C.NEGRA, 0.35f)), q + Offset(-cos(a) * l * 0.5f, -sin(a) * l * 0.12f), q + Offset(cos(a) * l * 0.5f, sin(a) * l * 0.12f - (if (f == Fogata.GRANDE) 0.25f * kk * (i % 3) else 0f)), 0.12f * kk, StrokeCap.Round)
+        }
+        // Las piedras del corro, de la de atrás a la de delante.
+        for (i in 0 until 11) {
+            val a = (i / 11f) * 6.2832f + 0.3f; val e = FOGATA.x + cos(a) * 0.82f; val n = FOGATA.z + sin(a) * 0.82f
+            val q = s(e, n); val r = (0.13f + 0.04f * (i % 3)) * kk
+            drawOval(Color.Black.copy(alpha = 0.3f), q + Offset(-r, -r * 0.2f), Size(r * 2.1f, r * 0.7f))
+            drawOval(v.pintaLejos(V3(cos(a), 0.6f, sin(a)), q, 0.07f)(C.PIEDRA), q + Offset(-r, -r * 0.75f), Size(r * 2f, r))
+        }
+        // La luz del fuego en la tierra de la plaza (de día casi no se nota).
+        val fuerza = when (f) { Fogata.GRANDE -> 1f; Fogata.LLAMAS -> 0.7f; Fogata.BRASAS -> 0.35f; Fogata.HUMEA -> 0.08f; Fogata.APAGADA -> 0f }
+        if (fuerza > 0f) {
+            resplandor(c, 4.5f * kk * (0.6f + 0.4f * fuerza), fuerza * (0.2f + 0.8f * v.noche), C.LUMBRE)
+            if (v.noche > 0.3f) resplandor(c + Offset(0f, -0.8f * kk), 1.8f * kk, fuerza * v.noche, Color(0xFFFFD08A))
+        }
+        if (Senal.OLLA_DE_JABON in v.senales) olla(v, c, kk)
+    }
+
+    /** La olla grande del jabón, sobre tres piedras, en medio del fuego. */
+    private fun DrawScope.olla(v: VistaColonos, c: Offset, kk: Float) {
+        val pinta = v.pintaLejos(V3(-0.4f, 0.3f, -0.85f), c, 0.07f)
+        val a = c + Offset(-0.42f * kk, -0.62f * kk); val w = 0.84f * kk; val h = 0.5f * kk
+        drawRect(Brush.horizontalGradient(listOf(pinta(C.NEGRA), pinta(lerp(C.NEGRA, C.LAMINA, 0.4f)), pinta(C.NEGRA)), a.x, a.x + w), a, Size(w, h))
+        drawOval(pinta(lerp(C.GACETA, C.ESPIGA, 0.3f)), Offset(a.x, a.y - 0.12f * kk), Size(w, 0.24f * kk))
+        drawOval(pinta(C.NEGRA), Offset(a.x, a.y - 0.12f * kk), Size(w, 0.24f * kk), style = Stroke(0.6f))
+    }
+
+    // ---------------------------------------------------------------- El barril, el banco, la radio
+
+    /** El barril de la radio: un bidón oxidado con su tablón encima; con la radio, los días que suena en la plaza. */
+    private fun DrawScope.barril(v: VistaColonos) {
+        val pie = s(BARRIL.x, BARRIL.z); val kk = k(BARRIL.x, BARRIL.z)
+        val w = 0.58f * kk; val h = 0.88f * kk; val a = Offset(pie.x - w / 2f, pie.y - h)
+        val claro = v.sol.dir.x > 0f
+        val pinta = v.pintaLejos(V3(-0.5f, 0f, -0.85f), pie, 0.07f)
+        val tonos = listOf(pinta(lerp(C.OXIDO, C.NEGRA, 0.45f)), pinta(C.OXIDO), pinta(lerp(C.OXIDO, C.ESPIGA, 0.25f)))
+        drawOval(Color.Black.copy(alpha = 0.3f), Offset(a.x - 1f, pie.y - 0.1f * kk), Size(w + 2f, 0.22f * kk))
+        drawRect(Brush.horizontalGradient(if (claro) tonos else tonos.reversed(), a.x, a.x + w), a, Size(w, h))
+        for (y in listOf(0.3f, 0.65f)) drawLine(pinta(lerp(C.OXIDO, C.NEGRA, 0.5f)), Offset(a.x, a.y + h * y), Offset(a.x + w, a.y + h * y), 0.5f)
+        drawOval(pinta(lerp(C.OXIDO, C.PIEDRA, 0.4f)), Offset(a.x, a.y - 0.1f * kk), Size(w, 0.2f * kk))
+        val radio = Senal.RADIO_EN_LA_PLAZA in v.senales || Senal.SILLAS_EN_CORRO in v.senales
+        if (radio) {
+            // La radio: una caja gris con perillas de colores distintos, cada una de otro aparato.
+            val r0 = Offset(a.x + w * 0.05f, a.y - 0.34f * kk); val rw = w * 0.9f; val rh = 0.3f * kk
+            drawRect(pinta(lerp(C.LAMINA, C.PIEDRA, 0.4f)), r0, Size(rw, rh))
+            drawRect(pinta(lerp(C.LAMINA, C.NEGRA, 0.5f)), r0 + Offset(rw * 0.08f, rh * 0.2f), Size(rw * 0.4f, rh * 0.55f))
+            for ((i, col) in listOf(C.LADRILLO, C.ESPIGA, C.AZUL).withIndex()) drawCircle(pinta(col), (0.04f * kk).coerceAtLeast(0.5f), r0 + Offset(rw * (0.6f + 0.13f * i), rh * 0.5f))
+            drawLine(pinta(C.LAMINA_OSC), r0 + Offset(rw * 0.85f, 0f), r0 + Offset(rw * 1.1f, -0.5f * kk), 0.4f)
+            if (v.noche > 0.3f) resplandor(r0 + Offset(rw * 0.3f, rh * 0.5f), 0.6f * kk, 0.3f * v.noche, C.BOMBILLA)
+        } else {
+            // El tablón y una lata que sirve de vaso.
+            drawLine(pinta(C.TABLA), Offset(a.x - 0.1f * kk, a.y - 0.03f * kk), Offset(a.x + w + 0.15f * kk, a.y + 0.02f * kk), 0.12f * kk)
+            drawRect(pinta(lerp(C.LAMINA, Color.White, 0.2f)), Offset(a.x + w * 0.6f, a.y - 0.2f * kk), Size(0.1f * kk, 0.15f * kk))
+        }
+    }
+
+    /** El banco de la plaza: un tablón sobre dos bloques, con la leña de sauce apilada al lado. */
+    private fun DrawScope.banco(v: VistaColonos) {
+        val e0 = 13.2f; val n0 = 8.4f; val pinta = v.pintaLejos(V3(0f, 1f, 0f), s(e0, n0), 0.07f)
+        val a = s(e0 - 0.9f, n0 + 0.35f, 0.45f); val b = s(e0 + 0.9f, n0 - 0.35f, 0.45f); val kk = k(e0, n0)
+        for (q in listOf(a, b)) drawRect(pinta(lerp(C.PIEDRA, C.TIERRA, 0.3f)), q + Offset(-0.12f * kk, 0f), Size(0.24f * kk, 0.45f * kk))
+        drawLine(pinta(C.TABLA), a, b, 0.14f * kk)
+        drawLine(pinta(C.TABLA_OSC), a + Offset(0f, 0.08f * kk), b + Offset(0f, 0.08f * kk), 0.05f * kk)
+        // La leña.
+        val l = s(11.8f, 8.2f)
+        for (i in 0 until 6) { val y = l.y - (i % 3) * 0.12f * kk - (i / 3) * 0.1f * kk; drawLine(pinta(lerp(C.TABLA, C.SAUCE, 0.25f)), Offset(l.x - 0.4f * kk + (i / 3) * 3f, y), Offset(l.x + 0.4f * kk + (i / 3) * 3f, y - 0.05f * kk), 0.11f * kk, StrokeCap.Round) }
+    }
+
+    // ---------------------------------------------------------------- El poste de la campana
+
+    /** El poste, con su brazo, la bombona colgada de una cadena, la barra para tocarla y el alambre de la bombilla. */
+    fun DrawScope.poste(v: VistaColonos, enterrado: Float = 0f) {
+        val pie = s(POSTE.x, POSTE.z, enterrado); val kk = k(POSTE.x, POSTE.z)
+        val top = SitioColonos.PUNTA_POSTE
+        val pinta = v.pintaLejos(V3(-0.6f, 0f, -0.8f), lerpO(pie, top, 0.3f), 0.06f)
+        val g = SitioColonos.suelo(POSTE.x, POSTE.z)
+        fun q(alto: Float, de: Float = 0f) = SitioColonos.p(POSTE.x - de * 0.47f, g + alto, POSTE.z + de * 0.2f)
+        // El alambre de la bombilla, del poste a la casa azul, y la bombilla.
+        val foco = LuzColonos.dondeCuelga(HorasColonos.Bombilla.PLAZA).let { SitioColonos.p(it.x, g + it.y, it.z) }
+        val alero = PuebloColonos.AZUL.p(-2.2f, PuebloColonos.AZUL.techo(-1.6f), -1.6f)
+        if (enterrado < 0.5f) {
+            drawPath(PiezasColonos.alambre(q(4.2f), alero, 3f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.35f))
+            drawLine(pinta(C.NEGRA), foco + Offset(0f, -0.5f * kk), foco, 0.35f)
+            drawCircle(pinta(lerp(C.CAL, C.ESPIGA, 0.3f)), (0.08f * kk).coerceAtLeast(0.7f), foco)
+        }
+        // El poste: un tronco rescatado, algo torcido, con su lado de luz y su pie de piedras.
+        val w = 0.2f * kk
+        drawLine(pinta(C.TABLA_OSC), pie, top, w, StrokeCap.Butt)
+        drawLine(pinta(lerp(C.TABLA, C.PINO, 0.3f)), pie + Offset(if (v.sol.dir.x > 0f) w * 0.25f else -w * 0.25f, 0f), top + Offset(if (v.sol.dir.x > 0f) w * 0.2f else -w * 0.2f, 0f), w * 0.4f)
+        if (enterrado < 0.1f) for (i in 0 until 5) { val a = i * 1.25f; val r = 0.12f * kk; val c = s(POSTE.x + cos(a) * 0.3f, POSTE.z + sin(a) * 0.3f); drawOval(pinta(C.PIEDRA), c + Offset(-r, -r * 0.7f), Size(r * 2f, r)) }
+        // El brazo y la bombona colgada.
+        val brazo = q(POSTE_ALTO - 0.35f, 1.1f)
+        drawLine(pinta(C.TABLA_OSC), q(POSTE_ALTO - 0.35f), brazo, 0.12f * kk)
+        drawLine(pinta(C.TABLA_OSC), q(POSTE_ALTO - 1.0f), lerpO(q(POSTE_ALTO - 0.35f), brazo, 0.6f), 0.08f * kk)
+        val boca = brazo + Offset(0f, 0.3f * kk)
+        drawLine(pinta(C.NEGRA), brazo, boca, 0.35f)
+        bombona(v, boca, kk, pinta)
+        // La barra de hierro para tocarla, colgada de un clavo.
+        drawLine(pinta(lerp(C.OXIDO, C.NEGRA, 0.4f)), q(2.6f) + Offset(-w * 0.6f, 0f), q(1.7f) + Offset(-w * 0.9f, 0f), 0.06f * kk)
+    }
+
+    /** La campana: una bombona de gas cortada por abajo, roja desteñida, con su abolladura y el óxido de los bordes. */
+    private fun DrawScope.bombona(v: VistaColonos, boca: Offset, kk: Float, pinta: (Color) -> Color) {
+        val w = 0.3f * kk; val h = 0.55f * kk; val a = Offset(boca.x - w / 2f, boca.y + 0.1f * kk)
+        val claro = v.sol.dir.x > 0f
+        val rojo = lerp(C.LADRILLO, C.GACETA, 0.18f)
+        val tonos = listOf(pinta(lerp(rojo, C.NEGRA, 0.35f)), pinta(rojo), pinta(lerp(rojo, Color.White, 0.25f)))
+        drawRoundRect(Brush.horizontalGradient(if (claro) tonos else tonos.reversed(), a.x, a.x + w), a, Size(w, h), androidx.compose.ui.geometry.CornerRadius(w * 0.45f, w * 0.45f))
+        drawLine(pinta(lerp(C.LAMINA, C.NEGRA, 0.3f)), Offset(boca.x, boca.y), Offset(boca.x, a.y + 0.05f * kk), 0.12f * kk)
+        drawLine(pinta(C.OXIDO), Offset(a.x, a.y + h * 0.92f), Offset(a.x + w, a.y + h * 0.92f), 0.06f * kk)
+        drawOval(pinta(lerp(rojo, C.NEGRA, 0.5f)), Offset(a.x + w * 0.2f, a.y + h * 0.4f), Size(w * 0.3f, h * 0.18f))
+    }
+
+    // ---------------------------------------------------------------- Lo de los días
+
+    /** Las sillas de las canciones, en corro alrededor del fuego: cada una distinta (de palo, un cajón, una cubeta boca abajo). */
+    private fun DrawScope.sillas(v: VistaColonos) {
+        val lista = (0 until 9).map { i -> val a = i / 9f * 6.2832f + 0.2f; Triple(FOGATA.x + cos(a) * 2.3f, FOGATA.z + sin(a) * 2.0f, i) }
+            .sortedByDescending { SitioColonos.hondo(it.first, it.second) }
+        for ((e, n, i) in lista) {
+            val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.5f, 0.4f, -0.8f), pie, 0.07f)
+            val lumbre = (0.5f * v.noche).coerceIn(0f, 1f)
+            val col = pinta(listOf(C.PINO, C.TABLA, C.AZUL, C.LADRILLO, C.LAMINA)[i % 5])
+            val tinte = lerp(col, C.LUMBRE, 0.25f * lumbre)
+            when (i % 3) {
+                0 -> { // de palo, con respaldo
+                    drawRect(tinte, pie + Offset(-0.22f * kk, -0.45f * kk), Size(0.44f * kk, 0.07f * kk))
+                    for (x in listOf(-0.2f, 0.18f)) drawLine(tinte, pie + Offset(x * kk, -0.45f * kk), pie + Offset(x * kk, 0f), 0.05f * kk)
+                    drawLine(tinte, pie + Offset(-0.2f * kk, -0.45f * kk), pie + Offset(-0.24f * kk, -0.9f * kk), 0.06f * kk)
+                    drawLine(tinte, pie + Offset(-0.24f * kk, -0.8f * kk), pie + Offset(0.12f * kk, -0.85f * kk), 0.08f * kk)
+                }
+                1 -> drawRect(tinte, pie + Offset(-0.2f * kk, -0.4f * kk), Size(0.4f * kk, 0.4f * kk))          // un cajón
+                else -> drawPath(poligono(pie + Offset(-0.16f * kk, -0.38f * kk), pie + Offset(0.16f * kk, -0.38f * kk), pie + Offset(0.2f * kk, 0f), pie + Offset(-0.2f * kk, 0f)), tinte)   // una cubeta boca abajo
+            }
+        }
+    }
+
+    /** Las canastas de elotes junto al fuego. */
+    private fun DrawScope.canastas(v: VistaColonos) {
+        for ((e, n) in listOf(13.6f to 5.6f, 16.6f to 5.4f, 14.4f to 4.9f)) {
+            val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
+            val w = 0.6f * kk; val h = 0.35f * kk
+            drawPath(poligono(pie + Offset(-w / 2f, -h), pie + Offset(w / 2f, -h), pie + Offset(w * 0.4f, 0f), pie + Offset(-w * 0.4f, 0f)), pinta(lerp(C.ESPIGA, C.TABLA, 0.4f)))
+            for (i in 0 until 3) drawLine(pinta(lerp(C.ESPIGA, C.TABLA, 0.7f)), pie + Offset(-w * 0.45f, -h * (0.25f + 0.25f * i)), pie + Offset(w * 0.45f, -h * (0.25f + 0.25f * i)), 0.3f)
+            for (i in 0 until 4) { val x = -w * 0.35f + w * 0.23f * i; drawOval(pinta(if (i % 2 == 0) C.MAIZ else lerp(C.MAIZ, C.ESPIGA, 0.5f)), pie + Offset(x, -h - 0.12f * kk), Size(0.2f * kk, 0.14f * kk)) }
+        }
+    }
+
+    /** El montón de la noche larga: tablas viejas, ramas y, encima, un sillón destripado. */
+    private fun DrawScope.monton(v: VistaColonos) {
+        val e = 12.4f; val n = 6.6f; val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
+        val az = v.m.azar("monton")
+        repeat(12) { val a = az.entre(-0.6f, 0.6f); val l = az.entre(0.6f, 1.2f) * kk; val y = pie.y - az.entre(0f, 0.6f) * kk; val x = pie.x + az.entre(-0.7f, 0.7f) * kk
+            drawLine(pinta(listOf(C.TABLA, C.TABLA_OSC, C.PINO, C.SAUCE)[it % 4]), Offset(x - l / 2f, y - a * l * 0.3f), Offset(x + l / 2f, y + a * l * 0.3f), 0.1f * kk, StrokeCap.Round) }
+        val s0 = pie + Offset(-0.45f * kk, -1.35f * kk)
+        drawRoundRect(pinta(lerp(C.LADRILLO, C.TABLA, 0.45f)), s0, Size(0.9f * kk, 0.55f * kk), androidx.compose.ui.geometry.CornerRadius(0.1f * kk, 0.1f * kk))
+        drawRoundRect(pinta(lerp(C.LADRILLO, C.NEGRA, 0.35f)), s0 + Offset(0f, -0.45f * kk), Size(0.9f * kk, 0.5f * kk), androidx.compose.ui.geometry.CornerRadius(0.15f * kk, 0.15f * kk))
+        drawLine(pinta(C.GACETA), s0 + Offset(0.5f * kk, 0.1f * kk), s0 + Offset(0.7f * kk, -0.15f * kk), 0.06f * kk)
+    }
+
+    /** Las mantas de colores de las fiestas, colgadas de una cuerda del poste a la casa azul. */
+    private fun DrawScope.mantas(v: VistaColonos) {
+        val g = SitioColonos.suelo(POSTE.x, POSTE.z)
+        val a = SitioColonos.p(POSTE.x, g + 2.9f, POSTE.z); val b = PuebloColonos.AZUL.p(-2.0f, 2.1f, -1.7f)
+        val pinta = v.pintaLejos(V3(-0.2f, 0f, -1f), lerpO(a, b, 0.5f), 0.07f)
+        drawPath(PiezasColonos.alambre(a, b, 2.5f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.35f))
+        val colores = listOf(C.LADRILLO, C.ESPIGA, C.AZUL, C.MAIZ, lerp(C.LADRILLO, C.ESPIGA, 0.5f), C.GACETA)
+        val kk = k(POSTE.x + 2f, POSTE.z + 2f)
+        for ((i, col) in colores.withIndex()) {
+            val u0 = 0.1f + i * 0.14f; val u1 = u0 + 0.11f
+            val p0 = lerpO(a, b, u0) + Offset(0f, 2.5f * 4f * u0 * (1f - u0)); val p1 = lerpO(a, b, u1) + Offset(0f, 2.5f * 4f * u1 * (1f - u1))
+            val largo = (0.9f + 0.15f * (i % 3)) * kk
+            drawPath(poligono(p0, p1, p1 + Offset(0f, largo), p0 + Offset(0f, largo * 0.97f)), pinta(col))
+            drawLine(pinta(lerp(col, Color.White, 0.35f)), p0 + Offset(0f, largo * 0.4f), p1 + Offset(0f, largo * 0.4f), 0.5f)
+        }
+    }
+
+    // ---------------------------------------------------------------- Lo vivo
+
+    /** Las llamas, las brasas y el humo de la fogata; el vapor de la olla. */
+    fun DrawScope.vivo(v: VistaColonos, reloj: Float) {
+        val f = HorasColonos.fogata(v.m); val c = SitioColonos.FOGATA_EN + Offset(0f, -1f); val kk = k(FOGATA.x, FOGATA.z)
+        when (f) {
+            Fogata.GRANDE -> { for (i in 0 until 3) llama(c + Offset((i - 1) * 0.35f * kk, 0f), (1.3f - 0.25f * (i % 2)) * kk, reloj, i); humo(v.l, c + Offset(0f, -1.6f * kk), 50f, 7f, reloj, 0.3f, 0.25f, 0.1f, 61, 7, 0.5f) }
+            Fogata.LLAMAS -> { llama(c, 0.7f * kk, reloj, 1); llama(c + Offset(0.25f * kk, 0f), 0.5f * kk, reloj, 2); humo(v.l, c + Offset(0f, -0.8f * kk), 34f, 5f, reloj, 0.3f, 0.2f, 0.1f, 62, 6, 0.4f) }
+            Fogata.BRASAS -> brasas(v.l, c + Offset(0f, 0.6f), 0.8f * kk, reloj)
+            Fogata.HUMEA -> humo(v.l, c, 28f, 4f, reloj, 0.35f, 0.18f, 0.1f, 63, 5, 0.35f)
+            Fogata.APAGADA -> Unit
+        }
+        if (EscenaColonos.hoyEs(v.m, "jabon")) humo(v.l, c + Offset(0f, -0.9f * kk), 24f, 6f, reloj, 0.2f, 0f, 0.1f, 64, 6, 0.5f)
+    }
+}

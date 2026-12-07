@@ -1,0 +1,380 @@
+package io.github.ruddy2003.vestigium.ui.escenas
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Maiz
+import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
+import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.cubicTo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.moveTo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
+import io.github.ruddy2003.vestigium.vidas.Azar
+import kotlin.math.hypot
+
+/**
+ * La milpa, «entre las casas y el muro del sur, una tierra negra», a la derecha: empieza casi a los pies y baja hacia el
+ * muro en surcos que corren paralelos a la cerca y se van en fuga. Lo cercano son **las calabazas**, que «se arrastran por
+ * el suelo con hojas grandes como sombreros»; detrás, **el maíz según el arco `maiz`** ([EscenaColonos.maiz]): surcos
+ * recién abiertos, brotes, cañas altas con su espiga, secas y dobladas, a medio cortar en la cosecha, rastrojo, y tumbadas
+ * por el granizo de 2028. Las matas cercanas del borde derecho, hoja por hoja, hacen de marco en verano (y no suben por
+ * la zona de los astros: ahí van las calabazas); lo lejano es masa con algunas hojas encima. **[Diseño propio]**: que el
+ * maíz no se parezca al de Mesoamérica (aquí es poco, apretado contra un muro, con la tierra negra entre los surcos).
+ *
+ * En la esquina, **las trojes**, «dos cuartos de adobe sobre patas de piedra» con su puerta alta y su claro alrededor;
+ * junto a ellas, el carro (desde `muro_este`); la cerca de palos con su puerta (y sus dos vueltas de alambre desde
+ * `elias_camina`), y el pozo de Joaquín (desde `jabon`).
+ */
+internal object MilpaColonos {
+    private val C = ColorColonos
+
+    /** La cerca: empieza en [CERCA0] y corre en la dirección [DIR]; la milpa queda hacia [HACIA] (el sur). */
+    private val CERCA0 = Offset(2.6f, 0.1f)
+    private val DIR = Offset(0.971f, 0.2365f)
+    private val HACIA = Offset(0.2365f, -0.971f)
+    const val LARGO = 24.7f
+    /** La puerta de la milpa, entre estos dos puntos de la cerca. */
+    private const val PUERTA0 = 5.2f
+    private const val PUERTA1 = 6.4f
+    /** Lo cercano de la milpa por debajo de esta x del lienzo es de calabazas (que el maíz no suba por la zona de los astros). */
+    private const val MARCO_X = 338f
+
+    val TROJE1 = Caja(19.8f, -1.4f, 2.5f, 2.3f, 2.2f, 13.7f, 0.35f, 0.7f)
+    val TROJE2 = Caja(22.6f, -0.7f, 2.5f, 2.3f, 2.2f, 13.7f, 0.35f, 0.7f)
+    private val CLARO = Offset(21.2f, -1.0f)
+    val CARRO = Offset(21.4f, 2.2f)
+    val POZO = Offset(9.2f, 2.9f)
+
+    /** Un punto de la milpa: [a] metros a lo largo de la cerca y [d] hacia dentro. */
+    fun w(a: Float, d: Float): Offset = CERCA0 + DIR * a + HACIA * d
+
+    private fun s(q: Offset, alto: Float = 0f) = SitioColonos.s(q.x, q.y, alto)
+
+    /** Una mata de maíz: dónde, su fila, su azar. */
+    private class Mata(val en: Offset, val base: Offset, val k: Float, val hondo: Float, val semilla: Int)
+
+    /** Las matas de maíz que se ven (fuera del claro de las trojes y del lado de las calabazas), de la lejana a la cercana. */
+    private val MATAS: List<Mata> by lazy {
+        val lista = ArrayList<Mata>()
+        for (fila in 0 until 12) {
+            val d = 0.55f + 0.9f * fila
+            var a = 0.5f
+            while (a < LARGO) {
+                val q = w(a, d)
+                if (q.x < 26.2f && q.y > -7.6f && hypot(q.x - CLARO.x, q.y - CLARO.y) > 3.8f) {
+                    val base = s(q); val z = SitioColonos.hondo(q.x, q.y)
+                    if (base.x in 238f..400f && !(z < 12f && base.x < MARCO_X)) lista += Mata(q, base, SitioColonos.k(q.x, q.y), z, fila * 100 + (a * 10).toInt())
+                }
+                a += if (SitioColonos.hondo(q.x, q.y) < 9f) 0.55f else 0.7f
+            }
+        }
+        lista.sortedByDescending { it.hondo }
+    }
+
+    // ---------------------------------------------------------------- El dibujo
+
+    fun DrawScope.milpa(v: VistaColonos) {
+        val forma = tierra(v)
+        clipPath(forma) { surcos(v) }
+        val maiz = v.maiz; val alto = EscenaColonos.alturaDelMaiz(v.m)
+        val cosas = ArrayList<Pair<Float, () -> Unit>>()
+        if (!v.encierro && alto > 0.01f) {
+            val ralo = EscenaColonos.ralo(v.m)
+            for (m in MATAS) {
+                if (ralo && (m.semilla * 7919) % 5 < 2) continue
+                val cortada = maiz == Maiz.COSECHA && m.hondo < 13f + 4f * (v.m.ficha.especiales.firstOrNull { it.dia.id == "cosecha" }?.numero ?: 0)
+                cosas += m.hondo to { mata(v, m, if (cortada) Maiz.RASTROJO else maiz, if (cortada) 0.35f else alto) }
+            }
+        }
+        for (i in 0 until 11) { val a0 = i * LARGO / 11f; val a1 = (i + 1) * LARGO / 11f; val q = w((a0 + a1) / 2f, 0f); cosas += SitioColonos.hondo(q.x, q.y) to { cerca(v, a0, a1) } }
+        for (c in listOf(TROJE1, TROJE2)) cosas += c.hondo to { troje(v, c) }
+        if (EscenaColonos.carro(v.m)) cosas += SitioColonos.hondo(CARRO.x, CARRO.y) to { carro(v) }
+        if (EscenaColonos.pozo(v.m)) cosas += SitioColonos.hondo(POZO.x, POZO.y) to { pozo(v) }
+        if (Senal.CUBETAS_EN_FILA in v.senales) cosas += 7.5f to { cubetas(v) }
+        if (Senal.COSTALES_DE_MAIZ in v.senales) cosas += 8.2f to { costales(v) }
+        for ((_, pinta) in cosas.sortedByDescending { it.first }) pinta()
+        if (!v.encierro) calabazas(v)
+    }
+
+    /** La tierra negra de la milpa (con nieve, blanca), recortada entre la cerca y el borde derecho. */
+    private fun DrawScope.tierra(v: VistaColonos): Path {
+        val cerca = (0..10).map { i -> s(w(LARGO * i / 10f, 0f)) }
+        val lejos = (1..8).map { i -> val n = 5.9f - 13.9f * i / 8f; SitioColonos.s(26.6f, n) }
+        val forma = poligono(cerca + lejos + listOf(Offset(440f, 180f), Offset(440f, ALTO + 10f), Offset(390f, ALTO + 10f), s(w(0f, 0.6f)), s(w(0f, 0.3f))))
+        val arriba = v.luzDe(V3(0f, 1f, 0f))
+        val negra = lerp(C.NEGRA, C.TIERRA, 0.3f)
+        drawPath(forma, Brush.verticalGradient(listOf(v.pincelEn(Offset(300f, 160f)).por(negra, arriba, 0.1f), v.pincelEn(Offset(330f, 260f)).por(negra, arriba, 0f)), startY = 150f, endY = ALTO))
+        if (v.nieve > 0.03f) drawPath(forma, Brush.verticalGradient(listOf(v.pincelEn(Offset(300f, 160f)).por(C.NIEVE, arriba, 0.08f), v.pincelEn(Offset(330f, 260f)).por(C.NIEVE, arriba, 0f)), startY = 150f, endY = ALTO), alpha = (0.4f + 0.6f * v.nieve).coerceIn(0f, 1f))
+        return forma
+    }
+
+    /** Los surcos: el lomo de cada fila con su lado de luz y el fondo oscuro; recién abiertos, más marcados y húmedos. */
+    private fun DrawScope.surcos(v: VistaColonos) {
+        val frescos = v.maiz == Maiz.SURCOS; val nieve = v.nieve
+        val luz = v.caraCerca(if (nieve > 0.4f) C.NIEVE else lerp(C.NEGRA, C.TIERRA, if (frescos) 0.55f else 0.45f), V3(-0.3f, 0.8f, -0.5f), Offset(320f, 200f))
+        val hondo = v.caraCerca(if (nieve > 0.4f) C.NIEVE_SOMBRA else lerp(C.NEGRA, Color.Black, 0.25f), V3(0.3f, 0.8f, 0.5f), Offset(320f, 200f))
+        for (fila in 0 until 13) {
+            val d = 0.1f + 0.9f * fila
+            val lomo = (0..12).map { i -> w(LARGO * i / 12f, d) }.filter { it.x < 26.4f && it.y > -7.8f }.map { s(it) }
+            if (lomo.size < 2) continue
+            val ancho = (0.18f * SitioColonos.k(w(4f, d).x, w(4f, d).y)).coerceIn(0.6f, 6f)
+            drawPath(PiezasColonos.linea(lomo.map { it + Offset(0f, ancho * 0.35f) }), hondo.copy(alpha = if (frescos) 0.7f else 0.45f), style = Stroke(ancho))
+            drawPath(PiezasColonos.linea(lomo), luz.copy(alpha = if (frescos) 0.75f else 0.4f), style = Stroke(ancho * 0.6f))
+        }
+    }
+
+    // ---------------------------------------------------------------- El maíz
+
+    /** Una mata: según cómo está la milpa, su caña, sus hojas (una por una si está cerca), la espiga y el elote. */
+    private fun DrawScope.mata(v: VistaColonos, m: Mata, maiz: Maiz, alto: Float) {
+        val az = SitioColonos.fijo("mata", m.semilla)
+        val h = alto * m.k * az.entre(0.85f, 1.1f); if (h < 0.8f) return
+        val p = v.pincelEn(m.base + Offset(0f, -h * 0.5f))
+        val luz = v.luzDe(V3(-0.4f, 0.5f, -0.6f))
+        val lejos = (m.hondo / 60f).coerceIn(0f, 0.4f)
+        val verde = when (maiz) {
+            Maiz.SECO, Maiz.RASTROJO, Maiz.COSECHA -> lerp(C.ESPIGA, C.TABLA, 0.35f)
+            Maiz.TUMBADO -> lerp(C.MAIZ, C.ESPIGA, 0.35f)
+            Maiz.TIERRA, Maiz.SURCOS, Maiz.BROTES, Maiz.ALTO -> lerp(C.MAIZ, C.SAUCE, az.entre(0f, 0.3f))
+        }
+        val claro = p.por(verde, 0.6f + 0.3f * luz, lejos); val oscuro = p.por(verde, -0.6f, lejos); val medio = p.por(verde, luz * 0.5f, lejos)
+        val grueso = (0.035f * m.k).coerceIn(0.4f, 3f)
+        when (maiz) {
+            Maiz.RASTROJO, Maiz.COSECHA -> rastrojo(m, h, grueso, claro, oscuro, az)
+            Maiz.TUMBADO -> tumbada(m, h, grueso, medio, oscuro, az)
+            Maiz.BROTES -> hojas(m.base, h, grueso, medio, claro, oscuro, az, if (m.k > 20f) 6 else 3, 0.9f)
+            Maiz.TIERRA, Maiz.SURCOS -> Unit
+            Maiz.ALTO, Maiz.SECO -> {
+                val seca = maiz == Maiz.SECO
+                val inclina = az.entre(-0.06f, 0.1f) * h
+                val tope = m.base + Offset(inclina, -h)
+                drawLine(oscuro, m.base, tope, grueso, StrokeCap.Round)
+                drawLine(claro, m.base + Offset(-grueso * 0.3f, 0f), tope + Offset(-grueso * 0.3f, 0f), grueso * 0.4f)
+                val cuantas = when { m.k > 26f -> 11; m.k > 12f -> 7; else -> 4 }
+                hojas(m.base, h, grueso, medio, claro, oscuro, az, cuantas, if (seca) 1.4f else 1f, inclina)
+                if (v.m.arco("maiz") > 0.75f || seca) espiga(tope, h, grueso, p.por(if (seca) lerp(C.ESPIGA, C.TABLA, 0.4f) else C.ESPIGA, 0.5f, lejos), az)
+                if (v.m.arco("maiz") > 0.82f && m.k > 9f) elote(m.base + Offset(inclina * 0.55f, -h * 0.55f), h, p.por(if (seca) C.ESPIGA else lerp(C.MAIZ, C.ESPIGA, 0.3f), 0.3f, lejos), p.por(lerp(C.OXIDO, C.ESPIGA, 0.4f), 0.3f, lejos), az)
+            }
+        }
+    }
+
+    /** Las hojas de una mata, alternadas: largas, arqueadas y caídas en la punta; [caida] más de 1 si están secas. */
+    private fun DrawScope.hojas(base: Offset, h: Float, grueso: Float, medio: Color, claro: Color, oscuro: Color, az: Azar, cuantas: Int, caida: Float, inclina: Float = 0f) {
+        for (i in 0 until cuantas) {
+            val t = 0.18f + 0.72f * i / cuantas.coerceAtLeast(1)
+            val nudo = base + Offset(inclina * t, -h * t)
+            val lado = if (i % 2 == 0) 1f else -1f
+            val largo = h * (0.42f - 0.18f * t) * az.entre(0.8f, 1.15f)
+            val punta = nudo + Offset(lado * largo * 0.95f, largo * (0.05f + 0.3f * caida * az.real()))
+            val arco = nudo + Offset(lado * largo * 0.45f, -largo * (0.32f - 0.12f * caida))
+            val ancho = (grueso * 1.6f).coerceAtLeast(0.8f)
+            val hoja = Path().apply {
+                moveTo(nudo); cubicTo(arco + Offset(0f, -ancho), arco + Offset(lado * largo * 0.3f, -ancho * 0.3f), punta)
+                cubicTo(arco + Offset(lado * largo * 0.3f, ancho * 0.8f), arco + Offset(0f, ancho), nudo + Offset(0f, ancho * 0.6f)); close()
+            }
+            drawPath(hoja, if ((lado > 0f) == (i % 3 == 0)) claro else if (i % 3 == 1) medio else oscuro)
+            if (ancho > 2f) drawPath(Path().apply { moveTo(nudo); cubicTo(arco, arco + Offset(lado * largo * 0.3f, 0f), punta) }, oscuro.copy(alpha = 0.5f), style = Stroke(0.4f))
+        }
+    }
+
+    /** La espiga: unas varillas finas y doradas arriba de la caña. */
+    private fun DrawScope.espiga(tope: Offset, h: Float, grueso: Float, c: Color, az: Azar) {
+        val l = h * 0.12f
+        for (i in -2..2) drawLine(c, tope, tope + Offset(i * l * 0.22f + az.entre(-0.1f, 0.1f) * l, -l * (0.6f + 0.1f * (2 - kotlin.math.abs(i)))), (grueso * 0.5f).coerceAtLeast(0.35f), StrokeCap.Round)
+    }
+
+    /** El elote, envuelto en su hoja, con los pelos. */
+    private fun DrawScope.elote(en: Offset, h: Float, c: Color, pelos: Color, az: Azar) {
+        val l = h * 0.1f; val lado = if (az.real() < 0.5f) 1f else -1f
+        drawLine(c, en, en + Offset(lado * l * 0.5f, -l), (l * 0.3f).coerceAtLeast(0.6f), StrokeCap.Round)
+        drawLine(pelos, en + Offset(lado * l * 0.5f, -l), en + Offset(lado * l * 0.75f, -l * 1.3f), (l * 0.1f).coerceAtLeast(0.3f))
+    }
+
+    /** El rastrojo: la caña cortada en pico, con las hojas secas caídas al pie. */
+    private fun DrawScope.rastrojo(m: Mata, h: Float, grueso: Float, claro: Color, oscuro: Color, az: Azar) {
+        val tope = m.base + Offset(az.entre(-0.05f, 0.05f) * h, -h)
+        drawLine(oscuro, m.base, tope, grueso, StrokeCap.Butt)
+        drawLine(claro, tope, tope + Offset(grueso * 0.8f, grueso * 0.6f), grueso * 0.6f)
+        if (m.k > 10f) for (i in 0..1) drawLine(claro.copy(alpha = 0.8f), m.base + Offset(-h * 0.3f, -0.3f), m.base + Offset(h * (0.5f + i * 0.4f) * (if (i == 0) 1f else -1f), 0.2f), grueso * 0.8f)
+    }
+
+    /** La mata tumbada por el granizo: la caña doblada a media altura y las hojas rotas en el suelo. */
+    private fun DrawScope.tumbada(m: Mata, h: Float, grueso: Float, medio: Color, oscuro: Color, az: Azar) {
+        val codo = m.base + Offset(0f, -h * 0.3f); val lado = if (az.real() < 0.5f) 1f else -1f
+        drawLine(oscuro, m.base, codo, grueso)
+        drawLine(medio, codo, codo + Offset(lado * h * 0.6f, h * 0.22f), grueso)
+        for (i in 0..2) drawLine(medio.copy(alpha = 0.8f), m.base + Offset(lado * h * 0.1f * i, 0f), m.base + Offset(lado * h * (0.25f + 0.15f * i), -h * 0.05f * i), grueso * 0.9f)
+    }
+
+    // ---------------------------------------------------------------- Las calabazas
+
+    /**
+     * Las calabazas, en lo cercano de la milpa: las guías que se arrastran hacia el primer plano y **las hojas grandes como
+     * sombreros**, cada una con su cara de luz y sus nervios; las calabazas, de agosto a octubre. De mayo a octubre.
+     */
+    private fun DrawScope.calabazas(v: VistaColonos) {
+        val mes = v.m.ficha.dia.substring(5, 7).toInt(); if (mes !in 5..10 || v.nieve > 0.3f) return
+        val crece = when (mes) { 5 -> 0.35f; 6 -> 0.7f; else -> 1f }
+        val az = SitioColonos.fijo("calabazas")
+        val seca = mes == 10 || v.maiz == Maiz.SECO || v.maiz == Maiz.RASTROJO
+        val verde = if (seca) lerp(C.MAIZ, C.ESPIGA, 0.55f) else lerp(C.MAIZ, Color(0xFF3E6A34), 0.35f)
+        val hojas = (0 until 26).map { val a = az.entre(0.4f, 9f); val d = az.entre(0.3f, 2.6f); w(a, d) }
+            .filter { s(it).x < MARCO_X + 12f && s(it).x > 250f }
+            .sortedByDescending { SitioColonos.hondo(it.x, it.y) }
+        for ((i, q) in hojas.withIndex()) {
+            if (az.real() > crece) continue
+            val pie = s(q); val k = SitioColonos.k(q.x, q.y); val r = (0.24f + 0.1f * az.real()) * k
+            val p = v.pincelEn(pie); val lejos = 0f
+            // La guía hacia la siguiente hoja.
+            hojas.getOrNull(i + 1)?.let { sig -> drawLine(p.por(verde, -0.2f, lejos), pie, s(sig), (0.025f * k).coerceIn(0.4f, 2f)) }
+            val c = pie + Offset(0f, -r * 0.55f)
+            val hoja = Path().apply {
+                for (j in 0 until 10) {
+                    val ang = j / 10f * 6.2832f; val rr = r * (if (j % 2 == 0) 1f else 0.72f)
+                    val pt = c + Offset(kotlin.math.cos(ang) * rr, kotlin.math.sin(ang) * rr * 0.55f)
+                    if (j == 0) moveTo(pt) else lineTo(pt.x, pt.y)
+                }
+                close()
+            }
+            drawPath(hoja, p.por(verde, -0.5f, lejos))
+            drawPath(hoja, Brush.verticalGradient(listOf(p.por(verde, 0.8f, lejos), p.por(verde, 0.1f, lejos), Color.Transparent), c.y - r * 0.55f, c.y + r * 0.45f))
+            for (j in 0 until 5) { val ang = 3.4f + j * 0.65f; drawLine(p.por(lerp(verde, C.CAL, 0.3f), 0.4f, lejos).copy(alpha = 0.6f), c + Offset(0f, r * 0.1f), c + Offset(kotlin.math.cos(ang) * r * 0.8f, kotlin.math.sin(ang) * r * 0.45f), (0.012f * k).coerceIn(0.3f, 1f)) }
+            if (mes >= 8 && i % 4 == 1) calabaza(p, pie + Offset(r * 0.6f, -r * 0.1f), k, seca)
+        }
+    }
+
+    /** Una calabaza, gajo por gajo. */
+    private fun DrawScope.calabaza(p: io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel, pie: Offset, k: Float, madura: Boolean) {
+        val r = 0.2f * k; val col = if (madura) lerp(C.ESPIGA, C.OXIDO, 0.45f) else lerp(C.MAIZ, C.ESPIGA, 0.3f)
+        drawOval(Color.Black.copy(alpha = 0.3f), pie + Offset(-r * 1.1f, -r * 0.25f), Size(r * 2.2f, r * 0.5f))
+        for (j in -1..1) drawOval(p.por(col, 0.3f - 0.4f * kotlin.math.abs(j), 0f), pie + Offset(-r * 0.55f + j * r * 0.5f, -r * 1.35f), Size(r * 1.1f, r * 1.35f))
+        drawLine(p.por(C.TABLA, 0f, 0f), pie + Offset(0f, -r * 1.3f), pie + Offset(r * 0.15f, -r * 1.6f), (0.03f * k).coerceAtLeast(0.6f))
+    }
+
+    // ---------------------------------------------------------------- La cerca, las trojes, el carro, el pozo
+
+    /** Un tramo de la cerca, de palos con dos alambres; la puerta de tablas en su sitio. */
+    fun DrawScope.cerca(v: VistaColonos, a0: Float, a1: Float) {
+        val n = V3(-0.2365f, 0f, 0.971f)
+        for (a in listOf(a0, a1)) {
+            val q = w(a, 0f); val pie = s(q); val k = SitioColonos.k(q.x, q.y); val top = s(q, 1.25f)
+            val pinta = v.pintaCerca(n, pie)
+            drawLine(pinta(C.TABLA_OSC), pie, top, (0.08f * k).coerceIn(0.6f, 5f), StrokeCap.Butt)
+            drawLine(pinta(C.TABLA), pie + Offset(-0.02f * k, 0f), top + Offset(-0.02f * k, 0f), (0.03f * k).coerceIn(0.3f, 2f))
+            if (v.nieve > 0.2f) drawLine(pinta(C.NIEVE), top, top + Offset(0f, (0.04f * k).coerceAtLeast(0.6f)), (0.09f * k).coerceIn(0.6f, 5f))
+        }
+        val pinta = v.pintaCerca(n, s(w((a0 + a1) / 2f, 0f)))
+        val puerta = a0 <= PUERTA0 && a1 >= PUERTA1
+        for (alto in listOf(0.55f, 1.05f)) {
+            if (puerta) {
+                drawPath(PiezasColonos.alambre(s(w(a0, 0f), alto), s(w(PUERTA0, 0f), alto), 0.5f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.4f))
+                drawPath(PiezasColonos.alambre(s(w(PUERTA1, 0f), alto), s(w(a1, 0f), alto), 0.5f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.4f))
+            } else drawPath(PiezasColonos.alambre(s(w(a0, 0f), alto), s(w(a1, 0f), alto), 0.8f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.4f))
+        }
+        if (puerta) puertaDeLaMilpa(v, pinta)
+    }
+
+    /** La puerta de la milpa: un bastidor de tablas en aspa, con sus dos vueltas de alambre desde que Elías camina. */
+    private fun DrawScope.puertaDeLaMilpa(v: VistaColonos, pinta: (Color) -> Color) {
+        val a = s(w(PUERTA0, 0f), 1.15f); val b = s(w(PUERTA1, 0f), 1.15f); val c = s(w(PUERTA1, 0f), 0.1f); val d = s(w(PUERTA0, 0f), 0.1f)
+        val k = SitioColonos.k(w(PUERTA0, 0f).x, w(PUERTA0, 0f).y); val g = (0.07f * k).coerceIn(0.6f, 3f)
+        for ((x, y) in listOf(a to b, d to c, a to d, b to c, a to c)) drawLine(pinta(lerp(C.TABLA, C.PINO, 0.3f)), x, y, g)
+        if (Senal.ALAMBRE_EN_LA_PUERTA in v.senales) for (i in 0..1) {
+            val q = lerpO(b, c, 0.25f + 0.1f * i); drawOval(pinta(lerp(C.LAMINA, Color.White, 0.3f)), q + Offset(-g * 1.2f, -g * 0.6f), Size(g * 2.4f, g * 1.2f), style = Stroke(0.4f))
+        }
+    }
+
+    /** Una troje: el cuarto de adobe sobre sus patas de piedra, el techo de lámina, la puerta alta (abierta el día de las trojes). */
+    fun DrawScope.troje(v: VistaColonos, c: Caja) {
+        val k = c.k
+        // Las patas: pilares cortos de piedra en las esquinas y en medio.
+        for ((x, z) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 0f to -1f)) {
+            val a = c.p(x * (c.ancho / 2f - 0.2f), -c.pie, z * (c.fondo / 2f - 0.2f)); val b = c.p(x * (c.ancho / 2f - 0.2f), 0f, z * (c.fondo / 2f - 0.2f))
+            val pinta = v.pintaCerca(V3(-0.7f, 0f, -0.7f), a)
+            drawLine(pinta(C.PIEDRA), a, b, 0.32f * k, StrokeCap.Butt)
+            drawLine(pinta(lerp(C.PIEDRA, C.NEGRA, 0.3f)), a + Offset(0.08f * k, 0f), b + Offset(0.08f * k, 0f), 0.12f * k)
+        }
+        drawLine(Color.Black.copy(alpha = 0.35f), c.p(-c.ancho / 2f, 0f, -c.fondo / 2f) + Offset(0f, 1f), c.p(c.ancho / 2f, 0f, -c.fondo / 2f) + Offset(0f, 1f), 0.12f * k)
+        // Las paredes de adobe, con el revoque caído a manchas.
+        val az = SitioColonos.fijo("troje", c.e)
+        for ((n, q) in c.paredes()) {
+            val pinta = v.pintaCerca(n, lerpO(q[3], q[2], 0.5f))
+            drawPath(poligono(q), pinta(C.ADOBE))
+            clipPath(poligono(q)) {
+                repeat(4) { val pt = lerpO(lerpO(q[0], q[1], az.real()), lerpO(q[3], q[2], az.real()), az.real()); drawOval(pinta(lerp(C.ADOBE, C.TIERRA, 0.5f)), pt, Size(0.5f * k, 0.3f * k)) }
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, pinta(lerp(C.ADOBE, C.NEGRA, 0.4f)).copy(alpha = 0.4f)), q[0].y, q[3].y), Offset(minOf(q[0].x, q[3].x), minOf(q[0].y, q[1].y)), Size(kotlin.math.abs(q[1].x - q[0].x) + 2f, kotlin.math.abs(q[3].y - q[0].y) + 4f))
+            }
+        }
+        // La puerta alta, en la cara del oeste.
+        if (c.seVe(-1f, 0f)) {
+            val x = -c.ancho / 2f - 0.02f
+            val hoja = listOf(c.p(x, 1.9f, -0.35f), c.p(x, 1.9f, 0.35f), c.p(x, 0.7f, 0.35f), c.p(x, 0.7f, -0.35f))
+            val pinta = v.pintaCerca(c.normal(-1f, 0f, 0f), hoja[3])
+            val abierta = Senal.TROJES_ABIERTAS in v.senales || Senal.COSTALES_DE_MAIZ in v.senales
+            drawPath(poligono(hoja), pinta(if (abierta) Color(0xFF1E1714) else C.TABLA))
+            if (abierta) for (i in 0..2) { val q = lerpO(hoja[0], hoja[1], 0.25f + 0.25f * i); drawLine(pinta(C.ESPIGA), q, q + Offset(0f, 0.7f * k), 0.12f * k, StrokeCap.Round) }
+            else drawLine(pinta(C.TABLA_OSC), lerpO(hoja[0], hoja[1], 0.5f), lerpO(hoja[3], hoja[2], 0.5f), 0.4f)
+        }
+        // El techo de lámina.
+        val t = c.cubierta(0.22f)
+        drawPath(poligono(t[3], t[2], t[1], t[0]), v.caraCerca(C.LAMINA, c.normal(0f, 0.99f, -0.15f), t[0], 0.1f))
+        drawLine(v.caraCerca(C.NEGRA, V3(0f, 0f, -1f), t[0]).copy(alpha = 0.6f), t[0] + Offset(0f, 0.5f), t[1] + Offset(0f, 0.5f), 0.6f)
+        if (v.nieve > 0.15f) drawPath(poligono(t[3], t[2], t[1], t[0]), v.caraCerca(C.NIEVE, V3(0f, 1f, 0f), t[0], 0.1f).copy(alpha = (0.4f + 0.6f * v.nieve).coerceAtMost(1f)))
+    }
+
+    /** El carro de dos ruedas, apartado junto a las trojes con las varas en el suelo. */
+    private fun DrawScope.carro(v: VistaColonos) {
+        val e = CARRO.x; val n = CARRO.y; val k = SitioColonos.k(e, n); val pinta = v.pintaCerca(V3(-0.6f, 0.3f, -0.7f), s(CARRO))
+        fun q(x: Float, y: Float, z: Float) = SitioColonos.s(e + x * 0.971f - z * 0.2365f, n + x * 0.2365f + z * 0.971f, y)
+        drawPath(poligono(q(-1f, 0.9f, -0.6f), q(1f, 0.9f, -0.6f), q(1f, 0.5f, -0.6f), q(-1f, 0.5f, -0.6f)), pinta(C.TABLA))
+        drawPath(poligono(q(-1f, 0.9f, -0.6f), q(-1f, 0.9f, 0.6f), q(-1f, 0.5f, 0.6f), q(-1f, 0.5f, -0.6f)), pinta(C.TABLA_OSC))
+        for (z in listOf(-0.6f, 0.6f)) drawLine(pinta(C.TABLA_OSC), q(-1f, 0.5f, z), q(-2.6f, 0f, z * 0.5f), 0.08f * k)
+        val rueda = q(0f, 0.45f, -0.65f); drawOval(pinta(C.NEGRA), rueda + Offset(-0.42f * k, -0.45f * k), Size(0.5f * k, 0.9f * k), style = Stroke(0.08f * k))
+        drawLine(pinta(C.TABLA_OSC), rueda + Offset(-0.17f * k, -0.4f * k), rueda + Offset(-0.17f * k, 0.4f * k), 0.05f * k)
+    }
+
+    /** El pozo de Joaquín: el brocal de piedra, los dos palos, el travesaño con su polea, la cuerda y la cubeta. */
+    private fun DrawScope.pozo(v: VistaColonos) {
+        val pie = s(POZO); val k = SitioColonos.k(POZO.x, POZO.y); val pinta = v.pintaCerca(V3(-0.6f, 0.2f, -0.8f), pie)
+        val w = 0.95f * k; val h = 0.6f * k
+        drawRect(Brush.horizontalGradient(listOf(pinta(lerp(C.PIEDRA, C.NEGRA, 0.25f)), pinta(C.PIEDRA), pinta(lerp(C.PIEDRA, C.NEGRA, 0.3f))), pie.x - w / 2f, pie.x + w / 2f), Offset(pie.x - w / 2f, pie.y - h), Size(w, h))
+        drawOval(pinta(lerp(C.PIEDRA, Color.White, 0.15f)), Offset(pie.x - w / 2f, pie.y - h - 0.18f * k), Size(w, 0.36f * k))
+        drawOval(Color(0xFF15110F), Offset(pie.x - w * 0.38f, pie.y - h - 0.1f * k), Size(w * 0.76f, 0.22f * k))
+        for (x in listOf(-0.45f, 0.45f)) drawLine(pinta(C.TABLA_OSC), pie + Offset(x * k, -h), pie + Offset(x * k, -1.75f * k), 0.09f * k)
+        drawLine(pinta(C.TABLA), pie + Offset(-0.55f * k, -1.7f * k), pie + Offset(0.55f * k, -1.7f * k), 0.08f * k)
+        drawCircle(pinta(C.LAMINA_OSC), 0.09f * k, pie + Offset(0f, -1.62f * k))
+        drawLine(pinta(C.GACETA), pie + Offset(0f, -1.6f * k), pie + Offset(0.25f * k, -1.0f * k), 0.3f)
+        drawRect(pinta(C.LAMINA), pie + Offset(0.12f * k, -1.0f * k), Size(0.26f * k, 0.24f * k))
+    }
+
+    /** El día de la siembra: las cubetas con la semilla, en fila junto al primer surco. */
+    private fun DrawScope.cubetas(v: VistaColonos) {
+        for (i in 0 until 6) {
+            val q = w(2.4f + i * 1.5f, 0.45f); val pie = s(q); val k = SitioColonos.k(q.x, q.y); val pinta = v.pintaCerca(V3(-0.5f, 0.3f, -0.8f), pie)
+            val w = 0.3f * k; val h = 0.32f * k
+            drawPath(poligono(pie + Offset(-w / 2f, -h), pie + Offset(w / 2f, -h), pie + Offset(w * 0.4f, 0f), pie + Offset(-w * 0.4f, 0f)), pinta(if (i % 2 == 0) C.LAMINA else lerp(C.AZUL, C.LAMINA, 0.4f)))
+            drawOval(pinta(C.ESPIGA), Offset(pie.x - w / 2f, pie.y - h - 0.05f * k), Size(w, 0.1f * k))
+        }
+    }
+
+    /** Los costales de la cosecha, apilados junto a la puerta de la milpa. */
+    private fun DrawScope.costales(v: VistaColonos) {
+        val az = v.m.azar("costales")
+        for (i in 0 until 6) {
+            val q = Offset(8.0f + (i % 3) * 0.55f, 2.3f + (i / 3) * 0.35f); val pie = s(q, if (i >= 3) 0.45f else 0f); val k = SitioColonos.k(q.x, q.y)
+            val pinta = v.pintaCerca(V3(-0.5f, 0.4f, -0.8f), pie)
+            drawRoundRect(pinta(lerp(C.GACETA, C.TABLA, az.entre(0f, 0.3f))), pie + Offset(-0.28f * k, -0.5f * k), Size(0.56f * k, 0.52f * k), androidx.compose.ui.geometry.CornerRadius(0.15f * k, 0.15f * k))
+            drawLine(pinta(lerp(C.GACETA, C.NEGRA, 0.3f)), pie + Offset(-0.15f * k, -0.45f * k), pie + Offset(0.15f * k, -0.45f * k), 0.4f)
+        }
+    }
+}
