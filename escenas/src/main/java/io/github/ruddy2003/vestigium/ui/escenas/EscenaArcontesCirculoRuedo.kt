@@ -301,7 +301,7 @@ internal object RuedoCirculo {
         clipPath(forma) {
             val claro = v.c(c, lerp(propio, Color.White, 0.25f), V3(lado.x, 0.9f, lado.z))
             val oscuro = v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.4f), V3(-lado.x, 0.6f, -lado.z))
-            repeat(80) {
+            repeat(60) {
                 val q = c + V3(az.entre(-0.34f, 0.34f), 0.015f, az.entre(-0.26f, 0.26f))
                 val p = CamCirculo.p(q); val k = CamCirculo.k(q)
                 val r = az.entre(0.014f, 0.026f) * k; val giro = az.entre(0f, 360f)
@@ -457,10 +457,16 @@ internal object RuedoCirculo {
         // La solapa: media luna más oscura por el lado de quien mira, con su canto claro.
         val cima = ZURRON + V3(0f, 0.08f, 0f)
         val hacia = (V3(CamCirculo.CU, 0f, CamCirculo.CV) - ZURRON).let { V3(it.x, 0f, it.z) }.unidad(); val lado = V3(-hacia.z, 0f, hacia.x)
-        val solapa = (0..8).map { i -> val a = i / 8f * 3.1416f; cima + lado * (0.11f * cos(a)) + hacia * (0.03f + 0.07f * sin(a)) + V3(0f, -0.035f * sin(a), 0f) }
-        drawPath(TrazoArcontes.suave(solapa.map { CamCirculo.p(it) }, cerrar = true, tension = 0.4f), v.c(cima, lerp(cuero, ColorCirculo.HOLLIN, 0.3f), V3(hacia.x, 0.5f, hacia.z)))
-        drawPath(TrazoArcontes.suave(solapa.drop(1).dropLast(1).map { CamCirculo.p(it) }), v.c(cima, lerp(cuero, ColorCirculo.CAL, 0.2f), V3(hacia.x, 0.5f, hacia.z)).copy(alpha = 0.6f), style = Stroke(0.004f * k))
-        drawCircle(v.c(cima, ColorCirculo.CAL, PiezasCirculo.A_QUIEN_MIRA), 0.012f * k, CamCirculo.p(cima + hacia * 0.1f + V3(0f, -0.035f, 0f)))
+        // Ancha y de canto casi recto (una banda de cuero que cae, no una media luna).
+        val solapa = (0..8).map { i -> val a = i / 8f * 3.1416f; val s = sqrt(sin(a).coerceAtLeast(0f)); cima + lado * (0.14f * cos(a)) + hacia * (0.02f + 0.05f * s) + V3(0f, -0.022f * s, 0f) }
+        // Del mismo cuero, apenas más oscura (no una boca negra): lo que la separa es su sombrita debajo y el canto claro.
+        val forma = TrazoArcontes.suave(solapa.map { CamCirculo.p(it) }, cerrar = true, tension = 0.4f)
+        val borde = TrazoArcontes.suave(solapa.drop(1).dropLast(1).map { CamCirculo.p(it) })
+        drawPath(borde, v.c(cima, lerp(cuero, ColorCirculo.HOLLIN, 0.5f), ARRIBA).copy(alpha = 0.45f), style = Stroke(0.012f * k, cap = StrokeCap.Round))
+        drawPath(forma, v.c(cima, lerp(cuero, ColorCirculo.CAL, 0.06f), V3(hacia.x * 0.3f, 1f, hacia.z * 0.3f)))
+        drawPath(borde, v.c(cima, lerp(cuero, ColorCirculo.CAL, 0.25f), V3(hacia.x, 0.5f, hacia.z)).copy(alpha = 0.6f), style = Stroke(0.004f * k))
+        // El botón de hueso, chico y de lado, en el canto de la solapa (no en medio).
+        drawCircle(v.c(cima, lerp(ColorCirculo.CAL, ColorCirculo.CUERO, 0.3f), PiezasCirculo.A_QUIEN_MIRA), 0.008f * k, CamCirculo.p(cima + hacia * 0.085f + lado * 0.05f + V3(0f, -0.03f, 0f)))
         // La correa, floja, del zurrón al suelo.
         val a = CamCirculo.p(ZURRON + lado * 0.16f + V3(0f, 0.05f, 0f)); val b = CamCirculo.p(ZURRON + lado * 0.3f + hacia * 0.22f)
         drawPath(TrazoArcontes.suave(listOf(a, Offset((a.x + b.x) / 2f, maxOf(a.y, b.y) + 0.012f * k), b)), v.c(ZURRON, lerp(ColorCirculo.CUERO, ColorCirculo.HOLLIN, 0.2f), ARRIBA), style = Stroke(0.008f * k, cap = StrokeCap.Round))

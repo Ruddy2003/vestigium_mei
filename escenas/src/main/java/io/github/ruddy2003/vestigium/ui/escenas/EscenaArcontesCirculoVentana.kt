@@ -504,7 +504,7 @@ internal object VentanaCirculo {
         // A las 19:00 la franja es rosada (el cobre del ocaso, aclarado); en la hora azul, de un azul hondo.
         val color = when {
             CirculoArcontes.grieta(v.m) -> color0
-            fuera == CirculoArcontes.Fuera.COBRE -> lerp(color0, Color(0xFFFF9A96), 0.6f)
+            fuera == CirculoArcontes.Fuera.COBRE -> lerp(color0, Color(0xFFFF7A86), 0.65f)
             fuera == CirculoArcontes.Fuera.AZUL -> lerp(color0, Color(0xFF4A64D0), 0.35f)
             else -> color0
         }
@@ -536,7 +536,16 @@ internal object VentanaCirculo {
         }
         if (f.nitida) {
             // Con luna, la raya de la rendija es solo lo más vivo de la mancha de plata (no un blanco que deslumbra).
-            val viva = if (f.plata) 0.36f else 0.72f
+            val viva = if (f.plata) 0.36f else if (f.grieta) 0.72f else 0.5f
+            // El ocaso en la pared: la raya es ancha y rosada (la rendija más la tela de su orilla, que también deja pasar),
+            // pintada encima y no sumada (sumada se quemaba a blanco); dentro, lo más vivo.
+            if (!f.plata && !f.grieta && enLaPuerta) {
+                val cz = caida.map { it.z }.average().toFloat()
+                for ((abre, a) in listOf(0.1f to 0.22f, 0.05f to 0.32f)) {
+                    val ancha = poligono(caida.map { q -> CamCirculo.p(q + V3(0f, 0f, if (q.z > cz) abre else -abre)) })
+                    drawPath(ancha, lerp(color, Color(0xFFFF8890), 0.4f).copy(alpha = (a * k).coerceIn(0f, 1f)))
+                }
+            }
             drawPath(forma, color.copy(alpha = (0.2f * k).coerceIn(0f, 1f)), style = Stroke(7f), blendMode = BlendMode.Plus)
             drawPath(forma, color.copy(alpha = (viva * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
         } else {
