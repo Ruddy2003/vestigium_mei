@@ -209,16 +209,24 @@ internal object CobertizoArcontes {
     private fun DrawScope.burros(v: VistaArcontes) {
         val n = EscenaArcontes.burros(v.m)
         for (i in 0 until n) {
-            val pie = listOf(Offset(166f, 156f), Offset(170.5f, 148.5f), Offset(174f, 142.5f))[i]
-            val p = v.pincel(pie.x, pie.y); val lejos = v.lejos(pie.y); val k = (pie.y - SitioArcontes.HORIZONTE) / 34f
-            val pelo = lerp(ColorArcontes.TIERRA, ColorArcontes.PLOMO, 0.35f)
-            val cuerpo = Offset(pie.x, pie.y - 7f * k)
-            for (dx in listOf(-3.2f, -2.2f, 2.4f, 3.2f)) drawLine(p.sombra(pelo, lejos), cuerpo + Offset(dx * k, 1f * k), Offset(pie.x + dx * k, pie.y), 0.9f * k)
-            drawOval(p.lado(pelo, lejos, alReves = true), Offset(cuerpo.x - 4.6f * k, cuerpo.y - 2.4f * k), Size(9.2f * k, 4.6f * k))
-            drawLine(p.medio(pelo, lejos), cuerpo + Offset(4f * k, -1f * k), cuerpo + Offset(6.2f * k, -3.6f * k), 2f * k, StrokeCap.Round)
-            drawLine(p.medio(pelo, lejos), cuerpo + Offset(6f * k, -3.4f * k), cuerpo + Offset(6.4f * k, -6f * k), 0.6f * k, StrokeCap.Round)
-            drawOval(p.lado(ColorArcontes.CANA, lejos), Offset(cuerpo.x - 3f * k, cuerpo.y - 0.6f * k), Size(4.4f * k, 4f * k))
-            drawOval(p.luz(ColorArcontes.BARRO, lejos), Offset(cuerpo.x - 2.2f * k, cuerpo.y - 4.6f * k), Size(2.4f * k, 4.2f * k))
+            val pie = listOf(Offset(151f, 160f), Offset(157f, 151.5f), Offset(163f, 144f))[i]
+            val p = v.pincel(pie.x, pie.y); val lejos = v.lejos(pie.y); val k = (pie.y - SitioArcontes.HORIZONTE) / 30f
+            val pelo = lerp(ColorArcontes.TIERRA, ColorArcontes.PLOMO, 0.3f); val claro = lerp(pelo, ColorArcontes.LINO, 0.45f)
+            // De perfil, hacia la derecha (hacia el pueblo): el lomo largo, la cabeza gacha con sus orejas, la cola.
+            val cuerpo = Offset(pie.x, pie.y - 5.2f * k)
+            for ((dx, atras) in listOf(-3.4f to true, -2.6f to false, 2.6f to true, 3.4f to false)) drawLine(if (atras) p.sombra(pelo, lejos) else p.medio(pelo, lejos), cuerpo + Offset(dx * k, 1f * k), Offset(pie.x + dx * k + (if (atras) 0.3f else -0.3f) * k, pie.y), 0.75f * k, StrokeCap.Round)
+            drawOval(p.lado(pelo, lejos), Offset(cuerpo.x - 4.6f * k, cuerpo.y - 2f * k), Size(9.2f * k, 3.8f * k))
+            drawOval(p.luz(claro, lejos).a(0.6f), Offset(cuerpo.x - 3.6f * k, cuerpo.y + 0.6f * k), Size(7.2f * k, 1.1f * k))                      // la panza
+            drawLine(p.medio(pelo, lejos), cuerpo + Offset(3.8f * k, -0.8f * k), cuerpo + Offset(5.6f * k, -2.6f * k), 2.2f * k, StrokeCap.Round)      // el cuello
+            val cabeza = cuerpo + Offset(6.6f * k, -1.6f * k)
+            drawLine(p.medio(pelo, lejos), cuerpo + Offset(5.4f * k, -2.7f * k), cabeza, 1.6f * k, StrokeCap.Round)
+            drawCircle(p.luz(claro, lejos), 0.65f * k, cabeza)                                                                                       // el hocico
+            for (o in listOf(-0.5f, 0.4f)) drawLine(p.sombra(pelo, lejos), cuerpo + Offset((5.2f + o) * k, -3f * k), cuerpo + Offset((4.7f + o) * k, -5f * k), 0.55f * k, StrokeCap.Round)
+            drawLine(p.sombra(pelo, lejos), cuerpo + Offset(-4.4f * k, -0.6f * k), cuerpo + Offset(-5.4f * k, 2.2f * k), 0.4f * k, StrokeCap.Round)  // la cola
+            // El serón a este lado y las ánforas tumbadas encima, de través.
+            drawPath(cerrado(listOf(cuerpo + Offset(-2.6f * k, -1.6f * k), cuerpo + Offset(1.8f * k, -1.6f * k), cuerpo + Offset(1.5f * k, 1.6f * k), cuerpo + Offset(-2.3f * k, 1.6f * k))), p.lado(ColorArcontes.CANA, lejos))
+            drawLine(p.sombra(ColorArcontes.CANA, lejos).a(0.6f), cuerpo + Offset(-2.5f * k, 0f), cuerpo + Offset(1.7f * k, 0f), 0.3f * k)
+            drawLine(p.luz(ColorArcontes.BARRO, lejos), cuerpo + Offset(-3f * k, -2.6f * k), cuerpo + Offset(2.4f * k, -2.2f * k), 1.3f * k, StrokeCap.Round)
         }
     }
 
@@ -237,8 +245,14 @@ internal object CobertizoArcontes {
         val f = EscenaArcontes.lamparaDelSecadero(v.m) * v.noche
         if (f < 0.02f) return
         val nicho = en(entre(FD, BD, 0.5f), 1.35f)
-        resplandor(nicho + Offset(-4f, 8f), 22f, 0.5f * f, ColorArcontes.LLAMA)
-        mancha(en(entre(FD, BD, 0.3f) + U * 0.4f, 0f), 16f, 3.5f, ColorArcontes.LLAMA, 0.4f * f)
-        punto(nicho + Offset(0f, 0.6f), 0.7f, f)
+        resplandor(nicho + Offset(-4f, 8f), 30f, 0.6f * f, ColorArcontes.LLAMA)
+        // El charco cálido: en la arena delante del hastial y en el vientre de las ánforas de fuera.
+        val suelo = en(entre(FD, BD, 0.3f) + U * 0.4f, 0f)
+        mancha(suelo, 28f, 6f, ColorArcontes.LLAMA, 0.5f * f)
+        mancha(suelo, 12f, 2.6f, lerp(ColorArcontes.LLAMA, Color.White, 0.3f), 0.4f * f)
+        val medio = entre(FD, BD, 0.3f) + U * 0.25f
+        for (i in 0 until 3) { val pie = en(medio + W * (0.5f * i), 0f); val alto = pie.y - en(medio + W * (0.5f * i), 0.8f).y; mancha(pie + Offset(-alto * 0.1f, -alto * 0.55f), alto * 0.12f, alto * 0.3f, ColorArcontes.LLAMA, 0.55f * f) }
+        drawRect(Brush.verticalGradient(listOf(ColorArcontes.LLAMA.a(0.3f * f), Color.Transparent), nicho.y - 4f, nicho.y + 14f), nicho + Offset(-7f, -4f), Size(14f, 18f))
+        punto(nicho + Offset(0f, 0.6f), 0.8f, f)
     }
 }

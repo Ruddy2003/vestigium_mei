@@ -141,53 +141,73 @@ internal object TiempoArcontes {
  * barca que vuelve sin prisa (vacía de gente: no se dibuja a nadie).
  */
 internal object FiguraArcontes {
+    /** El blanco frío de su luz en el suelo y en el agua (se ve también de día). */
+    private val FRIA = Color(0xFFE4ECFF)
+
     fun DrawScope.figura(v: VistaArcontes) {
         val f = EscenaArcontes.figura(v.m) ?: return
         val a = f.fuerza; val pie = f.pie; val h = f.alto
         val forma = silueta(pie, h)
-        // A sus pies, la tierra (o el agua) alumbrada; y su reflejo, vuelto y roto.
-        mancha(pie + Offset(0f, 0.6f), h * 0.9f, h * 0.18f, ColorArcontes.FIGURA, 0.45f * a)
+        // A sus pies, un charco pequeño de luz blanca y fría en la tierra (o en el agua); y su reflejo, vuelto y roto.
+        mancha(pie + Offset(h * 0.1f, 0.7f), h * 0.85f, h * 0.17f, FRIA, 0.6f * a)
+        mancha(pie + Offset(h * 0.05f, 0.5f), h * 0.42f, h * 0.08f, Color.White, 0.55f * a)
         scale(1f, -0.85f, pie) { drawPath(forma, ColorArcontes.FIGURA.a(0.28f * a)) }
-        columna(pie + Offset(0f, 1f), h * 2.4f, 0.4f * a, ColorArcontes.FIGURA)
+        columna(pie + Offset(0f, 1f), h * 2.4f, 0.45f * a, FRIA)
         // El resplandor: alargado, de todo el cuerpo.
-        mancha(pie + Offset(0f, -h * 0.5f), h * 0.55f, h * 0.85f, ColorArcontes.FIGURA_BORDE, 0.28f * a)
-        drawPath(forma, ColorArcontes.FIGURA_BORDE.a(0.75f * a), style = Stroke(1.3f))
+        mancha(pie + Offset(0f, -h * 0.5f), h * 0.5f, h * 0.8f, ColorArcontes.FIGURA_BORDE, 0.22f * a)
+        drawPath(forma, ColorArcontes.FIGURA_BORDE.a(0.7f * a), style = Stroke(0.6f))
         drawPath(forma, ColorArcontes.FIGURA.a(a))
-        if (f.fuego) fuego(v, pie + Offset(-5.5f, 1.1f))
+        // Los pliegues del manto, que caen de los hombros.
+        for ((de, hasta) in listOf(Offset(-0.05f, -0.7f) to Offset(-0.09f, -0.05f), Offset(0.07f, -0.66f) to Offset(0.13f, -0.04f), Offset(0.01f, -0.5f) to Offset(0.02f, -0.02f))) {
+            drawLine(ColorArcontes.FIGURA_BORDE.a(0.3f * a), pie + de * h, pie + hasta * h, 0.35f, StrokeCap.Round)
+        }
+        if (f.fuego) fuego(v, pie + Offset(-6f, 1.2f))
         if (f.fuego) barcaQueVuelve(v)
     }
 
-    /** De espaldas: la cabeza (un óvalo sin rasgos), los hombros y el manto que se abre hasta el suelo. */
+    /**
+     * De espaldas y vuelta un poco hacia el lago (a la derecha): la cabeza apenas asoma, cubierta por el manto, que cae
+     * desde los hombros hasta el suelo y se abre un poco hacia el agua. Nada de cara ni de brazos.
+     */
     private fun silueta(pie: Offset, h: Float): Path {
-        val c = Offset(pie.x, pie.y - h * 0.87f); val r = h * 0.095f
+        val x = pie.x; val y = pie.y
         return Path().apply {
-            addOval(androidx.compose.ui.geometry.Rect(c.x - r, c.y - r * 1.15f, c.x + r, c.y + r * 1.15f))
-            moveTo(pie.x - h * 0.06f, pie.y - h * 0.77f)
-            cubicTo(pie.x - h * 0.17f, pie.y - h * 0.74f, pie.x - h * 0.18f, pie.y - h * 0.6f, pie.x - h * 0.17f, pie.y - h * 0.45f)
-            cubicTo(pie.x - h * 0.19f, pie.y - h * 0.25f, pie.x - h * 0.22f, pie.y - h * 0.08f, pie.x - h * 0.2f, pie.y)
-            lineTo(pie.x + h * 0.2f, pie.y)
-            cubicTo(pie.x + h * 0.22f, pie.y - h * 0.08f, pie.x + h * 0.19f, pie.y - h * 0.25f, pie.x + h * 0.17f, pie.y - h * 0.45f)
-            cubicTo(pie.x + h * 0.18f, pie.y - h * 0.6f, pie.x + h * 0.17f, pie.y - h * 0.74f, pie.x + h * 0.06f, pie.y - h * 0.77f)
+            moveTo(x - h * 0.02f, y - h * 0.98f)
+            cubicTo(x - h * 0.09f, y - h * 0.97f, x - h * 0.1f, y - h * 0.87f, x - h * 0.075f, y - h * 0.81f)
+            cubicTo(x - h * 0.15f, y - h * 0.79f, x - h * 0.185f, y - h * 0.71f, x - h * 0.18f, y - h * 0.58f)
+            cubicTo(x - h * 0.19f, y - h * 0.36f, x - h * 0.2f, y - h * 0.14f, x - h * 0.18f, y)
+            lineTo(x + h * 0.23f, y + h * 0.01f)
+            cubicTo(x + h * 0.21f, y - h * 0.16f, x + h * 0.17f, y - h * 0.38f, x + h * 0.16f, y - h * 0.6f)
+            cubicTo(x + h * 0.16f, y - h * 0.69f, x + h * 0.12f, y - h * 0.755f, x + h * 0.065f, y - h * 0.785f)
+            cubicTo(x + h * 0.1f, y - h * 0.86f, x + h * 0.07f, y - h * 0.97f, x - h * 0.02f, y - h * 0.98f)
             close()
         }
     }
 
-    /** El fuego pequeño en la orilla: unas brasas y una llama quieta (la que tiembla no hace falta a esta distancia). */
+    /** El fuego pequeño en la orilla: unas brasas, una llama quieta, su charco de luz en la arena y un hilo de humo. */
     private fun DrawScope.fuego(v: VistaArcontes, en: Offset) {
-        resplandor(en, 9f, 0.4f, ColorArcontes.LLAMA)
-        drawPath(Path().apply { moveTo(en.x - 1.4f, en.y); cubicTo(en.x - 1.2f, en.y - 2f, en.x - 0.2f, en.y - 2.6f, en.x, en.y - 3.6f); cubicTo(en.x + 0.6f, en.y - 2.4f, en.x + 1.4f, en.y - 1.6f, en.x + 1.4f, en.y); close() },
+        resplandor(en + Offset(0f, -1.5f), 14f, 0.55f, ColorArcontes.LLAMA)
+        mancha(en + Offset(0f, 0.8f), 9f, 2f, ColorArcontes.LLAMA, 0.45f)
+        for (k in -2..2) drawCircle(lerp(ColorArcontes.LLAMA, Color(0xFFFF5A2A), 0.5f), 0.45f, en + Offset(k * 0.9f, 0.2f + 0.15f * (k % 2)))
+        drawPath(Path().apply { moveTo(en.x - 1.8f, en.y); cubicTo(en.x - 1.6f, en.y - 2.6f, en.x - 0.3f, en.y - 3.4f, en.x, en.y - 4.8f); cubicTo(en.x + 0.8f, en.y - 3.2f, en.x + 1.8f, en.y - 2.1f, en.x + 1.8f, en.y); close() },
             ColorArcontes.LLAMA)
-        drawLine(lerp(ColorArcontes.BREA, ColorArcontes.BARRO, 0.4f), en + Offset(-2f, 0.3f), en + Offset(2f, 0.3f), 0.8f)
-        mancha(en + Offset(1f, -7f), 2f, 4f, v.l.tono(Color(0xFFD8D4CC)), 0.3f)
+        drawPath(Path().apply { moveTo(en.x - 0.8f, en.y); cubicTo(en.x - 0.7f, en.y - 1.4f, en.x - 0.1f, en.y - 1.9f, en.x, en.y - 2.6f); cubicTo(en.x + 0.4f, en.y - 1.7f, en.x + 0.8f, en.y - 1.1f, en.x + 0.8f, en.y); close() },
+            lerp(ColorArcontes.LLAMA, Color.White, 0.6f))
+        drawLine(lerp(ColorArcontes.BREA, ColorArcontes.BARRO, 0.4f), en + Offset(-2.4f, 0.4f), en + Offset(2.4f, 0.2f), 0.9f)
+        for (j in 0 until 5) mancha(en + Offset(0.6f + j * 0.9f, -7f - 3f * j), 1.4f + 0.5f * j, 2.2f + 0.6f * j, v.l.tono(Color(0xFFD8D4CC)), 0.3f - 0.05f * j)
     }
 
-    /** La barca que vuelve sin prisa, sola en el agua, con la vela recogida. */
+    /** La barca que vuelve sin prisa, sola en el agua, con la vela recogida, su estela y su reflejo. */
     private fun DrawScope.barcaQueVuelve(v: VistaArcontes) {
-        val c = Offset(262f, 141f); val p = v.pincel(c.x, c.y); val largo = 14f
-        val casco = cerrado(listOf(c + Offset(-largo / 2f, -2.4f), c + Offset(largo / 2f, -3f), c + Offset(largo * 0.38f, 0f), c + Offset(-largo * 0.4f, 0f)))
-        drawPath(casco, p.frente(ColorArcontes.BREA, 0.5f))
-        drawLine(p.lado(ColorArcontes.CEDRO, 0.5f), c + Offset(0f, -2.6f), c + Offset(0.4f, -11f), 0.7f)
-        drawLine(p.lado(ColorArcontes.VELA_PARDA, 0.5f, alReves = true), c + Offset(-0.6f, -10.4f), c + Offset(4.6f, -5.6f), 1.4f, StrokeCap.Round)
-        scale(1f, -1f, c) { drawPath(casco, p.frente(ColorArcontes.BREA, 0.5f).a(0.3f)) }
+        val c = Offset(262f, 141f); val p = v.pincel(c.x, c.y); val largo = 16f
+        val estela = v.l.tono(Color.White).a(0.45f)
+        drawLine(estela, c + Offset(largo * 0.4f, 0.3f), c + Offset(largo * 1.6f, -1.4f), 0.5f, StrokeCap.Round)
+        drawLine(estela, c + Offset(largo * 0.4f, 0.6f), c + Offset(largo * 1.5f, 2.2f), 0.5f, StrokeCap.Round)
+        val casco = cerrado(listOf(c + Offset(-largo / 2f, -2.8f), c + Offset(largo / 2f, -3.3f), c + Offset(largo * 0.38f, 0f), c + Offset(-largo * 0.4f, 0f)))
+        scale(1f, -1f, c) { drawPath(casco, p.frente(ColorArcontes.BREA, 0.4f).a(0.35f)) }
+        drawPath(casco, p.frente(ColorArcontes.BREA, 0.4f))
+        drawLine(p.luz(ColorArcontes.CEDRO, 0.4f), c + Offset(-largo / 2f, -2.8f), c + Offset(largo / 2f, -3.3f), 0.6f)
+        drawLine(p.lado(ColorArcontes.CEDRO, 0.4f), c + Offset(0f, -2.9f), c + Offset(0.5f, -12.5f), 0.8f)
+        drawLine(p.lado(ColorArcontes.VELA_PARDA, 0.4f, alReves = true), c + Offset(-0.6f, -11.8f), c + Offset(5.4f, -6.2f), 1.6f, StrokeCap.Round)
     }
 }

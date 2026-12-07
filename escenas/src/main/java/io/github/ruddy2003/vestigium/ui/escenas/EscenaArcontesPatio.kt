@@ -49,9 +49,9 @@ internal object PatioArcontes {
         clipPath(tierra) {
             campos(v)
             playa(v)
-            suelo(v)
         }
-        if (v.noche > 0.05f) drawPath(tierra, ColorArcontes.CIELO_ANTIGUO.a(0.3f * v.noche))           // de noche la tierra se hunde; la sal y lo claro, no
+        if (v.noche > 0.05f) drawPath(tierra, ColorArcontes.CIELO_ANTIGUO.a(0.4f * v.noche))           // de noche la tierra se hunde; la sal y lo claro, no
+        clipPath(tierra) { suelo(v) }
         when (EscenaArcontes.nivel(v.m)) {
             Nivel.CRECIDA -> crecida(v)
             Nivel.SEQUIA -> sequia(v)
@@ -125,7 +125,8 @@ internal object PatioArcontes {
         }
         fun dentro(x: Float, d: Float) = SitioArcontes.en(x, d).let { it.x < SitioArcontes.orillaEn(it.y) - 3f }
         repeat(30) { val d = az.entre(2.8f, 10f); val x = -0.8f + az.entre(-0.6f, 0.6f) + (d - 3f) * 0.06f; if (dentro(x, d)) plano(x, d, az.entre(0.3f, 0.8f), p.arriba(lerp(SUELO, ColorArcontes.ARENA, 0.55f)), 0.3f) }
-        repeat(70) { val d = az.entre(2.8f, 16f); val x = az.entre(-6.5f, 0.7f); if (dentro(x, d)) plano(x, d, az.entre(0.04f, 0.32f), p.luz(ColorArcontes.SAL), 0.2f + 0.32f * az.real()) }
+        val sal = lerp(p.luz(ColorArcontes.SAL), ColorArcontes.LUNA, 0.6f * v.noche * v.frio)
+        repeat(70) { val d = az.entre(2.8f, 16f); val x = az.entre(-6.5f, 0.7f); if (dentro(x, d)) plano(x, d, az.entre(0.04f, 0.32f), sal, (0.2f + 0.32f * az.real()) * (1f + 0.5f * v.noche * v.frio)) }
         // Los charcos, de bordes rotos: lo de lejos copia el cielo bajo (claro); lo de cerca, el alto; el borde, mojado.
         val noche = v.noche > 0.4f
         val lejano = if (noche) lerp(l.alto, ColorArcontes.LUNA, 0.35f * v.frio) else l.bajo
@@ -198,6 +199,9 @@ internal object PatioArcontes {
 
     private fun sitio(x: Float, d: Float, z: Float = 0f) = SitioArcontes.en(x, d, z)
 
+    /** El espigón en el lienzo (la cara de arriba y la del canal): lo que no es agua aunque esté dentro del agua. */
+    fun espigon(): List<Offset> = listOf(sitio(MX0, MD1, AGUA_Z), sitio(MX0, MD1), sitio(MX1, MD1), sitio(MX1, MD0), sitio(MX0, MD0, AGUA_Z))
+
     /**
      * El espigón: la cara de arriba, de losas con sus juntas a tresbolillo (que huyen), negra y mojada, que copia el cielo
      * hacia lo hondo; la cara del canal, de sillares, con la franja mojada y el verdín, la espuma rota al pie y su reflejo en
@@ -252,6 +256,12 @@ internal object PatioArcontes {
             }
             if (!seca) repeat(6) { mancha(sitio(az.entre(1.1f, 1.85f), az.entre(3.2f, 5.8f)), az.entre(3f, 7f), 0.9f, lerp(l.bajo, Color.White, 0.25f), 0.3f * (1f - 0.6f * v.noche)) }
             repeat(26) { val c = sitio(az.entre(1f, 1.9f), az.entre(2.8f, 6f)); drawOval(p.luz(ColorArcontes.SAL).a(0.5f), Offset(c.x - 0.7f, c.y - 0.25f), Size(1.4f, 0.5f)) }
+            // De noche, la piedra mojada copia la luna: un brillo largo hacia lo hondo y el canto de las losas.
+            if (!seca && v.noche > 0.3f) {
+                val luna = v.frio * v.noche
+                mancha(sitio(1.5f, 5f), 22f, 9f, lerp(ColorArcontes.LUNA, l.alto, 0.3f), 0.22f * luna)
+                for (i in 1 until filas.size - 1) drawLine(ColorArcontes.LUNA.a(0.16f * luna), sitio(MX0, filas[i]) + Offset(0f, -0.5f), sitio(MX1, filas[i]) + Offset(0f, -0.5f), 0.4f)
+            }
         }
         drawLine(p.luz(piedra).a(0.7f), sitio(MX0, MD1), sitio(MX0, MD0), 0.9f, StrokeCap.Round)                 // la arista del canal, gastada
         drawLine(p.luz(piedra).a(0.5f), sitio(MX0, MD1), sitio(MX1, MD1), 0.6f)                                     // el cabo del espigón

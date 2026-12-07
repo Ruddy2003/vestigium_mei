@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.StrokeCap
@@ -129,40 +130,97 @@ internal object LuzArcontes {
 
     /**
      * La sombra del Arbel sobre el pueblo, la tierra y el agua, por filas: en cada fila, los tramos donde ya ha llegado, con
-     * su borde roto. Una capa que multiplica; en lo que aún está al sol, con el sol bajo, un velo dorado.
+     * su borde roto. Una capa que multiplica; en lo que aún está al sol, con el sol bajo, un velo dorado. En el agua no es
+     * una mancha con contorno: se borra y se vuelve a pintar a bandas horizontales ([bandasEnElAgua]), y el cobre del
+     * cielo aguanta en las calles lisas ([cobreEnLoLiso]).
      */
     fun DrawScope.sombraDelArbel(v: VistaArcontes) {
         val s = v.sombra
         if (s.cuanta <= 0.02f) return
         val c = colorDeSombra(v)
         val forma = contorno(s) ?: return
+        val agua = cerrado(SitioArcontes.AGUA); val espigon = cerrado(PatioArcontes.espigon())
         drawIntoCanvas { tela ->
             tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.9f * s.cuanta).coerceIn(0f, 1f) })
             drawPath(forma, c)
             drawPath(forma, c.a(0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(5f))      // la penumbra
+            clipPath(agua) { clipPath(espigon, ClipOp.Difference) { bandasEnElAgua(s, c) } }
             tela.restore()
         }
+        clipPath(agua) { clipPath(espigon, ClipOp.Difference) { clipPath(forma) { cobreEnLoLiso(v) } } }
         doradoAlSol(v)
     }
 
     /**
-     * El contorno de la sombra: en cada fila, desde dónde hasta dónde ha llegado (el cruce, interpolado), y con eso un
-     * contorno suave. Null si aún no hay sombra.
+     * La sombra en el agua: se borra la mancha y se pinta fila a fila, bandas horizontales de ancho y fuerza desiguales, a
+     * veces con un hilo de agua entre ellas, más finas, más juntas y más apagadas cuanto más lejos, y con las dos puntas de cada banda en degradado (el borde
+     * blando, de 6 a 16 unidades). Las bandas de arriba se encienden poco a poco, según va llegando la sombra.
      */
+    private fun DrawScope.bandasEnElAgua(s: SombraArbel, c: Color) {
+        drawRect(Color.Black, blendMode = BlendMode.DstOut)
+        var y = LagoArcontes.LINEA + 0.3f; var i = 0
+        while (y < ALTO + 2f) {
+            val prof = ((y - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)).coerceIn(0f, 1f)
+            val paso = (0.8f + 4.4f * prof) * (0.75f + 0.5f * (0.5f + 0.5f * sin(i * 1.37f + 0.3f)))
+            val hueco = if (prof > 0.2f && sin(i * 2.71f + 1.1f) > 0.6f) 0.35f else -0.06f            // casi siempre juntas; a veces, un hilo de agua
+            val t = tramo(s, y)
+            if (t != null) {
+                val (xa, xb0) = t
+                val xb = if (xb0 > ANCHO) xb0 else xb0 + (6f + 14f * prof) * (sin(i * 1.93f + 0.4f) + 0.5f * sin(i * 0.61f))   // las puntas, desiguales
+                val medio = (maxOf(xa, 190f) + minOf(xb, ANCHO)) * 0.5f
+                val llegada = (s.en(medio, y) / s.cuanta).coerceIn(0f, 1f)
+                val fuerza = (0.5f + 0.45f * prof) * (0.74f + 0.26f * sin(i * 0.83f + 0.7f)) * (0.35f + 0.65f * llegada)
+                val blando = 10f + 18f * prof
+                val desde = xa - blando * 0.5f; val hasta = xb + blando * 0.5f
+                val f = (blando / (hasta - desde)).coerceIn(0f, 0.5f)
+                val tinta = Brush.horizontalGradient(0f to c.a(0f), f to c.a(fuerza), (1f - f) to c.a(fuerza), 1f to c.a(0f), startX = desde, endX = hasta)
+                drawLine(tinta, Offset(desde, y + paso * 0.5f), Offset(hasta, y + paso * 0.5f), paso * (1f - hueco))
+            }
+            y += paso; i++
+        }
+    }
+
+    /**
+     * El cobre en lo liso: por la tarde, en la sombra del agua, las calles sin viento siguen copiando el cielo encendido de
+     * enfrente; unas rayas largas de cobre, más con calma.
+     */
+    private fun DrawScope.cobreEnLoLiso(v: VistaArcontes) {
+        val tarde = ((v.sombra.hora - 17.6f) / 1.2f).coerceIn(0f, 1f) * v.sombra.cuanta * (1f - 0.6f * v.viento)
+        if (tarde <= 0.02f) return
+        val az = v.azar("lisas"); val cobre = lerp(ColorArcontes.COBRE, v.l.bajo, 0.25f)
+        repeat(6) {
+            val y = az.entre(123f, 240f); val prof = (y - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)
+            val x = az.entre(215f, 370f); val largo = az.entre(40f, 120f) * (0.5f + prof)
+            for (k in 0..2) {                                                     // la calle, rota en dos o tres trozos que se apagan en las puntas
+                val a = x + largo * (-0.5f + 0.36f * k); val b = a + largo * az.entre(0.18f, 0.32f); val dy = az.entre(-0.4f, 0.4f) * (1f + 3f * prof)
+                val tinta = if (k == 1) lerp(cobre, ColorArcontes.LLAMA, 0.35f) else cobre
+                drawLine(Brush.horizontalGradient(0f to tinta.a(0f), 0.5f to tinta.a(0.5f * tarde), 1f to tinta.a(0f), startX = a, endX = b),
+                    Offset(a, y + dy), Offset(b, y + dy), 0.5f + 2.4f * prof)
+            }
+        }
+    }
+
+    /** El tramo de la fila [y] que ya está en sombra: desde dónde hasta dónde (el cruce, interpolado), o null. */
+    private fun tramo(s: SombraArbel, y: Float): Pair<Float, Float>? {
+        var xa = Float.NaN; var xb = Float.NaN
+        var x = -6f; var antes = sombraAqui(s, x, y)
+        if (antes > 0f) xa = x
+        while (x < ANCHO + 6f) {
+            val sig = x + 3f; val f = sombraAqui(s, sig, y)
+            if (antes <= 0f && f > 0f && xa.isNaN()) xa = x + 3f * (-antes / (f - antes)).coerceIn(0f, 1f)
+            if (antes > 0f && f <= 0f) xb = x + 3f * (antes / (antes - f)).coerceIn(0f, 1f)
+            antes = f; x = sig
+        }
+        if (xa.isNaN()) return null
+        return xa to (if (xb.isNaN() || xb < xa) ANCHO + 6f else xb)
+    }
+
+    /** El contorno de la sombra: los tramos de cada fila, con eso un contorno suave. Null si aún no hay sombra. */
     fun contorno(s: SombraArbel): androidx.compose.ui.graphics.Path? {
         val izq = ArrayList<Offset>(); val der = ArrayList<Offset>()
         var y = 100f
         while (y <= ALTO + 6f) {
-            var xa = Float.NaN; var xb = Float.NaN
-            var x = -6f; var antes = sombraAqui(s, x, y)
-            if (antes > 0f) xa = x
-            while (x < ANCHO + 6f) {
-                val sig = x + 3f; val f = sombraAqui(s, sig, y)
-                if (antes <= 0f && f > 0f && xa.isNaN()) xa = x + 3f * (-antes / (f - antes)).coerceIn(0f, 1f)
-                if (antes > 0f && f <= 0f) xb = x + 3f * (antes / (antes - f)).coerceIn(0f, 1f)
-                antes = f; x = sig
-            }
-            if (!xa.isNaN()) { izq += Offset(xa, y); der += Offset(if (xb.isNaN() || xb < xa) ANCHO + 6f else xb, y) }
+            tramo(s, y)?.let { (xa, xb) -> izq += Offset(xa, y); der += Offset(xb, y) }
             y += 3f
         }
         if (izq.size < 2) return null

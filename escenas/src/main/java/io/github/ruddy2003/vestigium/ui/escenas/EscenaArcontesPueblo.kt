@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.columna
@@ -18,6 +19,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.llama
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import io.github.ruddy2003.vestigium.vidas.Azar
 import kotlin.math.sin
 
@@ -36,13 +38,16 @@ internal object PuebloArcontes {
 
     /** De atrás adelante. [Casa.cosa]: 0 nada, 1 ropa tendida, 2 redes, 3 higuera, 4 escalera de fuera. */
     val CASAS = listOf(
-        Casa(164f, 120.6f, 9f, 4.6f, 5f, true, 0), Casa(176f, 119.9f, 8f, 4.2f, 5f, false, 1), Casa(188f, 119.6f, 10f, 5f, 6f, true, 2),
-        Casa(202f, 119.3f, 8f, 4.2f, 5f, false, 0), Casa(213f, 119.7f, 9f, 4.6f, 5f, true, 3), Casa(225f, 120.2f, 7f, 4f, 4f, false, 0),
-        Casa(158f, 125.2f, 12f, 6f, 6f, false, 3), Casa(173f, 124.3f, 11f, 6.6f, 6f, true, 1), Casa(188f, 123.8f, 10f, 5.6f, 6f, false, 4),
-        Casa(201f, 124.1f, 12f, 6.2f, 7f, true, 2), Casa(216f, 125.1f, 9f, 5.6f, 5f, false, 1),
-        Casa(163f, 131.2f, 13f, 7.6f, 7f, true, 4), Casa(179f, 130.3f, 12f, 7.2f, 7f, false, 2), Casa(194f, 129.8f, 12f, 7f, 6f, true, 1),
-        Casa(208f, 130.8f, 10f, 6.6f, 5f, true, 0),
+        Casa(164f, 120.6f, 9f, 4.6f, 5f, true, 0), Casa(176f, 119.9f, 8f, 5.8f, 5f, false, 1), Casa(188f, 119.6f, 10f, 4.2f, 6f, true, 2),
+        Casa(202f, 119.3f, 8f, 6.2f, 5f, false, 0), Casa(213f, 119.7f, 9f, 4.4f, 5f, true, 3), Casa(225f, 120.2f, 7f, 5.2f, 4f, false, 0),
+        Casa(158f, 125.2f, 12f, 6f, 6f, false, 3), Casa(173f, 124.3f, 11f, 8.2f, 6f, true, 1), Casa(188f, 123.8f, 10f, 5f, 6f, false, 4),
+        Casa(201f, 124.1f, 12f, 7f, 7f, true, 2), Casa(216f, 125.1f, 9f, 5.4f, 5f, false, 1),
+        Casa(163f, 131.2f, 13f, 7.6f, 7f, true, 4), Casa(179f, 130.3f, 12f, 6.2f, 7f, false, 2), Casa(194f, 129.8f, 12f, 8.4f, 6f, true, 1),
+        Casa(208f, 130.8f, 10f, 6f, 5f, true, 0),
     )
+
+    /** Las casas de la orilla del norte, al borde del agua, cada una con su doble en ella. */
+    val ORILLERAS = listOf(Casa(252f, 125.5f, 8f, 4.6f, 4f, false, 2), Casa(262.5f, 124f, 9f, 5.4f, 5f, true, 1), Casa(274.5f, 122.9f, 7f, 4.2f, 4f, false, 3))
 
     /** La torre: pie de su esquina de delante, ancho, alto y fondo (más ancha y más alta que cualquier casa). */
     val TORRE = Casa(226.5f, 132f, 15f, 21f, 8f, true, 0)
@@ -51,10 +56,8 @@ internal object PuebloArcontes {
     val LAMPARAS = listOf(
         Offset(231.6f, 130.4f), Offset(172f, 128.6f), Offset(186f, 127.6f), Offset(200f, 127.4f), Offset(213.5f, 128.6f), Offset(164f, 122.8f),
         Offset(180.5f, 122.2f), Offset(195f, 121.8f), Offset(207f, 121.9f), Offset(169f, 118.6f), Offset(194f, 117.6f), Offset(219f, 118.6f),
+        Offset(255.4f, 123.6f), Offset(266.2f, 121.6f), Offset(276.6f, 121.2f),
     )
-
-    /** Las puertas que llevan lucecitas en Janucá. */
-    private val PUERTAS = listOf(Offset(167f, 130.6f), Offset(183f, 129.7f), Offset(198f, 129.2f), Offset(211f, 130.2f), Offset(161f, 124.8f), Offset(205f, 123.7f), Offset(177f, 123.8f))
 
     private fun esquinas(c: Casa): List<Offset> {
         val a = Offset(c.x, c.y); val b = Offset(c.x + c.ancho, c.y - c.ancho * 0.05f); val d = Offset(b.x + c.fondo, b.y - c.fondo * SUBE)
@@ -65,6 +68,7 @@ internal object PuebloArcontes {
         playaNorte(v)
         with(BarcasArcontes) { deFuera(v) }
         for (c in CASAS) casa(v, c)
+        for (c in ORILLERAS) casa(v, c)
         torre(v)
         humos(v)
     }
@@ -103,8 +107,21 @@ internal object PuebloArcontes {
         drawRect(hueco, Offset(a.x + c.ancho * 0.3f, a.y - alto * 0.4f), Size(1.6f, alto * 0.4f))
         drawRect(hueco, Offset(b.x + c.fondo * 0.45f, b.y - c.fondo * 0.45f * SUBE - alto * 0.7f), Size(1.1f, 1.3f))
         if (c.ancho > 9f) drawRect(hueco, Offset(a.x + c.ancho * 0.7f, a.y - alto * 0.75f), Size(1.1f, 1.3f))
+        if (c.ancho >= 11f || c.alto >= 8f) cuarto(c, p, lejos, a + up, b - a, alto * 0.42f)
         cosa(v, c, p, a + up, b + up)
         if (EscenaArcontes.sucot(v.m) && c.cosa != 4) cabana(v, Offset(a.x + c.ancho * 0.55f, a.y - alto - 1.2f), 0.9f)
+    }
+
+    /** El cuarto de arriba en la azotea (de [esquina], la de la azotea; [ab], la cara de delante entera), atrás a la derecha. */
+    private fun DrawScope.cuarto(c: Casa, p: Pincel, lejos: Float, esquina: Offset, ab: Offset, alto: Float) {
+        val fondo = Offset(c.fondo, -c.fondo * SUBE)
+        fun q(s: Float, t: Float) = esquina + ab * s + fondo * t
+        val up = Offset(0f, -alto)
+        val propio = if (c.piedra) ColorArcontes.BASALTO else ColorArcontes.ADOBE
+        drawPath(cerrado(listOf(q(0.5f, 0.35f), q(0.95f, 0.35f), q(0.95f, 0.35f) + up, q(0.5f, 0.35f) + up)), p.frente(propio, lejos))
+        drawPath(cerrado(listOf(q(0.95f, 0.35f), q(0.95f, 0.9f), q(0.95f, 0.9f) + up, q(0.95f, 0.35f) + up)), p.lado(propio, lejos))
+        drawPath(cerrado(listOf(q(0.5f, 0.35f) + up, q(0.95f, 0.35f) + up, q(0.95f, 0.9f) + up, q(0.5f, 0.9f) + up)), p.arriba(lerp(propio, ColorArcontes.SAL, 0.25f), lejos))
+        drawRect(lerp(ColorArcontes.BREA, Color.Black, 0.2f), q(0.62f, 0.35f) + Offset(0f, -alto * 0.75f), Size(1f, alto * 0.75f))
     }
 
     /** Lo de cada azotea o pared: la ropa tendida, las redes, la higuera, la escalera de fuera. */
@@ -119,13 +136,50 @@ internal object PuebloArcontes {
         }
     }
 
-    /** Una cabaña de ramas de Sucot: un montoncito verde de ramas con su sombra. */
+    /**
+     * Una cabaña de ramas de Sucot: tres palos, la pared de atrás de cañas, el techo espeso de ramas que sobresale por
+     * delante y por los lados, con frutas colgadas. De día, verde, y la sombra a rayas que dejan las ramas dentro y en el
+     * suelo de delante; de noche, la lámpara dentro y el techo encendido por debajo («un bosque pequeño encendido»).
+     */
     fun DrawScope.cabana(v: VistaArcontes, pie: Offset, escala: Float) {
-        val p = v.pincel(pie.x, pie.y)
-        val w = 5f * escala; val h = 3.4f * escala
-        drawPath(cerrado(listOf(Offset(pie.x - w / 2f, pie.y), Offset(pie.x - w * 0.4f, pie.y - h), Offset(pie.x + w * 0.45f, pie.y - h * 1.05f), Offset(pie.x + w / 2f, pie.y))),
-            p.medio(lerp(ColorArcontes.OLIVO, ColorArcontes.CEBADA, 0.4f), 0.35f))
-        drawLine(p.luz(ColorArcontes.CEBADA, 0.35f).a(0.7f), Offset(pie.x - w * 0.4f, pie.y - h), Offset(pie.x + w * 0.45f, pie.y - h * 1.05f), 0.8f * escala)
+        val p = v.pincel(pie.x, pie.y); val w = 5.6f * escala; val h = 4.4f * escala; val lejos = 0.3f
+        val rama = lerp(ColorArcontes.OLIVO, ColorArcontes.CEBADA, 0.3f)
+        val noche = maxOf(v.noche, EscenaArcontes.oscuridad(v.m)); val encendida = noche >= 0.4f
+        val fondo = Offset(w * 0.18f, -h * 0.12f)                                      // la cabaña tiene fondo: la pared de atrás, más arriba
+        val dentro = cerrado(listOf(pie + Offset(-0.48f * w, 0f), pie + Offset(-0.48f * w, -h * 0.82f), pie + Offset(0.48f * w, -h * 0.82f), pie + Offset(0.48f * w, 0f)))
+        // La pared de atrás: cañas en pie, apretadas.
+        drawPath(dentro, (if (encendida) lerp(p.sombra(ColorArcontes.CEBADA, lejos), ColorArcontes.LLAMA, 0.35f * noche) else p.sombra(rama, lejos)).a(0.85f))
+        clipPath(dentro) {
+            var x = -0.48f * w
+            while (x < 0.48f * w) { drawLine(p.medio(ColorArcontes.CEBADA, lejos).a(0.35f), pie + fondo + Offset(x, 0f), pie + fondo + Offset(x, -h), 0.25f * escala); x += 0.55f * escala }
+            if (!encendida) for (k in 0..6) {                                                // la sombra a rayas de las ramas, dentro
+                val x0 = -0.55f * w + k * w * 0.18f
+                drawLine(p.luz(ColorArcontes.CEBADA, lejos).a(0.42f), pie + Offset(x0, 0f), pie + Offset(x0 + w * 0.2f, -h * 0.82f), 0.5f * escala)
+            }
+        }
+        if (encendida) {
+            resplandor(pie + Offset(0f, -h * 0.4f), 5.5f * escala, 0.8f * noche, ColorArcontes.LLAMA)
+            mancha(pie + Offset(0f, 0.6f), w * 0.8f, h * 0.14f, ColorArcontes.LLAMA, 0.45f * noche)
+            drawCircle(lerp(ColorArcontes.LLAMA, Color.White, 0.5f).a(noche), 0.32f * escala, pie + Offset(0.1f * w, -h * 0.35f))
+        } else {
+            // En el suelo de delante, la sombra a rayas del techo.
+            val suelo = cerrado(listOf(pie + Offset(-0.5f * w, 0.1f), pie + Offset(0.5f * w, 0.1f), pie + Offset(0.62f * w, h * 0.22f), pie + Offset(-0.38f * w, h * 0.22f)))
+            clipPath(suelo) { for (k in 0..8) drawLine(p.sombra(ColorArcontes.BARRO, lejos).a(0.45f * v.r.fuerza + 0.1f), pie + Offset(-0.6f * w + k * w * 0.16f, 0f), pie + Offset(-0.5f * w + k * w * 0.16f, h * 0.25f), 0.45f * escala) }
+        }
+        for (dx in listOf(-0.46f, 0.46f)) drawLine(p.lado(ColorArcontes.CEDRO, lejos), pie + Offset(dx * w, 0.1f), pie + Offset(dx * w, -h * 0.84f), 0.4f * escala)
+        // El techo de ramas: dos filas de manchas, la de delante más baja y más ancha, y unas ramitas que cuelgan.
+        val techo = pie + Offset(0f, -h * 0.86f)
+        val bajo = if (encendida) lerp(p.sombra(rama, lejos), ColorArcontes.LLAMA, 0.6f * noche) else p.sombra(rama, lejos)
+        val medio = if (encendida) lerp(p.medio(rama, lejos), ColorArcontes.LLAMA, 0.3f * noche) else p.medio(rama, lejos)
+        for (k in -3..3) mancha(techo + fondo * 0.6f + Offset(k * w * 0.15f, -h * 0.06f), w * 0.13f, h * 0.14f, p.arriba(rama, lejos), 0.95f)
+        for (k in -4..4) mancha(techo + Offset(k * w * 0.13f, sin(k * 1.3f) * 0.25f * escala), w * 0.11f, h * 0.13f, medio, 0.97f)
+        for (k in -3..3) mancha(techo + Offset(k * w * 0.15f + 0.2f * escala, h * 0.08f), w * 0.09f, h * 0.06f, bajo, 0.8f)
+        for (k in -3..3) {
+            val q = techo + Offset(k * w * 0.16f + 0.4f * sin(k * 2.1f) * escala, h * 0.06f)
+            drawLine(medio, q, q + Offset(0.1f * escala, h * (0.12f + 0.08f * (k and 1))), 0.3f * escala, StrokeCap.Round)
+            if (k % 2 != 0) drawCircle(lerp(ColorArcontes.VELA_ROJA, ColorArcontes.LLAMA, 0.3f).a(0.9f), 0.32f * escala, q + Offset(0.1f * escala, h * 0.2f))   // una granada, un racimo
+        }
+        for (k in -3..3) drawCircle(if (encendida) ColorArcontes.LLAMA.a(0.5f * noche) else p.luz(rama, lejos).a(0.7f), 0.3f * escala, techo + Offset(k * w * 0.14f + 0.3f, -h * 0.12f + 0.2f * sin(k * 1.7f)))
     }
 
     /** La torre: ancha y algo más alta que las casas, de sillares negros, con las tres hiladas de arriba claras; la puerta abajo. */
@@ -163,6 +217,16 @@ internal object PuebloArcontes {
         val forma = cerrado(listOf(a, b, d, d + up, b + up, a + up))
         val color = lerp(v.pincel(c.x, c.y).frente(ColorArcontes.BASALTO, 0.38f), v.l.tono(ColorArcontes.LAGO_HONDO), 0.3f)
         scale(1f, -0.95f, Offset(0f, c.y)) { drawPath(forma, color.a(0.7f * k)) }
+        for (o in ORILLERAS) {
+            val (oa, ob, od) = esquinas(o); val alto = Offset(0f, -o.alto * ALZA)
+            val propio = if (o.piedra) ColorArcontes.BASALTO else ColorArcontes.ADOBE
+            val cara = cerrado(listOf(oa, ob, ob + alto, oa + alto)); val lado = cerrado(listOf(ob, od, od + alto, ob + alto))
+            val p = v.pincel(o.x, o.y)
+            scale(1f, -0.95f, Offset(0f, o.y + 0.4f)) {
+                drawPath(cara, lerp(p.frente(propio, 0.36f), v.l.tono(ColorArcontes.LAGO_HONDO), 0.35f).a(0.65f * k))
+                drawPath(lado, lerp(p.lado(propio, 0.36f), v.l.tono(ColorArcontes.LAGO_HONDO), 0.35f).a(0.65f * k))
+            }
+        }
     }
 
     /** El humo de las cocinas: hilos que suben y se tuercen con el viento; más por la mañana temprano y al caer la tarde. */
@@ -192,12 +256,36 @@ internal object PuebloArcontes {
         val n = maxOf(v.noche, EscenaArcontes.oscuridad(v.m))
         for ((i, q) in LAMPARAS.withIndex()) {
             val f = encendida(v, i) * n; if (f < 0.02f) continue
-            punto(q, 0.45f, 0.9f * f)
+            mancha(q + Offset(0f, 0.6f), 3.2f, 2.2f, ColorArcontes.LLAMA, 0.3f * f)                                   // la luz en su pared
+            punto(q, 0.6f, f)
             val agua = if (i == 0) TORRE.y + 0.5f else aguaBajo(q.x)
-            if (agua != null) columna(Offset(q.x, agua + 0.8f), 24f, (if (i == 0) 0.65f else 0.4f) * f)
+            if (agua != null) columna(Offset(q.x, agua + 0.8f), 32f, (if (i == 0) 0.7f else 0.55f) * f)
         }
         val j = EscenaArcontes.lucesDeJanuca(v.m)
-        if (j > 0) for (pt in PUERTAS) for (k in 0 until j) drawCircle(ColorArcontes.HALO.a(0.9f * n), 0.32f, Offset(pt.x - 1.6f + 0.46f * k, pt.y - 0.6f))
+        if (j > 0) januca(v, j, n)
+    }
+
+    /**
+     * Janucá: en cada casa, hileras de lucecitas en la puerta y en las ventanas (tantas como la noche de la fiesta); el
+     * pueblo entero encendido «como una barca grande» y su doble en el agua de la bahía.
+     */
+    private fun DrawScope.januca(v: VistaArcontes, j: Int, n: Float) {
+        val halo = ColorArcontes.HALO.a(0.9f * n)
+        mancha(Offset(196f, 122f), 46f, 12f, ColorArcontes.LLAMA, 0.16f * n)
+        for (c in CASAS + ORILLERAS + listOf(TORRE)) {
+            val (a, b, _) = esquinas(c); val alto = if (c === TORRE) c.alto else c.alto * ALZA
+            val huecos = listOf(Offset(a.x + c.ancho * 0.3f + 0.8f, a.y - 0.6f), Offset(b.x + c.fondo * 0.45f + 0.5f, b.y - c.fondo * 0.45f * SUBE - alto * 0.7f + 1.4f)) +
+                (if (c.ancho > 9f) listOf(Offset(a.x + c.ancho * 0.7f + 0.5f, a.y - alto * 0.75f + 1.4f)) else emptyList())
+            for (h in huecos) {
+                resplandor(h, 2.6f, 0.35f * n, ColorArcontes.LLAMA)
+                for (k in 0 until j) drawCircle(halo, 0.3f, Offset(h.x - 0.21f * (j - 1) + 0.42f * k, h.y))
+            }
+        }
+        // El doble del pueblo encendido en el agua: muchas columnas cortas, juntas, en la bahía y bajo las casas de la orilla.
+        for (x in listOf(198f, 204f, 209f, 214f, 219f, 224f, 229f, 234f, 239f, 254f, 258f, 265f, 270f, 277f)) {
+            val agua = aguaBajo(x) ?: continue
+            columna(Offset(x, agua + 0.6f), 18f + (x % 7f) * 2f, 0.45f * n)
+        }
     }
 
     /** La y del agua delante del pueblo en [x] (la orilla de la playa), o null si en esa x no hay agua delante. */

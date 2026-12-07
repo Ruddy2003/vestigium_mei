@@ -220,7 +220,7 @@ internal object EscenaArcontes : EscenaVida {
     // ---------------------------------------------------------------- Las lámparas
 
     /** Las lámparas del pueblo (ventanas, patios, azoteas y la puerta de la torre). */
-    const val LAMPARAS = 12
+    const val LAMPARAS = 15
 
     /**
      * Cuántas lámparas del pueblo arden a esta hora: se encienden una a una al anochecer (de 18:50 a 20:20), se apagan a

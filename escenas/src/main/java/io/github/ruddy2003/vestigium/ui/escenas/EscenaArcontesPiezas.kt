@@ -77,9 +77,13 @@ internal object SitioArcontes {
     val LOMAS = listOf(Offset(150f, 119f), Offset(166f, 117f), Offset(182f, 115.5f), Offset(198f, 114.4f), Offset(214f, 115.2f), Offset(230f, 113.6f),
         Offset(246f, 114.8f), Offset(262f, 116.4f), Offset(280f, 118.2f), Offset(300f, 119.6f), Offset(322f, 120.4f))
 
-    /** El Hermón, «como un hombro», chico, sin pasar de y 88. */
-    val HERMON = listOf(Offset(226f, 117f), Offset(233f, 108.5f), Offset(239f, 103f), Offset(244f, 99.6f), Offset(249f, 98.2f), Offset(254f, 99f),
-        Offset(259f, 102f), Offset(265f, 107.4f), Offset(272f, 113f), Offset(278f, 117f))
+    /**
+     * El Hermón, «un hombro que asoma por encima de los montes»: una mole ancha, larga y lejana, de lomo casi llano, que
+     * asoma unas 20 unidades por detrás de las lomas del norte (no un cono).
+     */
+    val HERMON = listOf(Offset(166f, 118f), Offset(178f, 111f), Offset(192f, 105f), Offset(206f, 100.5f), Offset(220f, 97.4f), Offset(232f, 95.6f),
+        Offset(242f, 94.6f), Offset(250f, 95f), Offset(258f, 94.2f), Offset(268f, 95.4f), Offset(280f, 98f), Offset(292f, 102f), Offset(304f, 107f),
+        Offset(316f, 113f), Offset(326f, 118f))
 
     /** Los montes de la otra orilla: una banda baja (de y 108 abajo entre x 270 y 330) que sube un poco hacia la derecha. */
     val MONTES = listOf(Offset(252f, 119.4f), Offset(262f, 115.5f), Offset(274f, 111f), Offset(288f, 109.4f), Offset(302f, 108.6f), Offset(316f, 109.8f),
@@ -209,6 +213,7 @@ internal object OrillaArcontes {
     fun DrawScope.orillaViva(v: VistaArcontes, reloj: Float) {
         with(LagoArcontes) { vivo(v, reloj) }
         with(CobertizoArcontes) { vivo(v, reloj) }
+        with(SecaderoArcontes) { vivo(v, reloj) }
         with(LuzArcontes) { vivo(v, reloj) }
         with(TiempoArcontes) { vivo(v, reloj) }
     }
