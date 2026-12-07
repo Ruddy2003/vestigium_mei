@@ -47,18 +47,29 @@ internal object VentanaCirculo {
         return floatArrayOf(VENTANA_DESDE + 0.12f * k, VENTANA_HASTA - 0.12f * k, VENTANA_PIE + 0.06f * k, VENTANA_ALTO - 0.06f * k)
     }
 
-    /** El borde del trapo: arriba de la clavija a la derecha; abajo, de las piedras; por la izquierda deja la rendija. */
-    private fun bordeDelTrapo(corto: Boolean): List<V3> {
+    /**
+     * El borde del trapo: arriba de la clavija a la derecha; abajo, de las piedras; por la izquierda deja la rendija. Con
+     * viento o tormenta, el aire empuja la punta suelta y la rendija se [abre] (metros).
+     */
+    private fun bordeDelTrapo(corto: Boolean, abre: Float = 0f): List<V3> {
         val h = huecoEn(TRAPO_Z); val z = TRAPO_Z
         val pie = if (corto) h[2] + 0.17f else h[2] + 0.005f
         return listOf(V3(h[0] + 0.04f, h[3], z), V3(h[1], h[3], z), V3(h[1], pie, z), V3(h[1] - 0.12f, pie - 0.008f, z), V3(h[1] - 0.26f, pie + 0.012f, z),
-            V3(h[1] - 0.4f, pie - 0.004f, z), V3(h[0] + 0.14f, pie + 0.01f, z), V3(h[0] + 0.11f, pie + 0.12f, z), V3(h[0] + 0.07f, h[3] - 0.2f, z))
+            V3(h[1] - 0.4f, pie - 0.004f, z), V3(h[0] + 0.14f + abre, pie + 0.01f + abre * 0.6f, z), V3(h[0] + 0.11f + abre * 1.3f, pie + 0.12f + abre * 0.4f, z),
+            V3(h[0] + 0.07f + abre * 0.6f, h[3] - 0.2f, z))
+    }
+
+    /** Cuánto abre el aire la rendija: con tormenta, más; con viento, algo; si no, nada. */
+    private fun abre(v: VistaCirculo): Float = when (v.m.ficha.clima) {
+        io.github.ruddy2003.vestigium.vidas.Clima.TORMENTA -> 0.1f
+        io.github.ruddy2003.vestigium.vidas.Clima.VIENTO -> 0.07f
+        else -> 0f
     }
 
     /** La rendija: entre el borde izquierdo del trapo y el derrame (de un dedo arriba a un palmo abajo). Y lo de debajo, si el trapo es corto. */
-    private fun huecosAbiertos(corto: Boolean): List<List<V3>> {
+    private fun huecosAbiertos(corto: Boolean, abre: Float = 0f): List<List<V3>> {
         val h = huecoEn(TRAPO_Z); val z = TRAPO_Z
-        val b = bordeDelTrapo(corto)
+        val b = bordeDelTrapo(corto, abre)
         val rendija = listOf(V3(h[0], h[3], z), b[0], b[8], b[7], b[6], V3(h[0], b[6].y, z))
         return if (!corto) listOf(rendija) else listOf(rendija, listOf(V3(h[0], h[2], z), V3(h[1], h[2], z), V3(h[1], b[2].y, z), b[6], V3(h[0], b[6].y, z)))
     }
@@ -75,12 +86,30 @@ internal object VentanaCirculo {
         val fondo = huecoEn(-MURO)
         drawPath(CamCirculo.forma(listOf(V3(fondo[0] - 0.1f, fondo[2] - 0.1f, -MURO), V3(fondo[1] + 0.1f, fondo[2] - 0.1f, -MURO), V3(fondo[1] + 0.1f, fondo[3] + 0.1f, -MURO), V3(fondo[0] - 0.1f, fondo[3] + 0.1f, -MURO))),
             v.c(V3(3.2f, 1.5f, -MURO), lerp(ColorCirculo.ADOBE, ColorCirculo.HOLLIN, 0.4f), DE_LA_VENTANA))
-        for (h in huecosAbiertos(corto)) {
+        for (h in huecosAbiertos(corto, abre(v))) {
             val forma = CamCirculo.forma(h)
             clipPath(forma) { deFuera(v) }
         }
         trapo(v, corto)
         derrame(v)
+        if (v.llueve) humedad(v)
+    }
+
+    /**
+     * Con lluvia, el agua que se cuela por el alféizar: una mancha de humedad que baja por la pared desde el canto, más
+     * oscura arriba, con unos chorreones que se apagan.
+     */
+    private fun DrawScope.humedad(v: VistaCirculo) {
+        val oscuro = Color(0xFF241C22)
+        clipPath(CuartoCirculo.formaDe(PiezasCirculo.Plano.VENTANA)) {
+            manchaEnPlano(V3(3.1f, VENTANA_PIE - 0.12f, 0.002f), V3(0.42f, 0f, 0f), V3(0f, 0.2f, 0f), oscuro, 0.35f, 0.5f, suma = false)
+            val az = Azar(5252L)
+            for (i in 0 until 5) {
+                val x = VENTANA_DESDE + 0.08f + 0.14f * i + az.entre(-0.03f, 0.03f); val largo = az.entre(0.2f, 0.55f)
+                val a = CamCirculo.p(x, VENTANA_PIE - 0.02f, 0.002f); val b = CamCirculo.p(x + az.entre(-0.02f, 0.02f), VENTANA_PIE - largo, 0.002f)
+                drawLine(Brush.verticalGradient(0f to oscuro.copy(alpha = 0.4f), 1f to oscuro.copy(alpha = 0f), startY = a.y, endY = b.y), a, b, 1.4f, StrokeCap.Round)
+            }
+        }
     }
 
     /** El dintel de madera encima del hueco, metido en la pared. */
@@ -132,10 +161,26 @@ internal object VentanaCirculo {
         val yTapia = CamCirculo.p(3.0f, VENTANA_PIE + 0.08f, -MURO).y
         drawRect(lerp(ColorArcontes.BASALTO, l.bajo, 0.15f), Offset(x0, yTapia), Size(x1 - x0, abajo - yTapia))
         drawLine(lerp(ColorArcontes.ADOBE, v.colorFuera, 0.5f).copy(alpha = 0.6f), Offset(x0, yTapia), Offset(x1, yTapia), 0.5f)
+        // Lo que solo se ve por la rendija va dentro de ella (en el lienzo, entre su borde y el del trapo).
+        val h = huecoEn(TRAPO_Z)
+        val r0 = CamCirculo.p(h[0], 1.5f, TRAPO_Z).x; val r1 = CamCirculo.p(h[0] + 0.12f, 1.5f, TRAPO_Z).x
         val noches = CirculoArcontes.januca(v.m)
-        if (noches > 0) for (i in 0 until minOf(noches, 4)) drawCircle(ColorArcontes.HALO, 0.55f, Offset(x0 + 2.5f + 2.2f * i, yLago - 0.8f))
-        if (CirculoArcontes.cabana(v.m)) cabana(v, Offset((x0 + x1) / 2f - 6f, yTapia + 1f))
+        // Las lucecitas de Janucá en las puertas de enfrente, al otro lado del huerto: tantas como noches, las que caben.
+        if (noches > 0) for (i in 0 until minOf(noches, 3)) {
+            val p = Offset(r0 + 1.2f + (r1 - r0 - 2.4f) * (i + 0.5f) / 3f, yTapia - 1.2f - 0.5f * (i % 2))
+            drawCircle(ColorArcontes.HALO.copy(alpha = 0.45f), 2.6f, p, blendMode = BlendMode.Plus)
+            drawCircle(ColorArcontes.LLAMA, 0.75f, p)
+        }
+        if (CirculoArcontes.cabana(v.m)) cabana(v, Offset((r0 + r1) / 2f - 4f, yTapia + 1f))
         higuera(v)
+        if (v.llueve) {
+            // La lluvia, de través, contra lo oscuro del huerto (lo vivo añade las gotas que caen).
+            val az = Azar(5151L)
+            repeat(16) {
+                val p = Offset(az.entre(x0, x1), az.entre(arriba, abajo))
+                drawLine(lerp(l.medio, Color.White, 0.35f).copy(alpha = 0.4f), p, p + Offset(-1.2f, 4.5f), 0.4f)
+            }
+        }
     }
 
     /** La rama de la higuera que cruza la rendija: oscura contra el cielo, con hojas, higos o pelada según el mes. */
@@ -169,12 +214,13 @@ internal object VentanaCirculo {
         drawPath(TrazoArcontes.suave(puntos, cerrar = true, tension = 0.45f), color)
     }
 
-    /** La cabaña de ramas de Sucot en el huerto, con su lucecita dentro. */
+    /** La cabaña de ramas de Sucot en el huerto, con su lucecita dentro (que se cuela entre las ramas del techo). */
     private fun DrawScope.cabana(v: VistaCirculo, pie: Offset) {
-        drawRect(lerp(Color(0xFF2A2A1E), v.fuera.medio, 0.1f), pie - Offset(0f, 4.5f), Size(12f, 4.5f))
-        for (i in 0 until 6) drawLine(Color(0xFF3A4A28), pie + Offset(i * 2.2f, -4.5f), pie + Offset(i * 2.2f + 1.5f, -6.2f), 0.7f)
-        drawCircle(ColorArcontes.LLAMA, 0.8f, pie + Offset(6f, -2f))
-        drawCircle(ColorArcontes.HALO.copy(alpha = 0.35f), 2.4f, pie + Offset(6f, -2f), blendMode = BlendMode.Plus)
+        val ancho = 8f; val alto = 5f
+        drawRect(lerp(Color(0xFF2A2A1E), v.fuera.medio, 0.1f), pie - Offset(0f, alto), Size(ancho, alto))
+        drawCircle(ColorArcontes.HALO.copy(alpha = 0.5f), 3.2f, pie + Offset(ancho / 2f, -alto * 0.45f), blendMode = BlendMode.Plus)
+        drawCircle(ColorArcontes.LLAMA, 0.8f, pie + Offset(ancho / 2f, -alto * 0.45f))
+        for (i in 0 until 5) drawLine(Color(0xFF3A4A28), pie + Offset(i * 2f - 0.5f, -alto), pie + Offset(i * 2f + 1f, -alto - 1.8f), 0.8f, StrokeCap.Round)
     }
 
     /** La noche del sello: la rendija es un hilo de luz blanca con borde violeta. Siempre pequeña, nunca un estallido. */
@@ -192,7 +238,7 @@ internal object VentanaCirculo {
      * más donde la tela es sencilla y menos en el dobladillo, en el remiendo y donde cae la sombra de la higuera.
      */
     private fun DrawScope.trapo(v: VistaCirculo, corto: Boolean) {
-        val borde = bordeDelTrapo(corto)
+        val borde = bordeDelTrapo(corto, abre(v))
         val forma = TrazoArcontes.suave(borde.map { CamCirculo.p(it) }, cerrar = true, tension = 0.3f)
         val (fuera, k) = v.colorFuera to v.fuerzaFuera
         val centro = V3(3.24f, 1.56f, TRAPO_Z)
@@ -203,6 +249,9 @@ internal object VentanaCirculo {
         // Tela basta encendida por detrás: deja pasar la luz de fuera a medias (no es un papel blanco).
         drawPath(forma, Brush.verticalGradient(0f to detras(0.22f * k), 0.3f to detras(0.37f * k), 0.75f to detras(0.31f * k), 1f to detras(0.15f * k), startY = arriba, endY = abajo))
         clipPath(forma) {
+            // Mojado, la tela pesa y oscurece de abajo arriba (el agua sube por el tejido).
+            if (v.llueve) drawRect(Brush.verticalGradient(0f to Color(0xFF241C22).copy(alpha = 0.1f), 0.5f to Color(0xFF241C22).copy(alpha = 0.25f), 1f to Color(0xFF241C22).copy(alpha = 0.5f),
+                startY = arriba, endY = abajo), Offset(0f, arriba), Size(ANCHO, abajo - arriba))
             sombraDeHiguera(v, k)
             pliegues(k)
             remiendo(k)
@@ -278,44 +327,56 @@ internal object VentanaCirculo {
      * sombra de la rama la corta. La noche del sello, blanca con borde violeta.
      */
     fun DrawScope.franjaFria(v: VistaCirculo) {
-        if (!CirculoArcontes.hayFranja(v.m) && !CirculoArcontes.grieta(v.m)) return
-        val d = CirculoArcontes.direccionFria(v.m)
+        val f = franja(v) ?: return
+        for (plano in listOf(PiezasCirculo.Plano.PUERTA, PiezasCirculo.Plano.SUELO)) clipPath(CuartoCirculo.formaDe(plano)) { franjaEn(f, plano) }
+        haz(v, f.d, f.rendija, f.color, f.k)
+    }
+
+    /**
+     * La franja sobre lo que está tendido en el suelo (las esteras, los pellejos), que se pintan después que ella: quien
+     * llama ya recortó a su forma. Así la luz de la rendija cae también encima del ruedo.
+     */
+    fun DrawScope.franjaSobreLoTendido(v: VistaCirculo) {
+        val f = franja(v) ?: return
+        if (f.cae == CirculoArcontes.Cae.SUELO) franjaEn(f, PiezasCirculo.Plano.SUELO)
+    }
+
+    /** Lo que hace falta para pintar la franja de esta noche (o null si no hay). */
+    private class Franja(val d: V3, val color: Color, val k: Float, val rendija: List<V3>, val grieta: Boolean, val plata: Boolean,
+        val cae: CirculoArcontes.Cae, val dondeCae: V3, val nitida: Boolean)
+
+    private fun franja(v: VistaCirculo): Franja? {
+        if (!CirculoArcontes.hayFranja(v.m) && !CirculoArcontes.grieta(v.m)) return null
         val (color, k) = colorDeLaRendija(v)
-        val rendija = huecosAbiertos(false)[0].map { it.copy(z = -0.01f) }
-        val grieta = CirculoArcontes.grieta(v.m)
-        val plata = CirculoArcontes.fuera(v.m) == CirculoArcontes.Fuera.PLATA
         val (cae, dondeCae) = CirculoArcontes.franja(v.m)
-        val nitida = directa(v) >= 0.6f
-        for (plano in listOf(PiezasCirculo.Plano.PUERTA, PiezasCirculo.Plano.SUELO)) {
-            val puntos = rendija.map { q ->
-                val t = if (plano == PiezasCirculo.Plano.PUERTA) -q.x / d.x else -q.y / d.y
-                CamCirculo.p(q + d * t)
-            }
-            val forma = poligono(puntos)
-            val aqui = (plano == PiezasCirculo.Plano.PUERTA) == (cae == CirculoArcontes.Cae.PARED)
-            clipPath(CuartoCirculo.formaDe(plano)) {
-                // La mancha blanda alrededor (la luz del cielo entra ancha) y, dentro, la franja con su filo.
-                // Sin luz directa (el cielo azul después de ponerse el sol) la rendija no dibuja raya: el cielo es ancho y da
-                // solo una mancha blanda, más grande.
-                val ancha = if (nitida) 1f else 1.5f
-                if (aqui) {
-                    val (e1, e2) = if (plano == PiezasCirculo.Plano.PUERTA) V3(0f, 0f, 0.5f) to V3(0f, 0.4f, 0f)
-                        else V3(d.x, 0f, d.z).unidad() * 0.7f to V3(-d.z, 0f, d.x).unidad() * 0.32f
-                    manchaEnPlano(dondeCae, e1 * ancha, e2 * ancha, color, ((if (nitida) 0.28f else 0.5f) * k).coerceIn(0f, 1f), 0.35f)
-                }
-                if (nitida) {
-                    drawPath(forma, color.copy(alpha = (0.14f * k).coerceIn(0f, 1f)), style = Stroke(5f), blendMode = BlendMode.Plus)
-                    drawPath(forma, color.copy(alpha = (0.5f * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
-                }
-                if (grieta) drawPath(forma, ColorArcontes.FIGURA_BORDE.copy(alpha = 0.7f), style = Stroke(1.2f))
-                if (plata && !grieta) clipPath(forma) {
-                    // La sombra de la rama en la franja: unas rayas oscuras de través.
-                    val c = CamCirculo.p(PiezasCirculo.centro(rendija.map { q -> q + d * (if (plano == PiezasCirculo.Plano.PUERTA) -q.x / d.x else -q.y / d.y) }))
-                    for (i in -2..2) drawLine(Color(0xFF2A2440).copy(alpha = 0.55f), c + Offset(-8f + 3f * i, 4f * i - 3f), c + Offset(8f + 3f * i, 4f * i + 1f), 1.1f, blendMode = BlendMode.Multiply)
-                }
-            }
+        return Franja(CirculoArcontes.direccionFria(v.m), color, k, huecosAbiertos(false)[0].map { it.copy(z = -0.01f) }, CirculoArcontes.grieta(v.m),
+            CirculoArcontes.fuera(v.m) == CirculoArcontes.Fuera.PLATA, cae, dondeCae, directa(v) >= 0.6f)
+    }
+
+    /** La franja en un [plano] (sin recortar): la mancha blanda donde cae, la raya con su filo y, con luna, la sombra de la rama. */
+    private fun DrawScope.franjaEn(f: Franja, plano: PiezasCirculo.Plano) {
+        val d = f.d; val k = f.k; val color = f.color
+        val enLaPuerta = plano == PiezasCirculo.Plano.PUERTA
+        val caida = f.rendija.map { q -> q + d * (if (enLaPuerta) -q.x / d.x else -q.y / d.y) }
+        val forma = poligono(caida.map { CamCirculo.p(it) })
+        val aqui = enLaPuerta == (f.cae == CirculoArcontes.Cae.PARED)
+        // La mancha blanda alrededor (la luz del cielo entra ancha) y, dentro, la franja con su filo. Sin luz directa (el
+        // cielo azul después de ponerse el sol) la rendija no dibuja raya: el cielo es ancho y da solo una mancha blanda.
+        val ancha = if (f.nitida) 1f else 1.5f
+        if (aqui) {
+            val (e1, e2) = if (enLaPuerta) V3(0f, 0f, 0.5f) to V3(0f, 0.4f, 0f) else V3(d.x, 0f, d.z).unidad() * 0.7f to V3(-d.z, 0f, d.x).unidad() * 0.32f
+            manchaEnPlano(f.dondeCae, e1 * ancha, e2 * ancha, color, ((if (f.nitida) 0.28f else 0.5f) * k).coerceIn(0f, 1f), 0.35f)
         }
-        haz(v, d, rendija, color, k)
+        if (f.nitida) {
+            drawPath(forma, color.copy(alpha = (0.14f * k).coerceIn(0f, 1f)), style = Stroke(5f), blendMode = BlendMode.Plus)
+            drawPath(forma, color.copy(alpha = (0.5f * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
+        }
+        if (f.grieta) drawPath(forma, ColorArcontes.FIGURA_BORDE.copy(alpha = 0.7f), style = Stroke(1.2f))
+        if (f.plata && !f.grieta) clipPath(forma) {
+            // La sombra de la rama en la franja: unas rayas oscuras de través.
+            val c = CamCirculo.p(PiezasCirculo.centro(caida))
+            for (i in -2..2) drawLine(Color(0xFF2A2440).copy(alpha = 0.55f), c + Offset(-8f + 3f * i, 4f * i - 3f), c + Offset(8f + 3f * i, 4f * i + 1f), 1.1f, blendMode = BlendMode.Multiply)
+        }
     }
 
     /** Cuánto de directa es la luz de fuera: el sol bajo, la luna, la grieta; el cielo azul, apenas. */
@@ -354,7 +415,7 @@ internal object VentanaCirculo {
             val ciclo = (reloj % 7.3f) / 7.3f
             val destello = if (ciclo < 0.035f) 1f - ciclo / 0.035f else if (ciclo in 0.06f..0.08f) 0.6f else 0f
             if (destello > 0f) {
-                val forma = TrazoArcontes.suave(bordeDelTrapo(false).map { CamCirculo.p(it) }, cerrar = true, tension = 0.3f)
+                val forma = TrazoArcontes.suave(bordeDelTrapo(false, abre(v)).map { CamCirculo.p(it) }, cerrar = true, tension = 0.3f)
                 drawPath(forma, Color(0xFFE8ECFF).copy(alpha = 0.75f * destello), blendMode = BlendMode.Plus)
                 drawRect(Color(0xFF8C96C8).copy(alpha = 0.1f * destello), Offset.Zero, Size(ANCHO, ALTO), blendMode = BlendMode.Plus)
             }
@@ -368,7 +429,7 @@ internal object VentanaCirculo {
             val trapo = poligono(listOf(a, punta, b + Offset(1.5f, 0f)))
             drawPath(trapo, lerp(ColorCirculo.TRAPO, v.colorFuera, 0.4f).copy(alpha = 0.9f))
         }
-        if (v.llueve) clipPath(CamCirculo.forma(huecosAbiertos(false)[0])) {
+        if (v.llueve) clipPath(CamCirculo.forma(huecosAbiertos(false, abre(v))[0])) {
             val h = huecoEn(TRAPO_Z)
             val x0 = CamCirculo.p(h[0], 1.5f, TRAPO_Z).x; val x1 = CamCirculo.p(h[0] + 0.14f, 1.5f, TRAPO_Z).x
             val y0 = CamCirculo.p(3f, VENTANA_ALTO, TRAPO_Z).y; val y1 = CamCirculo.p(3f, VENTANA_PIE, TRAPO_Z).y

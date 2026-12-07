@@ -76,6 +76,7 @@ internal object RuedoCirculo {
     val PERFIL_ACEITERA = listOf(0f to 0.05f, 0.02f to 0.065f, 0.045f to 0.075f, 0.075f to 0.076f, 0.1f to 0.068f, 0.125f to 0.052f, 0.15f to 0.036f,
         0.17f to 0.026f, 0.19f to 0.023f, 0.21f to 0.025f, 0.222f to 0.028f)
     val CUENCO_DE_TAPAR = V3(2.72f, 0f, 1.76f)
+    val PERFIL_CUENCO_DE_TAPAR = listOf(0f to 0.085f, 0.03f to 0.075f, 0.05f to 0.05f, 0.06f to 0.03f)
     val ZURRON = V3(2.77f, 0f, 2.64f)
     val CUENCO_DE_LA_ENTRADA = V3(0.55f, 0f, 2.1f)
     val SUELO_ALISADO = V3(1.9f, 0f, 1.55f)
@@ -88,12 +89,12 @@ internal object RuedoCirculo {
         for (s in SITIOS) {
             if (s.i == vacio) continue
             for ((c, w) in s.cosas) add(PiezasCirculo.perfil(l, w, perfilDe(c)))
-            if (v.brasero && s.cosas.none { it.first == Cosa.MANTO } && s.i != 0) add(PiezasCirculo.perfil(l, mantoDeInvierno(s), perfilDe(Cosa.MANTO)))
+            if (v.brasero && conMantoDeInvierno(s)) add(PiezasCirculo.perfil(l, mantoDeInvierno(s), perfilDe(Cosa.MANTO)))
         }
-        if (v.lampara != CirculoArcontes.Lampara.TAPADA) add(PiezasCirculo.perfil(l, CUENCO_DE_TAPAR, listOf(0f to 0.05f, 0.06f to 0.08f)))
+        if (v.lampara != CirculoArcontes.Lampara.TAPADA) add(PiezasCirculo.perfil(l, CUENCO_DE_TAPAR, PERFIL_CUENCO_DE_TAPAR))
         add(PiezasCirculo.perfil(l, ACEITERA, PERFIL_ACEITERA))
         add(asaDeLaAceitera(l))
-        if (CirculoArcontes.zurron(v.m)) add(PiezasCirculo.perfil(l, ZURRON, listOf(0f to 0.14f, 0.12f to 0.12f, 0.16f to 0.05f)))
+        if (CirculoArcontes.zurron(v.m)) add(PiezasCirculo.perfil(l, ZURRON, listOf(0f to 0.16f, 0.08f to 0.14f)))
         if (CirculoArcontes.hojas(v.m).let { it != CirculoArcontes.Hojas.NINGUNA && it != CirculoArcontes.Hojas.EXTENDIDAS })
             add(PiezasCirculo.perfil(l, tabla(v.m), listOf(0f to 0.17f, 0.05f to 0.17f)))
     }
@@ -108,6 +109,9 @@ internal object RuedoCirculo {
     }
 
     private fun mantoDeInvierno(s: Sitio): V3 = s.centro - s.hacia * 0.18f + s.lado * 0.2f
+
+    /** En invierno, el manto en el sitio de quien no trajo otro: ni el nuestro ni el 7 (los de junto al borde, cortados). */
+    private fun conMantoDeInvierno(s: Sitio): Boolean = s.cosas.none { it.first == Cosa.MANTO } && s.i != 0 && s.i != 7
 
     /**
      * El asa de la aceitera, de lado a la luz, del cuello al hombro: un aro hecho de trozos (su sombra en la pared deja ver el
@@ -203,7 +207,7 @@ internal object RuedoCirculo {
         if (s.pellejo != null) pellejo(v, s.centro - s.hacia * (if (s.estera) 0.1f else 0f), s.pellejo, s.i)
         if (vacio) return
         for ((c, w) in s.cosas.sortedByDescending { CamCirculo.hondo(it.second) }) cosa(v, c, w, s.i)
-        if (v.brasero && s.cosas.none { it.first == Cosa.MANTO } && s.i != 0) cosa(v, Cosa.MANTO, mantoDeInvierno(s), s.i + 10)
+        if (v.brasero && conMantoDeInvierno(s)) cosa(v, Cosa.MANTO, mantoDeInvierno(s), s.i + 10)
         if (s.i == 0) nuestroSitio(v)
     }
 
@@ -222,7 +226,7 @@ internal object RuedoCirculo {
         val dentro = c + bb * (ancho / 2f); val fuera = c - bb * (ancho / 2f)
         val propio = lerp(ColorCirculo.JUNCO, ColorCirculo.JUNCO_OSCURO, az.entre(0f, 0.35f))
         drawPath(forma, Brush.linearGradient(0f to v.c(fuera, propio, ARRIBA), 1f to v.c(dentro, propio, ARRIBA), start = CamCirculo.p(fuera), end = CamCirculo.p(dentro)))
-        clipPath(forma) { charco(v, propio, 0.85f) }
+        clipPath(forma) { charco(v, propio, 0.85f); with(VentanaCirculo) { franjaSobreLoTendido(v) } }
         // Los haces de junco, a lo largo.
         val haces = 9
         for (i in 1 until haces) {
@@ -257,7 +261,7 @@ internal object RuedoCirculo {
         val lado = (v.llama - c).let { it * (1f / it.largo()) }
         val cerca = c + lado * 0.28f; val lejos = c - lado * 0.28f
         drawPath(forma, Brush.linearGradient(0f to v.c(lejos, propio, V3(0f, 1f, 0f)), 1f to v.c(cerca, lerp(propio, Color.White, 0.08f), V3(lado.x, 0.8f, lado.z)), start = CamCirculo.p(lejos), end = CamCirculo.p(cerca)))
-        clipPath(forma) { charco(v, propio, 0.85f) }
+        clipPath(forma) { charco(v, propio, 0.85f); with(VentanaCirculo) { franjaSobreLoTendido(v) } }
         // La lana gruesa del borde hace sombra en el suelo; dentro, los rizos (arcos cortos, el lado de la lámpara claro).
         drawPath(forma, v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.45f), ARRIBA).copy(alpha = 0.35f), style = Stroke(1f))
         clipPath(forma) {
@@ -277,9 +281,10 @@ internal object RuedoCirculo {
     private fun DrawScope.cosa(v: VistaCirculo, c: Cosa, w: V3, semilla: Int) {
         when (c) {
             Cosa.CUENCO -> vasija(v, w, listOf(0f to 0.05f, 0.04f to 0.075f, 0.06f to 0.08f), lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.3f), boca = lerp(ColorCirculo.BARRO, ColorCirculo.HOLLIN, 0.4f))
-            Cosa.MANTO -> mantoDoblado(v, w, when (semilla % 10) {
+            // Un solo manto rojo (el del sitio 3) y, en invierno, el del 4; los demás, lana sin teñir o parda.
+            Cosa.MANTO -> mantoDoblado(v, w, when (semilla) {
                 1 -> lerp(ColorCirculo.LINO, ColorCirculo.MANTO_PARDO, 0.35f)        // lana sin teñir
-                3, 7 -> ColorCirculo.MANTO_ROJO
+                3, 14 -> ColorCirculo.MANTO_ROJO
                 else -> ColorCirculo.MANTO_PARDO
             })
             Cosa.ODRE -> odre(v, w)
@@ -297,7 +302,7 @@ internal object RuedoCirculo {
      * abombada (más clara en medio, donde la tela se hincha, y oscura en el filo que cae); el doblez, un surco curvo con su
      * lomo claro al lado; y las dos rayas del tejido, que siguen la curva.
      */
-    private fun DrawScope.mantoDoblado(v: VistaCirculo, w: V3, propio: Color, grande: Boolean = false) {
+    private fun DrawScope.mantoDoblado(v: VistaCirculo, w: V3, propio: Color, grande: Boolean = false, rayas: Boolean = true) {
         val largo = if (grande) 0.46f else 0.34f; val ancho = if (grande) 0.3f else 0.24f; val alto = if (grande) 0.15f else 0.08f
         // De lado al ruedo, como queda doblado junto a quien se sienta.
         val g = kotlin.math.atan2(w.z - CirculoArcontes.LAMPARA.z, w.x - CirculoArcontes.LAMPARA.x) + 1.5708f
@@ -326,7 +331,7 @@ internal object RuedoCirculo {
         drawPath(TrazoArcontes.suave(surco.map { CamCirculo.p(it) }), lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.45f), style = Stroke(0.8f, cap = StrokeCap.Round))
         drawPath(TrazoArcontes.suave(lomo.map { CamCirculo.p(it) }), v.c(cima, lerp(propio, Color.White, 0.15f), V3(hacia.x, 0.8f, hacia.z)).copy(alpha = 0.7f), style = Stroke(0.6f, cap = StrokeCap.Round))
         // Las dos rayas del tejido, a lo largo, siguiendo el bombeo.
-        for (s in listOf(-0.3f, 0.3f)) {
+        if (rayas) for (s in listOf(-0.3f, 0.3f)) {
             val raya = (-2..2).map { q -> val r = q / 2f; cima + b * (ancho * s * 0.8f) + a * (largo * 0.42f * r) + V3(0f, -0.008f * r * r, 0f) }
             drawPath(TrazoArcontes.suave(raya.map { CamCirculo.p(it) }), lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.3f).copy(alpha = 0.6f), style = Stroke(0.6f))
         }
@@ -351,23 +356,44 @@ internal object RuedoCirculo {
         }
         if (deshechas) {
             val az = Azar(3131L)
-            repeat(7) {
-                val a = CamCirculo.p(w + V3(az.entre(-0.1f, 0.1f), 0.03f, az.entre(-0.05f, 0.05f)))
-                val b = CamCirculo.p(w + V3(az.entre(-0.7f, -0.2f), 0.004f, az.entre(-0.1f, 0.5f)))
-                val m = Offset((a.x + b.x) / 2f + az.entre(-6f, 6f), (a.y + b.y) / 2f + az.entre(-2f, 3f))
-                drawPath(TrazoArcontes.suave(listOf(a, m, b)), v.c(w, ColorCirculo.MANTO_AZUL, ARRIBA), style = Stroke(0.6f))
+            // Los hilos sueltos: flojos, en bucles por el suelo (no varas), finos.
+            repeat(4) {
+                val ini = w + V3(az.entre(-0.08f, 0.08f), 0.02f, az.entre(-0.04f, 0.04f))
+                val dir = V3(az.entre(-0.9f, -0.3f), 0f, az.entre(-0.2f, 0.7f)).unidad(); val lado = V3(-dir.z, 0f, dir.x)
+                val largo = az.entre(0.3f, 0.6f)
+                val puntos = (0..6).map { k ->
+                    val t = k / 6f
+                    ini + dir * (largo * t) + lado * (0.05f * sin(t * 9f + it * 1.7f)) + V3(0f, -0.016f * t, 0f)
+                }
+                drawPath(TrazoArcontes.suave(puntos.map { CamCirculo.p(it) }), v.c(w, ColorCirculo.MANTO_AZUL, ARRIBA).copy(alpha = 0.8f), style = Stroke(0.4f))
             }
         }
     }
 
     /** Lo de nuestro sitio: el zurrón del viaje, las noches que vuelve; y la tabla con las hojas, desde que lee él. */
     private fun DrawScope.nuestroSitio(v: VistaCirculo) {
-        if (CirculoArcontes.zurron(v.m)) {
-            vasija(v, ZURRON, listOf(0f to 0.14f, 0.1f to 0.13f, 0.15f to 0.08f), lerp(ColorCirculo.CUERO, ColorCirculo.MANTO_PARDO, 0.3f))
-            val a = CamCirculo.p(ZURRON + V3(-0.12f, 0.12f, 0f)); val b = CamCirculo.p(ZURRON + V3(0.3f, 0.004f, 0.25f))
-            drawPath(TrazoArcontes.suave(listOf(a, Offset((a.x + b.x) / 2f, maxOf(a.y, b.y) + 3f), b)), v.c(ZURRON, ColorCirculo.CUERO, ARRIBA), style = Stroke(1f))
-        }
+        if (CirculoArcontes.zurron(v.m)) zurron(v)
         with(ObjetosCirculo) { objetos(v) }
+    }
+
+    /**
+     * El zurrón del viaje, tumbado en nuestra estera: un bulto de cuero blando (no una caja), con la solapa que cae por
+     * delante, su botón de hueso y la correa suelta por el suelo.
+     */
+    private fun DrawScope.zurron(v: VistaCirculo) {
+        val cuero = lerp(ColorCirculo.CUERO, ColorCirculo.MANTO_PARDO, 0.35f)
+        mantoDoblado(v, ZURRON, cuero, rayas = false)
+        val k = CamCirculo.k(ZURRON)
+        // La solapa: media luna más oscura por el lado de quien mira, con su canto claro.
+        val cima = ZURRON + V3(0f, 0.08f, 0f)
+        val hacia = (V3(CamCirculo.CU, 0f, CamCirculo.CV) - ZURRON).let { V3(it.x, 0f, it.z) }.unidad(); val lado = V3(-hacia.z, 0f, hacia.x)
+        val solapa = (0..8).map { i -> val a = i / 8f * 3.1416f; cima + lado * (0.11f * cos(a)) + hacia * (0.03f + 0.07f * sin(a)) + V3(0f, -0.035f * sin(a), 0f) }
+        drawPath(TrazoArcontes.suave(solapa.map { CamCirculo.p(it) }, cerrar = true, tension = 0.4f), v.c(cima, lerp(cuero, ColorCirculo.HOLLIN, 0.3f), V3(hacia.x, 0.5f, hacia.z)))
+        drawPath(TrazoArcontes.suave(solapa.drop(1).dropLast(1).map { CamCirculo.p(it) }), v.c(cima, lerp(cuero, ColorCirculo.CAL, 0.2f), V3(hacia.x, 0.5f, hacia.z)).copy(alpha = 0.6f), style = Stroke(0.5f))
+        drawCircle(v.c(cima, ColorCirculo.CAL, PiezasCirculo.A_QUIEN_MIRA), 0.012f * k, CamCirculo.p(cima + hacia * 0.1f + V3(0f, -0.035f, 0f)))
+        // La correa, floja, del zurrón al suelo.
+        val a = CamCirculo.p(ZURRON + lado * 0.16f + V3(0f, 0.05f, 0f)); val b = CamCirculo.p(ZURRON + lado * 0.3f + hacia * 0.22f)
+        drawPath(TrazoArcontes.suave(listOf(a, Offset((a.x + b.x) / 2f, maxOf(a.y, b.y) + 2f), b)), v.c(ZURRON, lerp(ColorCirculo.CUERO, ColorCirculo.HOLLIN, 0.2f), ARRIBA), style = Stroke(0.9f, cap = StrokeCap.Round))
     }
 
     // ---------------------------------------------------------------- La lámpara
@@ -396,7 +422,8 @@ internal object RuedoCirculo {
             }
             else -> {
                 lampara(v, b + V3(0f, 0.03f, 0f))
-                vasija(v, CUENCO_DE_TAPAR, listOf(0f to 0.05f, 0.04f to 0.08f, 0.06f to 0.085f), lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.3f), boca = lerp(ColorCirculo.BARRO, ColorCirculo.HOLLIN, 0.3f))
+                // El cuenco de taparla, boca abajo a mano (bajo: su sombra no cruza el cuarto).
+                vasija(v, CUENCO_DE_TAPAR, PERFIL_CUENCO_DE_TAPAR, lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.3f))
             }
         }
     }

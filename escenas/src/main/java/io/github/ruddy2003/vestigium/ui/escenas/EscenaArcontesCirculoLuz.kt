@@ -123,13 +123,16 @@ internal object LuzCirculo {
      */
     fun DrawScope.aire(v: VistaCirculo) {
         val f = CamCirculo.p(v.llama)
+        val niebla = v.m.ficha.clima == io.github.ruddy2003.vestigium.vidas.Clima.NIEBLA
         if (v.fuerza > 0.5f) {
-            resplandor(f, 70f, 0.42f * v.fuerza, ColorCirculo.LUZ)
+            // Con niebla el aire del cuarto está húmedo: el halo se abre y todo se vela un poco.
+            resplandor(f, if (niebla) 120f else 70f, (if (niebla) 0.5f else 0.42f) * v.fuerza, ColorCirculo.LUZ)
             resplandor(f, 16f, 0.7f * v.fuerza, Color(0xFFFFE0A0))
         }
+        if (niebla) drawRect(lerp(v.penumbra(V3(2f, 1.2f, 1.5f)), Color.White, 0.25f).copy(alpha = 0.12f))
         val centro = if (v.fuerza > 0.5f) Offset((f.x + 200f) / 2f, (f.y + 150f) / 2f) else Offset(200f, 140f)
         drawRect(Brush.radialGradient(0f to Color.White, 0.55f to Color(0xFFF2ECEE), 1f to Color(0xFF8C8098), center = centro, radius = 290f), blendMode = BlendMode.Multiply)
-        grano(v.azar("grano"), 0.7f)
+        grano(v.azar("grano"), 0.4f)
     }
 
     // ---------------------------------------------------------------- Lo vivo
