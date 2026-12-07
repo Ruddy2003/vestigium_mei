@@ -31,7 +31,7 @@ internal object BarcasArcontes {
     class Hueco(val centro: Offset, val largo: Float, val giro: Float, val vela: Color)
 
     val HUECOS = listOf(
-        Hueco(Offset(217f, 138.4f), 23f, 0.26f, ColorArcontes.VELA_PARDA),
+        Hueco(Offset(212.5f, 140.6f), 23f, 0.26f, ColorArcontes.VELA_PARDA),
         Hueco(Offset(193f, 148f), 31f, -0.13f, ColorArcontes.VELA_OCRE),
         Hueco(Offset(172f, 157.5f), 38f, 0.2f, ColorArcontes.VELA_ROJA),
         Hueco(Offset(182f, 172f), 46f, -0.2f, ColorArcontes.VELA_PARDA),

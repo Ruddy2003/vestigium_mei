@@ -368,7 +368,7 @@ internal object EscenaArcontes : EscenaVida {
         if (h < v.start || h >= v.endInclusive) return null
         val fuerza = ((h - v.start + 0.34f) / 0.5f).coerceIn(0f, 1f) * ((v.endInclusive - h) / 0.34f).coerceIn(0f, 1f)
         val agua = id in SOBRE_EL_AGUA
-        val pie = if (agua) Offset(276f, 141f) else Offset(229f, 134.5f)              // en la orilla, al pie de la torre: lejos de las barcas
+        val pie = if (agua) Offset(276f, 141f) else Offset(230f, 133.6f)              // en la orilla, al pie de la torre: lejos de las barcas
         return Figura(id, if (agua) DondeFigura.AGUA else DondeFigura.ORILLA, pie, 8.6f, fuerza.coerceAtLeast(0.35f), id == "orilla_30")
     }
 
