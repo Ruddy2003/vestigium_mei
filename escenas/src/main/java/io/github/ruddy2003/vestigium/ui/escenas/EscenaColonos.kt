@@ -78,6 +78,8 @@ internal object ColorColonos {
  */
 internal object EscenaColonos : EscenaVida {
     override val vidas = listOf("colona")
+    /** La franja del fondo del teléfono ([franjaFondo]): la plaza con la fogata, el poste de la campana con la antena y, de noche, sus bombillas. */
+    override val franjaFondo: Float get() = 0.55f
 
     // ---------------------------------------------------------------- Dónde está
 

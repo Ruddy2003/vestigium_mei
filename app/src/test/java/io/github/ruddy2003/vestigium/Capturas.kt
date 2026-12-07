@@ -3319,4 +3319,16 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("barcas_fuera", "2028-03-01", listOf(13.0, 21.0)),         // el arco barcas: las barcas de fuera en fila y, de noche, sus fuegos
         Triple("objeto_grande", "2027-05-06", listOf(13.0, 20.0)),        // un objeto grande (el ánfora) en cada cuadro: junto a la piedra de abrir y junto al poyo del cuarto
     ),
+    // Ruth (Colonos, tanda S19): El Remanso desde el escalón de su casa, en lo alto del pueblo: la plaza con la fogata y el poste de la campana, la milpa y el muro de tablas en diagonal, con el llano detrás.
+    "colona" to listOf(
+        Triple("remanso", "2027-07-16", HORAS_CUADRO),                    // un día normal de verano, despejado con nubes altas: el hueco del muro con el carro volcado, la milpa a medio crecer y, de noche, las tres bombillas y la fogata en brasas
+        Triple("tablas_nuevas", "2028-09-13", listOf(13.0)),              // el hueco cerrado con tablas de pino claro, la torre del agua a medio hacer y un objeto grande (la escopeta)
+        Triple("muro_arde", "2029-08-02", listOf(13.0, 21.0)),            // el asedio: los saqueadores prenden fuego al muro del este, con su humo de día y su lumbre de noche
+        Triple("quemado", "2029-08-04", listOf(21.0)),                    // el asedio tras el incendio: las tablas negras, ni una luz dentro (el farol del día, apagado) y, en el llano, el collar de hogueras de los saqueadores
+        Triple("encierro", "2030-01-25", listOf(13.0, 21.0)),             // el encierro en la nieve, nevando: el hoyo de la puerta y, de noche, una sola bombilla
+        Triple("auxilio", "2027-06-08", listOf(13.0)),                    // el auxilio, provisional: El Remanso sin ella, con la puerta atrancada y sin nada suyo en el escalón
+        Triple("canciones", "2027-06-21", listOf(21.0)),                  // la noche de las canciones: la fogata grande y las sillas en corro
+        Triple("cosecha", "2027-09-15", listOf(13.0)),                    // la cosecha del maíz y de las calabazas: la milpa a medio cortar y los costales a la puerta de la troje
+        Triple("piedra", "2030-09-14", listOf(13.0)),                     // el muro de piedra a medio hacer sobre lo quemado y la torre del agua terminada
+    ),
 )
