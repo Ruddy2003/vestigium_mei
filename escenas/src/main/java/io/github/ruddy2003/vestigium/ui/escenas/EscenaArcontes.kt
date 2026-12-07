@@ -535,7 +535,7 @@ internal object EscenaArcontes : EscenaVida {
 
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        add(Ancla(TipoAncla.MIRADOR, 326f, 258f))                                  // en las losas del espigón, a la derecha del noray, mirando el lago
+        add(Ancla(TipoAncla.MIRADOR, 326f, 258f))                                  // en el bloque a ras del muelle, a la derecha del noray, mirando el lago
         add(Ancla(TipoAncla.OBJETO, if (ObjetosArcontes.esGrande(m)) 188f else 132f, PISO_GATO))
         add(Ancla(TipoAncla.ABRIGO, 80f, PISO_GATO))                               // junto al brocal de la tina del rincón y los sacos
     }

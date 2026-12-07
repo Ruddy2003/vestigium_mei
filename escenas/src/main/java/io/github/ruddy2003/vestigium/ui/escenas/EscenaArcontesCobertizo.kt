@@ -202,29 +202,35 @@ internal object CobertizoArcontes {
     }
 
     /**
-     * El manto de lana teñida de añil, tendido a secar desde el alero entre los dos vanos: cae en pliegues, con su orla de
-     * dos rayas granates cerca del borde, y un poco de tela que vuelve sobre las tejas. Con lluvia o tormenta, recogido.
+     * El manto de lana teñida de añil, echado de través sobre el alero a secar: más ancho que alto, con el borde en
+     * diagonal y la punta de la derecha más larga (sobre el vano), con pliegues sesgados, su orla de dos rayas granates y la mitad de atrás tendida sobre
+     * las tejas. Con lluvia o tormenta, recogido.
      */
     private fun DrawScope.manto(v: VistaArcontes, p: Pincel, lejos: Float) {
         if (EscenaArcontes.provisional(v.m) || v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA) return
-        val a = FI + U * (4.2f * 0.405f) - W * 0.04f; val b = FI + U * (4.2f * 0.525f) - W * 0.04f
-        val bajo = 1.02f
-        val arriba0 = en(a, ALERO - 0.02f); val arriba1 = en(b, ALERO - 0.02f)
-        val n = 6
-        val borde = (0..n).map { i -> val t = i / n.toFloat(); en(entre(a, b, t), bajo + 0.06f * sin(i * 2.1f + 0.6f) + if (i % 2 == 0) 0.04f else 0f) }
-        val forma = Path().apply { moveTo(arriba0.x, arriba0.y); lineTo(arriba1.x, arriba1.y); lineTo(borde.last().x, borde.last().y); for (i in n - 1 downTo 0) lineTo(borde[i].x, borde[i].y); close() }
+        // A lo largo de la fachada (s, de 0 a 1), a la altura z y k metros tejado arriba.
+        fun f(s: Float, z: Float, k: Float = 0f) = en(FI + U * (4.2f * s) - W * 0.04f + W * k, z + (CUMBRE - ALERO) / 1.3f * k)
+        val s0 = 0.29f; val s1 = 0.62f; val n = 8
+        val caida = floatArrayOf(0.17f, 0.2f, 0.25f, 0.29f, 0.36f, 0.42f, 0.52f, 0.66f, 0.74f)
+        val arriba = (0..n).map { i -> f(s0 + (s1 - s0) * i / n, ALERO - 0.02f) }
+        val borde = (0..n).map { i -> f(s0 + (s1 - s0) * i / n, ALERO - caida[i] + 0.035f * sin(i * 2.3f + 0.4f)) }
+        val forma = cerrado(arriba + borde.reversed())
         val tela = ColorArcontes.ANIL
-        drawPath(forma, Brush.verticalGradient(listOf(p.frente(lerp(tela, ColorArcontes.LINO, 0.08f), lejos), p.frente(tela, lejos), p.sombra(tela, lejos)), arriba0.y, borde[0].y))
+        // Lo de atrás, tendido sobre las tejas: le da el cielo.
+        val tejado = cerrado(listOf(f(s0 + 0.01f, ALERO), f(s1 - 0.01f, ALERO), f(s1 - 0.05f, ALERO, 0.34f), f(s0 + 0.04f, ALERO, 0.3f)))
+        drawPath(tejado, p.arriba(lerp(tela, ColorArcontes.LINO, 0.1f), lejos))
+        drawLine(p.medio(ColorArcontes.GRANATE, lejos).a(0.9f), f(s0 + 0.045f, ALERO, 0.26f), f(s1 - 0.055f, ALERO, 0.3f), 0.7f)
+        drawPath(forma, Brush.verticalGradient(listOf(p.frente(lerp(tela, ColorArcontes.LINO, 0.08f), lejos), p.frente(tela, lejos), p.sombra(tela, lejos)), arriba[0].y, borde[n].y))
         clipPath(forma) {
-            for (i in 1 until n) {                                                   // los pliegues: un hueco en sombra y un lomo al sol
-                val t = i / n.toFloat(); val top = Offset(arriba0.x + (arriba1.x - arriba0.x) * t, arriba0.y + (arriba1.y - arriba0.y) * t)
-                drawLine(p.sombra(tela, lejos).a(0.55f), top + Offset(0.2f, 2f), borde[i] + Offset(0.4f, 0f), 0.9f)
-                drawLine(p.luz(tela, lejos).a(0.35f), top + Offset(1.1f, 2f), borde[i] + Offset(1.3f, 0f), 0.5f)
+            for (i in 1 until n) {                                                   // los pliegues, sesgados hacia la punta que cae
+                val sesgo = Offset(0.25f * i, 0f)
+                drawLine(p.sombra(tela, lejos).a(0.55f), arriba[i] + Offset(0.2f, 1.5f), borde[i] + sesgo + Offset(0.4f, 0f), 0.9f)
+                drawLine(p.luz(tela, lejos).a(0.35f), arriba[i] + Offset(1.1f, 1.5f), borde[i] + sesgo + Offset(1.3f, 0f), 0.5f)
             }
-            for (o in listOf(2.2f, 3.4f)) drawPath(suave(borde.map { it + Offset(0f, -o) }), p.medio(ColorArcontes.GRANATE, lejos).a(0.9f), style = Stroke(0.7f))     // la orla
+            for (o in listOf(1.9f, 2.8f)) drawPath(suave(borde.map { it + Offset(0f, -o) }), p.medio(ColorArcontes.GRANATE, lejos).a(0.8f), style = Stroke(0.5f))     // la orla
         }
-        drawLine(p.arriba(lerp(tela, ColorArcontes.LINO, 0.15f), lejos), arriba0 + Offset(-0.3f, -0.6f), arriba1 + Offset(0.3f, -0.6f), 1.4f, StrokeCap.Round)    // lo que vuelve sobre las tejas
-        if (v.noche > 0.4f) drawPath(forma, ColorArcontes.CIELO_ANTIGUO.a(0.35f * v.noche))
+        drawLine(p.arriba(lerp(tela, ColorArcontes.LINO, 0.15f), lejos), arriba[0] + Offset(-0.3f, -0.4f), arriba[n] + Offset(0.3f, -0.4f), 1.2f, StrokeCap.Round)    // el lomo sobre el canto del alero
+        if (v.noche > 0.4f) { drawPath(forma, ColorArcontes.CIELO_ANTIGUO.a(0.35f * v.noche)); drawPath(tejado, ColorArcontes.CIELO_ANTIGUO.a(0.3f * v.noche)) }
     }
 
     /** Las gaviotas posadas en el caballete, de día: el cuerpo blanco, el ala gris, la cabeza al viento. */
