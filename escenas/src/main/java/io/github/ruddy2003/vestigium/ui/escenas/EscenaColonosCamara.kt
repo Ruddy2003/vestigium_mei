@@ -303,7 +303,28 @@ internal class MiradaColonos(val m: Momento, ligera: Boolean = false) {
         val pin = if (calida > 0.01f) p.con(calida) else p
         val base = pin.por(propio, t, lejos)
         val calor = 0.2f * dia * (-t).coerceIn(0f, 1f) * (1f - 0.5f * lejos)
-        return if (calor <= 0.005f) base else lerp(base, l.tono(lerp(propio, rebote, 0.55f), lejos), calor)
+        val tibia0 = if (calor <= 0.005f) base else lerp(base, l.tono(lerp(propio, rebote, 0.55f), lejos), calor)
+        // De noche, la lumbre de la fogata **toca** lo que alumbra (la cara de las casas, el muro, la panza del tanque, los
+        // animales): su color propio bajo la luz naranja, más cuanto más le llega.
+        val fuego = if (calida > 0.01f && noche > 0.05f) (0.8f * calida * noche).coerceAtMost(0.82f) else 0f
+        val tibia = if (fuego <= 0f) tibia0 else lerp(tibia0, Color((propio.red * 1.3f * LUMBRE.red).coerceAtMost(1f), (propio.green * 1.08f * LUMBRE.green).coerceAtMost(1f), (propio.blue * 0.8f * LUMBRE.blue).coerceAtMost(1f), propio.alpha), fuego)
+        // A la hora dorada, lo que mira al sol bajo se dora (con su mismo valor, sin irse a crema).
+        val oro = if (ocaso > 0.02f && t > 0f) 0.25f * ocaso * t.coerceAtMost(1f) * (1f - 0.6f * lejos) else 0f
+        return if (oro <= 0.005f) tibia else lerp(tibia, dorado(tibia), oro)
+    }
+
+    /** El color [c] llevado al oro de la tarde con el mismo valor (y nunca más claro que un dorado medio). */
+    fun dorado(c: Color): Color {
+        val y = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
+        val f = minOf(y, 0.62f) * 0.97f / Y_ORO
+        return Color((ORO.red * f).coerceIn(0f, 1f), (ORO.green * f).coerceIn(0f, 1f), (ORO.blue * f).coerceIn(0f, 1f), c.alpha)
+    }
+
+    private companion object {
+        /** El oro de la tarde: un dorado medio, tostado. */
+        val ORO = Color(0xFFC88A44)
+        val Y_ORO = 0.3f * ORO.red + 0.59f * ORO.green + 0.11f * ORO.blue
+        val LUMBRE = ColorColonos.LUMBRE
     }
 
     private fun gris(c: Color): Color { val y = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue; return Color(y, y, y, c.alpha) }

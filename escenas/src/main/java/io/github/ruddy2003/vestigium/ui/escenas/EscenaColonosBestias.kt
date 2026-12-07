@@ -117,8 +117,9 @@ internal object BestiasColonos {
         val lejos = CamaraColonos.lejos(b.z)
         val enSombra = v.tarde && plaza(b.z) + b.alto * 0.6f < CamaraColonos.sombraDeLaCasa(b.x, b.z, v.sol)
         val luzX = if (lumbre > 0.15f) (if (ClaroColonos.FOGATA.x < b.x) -1f else 1f) else (v.sol.dir.x * 2f).coerceIn(-1f, 1f)
-        fun cara(n: V3) = if (enSombra) v.caraEnSombra(c, n, lejos, lumbre) else v.cara(c, n, lejos, lumbre)
-        val luz = cara(V3(0.6f * luzX, 0.8f, -0.4f)); val costado = cara(V3(0.2f * luzX, 0.1f, -1f)); val vientre = cara(V3(-0.3f * luzX, -1f, -0.4f))
+        // La lumbre, del lado del fuego: toda en el lado de la luz, menos en el costado y casi nada en el vientre.
+        fun cara(n: V3, f: Float) = if (enSombra) v.caraEnSombra(c, n, lejos, lumbre * f) else v.cara(c, n, lejos, lumbre * f)
+        val luz = cara(V3(0.6f * luzX, 0.8f, -0.4f), 1.1f); val costado = cara(V3(0.2f * luzX, 0.1f, -1f), 0.7f); val vientre = cara(V3(-0.3f * luzX, -1f, -0.4f), 0.25f)
         val bajo = !v.sol.luna && !enSombra && v.sol.dir.y < 0.45f && v.sol.fuerza > 0.2f
         val filo = if (bajo) lerp(v.l.solColor, Color.White, 0.45f) else if (lumbre > 0.25f) lerp(C.LUMBRE, Color.White, 0.3f) else null
         return Tonos(lerp(luz, costado, 0.15f), costado, lerp(vientre, C.NEGRA, 0.2f), lerp(costado, C.NEGRA, 0.32f), filo, luzX)
@@ -156,10 +157,13 @@ internal object BestiasColonos {
      */
     private fun DrawScope.mula(v: MiradaColonos, b: Bestia) {
         val m = Marco(p(b.x, plaza(b.z), b.z), CamaraColonos.k(b.z), b.mira)
-        val t = tonos(v, b, MULA)
-        val crin = tonos(v, b, CRIN); val harina = tonos(v, b, HARINA)
-        // Las patas del lado lejano, más oscuras (la de atrás, un poco adelantada; la de delante, recta).
-        pata(m, -0.5f, 0.95f, -0.42f, 0f, 0.17f, t.lejos, rodilla = 0.06f); pata(m, 0.48f, 0.92f, 0.56f, 0f, 0.15f, t.lejos)
+        // A la hora dorada, la mula se recorta **más oscura que la plaza** al sol que tiene detrás.
+        val oscura = 0.45f * v.ocaso
+        val t = tonos(v, b, lerp(MULA, C.NEGRA, oscura))
+        val crin = tonos(v, b, lerp(CRIN, C.NEGRA, oscura)); val harina = tonos(v, b, lerp(HARINA, C.NEGRA, oscura))
+        // Las patas del lado lejano, más oscuras (la de atrás, un poco adelantada; la de delante, recta): patas de mula,
+        // gruesas arriba (el muslo y el antebrazo) y delgadas en la caña.
+        pata(m, -0.5f, 0.95f, -0.42f, 0f, 0.25f, t.lejos, rodilla = 0.06f); pata(m, 0.48f, 0.92f, 0.56f, 0f, 0.22f, t.lejos)
         // La cola, colgando del anca, con su mechón.
         drawPath(poligono(m.q(-0.88f, 1.3f), m.q(-0.8f, 1.32f), m.q(-0.92f, 0.6f), m.q(-1.02f, 0.62f)), crin.costado)
         // El cuerpo, **una sola silueta** (el anca redonda, el lomo que se hunde, la cruz, el pecho y la panza), con la luz
@@ -200,8 +204,8 @@ internal object BestiasColonos {
         // El vientre y la cara de dentro de las patas, harinosos, en sombra.
         drawPath(ovalo(m, 0.05f, 0.76f, 0.38f, 0.07f), harina.vientre)
         // Las patas del lado cercano: la de atrás descansa, con el casco de punta.
-        pata(m, -0.55f, 0.96f, -0.66f, 0.04f, 0.2f, lerp(t.costado, t.vientre, 0.35f), rodilla = -0.08f)
-        pata(m, 0.45f, 0.9f, 0.48f, 0f, 0.16f, lerp(t.costado, t.vientre, 0.35f))
+        pata(m, -0.55f, 0.96f, -0.66f, 0.04f, 0.28f, lerp(t.costado, t.vientre, 0.35f), rodilla = -0.08f)
+        pata(m, 0.45f, 0.9f, 0.48f, 0f, 0.24f, lerp(t.costado, t.vientre, 0.35f))
         // El filo de luz en el lomo (sol bajo o la lumbre).
         t.filo?.let {
             val lado = if (t.luzX * b.mira < 0f) -1f else 1f

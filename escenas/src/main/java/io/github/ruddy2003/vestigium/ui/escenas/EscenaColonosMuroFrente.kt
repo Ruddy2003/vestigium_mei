@@ -45,21 +45,22 @@ internal object MuroFrenteColonos {
     }
 
     /**
-     * Los tramos, de izquierda a derecha. A la vista entera (entre la casa común y las trojes, de s ≈ 10.4 a 17.5): las
-     * dos puertas de coche, las tablas de pino que cierran el hueco (con el andador y su escalera), el portón, la puerta
-     * azul y la lámina con óxido; la caja de camión, la más alta, asoma sobre los techos de las trojes.
+     * Los tramos, de izquierda a derecha. A la vista entera, en el claro del centro (entre la torre y las trojes): **las dos
+     * puertas de coche**, que la torre ya no tapa, el portón, la puerta azul y la lámina con óxido; a la izquierda, detrás de
+     * las patas de la torre (que no existe hasta 2028), las tablas de pino que cierran el hueco, con el andador y su escalera;
+     * la caja de camión, la más alta, asoma sobre los techos de las trojes.
      */
     val TRAMOS = listOf(
         Tramo(0f, 4.0f, Tipo.TABLAS, 2.45f, false, false, 9),
         Tramo(4.0f, 7.4f, Tipo.LAMINA, 2.2f, false, false, 8),
         Tramo(7.4f, 10.4f, Tipo.CAJA_CAMION, 2.95f, false, false, 6),
-        Tramo(10.4f, 12.0f, Tipo.PUERTA_COCHE, 2.1f, true, false, 2),
-        Tramo(12.0f, 13.4f, Tipo.TABLAS, 2.6f, true, true, 0),
-        Tramo(13.4f, 15.2f, Tipo.PORTON, 2.75f, false, false, -1),
-        Tramo(15.2f, 16.1f, Tipo.PUERTA_AZUL, 2.2f, false, false, 1),
-        Tramo(16.1f, 17.9f, Tipo.LAMINA, 2.4f, false, false, 3),
-        Tramo(17.9f, 21.0f, Tipo.CAJA_CAMION, 2.95f, false, false, 4),
-        Tramo(21.0f, 24.4f, Tipo.TABLAS, 2.75f, false, false, 5),
+        Tramo(10.4f, 11.7f, Tipo.TABLAS, 2.6f, true, true, 0),
+        Tramo(11.7f, 13.3f, Tipo.PUERTA_COCHE, 2.1f, true, false, 1),
+        Tramo(13.3f, 14.9f, Tipo.PORTON, 2.75f, false, false, -1),
+        Tramo(14.9f, 15.8f, Tipo.PUERTA_AZUL, 2.2f, false, false, 2),
+        Tramo(15.8f, 17.6f, Tipo.LAMINA, 2.4f, false, false, 3),
+        Tramo(17.6f, 20.7f, Tipo.CAJA_CAMION, 2.95f, false, false, 4),
+        Tramo(20.7f, 24.4f, Tipo.TABLAS, 2.75f, false, false, 5),
         Tramo(24.4f, 28.1f, Tipo.LAMINA, 2.3f, false, false, 7),
     )
     private const val CON_PIEDRA = 10
@@ -123,12 +124,10 @@ internal object MuroFrenteColonos {
     /** El color del material [c] en la cara de dentro del muro, en [s] (con la lumbre de la fogata que le llegue). */
     private fun pinta(v: MiradaColonos, c: Color, s: Float, lumbre: Float = 0f): Color {
         val base = v.cara(c, CamaraColonos.MURO_DENTRO, CamaraColonos.lejos(CamaraColonos.muro(s).y), lumbre)
-        // A la hora dorada, el muro de frente al sol bajo se enciende de oro contra el llano que se apaga.
-        return if (v.ocaso <= 0.02f) base else lerp(base, v.l.tono(lerp(lerp(c, ORO, 0.7f), v.l.solColor, 0.2f)), 0.88f * v.ocaso)
+        // A la hora dorada, el muro de frente al sol bajo se calienta: dorado medio (no crema), más cálido que el llano
+        // verdoso de detrás, sin pasar de su valor.
+        return if (v.ocaso <= 0.02f) base else lerp(base, v.dorado(base), 0.4f * v.ocaso)
     }
-
-    /** El oro de la tarde en la madera y la lámina del muro. */
-    private val ORO = Color(0xFFF0BC74)
 
     /**
      * La lumbre de la fogata en el muro: un charco de luz cálida en los tramos de enfrente del fuego, que se apaga hacia los
@@ -162,6 +161,7 @@ internal object MuroFrenteColonos {
         clipPath(forma) {
             materia(v, t, hecho, alto, luz, lumbre, az)
             sombraDeLaCasa(v, t, alto, propio(t, hecho))
+            pie(v, t, alto)
         }
         canto(v, t, hecho, alto)
         if (hecho == Hecho.ARDIENDO) fuego(v, t, alto, az)
@@ -313,9 +313,23 @@ internal object MuroFrenteColonos {
     /** El canto de arriba: la luz que lo roza (a contraluz por la mañana, un filo encendido) y, con nieve, su copete. */
     private fun DrawScope.canto(v: MiradaColonos, t: Tramo, hecho: Hecho, alto: Float) {
         if (hecho == Hecho.QUEMADO) return
-        val filo = if (v.sol.luna) 0f else v.sol.fuerza * (if (v.sol.dir.z > 0.1f) 0.9f else 0.35f)
+        val filo = if (v.sol.luna) 0f else v.sol.fuerza * (if (v.sol.dir.z > 0.1f) 0.9f else 0.35f + 0.45f * v.ocaso)
         if (filo > 0.05f) drawLine(lerp(v.l.tono(Color(0xFFFFE6B8)), v.l.solColor, 0.3f).copy(alpha = (0.8f * filo).coerceIn(0f, 1f)), enMuro(t.s0, alto + 0.02f), enMuro(t.s1, alto + 0.02f), 1.1f)
         if (v.nieve > 0.2f) drawPath(cuadro(t.s0, t.s1, alto, alto + 0.12f * v.nieve), v.l.tono(C.NIEVE))
+    }
+
+    /**
+     * El pie del muro, en sombra: la tierra que le sube y lo que tiene delante le quitan la luz del medio metro de abajo
+     * (azul pizarra, fría, sobre todo con el sol bajo de la tarde, cuando el resto del muro se dora); así el muro se
+     * asienta en la plaza y se separa del llano por su base.
+     */
+    private fun DrawScope.pie(v: MiradaColonos, t: Tramo, alto: Float) {
+        val cuanto = (0.3f + 0.4f * v.ocaso) * v.dia * (1f - 0.5f * v.nieve)
+        if (cuanto < 0.02f) return
+        val frio = lerp(CamaraColonos.SOMBRA, C.NEGRA, 0.35f)
+        val h = (0.75f + 0.3f * v.ocaso).coerceAtMost(alto)
+        val a = enMuro(t.medio, h).y; val b = enMuro(t.medio, 0f).y
+        drawPath(cuadro(t.s0, t.s1, 0f, h), Brush.verticalGradient(0f to frio.copy(alpha = 0f), 0.55f to frio.copy(alpha = 0.32f * cuanto), 1f to frio.copy(alpha = 0.62f * cuanto), startY = a, endY = b))
     }
 
     /** La sombra de la casa de Ruth en la cara del muro, por la tarde: sube del pie hasta lo que le toque. */
@@ -363,17 +377,17 @@ internal object MuroFrenteColonos {
         val sol = v.sol.t(CamaraColonos.MURO_DENTRO) > 0f && !v.sol.luna
         val delHueco = TRAMOS.first { it.enHueco }
         if (hecho(v.m, delHueco) == Hecho.NADA) return
-        for (t in listOf(delHueco)) {
+        for (t in TRAMOS.filter { it.quemable }) {
             val muroAlto = alto(v.m, t); if (muroAlto < 1.6f) continue
-            // Su sombra en el muro, debajo (cuando el sol da en la cara de dentro).
-            if (sol) drawPath(cuadro(t.s0, t.s1, alto - 0.4f, alto), Color(0xFF1C1820).copy(alpha = 0.25f * v.sol.fuerza))
+            // Su sombra en el muro, debajo (cuando el sol da en la cara de dentro): más honda con el sol bajo de la tarde.
+            if (sol) drawPath(cuadro(t.s0, t.s1, alto - 0.55f, alto), Brush.verticalGradient(listOf(Color(0xFF1C1820).copy(alpha = (0.3f + 0.25f * v.ocaso) * v.sol.fuerza), Color(0xFF1C1820).copy(alpha = 0f)), enMuro(t.medio, alto).y, enMuro(t.medio, alto - 0.55f).y))
             drawPath(cuadro(t.s0, t.s1, alto, alto + 0.06f, dentro), lerp(arriba, Color.White, 0.08f))
             drawPath(cuadro(t.s0, t.s1, alto - 0.14f, alto, dentro), frente)
             var s = t.s0 + 0.4f
             while (s < t.s1) { drawPath(cuadro(s, s + 0.1f, 0f, alto - 0.14f, dentro), lerp(frente, C.NEGRA, 0.25f)); s += 2.1f }
         }
-        // La escalera, a la izquierda del portón: dos largueros apoyados en el andador y cinco peldaños.
-        val e = PORTON.s0 - 0.55f
+        // La escalera, a la izquierda del hueco cerrado: dos largueros apoyados en el andador y cinco peldaños.
+        val e = delHueco.s0 + 0.35f
         val pie0 = enMuro(e, 0f, 1.9f); val pie1 = enMuro(e + 0.45f, 0f, 1.9f)
         val tope0 = enMuro(e, alto + 0.7f, 0.95f); val tope1 = enMuro(e + 0.45f, alto + 0.7f, 0.95f)
         val larguero = v.cara(lerp(C.TABLA, C.PINO, 0.3f), V3(0f, 0.2f, -1f), 0.05f, lumbre)

@@ -43,13 +43,16 @@ internal object ClaroColonos {
     /** La tierra roja de la plaza, al sol. */
     val ROJA = lerp(lerp(C.TIERRA, C.LADRILLO, 0.5f), C.ESPIGA, 0.15f)
 
-    /** El trozo de milpa, abajo a la derecha, con los surcos hacia el muro: de x0 a x1 y de z0 a z1. */
-    const val MILPA_X0 = 4.3f
-    const val MILPA_X1 = 7.4f
-    const val MILPA_Z0 = 6.95f
-    const val MILPA_Z1 = 8.45f
+    /**
+     * La milpa, abajo a la derecha, con los surcos hacia el muro y las trojes al fondo: de x0 a x1 y de z0 a z1 (su pie de
+     * delante queda bajo el borde del patio; sigue más allá del lienzo, a la derecha).
+     */
+    const val MILPA_X0 = 3.8f
+    const val MILPA_X1 = 9.8f
+    const val MILPA_Z0 = 6.7f
+    const val MILPA_Z1 = 8.5f
     /** Los surcos: el primero y lo que los separa. */
-    private const val SURCO_X = 4.5f
+    private const val SURCO_X = 3.95f
     private const val SURCO_PASO = 0.62f
 
     /**
@@ -73,7 +76,9 @@ internal object ClaroColonos {
         val d = v.sol.dir
         val haciaElSol = if (v.sol.luna) arriba else { val x = d.x * 0.75f; val z = d.z * 0.75f; val n = kotlin.math.sqrt(x * x + 1f + z * z); V3(x / n, 1f / n, z / n) }
         val claro = if (v.sol.luna) 0f else (0.12f + 0.5f * (1f - d.y).coerceIn(0f, 1f)) * v.dia * v.sol.fuerza.coerceAtLeast(0.5f)
-        val luz = lerp(v.cara(tierra, haciaElSol, 0.05f), lerp(lerp(tierra, Color(0xFFFFEED2), 0.8f), v.l.solColor, 0.12f), claro)
+        // Lo más claro sigue siendo **tierra roja al sol**: se aclara sin perder su color (no se va a crema).
+        val alSol = Color((tierra.red * 1.55f).coerceAtMost(1f), (tierra.green * 1.4f).coerceAtMost(1f), (tierra.blue * 1.25f).coerceAtMost(1f))
+        val luz = lerp(v.cara(tierra, haciaElSol, 0.05f), lerp(alSol, v.l.solColor, 0.1f), claro)
         val honda = lerp(v.cara(lerp(tierra, C.NEGRA, 0.25f), arriba, 0.02f), luz, 0.2f)
         val fogata = p(FOGATA.x, plaza(FOGATA.y), FOGATA.y)
         clipPath(forma) {
@@ -136,8 +141,8 @@ internal object ClaroColonos {
         if (v.tarde && v.sol.fuerza > 0.1f) {
             val linea = CamaraColonos.lineaDeLaSombra(v.sol) { plaza(it) }
             if (linea != null) clipPath(forma) {
-                val filo = lerp(v.l.solColor, Color.White, 0.5f).copy(alpha = (0.7f * v.sol.fuerza).coerceIn(0f, 1f))
-                for ((a, b) in linea.zipWithNext()) if (a.y > 6.6f && b.y > 6.6f) drawLine(filo, p(a.x, plaza(a.y), a.y) + Offset(0f, -0.8f), p(b.x, plaza(b.y), b.y) + Offset(0f, -0.8f), 2f)
+                val filo = lerp(v.l.solColor, Color.White, 0.25f).copy(alpha = (0.32f * v.sol.fuerza).coerceIn(0f, 1f))
+                for ((a, b) in linea.zipWithNext()) if (a.y > 6.6f && b.y > 6.6f) drawLine(filo, p(a.x, plaza(a.y), a.y) + Offset(0f, -0.6f), p(b.x, plaza(b.y), b.y) + Offset(0f, -0.6f), 1.2f)
             }
         }
     }
@@ -199,7 +204,7 @@ internal object ClaroColonos {
             clipPath(suelo(v.nieveAlta)) {
                 with(BestiasColonos) { sombrasDelFuego(v, c) }
                 sombraDelFuego(EdificiosColonos.POSTE.x, EdificiosColonos.POSTE.y, 0.25f, 4f, c)
-                if (v.torre != EscenaColonos.Torre.NADA) sombraDelFuego(EdificiosColonos.TORRE.x + 0.75f, EdificiosColonos.TORRE.y - 0.75f, 0.2f, 4f, c)
+                if (v.torre != EscenaColonos.Torre.NADA) sombraDelFuego(EdificiosColonos.TORRE.x + EdificiosColonos.PATA, EdificiosColonos.TORRE.y - EdificiosColonos.PATA, 0.2f, 4f, c)
             }
         }
     }
@@ -227,11 +232,11 @@ internal object ClaroColonos {
 
     // ---------------------------------------------------------------- La milpa
 
-    /** La altura de la milpa hoy, en metros. */
+    /** La altura de la milpa hoy, en metros: **la que tiene** ([EscenaColonos.alturaDelMaiz], hasta 2.6 m en agosto). */
     private fun altoDeLaMilpa(v: MiradaColonos): Float = when (v.maiz) {
         Maiz.TIERRA, Maiz.SURCOS -> 0f
-        Maiz.TUMBADO -> 0.4f
-        Maiz.BROTES, Maiz.ALTO, Maiz.SECO, Maiz.COSECHA, Maiz.RASTROJO -> 0.42f * EscenaColonos.alturaDelMaiz(v.m)
+        Maiz.TUMBADO -> 0.5f
+        Maiz.BROTES, Maiz.ALTO, Maiz.SECO, Maiz.COSECHA, Maiz.RASTROJO -> EscenaColonos.alturaDelMaiz(v.m)
     }
 
     /** El color de las cañas hoy. */
@@ -247,16 +252,16 @@ internal object ClaroColonos {
     private fun DrawScope.sombraDeLaMilpa(v: MiradaColonos, c: Color) {
         val alto = altoDeLaMilpa(v); if (alto < 0.3f) return
         val base = listOf(V3(MILPA_X0, plaza(MILPA_Z0), MILPA_Z0), V3(MILPA_X1, plaza(MILPA_Z0), MILPA_Z0), V3(MILPA_X1, plaza(MILPA_Z1), MILPA_Z1), V3(MILPA_X0, plaza(MILPA_Z1), MILPA_Z1))
-        val puntos = base.map { p(it) } + base.map { val q = v.sol.caeCorta(V3(it.x, it.y + alto, it.z), it.y); p(q.x, plaza(q.z), q.z) }
+        val puntos = base.map { p(it) } + base.map { val q = v.sol.caeCorta(V3(it.x, it.y + alto * 0.85f, it.z), it.y); p(q.x, plaza(q.z), q.z) }
         sombra(poligono(envolvente(puntos)), c)
     }
 
     /**
-     * El trozo de milpa, abajo a la derecha (S21b): **surcos en perspectiva**, que corren hacia el muro, con la tierra
-     * negra entre ellos y, según la fecha, los brotes, las cañas con sus hojas y, al final del verano, **sus espigas**; el
-     * maíz seco o el rastrojo. Cada surco es una hilera de matas con su cara de luz y su pie en sombra; el de la izquierda
-     * tapa el pie del siguiente, y las puntas de todos se van juntando hacia el fondo. Más baja de lo que mide (el 42 %),
-     * para no tapar el muro ni la casa de la radio **[Aproximación]**.
+     * La milpa, abajo a la derecha, con las trojes al fondo (S21b): **surcos en perspectiva** que corren hacia el muro, con
+     * la tierra negra entre ellos y, según la fecha, los brotes, las cañas con sus hojas y, al final del verano, **sus
+     * espigas**; el maíz seco o el rastrojo. **A su altura de verdad**: en agosto pasa de los dos metros y medio y tapa
+     * las trojes, como tapa una milpa lo que tiene detrás. Cada surco es una hilera de matas con su cara de luz y su pie
+     * en sombra; el de la izquierda tapa el pie del siguiente, y las puntas de todos se van juntando hacia el fondo.
      */
     fun DrawScope.milpa(v: MiradaColonos) {
         if (v.encierro) return
@@ -265,11 +270,11 @@ internal object ClaroColonos {
         val tierra = lerp(lerp(C.NEGRA, C.TIERRA, 0.25f), C.NIEVE, v.nieve)
         drawPath(trazoColonos(listOf(V3(x0, plaza(z0), z0), V3(x1, plaza(z0), z0), V3(x1, plaza(z1), z1), V3(x0, plaza(z1), z1))), v.cara(tierra, arriba, 0.04f))
         // Los lomos de los surcos, con su luz, y la tierra honda entre ellos.
-        val lomo = v.cara(lerp(tierra, C.TIERRA, 0.3f), V3(-0.5f, 0.8f, 0f), 0.04f); val hondo = v.cara(lerp(tierra, C.NEGRA, 0.4f), arriba, 0.04f)
+        val lomo = v.cara(lerp(tierra, C.TIERRA, 0.35f), V3(-0.5f, 0.8f, 0f), 0.04f); val hondo = v.cara(lerp(tierra, C.NEGRA, 0.45f), arriba, 0.04f)
         var x = SURCO_X
         while (x < x1) {
             drawPath(trazoColonos(listOf(V3(x - 0.2f, plaza(z1), z1), V3(x + 0.2f, plaza(z1), z1), V3(x + 0.2f, plaza(z0), z0), V3(x - 0.2f, plaza(z0), z0))), lomo)
-            drawLine(hondo, p(x + SURCO_PASO / 2f, plaza(z1), z1), p(x + SURCO_PASO / 2f, plaza(z0), z0), 1f)
+            drawLine(hondo, p(x + SURCO_PASO / 2f, plaza(z1), z1), p(x + SURCO_PASO / 2f, plaza(z0), z0), 1.2f)
             x += SURCO_PASO
         }
         val alto = altoDeLaMilpa(v); if (alto < 0.08f) return
@@ -278,20 +283,24 @@ internal object ClaroColonos {
         val espiga = (v.maiz == Maiz.ALTO && v.m.arco("maiz") > 0.75f) || v.maiz == Maiz.SECO
         val luz = v.cara(lerp(cana, C.ESPIGA, 0.12f), V3(-0.4f, 0.8f, -0.3f), 0.04f)
         val cara = v.cara(cana, V3(-1f, 0.2f, -0.2f), 0.04f)
-        val pie = lerp(v.cara(cana, V3(-1f, -0.2f, 0f), 0.04f), C.NEGRA, 0.42f)
+        val pie = lerp(v.cara(cana, V3(-1f, -0.2f, 0f), 0.04f), C.NEGRA, 0.45f)
         val hoja = v.cara(lerp(cana, C.HIERBA, 0.2f), V3(-0.3f, 1f, -0.2f), 0.04f)
         val dorada = v.cara(C.ESPIGA, V3(-0.3f, 1f, -0.3f), 0.04f)
+        val bajo = !v.sol.luna && v.sol.dir.y < 0.45f && v.sol.fuerza > 0.2f
+        // Las hojas: más y más largas cuanto más alta (una mata de dos metros tiene ocho o diez, de casi un metro).
+        val hojas = (2 + (alto * 2.6f).toInt()).coerceIn(2, 8); val largoHoja = (0.22f + 0.22f * alto).coerceAtMost(0.78f)
         // De atrás adelante y, en cada surco, de la derecha a la izquierda: el de la izquierda tapa el pie del siguiente.
         val surcos = generateSequence(SURCO_X) { it + SURCO_PASO }.takeWhile { it < x1 }.toList().reversed()
         for (sx in surcos) {
+            if (CamaraColonos.p(V3(sx - 0.5f, 0f, z1)).x > ANCHO + 4f) continue
             // La hilera: una franja con el borde de arriba roto en matas (cada mata a su altura, con su espiga).
             val puntas = ArrayList<Offset>(); val cimas = ArrayList<V3>()
             var z = z1
             while (z >= z0 - 0.01f) {
-                val g = plaza(z); val h = alto * az.entre(0.82f, 1.08f)
-                puntas += p(sx, g + h * 0.86f, z + 0.12f); puntas += p(sx, g + h, z); puntas += p(sx, g + h * 0.86f, z - 0.12f)
+                val g = plaza(z); val h = alto * az.entre(0.84f, 1.08f)
+                puntas += p(sx, g + h * 0.82f, z + 0.13f); puntas += p(sx, g + h, z); puntas += p(sx, g + h * 0.82f, z - 0.13f)
                 cimas += V3(sx, g + h, z)
-                z -= 0.32f
+                z -= 0.34f
             }
             val forma = Path().apply {
                 val a = p(sx, plaza(z1), z1); moveTo(a.x, a.y)
@@ -299,28 +308,28 @@ internal object ClaroColonos {
                 val b = p(sx, plaza(z0), z0); lineTo(b.x, b.y); close()
             }
             val ys = puntas.map { it.y }
-            drawPath(forma, Brush.verticalGradient(0f to luz, 0.35f to cara, 1f to pie, startY = ys.min(), endY = p(sx, plaza(z0), z0).y))
-            // Cada mata: la caña recta y fina, cuatro hojas que salen hacia arriba y se doblan (las de arriba, con luz) y,
-            // al final del verano, la espiga dorada con sus dos ramitas. Con el sol bajo, un toque de luz en la punta.
-            val bajo = !v.sol.luna && v.sol.dir.y < 0.45f && v.sol.fuerza > 0.2f
+            drawPath(forma, Brush.verticalGradient(0f to luz, 0.3f to cara, 1f to pie, startY = ys.min(), endY = p(sx, plaza(z0), z0).y))
+            // Cada mata: la caña recta, sus hojas que salen hacia arriba y se doblan (las de arriba, con luz) y, al final
+            // del verano, la espiga dorada con sus ramitas. Con el sol bajo, un toque de luz en la punta.
             for ((i, c) in cimas.withIndex()) {
                 val k = CamaraColonos.k(c.z); val base = p(c.x, plaza(c.z), c.z); val top = p(c.x, c.y, c.z)
-                drawLine(lerp(cara, C.NEGRA, 0.15f), base, top, (0.03f * k).coerceIn(0.6f, 1.2f))
-                for (j in 0 until 4) {
-                    val q = lerp(base, top, 0.3f + 0.17f * j); val lado = if ((i + j) % 2 == 0) -1f else 1f
-                    val largo = (0.44f - 0.06f * j) * k
+                drawLine(lerp(cara, C.NEGRA, 0.18f), base, top, (0.035f * k).coerceIn(0.6f, 1.4f))
+                for (j in 0 until hojas) {
+                    val f = 0.22f + 0.7f * j / hojas
+                    val q = lerp(base, top, f); val lado = if ((i + j) % 2 == 0) -1f else 1f
+                    val largo = largoHoja * (1.05f - 0.45f * f) * k
                     val curva = Path().apply {
                         moveTo(q.x, q.y)
-                        cubicTo(q.x + lado * largo * 0.3f, q.y - largo * 0.5f, q.x + lado * largo * 0.8f, q.y - largo * 0.35f, q.x + lado * largo, q.y + largo * 0.12f)
+                        cubicTo(q.x + lado * largo * 0.3f, q.y - largo * 0.5f, q.x + lado * largo * 0.8f, q.y - largo * 0.35f, q.x + lado * largo, q.y + largo * 0.15f)
                     }
-                    drawPath(curva, if (j >= 2) hoja else lerp(hoja, cara, 0.45f), style = Stroke((0.04f * k).coerceIn(0.6f, 1.2f)))
+                    drawPath(curva, if (f > 0.55f) hoja else lerp(hoja, cara, 0.45f), style = Stroke((0.05f * k).coerceIn(0.6f, 1.6f)))
                 }
                 if (espiga) {
-                    drawLine(dorada, top, top + Offset(0f, -0.24f * k), (0.035f * k).coerceIn(0.6f, 1.2f))
-                    drawLine(dorada, top + Offset(0f, -0.12f * k), top + Offset(-0.1f * k, -0.2f * k), (0.025f * k).coerceIn(0.5f, 1f))
-                    drawLine(dorada, top + Offset(0f, -0.12f * k), top + Offset(0.1f * k, -0.19f * k), (0.025f * k).coerceIn(0.5f, 1f))
+                    drawLine(dorada, top, top + Offset(0f, -0.26f * k), (0.035f * k).coerceIn(0.6f, 1.2f))
+                    drawLine(dorada, top + Offset(0f, -0.12f * k), top + Offset(-0.12f * k, -0.22f * k), (0.025f * k).coerceIn(0.5f, 1f))
+                    drawLine(dorada, top + Offset(0f, -0.12f * k), top + Offset(0.12f * k, -0.21f * k), (0.025f * k).coerceIn(0.5f, 1f))
                 }
-                if (bajo) drawLine(lerp(v.l.solColor, Color.White, 0.4f).copy(alpha = 0.55f * v.sol.fuerza), top + Offset(0f, 0.05f * k), top + Offset(0f, (if (espiga) -0.22f else -0.02f) * k), (0.03f * k).coerceIn(0.5f, 1f))
+                if (bajo) drawLine(lerp(v.l.solColor, Color.White, 0.4f).copy(alpha = 0.55f * v.sol.fuerza), top + Offset(0f, 0.05f * k), top + Offset(0f, (if (espiga) -0.24f else -0.02f) * k), (0.03f * k).coerceIn(0.5f, 1f))
             }
         }
     }
