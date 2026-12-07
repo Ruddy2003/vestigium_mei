@@ -77,14 +77,21 @@ internal object MuroCosasColonos {
     /**
      * El muro que arde [Diseño propio]: el cuerpo del fuego, una masa baja y redonda a lo largo del canto (clara en la
      * raíz, naranja y roja arriba, **sin puntas de sierra**), con unas pocas lenguas redondas que el viento tumba; las
-     * tablas con grietas encendidas, las brasas caídas al pie y el humo, negro arriba y alumbrado por debajo. De día el
-     * fuego se ve menos vivo y el humo manda.
+     * tablas ennegrecidas con grietas encendidas, las brasas caídas al pie y el humo, negro arriba y alumbrado por
+     * debajo. El fuego nace en lo alto de las tablas y su pie se deshace en ellas. De día se ve menos vivo y el humo
+     * manda.
      */
     fun DrawScope.fuego(v: VistaColonos, t: Tramo, alto: Float) {
         val az = SitioColonos.fijo("fuego", t.semilla)
         val (e0, n0) = MuroColonos.punto((t.s0 + t.s1) / 2f); val k = SitioColonos.k(e0, n0)
         val noche = v.noche.coerceIn(0f, 1f); val viva = 0.6f + 0.4f * noche
         val brio = az.entre(0.8f, 1.4f)
+        // Las tablas que arden se ennegrecen: carbón arriba, donde nace el fuego, que se aclara hacia el pie. Sobre ese
+        // oscuro se leen las grietas encendidas, y la cara no queda como una pantalla clara.
+        val mitad = (t.s0 + t.s1) / 2f
+        val cara = poligono(MuroColonos.p(t.s0, 0f), MuroColonos.p(t.s1, 0f), MuroColonos.p(t.s1, alto), MuroColonos.p(t.s0, alto))
+        val carbon = Color(0xFF231812)
+        drawPath(cara, Brush.verticalGradient(0f to carbon.copy(alpha = 0.85f), 0.55f to carbon.copy(alpha = 0.6f), 1f to carbon.copy(alpha = 0.3f), startY = MuroColonos.p(mitad, alto).y, endY = MuroColonos.p(mitad, 0f).y))
         // Las grietas encendidas en las tablas que arden, y las brasas caídas al pie.
         val cuantas = ((t.s1 - t.s0) / 0.3f).toInt().coerceAtLeast(2)
         for (i in 0 until cuantas) {
@@ -93,7 +100,7 @@ internal object MuroCosasColonos {
             val b = MuroColonos.p(s + az.entre(-0.1f, 0.1f), 0f, az.entre(0.1f, 0.7f)); val r = az.entre(0.03f, 0.08f) * k
             drawOval(Color(0xFFFF8A3A).copy(alpha = 0.85f * viva), Offset(b.x - r, b.y - r * 0.4f), Size(r * 2f, r * 0.8f))
         }
-        resplandor(MuroColonos.p((t.s0 + t.s1) / 2f, alto), 3f * k * brio, 0.5f * viva, Color(0xFFFF8A2A))
+        resplandor(MuroColonos.p(mitad, alto), 3f * k * brio, 0.32f * viva, Color(0xFFFF8A2A))
         // El humo: negro arriba y que el viento tumba; su panza, alumbrada por el fuego.
         val medio = MuroColonos.p((t.s0 + t.s1) / 2f, alto + brio * 1.3f)
         humo(v.l, medio, 90f, 36f, 0f, viento = 0.6f, oscuro = 0.85f, lejos = 0.2f, semilla = t.semilla, bocanadas = 8, fuerza = 0.9f)
@@ -112,17 +119,23 @@ internal object MuroCosasColonos {
     private fun DrawScope.llama(t: Tramo, alto: Float, k: Float, sube: Float, alfa: Float, colores: List<Color>, az: Azar) {
         // Cada tramo se mete un poco en los de al lado y baja poco en sus puntas: el fuego de dos tramos seguidos es uno.
         val s0 = t.s0 - 0.25f; val s1 = t.s1 + 0.25f; val largo = s1 - s0
+        // Lejos, el muro se ve de canto y un metro de muro mide en el lienzo mucho menos que un metro de alto: las lenguas
+        // se ensanchan otro tanto, para que de lejos sigan siendo bultos redondos y no una fila de campanas delgadas.
+        val medio = (t.s0 + t.s1) / 2f
+        val escorzo = (MuroColonos.p(medio + 0.5f, alto) - MuroColonos.p(medio - 0.5f, alto)).getDistance()
+        val ancho = (k / escorzo.coerceAtLeast(0.01f)).coerceIn(1f, 3f)
         val sitio = SitioColonos.fijo("lenguas", t.semilla)
-        val lenguas = (0 until 1 + (sitio.real() * 3f).toInt()).map { Triple(s0 + largo * sitio.entre(0.15f, 0.85f), sitio.entre(0.22f, 0.6f), sitio.entre(0.3f, 1f)) }
+        val lenguas = (0 until 1 + (sitio.real() * 3f).toInt()).map { Triple(s0 + largo * sitio.entre(0.15f, 0.85f), sitio.entre(0.22f, 0.6f) * ancho, sitio.entre(0.3f, 1f)) }
         val lomo = sitio.entre(0.25f, 0.38f)
         val pasos = (largo / 0.1f).toInt().coerceIn(8, 40)
         val tope = (0..pasos).map { i ->
             val u = i / pasos.toFloat(); val s = s0 + largo * u; val orilla = 0.5f + 0.5f * (minOf(u, 1f - u) * 4f).coerceAtMost(1f)
-            val bultos = lenguas.sumOf { (c, ancho, h) -> val d = (s - c) / ancho; (h * kotlin.math.exp(-d * d)).toDouble() }.toFloat()
+            val bultos = lenguas.sumOf { (c, a, h) -> val d = (s - c) / a; (h * kotlin.math.exp(-d * d)).toDouble() }.toFloat()
             val sobre = sube * orilla * (lomo + 0.05f * kotlin.math.sin(u * 11f + lomo * 20f) + bultos)
             MuroColonos.p(s, alto + sobre) + Offset(0.12f * k * sobre, 0f)
         }
-        val raiz = (0..pasos).map { i -> MuroColonos.p(s0 + (s1 - s0) * i / pasos.toFloat(), alto * 0.55f) }
+        // La raíz, en lo alto de las tablas, y el pie del fuego se deshace en ellas: nada de una pantalla clara con borde.
+        val raiz = (0..pasos).map { i -> MuroColonos.p(s0 + (s1 - s0) * i / pasos.toFloat(), alto * 0.8f) }
         val forma = Path().apply {
             moveTo(raiz[0].x, raiz[0].y); lineTo(tope[0].x, tope[0].y)
             for (i in 0 until pasos) {
@@ -132,8 +145,13 @@ internal object MuroCosasColonos {
             for (q in raiz.reversed()) lineTo(q.x, q.y)
             close()
         }
-        val arriba = tope.minOf { it.y }; val abajo = raiz.maxOf { it.y }
-        drawPath(forma, Brush.verticalGradient(0f to colores[0].copy(alpha = alfa * 0.8f), 0.45f to colores[1].copy(alpha = alfa), 1f to colores[2].copy(alpha = alfa * 0.35f), startY = arriba, endY = abajo))
+        // El degradado corre de lo más alto a la línea de la raíz (de través a ella, no en vertical): así toda la raíz
+        // queda en cero aunque el muro baje en fuga, y no deja borde.
+        val r0 = raiz.first(); val linea = raiz.last() - r0
+        var arribaDe = Offset(linea.y, -linea.x) / linea.getDistance().coerceAtLeast(0.01f); if (arribaDe.y > 0f) arribaDe = -arribaDe
+        val alzada = tope.maxOf { (it.x - r0.x) * arribaDe.x + (it.y - r0.y) * arribaDe.y }.coerceAtLeast(1f)
+        val pie = (r0 + raiz.last()) / 2f
+        drawPath(forma, Brush.linearGradient(0f to colores[0].copy(alpha = alfa * 0.8f), 0.45f to colores[1].copy(alpha = alfa), 0.8f to colores[2].copy(alpha = alfa * 0.4f), 1f to colores[2].copy(alpha = 0f), start = pie + arribaDe * alzada, end = pie))
     }
 
     /** La luz del incendio en lo que tiene delante: las casas, la tierra de la plaza y la panza de las nubes. */
