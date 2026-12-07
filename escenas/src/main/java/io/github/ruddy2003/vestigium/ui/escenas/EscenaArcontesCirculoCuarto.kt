@@ -247,11 +247,14 @@ internal object CuartoCirculo {
                 drawLine(v.c(c, ColorCirculo.CANIZO, n).copy(alpha = 0.7f), en, en + Offset(az.entre(-1.6f, 1.6f), az.entre(-0.6f, 0.6f)), 0.4f)
             }
         }
-        // Grietas finas del revoco (no rectas).
-        val grietas = listOf(listOf(V3(1.1f, 2.1f, 0f), V3(1.16f, 1.86f, 0f), V3(1.12f, 1.62f, 0f), V3(1.2f, 1.4f, 0f)),
-            listOf(V3(3.75f, 1.3f, 0f), V3(3.85f, 1.12f, 0f), V3(3.82f, 0.9f, 0f)),
-            listOf(V3(0f, 2.05f, 1.35f), V3(0f, 1.85f, 1.3f), V3(0f, 1.7f, 1.38f)))
-        for (g in grietas) drawPath(TrazoArcontes.suave(g.map { CamCirculo.p(it) }), v.c(g[1], ColorCirculo.HOLLIN, DE_LA_VENTANA).copy(alpha = 0.55f), style = Stroke(0.55f))
+        // Grietas finas del revoco: quebradas (no curvas, que se leen como hilos), la de la ventana desde su esquina.
+        val grietas = listOf(listOf(V3(1.1f, 2.1f, 0f), V3(1.14f, 1.98f, 0f), V3(1.12f, 1.86f, 0f), V3(1.16f, 1.74f, 0f), V3(1.13f, 1.62f, 0f), V3(1.18f, 1.5f, 0f)),
+            listOf(V3(3.6f, 1.29f, 0f), V3(3.63f, 1.22f, 0f), V3(3.62f, 1.16f, 0f), V3(3.66f, 1.09f, 0f), V3(3.65f, 1.02f, 0f)),
+            listOf(V3(0f, 2.05f, 1.35f), V3(0f, 1.95f, 1.32f), V3(0f, 1.85f, 1.34f), V3(0f, 1.75f, 1.31f)))
+        for (g in grietas) {
+            val raya = Path().apply { g.forEachIndexed { i, w -> val q = CamCirculo.p(w); if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }
+            drawPath(raya, v.c(g[1], ColorCirculo.HOLLIN, DE_LA_VENTANA).copy(alpha = 0.45f), style = Stroke(0.45f))
+        }
     }
 
     /** El rincón entre las dos paredes: la arista, más oscura, y la sombra de las paredes que se juntan. */

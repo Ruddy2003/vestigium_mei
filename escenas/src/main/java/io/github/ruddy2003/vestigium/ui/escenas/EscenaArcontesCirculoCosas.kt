@@ -62,6 +62,21 @@ internal object CosasCirculo {
     val BASTON_ARRIBA = V3(0.02f, 1.42f, 0.22f)
     val LENA = V3(0.13f, 0f, 0.82f)
 
+    /**
+     * El anaquel de la pared de la ventana, a la derecha del hueco: una tabla sobre dos estacas, con los cuencos apilados,
+     * la jarrita del aceite y el frasco de la sal. La lámpara, de abajo, le alumbra el canto y tira su sombra hacia arriba.
+     */
+    const val ANAQUEL_DESDE = 3.8f
+    const val ANAQUEL_HASTA = 4.46f
+    const val ANAQUEL_Y = 1.22f
+    const val ANAQUEL_FONDO = 0.17f
+    const val ANAQUEL_GRUESO = 0.035f
+    val EN_EL_ANAQUEL = listOf(
+        V3(3.93f, ANAQUEL_Y + ANAQUEL_GRUESO, 0.09f) to listOf(0f to 0.04f, 0.03f to 0.07f, 0.045f to 0.075f, 0.05f to 0.055f, 0.08f to 0.072f, 0.09f to 0.075f),
+        V3(4.13f, ANAQUEL_Y + ANAQUEL_GRUESO, 0.09f) to listOf(0f to 0.035f, 0.04f to 0.055f, 0.09f to 0.05f, 0.13f to 0.028f, 0.16f to 0.022f, 0.17f to 0.03f),
+        V3(4.32f, ANAQUEL_Y + ANAQUEL_GRUESO, 0.08f) to listOf(0f to 0.03f, 0.03f to 0.045f, 0.07f to 0.04f, 0.09f to 0.02f, 0.11f to 0.018f),
+    )
+
     /** Lo que cuelga de las vigas: en qué viga (x), a qué hondo (z), de qué alto a qué alto, y qué es. */
     enum class Colgada { CEBOLLAS, HIGOS, HIERBAS, CESTO }
 
@@ -86,6 +101,8 @@ internal object CosasCirculo {
         for (c in COLGADAS) add(PiezasCirculo.perfil(l, V3(c.x, c.abajo, c.z), perfilColgado(c)))
         add(PiezasCirculo.perfil(l, TINAJA_1, PERFIL_TINAJA_1)); add(PiezasCirculo.perfil(l, TINAJA_2, PERFIL_TINAJA_2))
         add(rollo())
+        add(listOf(V3(ANAQUEL_DESDE, ANAQUEL_Y, 0.005f), V3(ANAQUEL_DESDE, ANAQUEL_Y, ANAQUEL_FONDO), V3(ANAQUEL_HASTA, ANAQUEL_Y, ANAQUEL_FONDO), V3(ANAQUEL_HASTA, ANAQUEL_Y, 0.005f)))
+        for ((pie, perfil) in EN_EL_ANAQUEL) add(PiezasCirculo.perfil(l, pie, perfil))
         add(PiezasCirculo.perfil(l, LENA, listOf(0f to 0.12f, 0.9f to 0.1f)))
         add(PiezasCirculo.perfil(l, MOLINO, listOf(0f to 0.2f, 0.15f to 0.19f, 0.15f to 0.03f, 0.3f to 0.02f)))
         add(PiezasCirculo.perfil(l, CESTO, PERFIL_CESTO))
@@ -245,6 +262,25 @@ internal object CosasCirculo {
         }
         baston(v)
         esteraEnrollada(v)
+        anaquel(v)
+    }
+
+    private fun DrawScope.anaquel(v: VistaCirculo) {
+        val x0 = ANAQUEL_DESDE; val x1 = ANAQUEL_HASTA; val y = ANAQUEL_Y; val g = ANAQUEL_GRUESO; val f = ANAQUEL_FONDO
+        // Las dos estacas metidas en el adobe, debajo.
+        for (x in listOf(x0 + 0.12f, x1 - 0.12f)) {
+            val estaca = listOf(V3(x - 0.02f, y, 0.005f), V3(x - 0.02f, y, f * 0.8f), V3(x + 0.02f, y, f * 0.8f), V3(x + 0.02f, y, 0.005f))
+            cara(v, listOf(V3(x - 0.02f, y - 0.05f, 0.005f), V3(x - 0.02f, y, f * 0.8f), V3(x + 0.02f, y, f * 0.8f), V3(x + 0.02f, y - 0.05f, 0.005f)), ColorCirculo.VIGA, V3(0f, -0.6f, 0.8f))
+            cara(v, estaca, lerp(ColorCirculo.VIGA, ColorCirculo.HOLLIN, 0.2f), ABAJO)
+        }
+        // La tabla: lo de abajo (lo ve la lámpara), el canto y lo de arriba.
+        cara(v, listOf(V3(x0, y, 0.005f), V3(x1, y, 0.005f), V3(x1, y, f), V3(x0, y, f)), ColorCirculo.TABLA, ABAJO)
+        cara(v, listOf(V3(x0, y, f), V3(x1, y, f), V3(x1, y + g, f), V3(x0, y + g, f)), ColorCirculo.TABLA, A_QUIEN_MIRA)
+        cara(v, listOf(V3(x0, y + g, 0.005f), V3(x1, y + g, 0.005f), V3(x1, y + g, f), V3(x0, y + g, f)), lerp(ColorCirculo.TABLA, Color(0xFFB08A60), 0.2f), ARRIBA)
+        drawLine(v.c(V3((x0 + x1) / 2f, y + g, f), lerp(ColorCirculo.TABLA, ColorCirculo.CAL, 0.3f), V3(0f, 0.3f, 1f)).copy(alpha = 0.6f), CamCirculo.p(x0, y + g, f), CamCirculo.p(x1, y + g, f), 0.5f)
+        // Lo de encima: los cuencos apilados, la jarrita del aceite, el frasco de la sal.
+        val tonos = listOf(lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.4f), ColorCirculo.BARRO_COCIDO, lerp(ColorCirculo.CAL, ColorCirculo.BARRO, 0.35f))
+        for ((i, cosa) in EN_EL_ANAQUEL.withIndex()) vasija(v, cosa.first, cosa.second, tonos[i], veta = ColorCirculo.HOLLIN)
     }
 
     /** Un manto colgado de su clavija: la tela que cae en pliegues; mojado, más oscuro, con su goteo en el suelo. */
