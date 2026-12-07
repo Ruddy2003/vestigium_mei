@@ -50,6 +50,20 @@ internal object ColorArcontes {
     val CEBADA_MADURA = Color(0xFFD2B566)
     val RASTROJO = Color(0xFFB9A07A)
     val CIELO_ANTIGUO = Color(0xFF0B0D1C)
+    // Las notas de color con uso (ronda 3): el patio ocre, la lana teñida, las cañas y las flores, el agua clara y el pez.
+    val OCRE = Color(0xFFC9A46E)
+    val OCRE_PISADO = Color(0xFFE2CFA6)
+    val ANIL = Color(0xFF34508C)
+    val GRANATE = Color(0xFF8E2E36)
+    val ANEMONA = Color(0xFFD23A34)
+    val CANA_VERDE = Color(0xFF6F9A46)
+    val TURQUESA = Color(0xFF5CB8B0)
+    val LAGO_AZUL = Color(0xFF1C5C8C)
+    val PEZ_LOMO = Color(0xFF4E6F8E)
+    val BARRO_ROJO = Color(0xFFB0603C)
+    val JUNCO = Color(0xFFD8AE52)
+    val LINO_CURTIDO = Color(0xFF8A6440)
+    val SOMBRA_VIOLETA = Color(0xFF6F6CB4)
     // Las luces.
     val LLAMA = Color(0xFFF0B24A)
     val HALO = Color(0xFFFFD98A)
@@ -220,7 +234,7 @@ internal object EscenaArcontes : EscenaVida {
     // ---------------------------------------------------------------- Las lámparas
 
     /** Las lámparas del pueblo (ventanas, patios, azoteas y la puerta de la torre). */
-    const val LAMPARAS = 12
+    const val LAMPARAS = 15
 
     /**
      * Cuántas lámparas del pueblo arden a esta hora: se encienden una a una al anochecer (de 18:50 a 20:20), se apagan a
@@ -502,9 +516,9 @@ internal object EscenaArcontes : EscenaVida {
 
     // ---------------------------------------------------------------- El gato
 
-    /** El suelo del gato: el patio de tierra con sal, delante de las tinas y de la piedra de abrir. */
+    /** El suelo del gato: el patio de tierra con sal, a tres metros, delante de los sacos y de la piedra de abrir (la tina del rincón queda a su izquierda). */
     const val PISO_GATO = 277f
-    const val GATO_DESDE = 44f
+    const val GATO_DESDE = 70f
     const val GATO_HASTA = 222f
 
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
@@ -524,8 +538,8 @@ internal object EscenaArcontes : EscenaVida {
 
     override fun anclas(m: Momento): List<Ancla> = if (cuadro(m) == Cuadro.CIRCULO) CirculoArcontes.anclas(m) else buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        add(Ancla(TipoAncla.MIRADOR, 268f, 258f))                                  // en la piedra plana del muelle, mirando el lago
+        add(Ancla(TipoAncla.MIRADOR, 326f, 258f))                                  // en el bloque a ras del muelle, a la derecha del noray, mirando el lago
         add(Ancla(TipoAncla.OBJETO, if (ObjetosArcontes.esGrande(m)) 188f else 132f, PISO_GATO))
-        add(Ancla(TipoAncla.ABRIGO, 70f, PISO_GATO))                               // al pie de la tina grande, bajo el cañizo
+        add(Ancla(TipoAncla.ABRIGO, 80f, PISO_GATO))                               // junto al brocal de la tina del rincón y los sacos
     }
 }

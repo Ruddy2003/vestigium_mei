@@ -56,8 +56,34 @@ internal object LagoArcontes {
             velaLejos(v)
         }
         clipPath(agua) {
-            val orilla = suave(SitioArcontes.ORILLA.take(22)); val c = v.l.tono(ColorArcontes.LAGO_ORILLA)
-            for ((w, a) in listOf(16f to 0.12f, 8f to 0.16f)) drawPath(orilla, c.a(a * (1f - 0.75f * v.noche)), style = Stroke(w, cap = StrokeCap.Round))
+            // El agua de la orilla, turquesa clara (poco hondo, fondo de arena): más ancha cuanto más cerca.
+            val orilla = suave(SitioArcontes.ORILLA.take(22)); val c = v.l.tono(lerp(ColorArcontes.TURQUESA, ColorArcontes.LAGO_ORILLA, 0.3f))
+            for ((w, a) in listOf(30f to 0.14f, 16f to 0.2f, 7f to 0.24f)) drawPath(orilla, c.a(a * v.r.dia * (1f - 0.75f * v.noche)), style = Stroke(w, cap = StrokeCap.Round))
+            fondoDeLaPlaya(v)
+        }
+    }
+
+    /**
+     * El agua clara junto a la playa: se ve el fondo (piedras y guijarros que se apagan hacia lo hondo) y, en la orilla, una
+     * orla de espuma fina y rota, no una raya.
+     */
+    private fun DrawScope.fondoDeLaPlaya(v: VistaArcontes) {
+        val l = v.l; val az = Azar(4410L); val dia = 1f - 0.8f * v.noche
+        repeat(150) {
+            val y = az.entre(130f, 250f); val k = (y - SitioArcontes.HORIZONTE) / SitioArcontes.OJO; val aplasta = (y - SitioArcontes.HORIZONTE) / SitioArcontes.FOCO
+            val hondo = az.real(); val x = SitioArcontes.orillaEn(y) + 1f + hondo * (4f + (y - 128f) * 0.16f)
+            val r = k * az.entre(0.02f, 0.09f)
+            drawOval(lerp(l.tono(ColorArcontes.BASALTO), l.tono(ColorArcontes.LAGO_HONDO), 0.3f + 0.5f * hondo).a(0.4f * (1f - hondo) * dia), Offset(x - r, y - r * aplasta * 1.6f), Size(2f * r, 2f * r * aplasta * 1.6f))
+        }
+        val espuma = lerp(l.tono(Color.White), l.bajo, 0.2f)
+        var y = 130f
+        while (y < 250f) {
+            val paso = 2f + (y - 128f) * 0.04f
+            if (az.real() > 0.25f) {
+                val a = Offset(SitioArcontes.orillaEn(y) + 0.6f + az.entre(0f, 0.8f), y); val b = Offset(SitioArcontes.orillaEn(y + paso) + 0.6f + az.entre(0f, 0.8f), y + paso)
+                drawLine(espuma.a((0.45f + 0.3f * az.real()) * dia), a, b, 0.4f + (y - 128f) * 0.008f, StrokeCap.Round)
+            }
+            y += paso
         }
     }
 
@@ -70,6 +96,13 @@ internal object LagoArcontes {
             0f to lerp(l.bajo, lago, 0.3f), 0.04f to lerp(l.bajo, lago, 0.45f), 0.14f to lerp(l.medio, lago, 0.5f),
             0.45f to lerp(l.alto, hondo, 0.55f + 0.2f * noche), 0.8f to lerp(l.alto, lago, 0.6f), 1f to lerp(lago, orilla, 0.45f * (1f - noche)),
             startY = LINEA, endY = ALTO), Offset(0f, LINEA), Size(ANCHO, ALTO - LINEA))
+        // En medio, el azul hondo (de día; lo de la orilla, turquesa, va en [lago]).
+        val dia = v.r.dia * (1f - 0.5f * v.l.nublado)
+        if (dia > 0.02f) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.12f to ColorArcontes.LAGO_AZUL.a(0.26f * dia), 0.5f to ColorArcontes.LAGO_AZUL.a(0.34f * dia), 0.9f to Color.Transparent,
+            startY = LINEA + 2f, endY = ALTO), Offset(0f, LINEA + 2f), Size(ANCHO, ALTO - LINEA - 2f))
+        // A mediodía, con sol, el lago se ahonda de azul (más contraste que en los otros cuadros).
+        if (v.mediodia > 0.02f) drawRect(Brush.verticalGradient(0f to Color(0xFF2C6F9C).a(0.2f * v.mediodia), 0.3f to Color(0xFF1E5A8A).a(0.45f * v.mediodia), 1f to Color(0xFF22688C).a(0.3f * v.mediodia),
+            startY = LINEA + 3f, endY = ALTO), Offset(0f, LINEA + 3f), Size(ANCHO, ALTO - LINEA - 3f))
         // La bruma del fondo: una línea clara justo bajo los montes.
         drawRect(Brush.verticalGradient(0f to lerp(l.bruma, l.bajo, 0.5f).a(0.55f * (1f - 0.5f * noche)), 1f to Color.Transparent, startY = LINEA, endY = LINEA + 5f),
             Offset(0f, LINEA), Size(ANCHO, 5f))
@@ -154,15 +187,16 @@ internal object LagoArcontes {
         if (k < 0.03f) return
         val oro = lerp(l.solColor, Color(0xFFFFF4D8), 0.55f)
         // El brillo de fondo: una cuña tenue que se abre hacia los pies.
-        val cuna = cerrado(listOf(Offset(x0 - 3f, LINEA), Offset(x0 + 3f, LINEA), Offset(x0 + 34f, ALTO), Offset(x0 - 40f, ALTO)))
+        val abre = 1f + 0.7f * bajo                                                                  // con el sol bajo, más ancho
+        val cuna = cerrado(listOf(Offset(x0 - 4f, LINEA), Offset(x0 + 4f, LINEA), Offset(x0 + 34f * abre, ALTO), Offset(x0 - 40f * abre, ALTO)))
         drawPath(cuna, Brush.verticalGradient(0f to oro.a(0.55f * k), 0.35f to oro.a(0.22f * k), 1f to oro.a(0.08f * k), startY = LINEA, endY = ALTO), blendMode = BlendMode.Screen)
         // Las escamas: trazos cortos, más largos y separados cuanto más cerca; con viento, más y más sueltos.
         val az = v.azar("camino")
-        val n = (150 + 120 * v.viento).toInt()
+        val n = (200 + 120 * v.viento).toInt()
         repeat(n) {
             val f = az.real(); val prof = f * f
             val y = LINEA + 1f + (ALTO - LINEA - 1f) * prof
-            val ancho = 3f + 40f * prof * (1f + 0.6f * v.viento)
+            val ancho = (3.5f + 40f * prof * (1f + 0.6f * v.viento)) * abre
             val g = (az.real() + az.real() + az.real()) / 3f - 0.5f                            // más escamas en el centro de la calle
             val x = x0 - 3f * prof + g * 2f * ancho
             val largo = (1.2f + 9f * prof) * az.entre(0.4f, 1.2f)
@@ -188,8 +222,8 @@ internal object LagoArcontes {
         val ve = (0.65f * v.r.dia * (1f - 0.5f * v.viento) * (1f - 0.35f * v.l.nublado)).coerceIn(0f, 1f)
         if (ve < 0.03f) return
         val az = Azar(915L); val p = v.p
-        val zona = Rect(224f, 222f, ANCHO, ALTO)
-        drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to v.l.tono(lerp(ColorArcontes.LAGO_ORILLA, ColorArcontes.ARENA, 0.5f)).a(0.55f * ve), startY = zona.top, endY = zona.bottom),
+        val zona = Rect(224f, 205f, ANCHO, ALTO)
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.4f to v.l.tono(ColorArcontes.TURQUESA).a(0.4f * ve), 1f to v.l.tono(lerp(ColorArcontes.TURQUESA, ColorArcontes.ARENA, 0.35f)).a(0.62f * ve), startY = zona.top, endY = zona.bottom),
             zona.topLeft, zona.size)
         repeat(70) {
             val x = az.entre(zona.left, zona.right); val y = az.entre(zona.top + 6f, zona.bottom)
@@ -204,7 +238,7 @@ internal object LagoArcontes {
             drawCircle(lerp(v.l.tono(ColorArcontes.LAGO), Color.Black, 0.3f).a(0.8f * ve), 0.5f, Offset(x, y))
         }
         // La luz del cielo en la superficie, por encima del fondo: el agua no es un cristal.
-        drawRect(Brush.verticalGradient(0f to v.l.medio.a(0.25f), 1f to v.l.alto.a(0.08f), startY = zona.top, endY = zona.bottom), zona.topLeft, zona.size)
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.35f to v.l.medio.a(0.2f), 1f to v.l.alto.a(0.08f), startY = zona.top, endY = zona.bottom), zona.topLeft, zona.size)
     }
 
     /** Una barca lejos con su vela abierta (de día, con poco viento, cuando no hay pesca de noche): un trapecio ocre y su reflejo. */
