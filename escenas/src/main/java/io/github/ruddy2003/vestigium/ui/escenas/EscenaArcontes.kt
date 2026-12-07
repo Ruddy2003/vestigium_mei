@@ -88,14 +88,14 @@ internal object EscenaArcontes : EscenaVida {
         Lugar.JERUSALEN, Lugar.HUIDA -> true
     }
 
-    /** Los cuadros del tema. Solo la orilla por ahora; el cuarto del círculo (de 19 a 21 h) lo pinta otro dibujante. */
-    enum class Cuadro { ORILLA }
+    /** Los cuadros del tema: la orilla y, de 19 a 21 h en las noches de reunión, el cuarto del círculo ([CirculoArcontes]). */
+    enum class Cuadro { ORILLA, CIRCULO }
 
     fun cuadro(l: Lugar): Cuadro = when (l) {
         Lugar.MAGDALA, Lugar.JERUSALEN, Lugar.HUIDA -> Cuadro.ORILLA
     }
 
-    fun cuadro(m: Momento): Cuadro = cuadro(lugar(m))
+    fun cuadro(m: Momento): Cuadro = if (CirculoArcontes.toca(m)) Cuadro.CIRCULO else cuadro(lugar(m))
 
     // ---------------------------------------------------------------- Fechas
 
@@ -487,6 +487,7 @@ internal object EscenaArcontes : EscenaVida {
     override fun DrawScope.quieta(m: Momento) {
         when (cuadro(m)) {
             Cuadro.ORILLA -> with(OrillaArcontes) { orilla(VistaArcontes(m)) }
+            Cuadro.CIRCULO -> with(CirculoArcontes) { cuarto(m) }
         }
     }
 
@@ -495,6 +496,7 @@ internal object EscenaArcontes : EscenaVida {
     override fun DrawScope.viva(m: Momento, reloj: Float) {
         when (cuadro(m)) {
             Cuadro.ORILLA -> with(OrillaArcontes) { orillaViva(VistaArcontes(m, ligera = true), reloj) }
+            Cuadro.CIRCULO -> with(CirculoArcontes) { cuartoVivo(m, reloj) }
         }
     }
 
@@ -506,6 +508,7 @@ internal object EscenaArcontes : EscenaVida {
     const val GATO_HASTA = 222f
 
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
+        if (cuadro(m) == Cuadro.CIRCULO) return CirculoArcontes.luzDelGato(m, en)
         val v = VistaArcontes(m, ligera = true)
         val l = v.l; val k = v.sombra.en(en.x, en.y)
         val r = v.r
@@ -519,7 +522,7 @@ internal object EscenaArcontes : EscenaVida {
 
     override fun estorbos(m: Momento): List<Float> = emptyList()
 
-    override fun anclas(m: Momento): List<Ancla> = buildList {
+    override fun anclas(m: Momento): List<Ancla> = if (cuadro(m) == Cuadro.CIRCULO) CirculoArcontes.anclas(m) else buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
         add(Ancla(TipoAncla.MIRADOR, 268f, 258f))                                  // en la piedra plana del muelle, mirando el lago
         add(Ancla(TipoAncla.OBJETO, if (ObjetosArcontes.esGrande(m)) 188f else 132f, PISO_GATO))
