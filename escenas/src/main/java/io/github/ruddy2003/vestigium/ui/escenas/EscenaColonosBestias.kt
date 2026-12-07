@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraColonos.p
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraColonos.plaza
@@ -123,12 +125,16 @@ internal object BestiasColonos {
         val lumbre = v.lumbreEn(b.x, b.z)
         val lejos = CamaraColonos.lejos(b.z)
         val enSombra = v.tarde && plaza(b.z) + b.alto * 0.6f < CamaraColonos.sombraDeLaCasa(b.x, b.z, v.sol)
+        val lomoAlSol = !v.tarde || plaza(b.z) + b.alto >= CamaraColonos.sombraDeLaCasa(b.x, b.z, v.sol)
         val luzX = if (lumbre > 0.15f) (if (v.fuenteDeLumbre(b.x, b.z).x < b.x) -1f else 1f) else (v.sol.dir.x * 2f).coerceIn(-1f, 1f)
-        // La lumbre, del lado del fuego: toda en el lado de la luz, menos en el costado y casi nada en el vientre.
-        fun cara(n: V3, f: Float) = if (enSombra) v.caraEnSombra(c, n, lejos, lumbre * f) else v.cara(c, n, lejos, lumbre * f)
+        // La lumbre, del lado del fuego: toda en el lado de la luz, menos en el costado y casi nada en el vientre. En la
+        // sombra de la casa no se va a negro: la luz del cielo y el rebote de la plaza le dejan su valor.
+        fun cara(n: V3, f: Float) = if (enSombra) lerp(v.caraEnSombra(c, n, lejos, lumbre * f), v.p.medio(c, lejos), 0.42f) else v.cara(c, n, lejos, lumbre * f)
         val luz = cara(V3(0.6f * luzX, 0.8f, -0.4f), 1.1f); val costado = cara(V3(0.2f * luzX, 0.1f, -1f), 0.7f); val vientre = cara(V3(-0.3f * luzX, -1f, -0.4f), 0.25f)
-        val bajo = !v.sol.luna && !enSombra && v.sol.dir.y < 0.45f && v.sol.fuerza > 0.2f
-        val filo = if (bajo) lerp(v.l.solColor, Color.White, 0.45f) else if (lumbre > 0.25f) lerp(C.LUMBRE, Color.White, 0.3f) else null
+        // El filo de luz del lomo con el sol bajo: el del sol, si el lomo queda por encima de la sombra; si no, el del cielo.
+        val bajo = !v.sol.luna && v.sol.dir.y < 0.45f && v.sol.fuerza > 0.2f
+        val filo = if (bajo && lomoAlSol) lerp(v.l.solColor, Color.White, 0.45f) else if (bajo) lerp(lerp(v.l.solColor, v.l.alto, 0.5f), Color.White, 0.4f)
+            else if (lumbre > 0.25f) lerp(C.LUMBRE, Color.White, 0.3f) else null
         return Tonos(lerp(luz, costado, 0.15f), costado, lerp(vientre, C.NEGRA, 0.2f), lerp(costado, C.NEGRA, 0.32f), filo, luzX)
     }
 
@@ -175,12 +181,11 @@ internal object BestiasColonos {
         drawPath(poligono(m.q(-0.88f, 1.3f), m.q(-0.8f, 1.32f), m.q(-0.92f, 0.6f), m.q(-1.02f, 0.62f)), crin.costado)
         // El cuerpo, **una sola silueta** (el anca redonda, el lomo que se hunde, la cruz, el pecho y la panza), con la luz
         // arriba y hacia donde está, la panza en sombra; encima, el anca y la paletilla apenas más claras (el volumen).
+        fun Path.c(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { val p1 = m.q(x1, y1); val p2 = m.q(x2, y2); val p3 = m.q(x3, y3); cubicTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y) }
+        fun Path.lomo() { val o = m.q(-0.86f, 1.28f); moveTo(o.x, o.y); c(-0.72f, 1.44f, -0.48f, 1.44f, -0.32f, 1.37f); c(-0.12f, 1.3f, 0.16f, 1.31f, 0.4f, 1.4f) }
         val cuerpo = Path().apply {
             fun a(x: Float, y: Float) = m.q(x, y)
-            fun Path.c(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { val p1 = a(x1, y1); val p2 = a(x2, y2); val p3 = a(x3, y3); cubicTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y) }
-            val o = a(-0.86f, 1.28f); moveTo(o.x, o.y)
-            c(-0.72f, 1.44f, -0.48f, 1.44f, -0.32f, 1.37f)
-            c(-0.12f, 1.3f, 0.16f, 1.31f, 0.4f, 1.4f)
+            lomo()
             val w = a(0.62f, 1.3f); lineTo(w.x, w.y)
             c(0.8f, 1.16f, 0.76f, 0.9f, 0.6f, 0.8f)
             c(0.3f, 0.66f, -0.2f, 0.64f, -0.46f, 0.78f)
@@ -213,11 +218,12 @@ internal object BestiasColonos {
         // Las patas del lado cercano: la de atrás descansa, con el casco de punta.
         pata(m, -0.55f, 0.96f, -0.66f, 0.04f, 0.28f, lerp(t.costado, t.vientre, 0.35f), rodilla = -0.08f)
         pata(m, 0.45f, 0.9f, 0.48f, 0f, 0.24f, lerp(t.costado, t.vientre, 0.35f))
-        // El filo de luz en el lomo (sol bajo o la lumbre).
+        // El filo de luz en el lomo (sol bajo o la lumbre): por el canto del anca, el lomo y la cruz, por dentro de la
+        // silueta, más vivo del lado de donde viene la luz.
         t.filo?.let {
-            val lado = if (t.luzX * b.mira < 0f) -1f else 1f
-            val a = if (lado < 0f) m.q(-0.8f, 1.36f) else m.q(-0.2f, 1.33f); val z = if (lado < 0f) m.q(-0.2f, 1.34f) else m.q(0.5f, 1.38f)
-            drawLine(it.copy(alpha = 0.5f), a, z, 0.035f * m.k)
+            val izq = m.q(-0.86f, 1f).x; val der = m.q(0.4f, 1f).x; val haciaIzq = (t.luzX * b.mira < 0f) == (izq < der)
+            val brillo = Brush.horizontalGradient(0f to it.copy(alpha = if (haciaIzq) 0.7f else 0.3f), 1f to it.copy(alpha = if (haciaIzq) 0.3f else 0.7f), startX = minOf(izq, der), endX = maxOf(izq, der))
+            clipPath(cuerpo) { drawPath(Path().apply { lomo() }, brillo, style = Stroke(0.075f * m.k)) }
         }
     }
 

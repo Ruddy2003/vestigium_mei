@@ -126,10 +126,10 @@ internal object EdificiosColonos {
      * cuando el sol está bajo), y la de cada pata.
      */
     private fun DrawScope.sombraDeTroje(v: MiradaColonos, b: Volumen, c: Color) {
-        val g = b.pie + v.nieveAlta
-        val cuerpo = listOf(b.x0, b.x1).flatMap { x -> listOf(b.z0, b.z1).flatMap { z -> listOf(b.base, b.arriba + 0.12f).map { y -> v.sol.caeCorta(V3(x, y, z), g, 1.5f) } } }
+        val g = b.pie + v.nieveAlta; val bajo = maxOf(b.base, g)
+        val cuerpo = listOf(b.x0, b.x1).flatMap { x -> listOf(b.z0, b.z1).flatMap { z -> listOf(bajo, b.arriba + 0.12f).map { y -> v.sol.caeCorta(V3(x, y, z), g, 1.5f) } } }
         sombra(poligono(envolvente(cuerpo.map { p(it.x, v.piso(it.z), it.z) })), c)
-        for (q in patasDe(b)) {
+        if (v.nieveAlta < b.patas) for (q in patasDe(b)) {
             val a = v.sol.caeCorta(V3(q.x, b.base, q.y), g, 1.5f)
             drawLine(c, p(q.x, g, q.y), p(a.x, v.piso(a.z), a.z), 0.22f * CamaraColonos.k(q.y))
         }
@@ -140,11 +140,15 @@ internal object EdificiosColonos {
 
     /** Los edificios y la torre, de lo lejano a lo cercano. */
     fun DrawScope.edificios(v: MiradaColonos) {
-        torre(v); ventisquero(v, TORRE.x - 1.1f, TORRE.x + 1.1f, TORRE.y - 1.1f, TORRE.y + 1.1f)
-        poste(v)
-        volumen(v, RADIO); radio(v); ventisquero(v, RADIO)
-        volumen(v, CASA_COMUN); casaComun(v); ventisquero(v, CASA_COMUN)
-        for (b in listOf(TROJE_B, TROJE_A)) { troje(v, b); ventisquero(v, b) }
+        // En el encierro, la nieve que el viento apoya en cada pared ([NieveColonos.ventisquero]); en la torre, al pie de
+        // cada pata de delante; en la radio, solo a la derecha del hueco que abrió el pasillo del pozo.
+        with(NieveColonos) {
+            torre(v); for (dx in listOf(-PATA, PATA)) ventisquero(v, TORRE.x + dx - 0.3f, TORRE.x + dx + 0.3f, TORRE.y - PATA, 0.2f)
+            poste(v)
+            volumen(v, RADIO); radio(v); ventisquero(v, NieveColonos.RADIO_SIN_NIEVE, RADIO.x1 + 0.25f, RADIO.z0, 0.32f)
+            volumen(v, CASA_COMUN); casaComun(v); ventisquero(v, CASA_COMUN.x0 - 0.25f, CASA_COMUN.x1 + 0.25f, CASA_COMUN.z0, 0.34f)
+            for (b in listOf(TROJE_B, TROJE_A)) { troje(v, b); ventisquero(v, b.x0 - 0.2f, b.x1 + 0.2f, b.z0, 0.24f) }
+        }
     }
 
     /** En el encierro, lo que se mueve: el hilo de humo de la casa común y el de la radio, lo único vivo del pueblo. */
@@ -155,31 +159,6 @@ internal object EdificiosColonos {
             val pie = p(b.xm + 0.5f, alto + 0.5f, z); val k = CamaraColonos.k(z)
             humo(v.l, pie, 3.2f * k, 0.3f * k, reloj, viento = 0.5f, oscuro = 0.08f, lejos = lejos(z), semilla = semilla, bocanadas = 6, fuerza = 0.45f)
         }
-    }
-
-    private fun DrawScope.ventisquero(v: MiradaColonos, b: Volumen) = ventisquero(v, b.x0 - 0.25f, b.x1 + 0.25f, b.z0 - 0.25f, b.z1 + 0.25f)
-
-    /**
-     * En el encierro, la nieve que el viento amontona contra un edificio, **lisa y con volumen**: sube medio metro contra la
-     * pared de delante (la que se ve) y baja en rampa hasta el piso de nieve, un metro más acá, donde se funde con la plaza.
-     * La rampa toma la luz de su cara (al sol o en sombra azul) y, contra la pared, la nieve queda en la sombra del rincón.
-     */
-    private fun DrawScope.ventisquero(v: MiradaColonos, x0: Float, x1: Float, z0: Float, z1: Float) {
-        if (!v.encierro) return
-        val suelo = ClaroColonos.luzDelSuelo(v)
-        val rampa = lerp(suelo, v.cara(C.NIEVE, V3(0f, 0.55f, -0.85f), lejos(z0)), 0.3f)
-        val rincon = lerp(rampa, lerp(C.NIEVE_SOMBRA, CamaraColonos.SOMBRA, 0.3f), 0.5f)
-        val n = ((x1 - x0) / 0.25f).toInt().coerceAtLeast(2)
-        val arriba = (0..n).map { i -> val x = x0 + (x1 - x0) * i / n; val f = i / n.toFloat(); p(x, v.piso(z0) + 0.22f + 0.12f * kotlin.math.sin(f * 3.1416f) + 0.04f * kotlin.math.sin(x * 1.1f), z0) }
-        val abajo = (n downTo 0).map { i -> val x = x0 - 0.25f + (x1 - x0 + 0.5f) * i / n; p(x, v.piso(z0 - 0.75f), z0 - 0.75f) }
-        val forma = Path().apply {
-            moveTo(abajo.last().x, abajo.last().y)
-            for (q in arriba) lineTo(q.x, q.y)
-            for (q in abajo) lineTo(q.x, q.y)
-            close()
-        }
-        val y0 = arriba.minOf { it.y }; val y1 = abajo.maxOf { it.y }
-        drawPath(forma, Brush.verticalGradient(0f to rincon, 0.16f to lerp(rampa, Color.White, 0.05f), 0.55f to rampa, 1f to suelo.copy(alpha = 0f), startY = y0, endY = y1))
     }
 
     /** Si el punto (x, y, z) está en la sombra de la casa de Ruth. */

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraColonos.p
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
@@ -26,8 +27,8 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  * altillo, con su borde contra la plaza; a la izquierda, su casa: la pared en sombra, **el poste del alero**, que enmarca,
  * y **el alero** arriba (de donde cuelga la banderita); abajo a la izquierda, **el escalón** de tablón (con el objeto del
  * día, entre el poste y el bidón, y el mirador del gato en su punta: [CasaColonos]) y **el bidón del agua**; a la
- * derecha, **la leña** de sauce. En medio, despejado, el suelo del gato. En el encierro, el patio es el pasillo abierto a
- * pala, con sus bancos de nieve.
+ * derecha, **la leña** de sauce. En medio, despejado, el suelo del gato. En el encierro, el patio es nieve pisada desde
+ * donde sale el pasillo a pala ([NieveColonos]), con el canto del altillo nevado y la leña bajo su capa de nieve.
  */
 internal object DelanteColonos {
     private val C = ColorColonos
@@ -59,29 +60,44 @@ internal object DelanteColonos {
         objeto(v)
     }
 
-    /** El objeto del día: el chico, en el tablón; el grande, de pie en él y recostado en el poste ([CasaColonos]). */
+    /**
+     * El objeto del día: el chico, en el tablón; el grande, de pie en él y recostado en el poste ([CasaColonos]). De noche
+     * (fuera del asedio), la luz de dentro o de la fogata le cae un poco más que al tablón, lo justo para que se lea.
+     */
     private fun DrawScope.objeto(v: MiradaColonos) {
         if (!ObjetosColonos.sale(v.m)) return
         val chico = CasaColonos.SOPORTE_CHICO; val grande = CasaColonos.APOYO_GRANDE
-        with(ObjetosColonos) { sobreElSoporte(v.m, pincelDelTablon(v, chico), chico, ESCALA_CHICO) }
-        ObjetosColonos.grande(v.m, pincelDelTablon(v, grande), grande, CasaColonos.APOYO_ARRIBA, ObjetosColonos.ESCALA_GRANDE)?.let { it.pintar(this) }
+        fun pincel(en: Offset) = pincelDelTablon(v, en).let { if (v.noche > 0.05f && !v.asedio) it.con(maxOf(it.calida, 0.85f * v.noche)) else it }
+        with(ObjetosColonos) { sobreElSoporte(v.m, pincel(chico), chico, ESCALA_CHICO) }
+        ObjetosColonos.grande(v.m, pincel(grande), grande, CasaColonos.APOYO_ARRIBA, ObjetosColonos.ESCALA_GRANDE)?.let { it.pintar(this) }
     }
 
-    /** La luz en el tablón: la del sol (o, en la sombra de la casa, sin él) y, de noche, la lumbre que llega de la fogata. */
+    /**
+     * La luz en el tablón: la del sol (o, en la sombra de la casa, sin él) y, de noche, la lumbre que llega de la fogata.
+     * De noche, lo del escalón **se lee siempre** **[Diseño propio]**: le llega, por lo menos, un poco de la luz de dentro
+     * (el farol de la cocina, por la puerta o por sus rendijas), más si la puerta está abierta con la luz encendida, y la
+     * de la fogata se le suma; en el asedio, ni una luz: solo la del cielo, fría.
+     */
     internal fun pincelDelTablon(v: MiradaColonos, en: Offset): io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel {
         val w = CasaColonos.enElTablon(en)
         val sombra = v.tarde && w.y < CamaraColonos.sombraDeLaCasa(w.x, w.z, v.sol)
         val r = v.r
         val base = if (!sombra) v.p else io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel(v.l, io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo(r.dia, r.lat, r.cot, r.tan, r.ax, r.ay, r.fuerza * 0.1f, r.color, r.contraste * 0.45f), 0f, v.p.lumbre)
         val lumbre = (v.lumbreEn(w.x, w.z) * 0.6f).coerceIn(0f, 1f)
-        return if (lumbre > 0.01f) base.con(lumbre) else base
+        if (v.noche > 0.05f && v.asedio) return io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel(base.l, base.r, (0.32f * v.noche).coerceIn(0f, 1f), CIELO_DE_NOCHE)
+        val dentro = if (v.noche > 0.05f) v.noche * (0.46f + 0.2f * HorasColonos.luzDeDentro(v.m)) else 0f
+        val calor = maxOf(lumbre, dentro) + 0.4f * minOf(lumbre, dentro)
+        return if (calor > 0.01f) base.con(calor) else base
     }
+
+    /** La luz del cielo de noche en el asedio, sin fuego ni farol: fría y poca. */
+    private val CIELO_DE_NOCHE = Color(0xFFB4C0D8)
 
     // ---------------------------------------------------------------- El patio
 
     private fun DrawScope.patio(v: MiradaColonos) {
         val arriba = V3(0f, 1f, 0f)
-        // En el encierro, el pasillo abierto a pala: nieve pisada y sucia (la de los lados, en [bancos]).
+        // En el encierro, nieve pisada y sucia (el lomo del canto, en [bancos]; el pasillo, en [NieveColonos]).
         val tierra = lerp(PATIO, C.NIEVE, if (v.encierro) 0.5f else v.nieve * 0.9f)
         val luz = v.cara(tierra, arriba); val honda = lerp(v.cara(lerp(tierra, C.NEGRA, 0.25f), arriba), luz, 0.3f)
         val forma = formaDelPatio()
@@ -101,7 +117,7 @@ internal object DelanteColonos {
         if (v.encierro) bancos(v)
     }
 
-    /** Los bancos de nieve del pasillo del encierro: a la derecha, alto, y un lomo bajo en el canto del altillo. */
+    /** El lomo de nieve del canto del altillo, en el encierro (la leña nevada, a la derecha, va con la leña: [lena]). */
     private fun DrawScope.bancos(v: MiradaColonos) {
         val lomo = lerp(ClaroColonos.luzDelSuelo(v), v.caraEnSombra(C.NIEVE, V3(0f, 1f, 0f)), 0.2f); val cara = v.caraEnSombra(C.NIEVE, V3(0f, 0.3f, -1f))
         // El lomo del canto del altillo: liso, con la luz arriba y su cara hacia quien mira en la sombra del alero.
@@ -112,13 +128,12 @@ internal object DelanteColonos {
             while (x >= -4f) { lineTo(x, borde(x) + 5f); x -= 6f }
             close()
         }
-        drawPath(canto, Brush.verticalGradient(0f to lerp(lomo, Color.White, 0.06f), 0.45f to lomo, 1f to lerp(lomo, cara, 0.7f), startY = 222f, endY = 240f))
-        val banco = Path().apply {
-            moveTo(296f, ALTO + 4f); cubicTo(299f, 258f, 312f, 242f, 340f, 239f); cubicTo(360f, 238f, 376f, 240f, ANCHO + 4f, 242f)
-            lineTo(ANCHO + 4f, ALTO + 4f); close()
+        // Cortado donde sale el pasillo a la plaza ([NieveColonos.BOCA]): cada cabo, con la cara de la pala en sombra.
+        val (b0, b1) = NieveColonos.BOCA
+        clipPath(Path().apply { addRect(Rect(-10f, 200f, b0, ALTO + 10f)); addRect(Rect(b1, 200f, ANCHO + 10f, ALTO + 10f)) }) {
+            drawPath(canto, Brush.verticalGradient(0f to lerp(lomo, Color.White, 0.06f), 0.45f to lomo, 1f to lerp(lomo, cara, 0.7f), startY = 222f, endY = 240f))
         }
-        drawPath(banco, Brush.verticalGradient(0f to lomo, 0.25f to lerp(lomo, cara, 0.6f), 1f to lerp(cara, C.NEGRA, 0.22f), startY = 238f, endY = ALTO))
-        drawPath(Path().apply { moveTo(296f, ALTO + 4f); cubicTo(299f, 258f, 312f, 242f, 340f, 239f) }, lerp(cara, CamaraColonos.SOMBRA, 0.3f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f))
+        for ((x, d) in listOf(b0 to 1f, b1 to -1f)) drawPath(poligono(Offset(x, borde(x) - 6.5f), Offset(x + d * 3f, borde(x) - 7f), Offset(x + d * 3f, borde(x) + 5f), Offset(x, borde(x) + 5f)), lerp(lomo, cara, 0.8f))
     }
 
     /**
@@ -199,14 +214,14 @@ internal object DelanteColonos {
      * su corazón más oscuro) y, encima, una lámina vieja que la tapa de la lluvia.
      */
     private fun DrawScope.lena(v: MiradaColonos) {
-        if (v.encierro) return
         val az = Azar(Semilla.de("colonos", "lena"))
         val corte = v.cara(lerp(lerp(C.PINO, C.TABLA, 0.7f), C.NEGRA, 0.18f), V3(-0.3f, 0.2f, -1f)); val corteOsc = lerp(corte, C.NEGRA, 0.4f)
         val corteza = v.cara(lerp(C.TABLA, C.NEGRA, 0.45f), V3(0f, 0.3f, -1f))
         val x0 = 300f; val base = 276f; val r = 7.2f
-        // El fondo de la pila, en sombra, para que no se vea a través.
-        drawPath(poligono(Offset(x0 - 4f, base + 2f), Offset(ANCHO + 4f, base + 2f), Offset(ANCHO + 4f, base - 6f * r - 4f), Offset(x0 + 2f, base - 6f * r - 2f)), lerp(corteza, C.NEGRA, 0.4f))
-        for (fila in 0 until 3) {
+        // El fondo de la pila, en sombra, para que no se vea a través (en el encierro, solo lo que deja ver la nieve).
+        val tope = if (v.encierro) 3f * r else 6f * r
+        drawPath(poligono(Offset(x0 - 4f, base + 2f), Offset(ANCHO + 4f, base + 2f), Offset(ANCHO + 4f, base - tope - 4f), Offset(x0 + 2f, base - tope - 2f)), lerp(corteza, C.NEGRA, 0.4f))
+        for (fila in 0 until (if (v.encierro) 2 else 3)) {
             val n = 6 - fila
             for (i in 0 until n) {
                 val c = Offset(x0 + r + 1f + i * (2f * r + 0.6f) + fila * r + az.entre(-1f, 1f), base - r - fila * (1.75f * r) + az.entre(-0.8f, 0.8f))
@@ -216,9 +231,51 @@ internal object DelanteColonos {
                 drawCircle(corteOsc, rr * 0.45f, c + Offset(rr * 0.12f, rr * 0.1f))
             }
         }
+        if (v.encierro) { capaDeNieve(v, x0, base, r); return }
         // La lámina de encima, con su canto encendido.
         val lamina = v.cara(lerp(C.LAMINA, C.OXIDO, 0.4f), V3(0f, 1f, -0.4f))
         drawPath(poligono(Offset(x0 + 8f, base - 5.6f * r), Offset(ANCHO + 4f, base - 5.9f * r), Offset(ANCHO + 4f, base - 5.2f * r), Offset(x0 + 6f, base - 5.0f * r)), lamina)
+    }
+
+    /**
+     * En el encierro, la leña nevada: **la capa de nieve encima**, redonda, con su cara hacia quien mira y su borde que cuelga
+     * sobre las testas; debajo, **la sombra de la capa** en los leños que asoman, un poco de nieve en cada hilera y, al
+     * pie, la nieve echada del pasillo.
+     */
+    private fun DrawScope.capaDeNieve(v: MiradaColonos, x0: Float, base: Float, r: Float) {
+        val arriba = V3(0f, 1f, 0f)
+        val cima = lerp(ClaroColonos.luzDelSuelo(v), v.cara(C.NIEVE, arriba), 0.5f); val cara = v.cara(C.NIEVE, V3(-0.2f, 0.25f, -1f))
+        val azul = lerp(v.caraEnSombra(C.NIEVE, V3(0f, -0.3f, -1f)), v.l.tono(CamaraColonos.SOMBRA), 0.35f); val blanco = v.l.tono(Color.White)
+        // El borde de la capa: baja por la izquierda hasta el patio y cuelga en lóbulos redondos sobre la segunda hilera.
+        val borde = listOf(Offset(x0 - 6f, base + 1f), Offset(x0 + 2f, base - 10f)) +
+            (0..((ANCHO + 4f - x0 - 8f) / 3f).toInt()).map { i -> val x = x0 + 8f + i * 3f; Offset(x, base - 2.75f * r + 2.4f * kotlin.math.abs(kotlin.math.sin(x * 0.2f)) + 0.8f * kotlin.math.sin(x * 0.07f + 1f)) }
+        // La sombra de la capa en las testas, justo debajo del borde.
+        val colgado = borde.drop(1)
+        drawPath(poligono(colgado + colgado.reversed().map { it + Offset(0f, 0.8f * r) }), lerp(azul, C.NEGRA, 0.35f).copy(alpha = 0.6f))
+        val capa = Path().apply {
+            moveTo(borde[0].x, borde[0].y)
+            cubicTo(x0 - 2f, base - 22f, x0 + 6f, base - 6.2f * r, x0 + 30f, base - 6.6f * r)
+            cubicTo(x0 + 50f, base - 6.9f * r, x0 + 70f, base - 6.3f * r, ANCHO + 4f, base - 6.5f * r)
+            for (q in borde.reversed()) lineTo(q.x, q.y)
+            close()
+        }
+        drawPath(capa, Brush.verticalGradient(0f to lerp(cima, blanco, 0.08f), 0.32f to cima, 0.72f to cara, 1f to lerp(cara, azul, 0.45f), startY = base - 6.9f * r, endY = base - 2.2f * r))
+        // El canto del borde, con luz; la cara de la izquierda, la de la sombra si el sol viene de la derecha.
+        drawPath(Path().apply { moveTo(borde[1].x, borde[1].y); for (q in borde.drop(2)) lineTo(q.x, q.y) }, lerp(cara, blanco, 0.25f).copy(alpha = 0.7f), style = Stroke(1f))
+        if (!v.sol.luna && v.sol.dir.x > 0.05f) drawPath(capa, Brush.horizontalGradient(0f to azul.copy(alpha = 0.55f), 1f to azul.copy(alpha = 0f), startX = x0 - 6f, endX = x0 + 26f))
+        // Un poco de nieve en la hilera de abajo y la nieve del pasillo, al pie.
+        val az = Azar(Semilla.de("colonos", "lena-nieve"))
+        for (i in 0 until 6) {
+            if (az.entre(0f, 1f) < 0.35f) continue
+            val c = Offset(x0 + r + 1f + i * (2f * r + 0.6f) + az.entre(-2f, 2f), base - 2f * r + 0.6f)
+            drawOval(lerp(lerp(cima, cara, 0.5f), azul, 0.3f).copy(alpha = 0.85f), Rect(c.x - r * az.entre(0.3f, 0.6f), c.y - 1.1f, c.x + r * az.entre(0.2f, 0.5f), c.y + 0.5f))
+        }
+        val pie = Path().apply {
+            moveTo(x0 - 8f, ALTO + 4f); lineTo(x0 - 8f, base + 2f); var x = x0 - 8f
+            while (x < ANCHO + 4f) { x += 9f; lineTo(x, base - 0.5f + 2.5f * kotlin.math.sin(x * 0.21f)) }
+            lineTo(ANCHO + 4f, ALTO + 4f); close()
+        }
+        drawPath(pie, Brush.verticalGradient(0f to cima, 1f to lerp(cara, azul, 0.3f), startY = base - 6f, endY = ALTO))
     }
 
     /** El escalón: un tablón largo y grueso sobre dos piedras, delante de la puerta, abajo a la izquierda. */
