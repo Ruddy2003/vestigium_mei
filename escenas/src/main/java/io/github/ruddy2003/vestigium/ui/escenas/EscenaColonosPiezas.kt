@@ -173,14 +173,18 @@ internal object SitioColonos {
      * en 30 m: el muro del este sale alto por la derecha (cerca, casi a nivel) y baja en fuga hasta la esquina del nordeste,
      * y ningún lomo tapa nada (la pendiente nunca pasa del ángulo con que se mira el suelo). **El barrio** de las casas
      * baja [BARRIO] metros más hacia el muro del norte (lejos del del este): así sus filas se escalonan y se ven sus techos
-     * desde arriba, con las piedras. La milpa, en su bajo.
+     * desde arriba, con las piedras (y se acaba antes del muro). La milpa, en su bajo. **Al pie del tramo en diagonal** del
+     * muro del este el suelo baja [FOSO] metros más, en 2.5 m (la vereda de los guardias, bajo el andador): así el muro sale
+     * grande por la derecha, con el llano por encima.
      */
     fun suelo(e: Float, n: Float): Float {
         val r = hypot(e - 1f, n - 3f)
         val t = ((r - 3.5f) / 30f).coerceIn(0f, 1f)
         val q = pueblo(e, n)
-        val barrio = ((q.y - 2f) / 8f).coerceIn(0f, 1f) * ((13f - q.x) / 4f).coerceIn(0f, 1f) * ((r - 3.5f) / 3f).coerceIn(0f, 1f)
-        return -CAIDA * t - BARRIO * barrio - BANCAL * enElBajo(e, n)
+        val alMuro = esteEn(q.y) - q.x
+        val barrio = ((q.y - 2f) / 8f).coerceIn(0f, 1f) * ((13f - q.x) / 4f).coerceIn(0f, 1f) * ((r - 3.5f) / 3f).coerceIn(0f, 1f) * (alMuro / 2.5f).coerceIn(0f, 1f)
+        val foso = FOSO * (1f - alMuro / 2.5f).coerceIn(0f, 1f) * ((QUIEBRE_N - q.y) / 8f).coerceIn(0f, 1f)
+        return -CAIDA * t - BARRIO * barrio - maxOf(BANCAL * enElBajo(e, n), foso)
     }
 
     /** La cerca de la milpa, en el filo del bancal: empieza en [CERCA0] y corre hacia [CERCA_DIR]; el bajo queda hacia [CERCA_HACIA]. */
@@ -193,13 +197,15 @@ internal object SitioColonos {
 
     /**
      * Cuánto está (e, n) dentro del bajo de la milpa: 0 en la plaza, 1 abajo. El talud, de 0.6 m, va del filo de la cerca
-     * hacia dentro; junto al muro del este queda una vereda alta de metro y medio (la del andador) y otra junto al del sur.
+     * hacia dentro; junto al muro del este queda la vereda de los guardias, de metro y medio, a medio bajo (la del andador),
+     * y otra alta junto al del sur.
      */
     fun enElBajo(e: Float, n: Float): Float {
         val d = alaCerca(e, n)
         if (d <= 0.05f) return 0f
         val q = pueblo(e, n)
-        val k = minOf(d - 0.05f, MURO_E - 1.6f - q.x, q.y - (MURO_SUR + 1.2f)) / 0.6f
+        val junto = maxOf(0.3f, esteEn(q.y) - 1.6f - q.x)
+        val k = minOf(d - 0.05f, junto, q.y - (MURO_SUR + 1.2f)) / 0.6f
         return k.coerceIn(0f, 1f)
     }
 
@@ -215,9 +221,11 @@ internal object SitioColonos {
     // ---------------------------------------------------------------- El muro
 
     /**
-     * La cara de dentro del muro del este (E constante) y del norte (N constante), y sus puntas, **en los ejes del
-     * pueblo**: el pueblo es chico (del escalón al portón hay unos 19 m; a la esquina del nordeste, 33), y el muro del este
-     * sale grande por el borde derecho y baja en fuga hasta la esquina, hacia x = 120.
+     * La cara de dentro del muro del este y del norte (N constante), y sus puntas, **en los ejes del pueblo**: el pueblo es
+     * chico (del escalón al portón hay unos 19 m; a la esquina del nordeste, 33). **El muro del este se quiebra en el
+     * portón** [Diseño propio]: del norte al portón corre recto (E = [MURO_E]); del portón al sur se mete hacia quien mira,
+     * en diagonal, hasta la esquina del sureste (E = [MURO_E_SUR]). Así sale el doble de cerca por el borde derecho (de
+     * y ≈ 141 a y ≈ 233, a 5.6 m) y baja en fuga hasta la esquina del nordeste, hacia x = 120, siempre bajo el horizonte.
      */
     const val MURO_E = 14.5f
     const val MURO_N = 31f
@@ -228,20 +236,32 @@ internal object SitioColonos {
     const val PORTON_ANCHO = 2.1f
     const val HUECO_DESDE = 6.6f
     const val HUECO_HASTA = 10.2f
+    const val MURO_E_SUR = 4.36f
+    /** Donde se quiebra el muro del este: el poste del sur del portón. */
+    const val QUIEBRE_N = PORTON_N - PORTON_ANCHO / 2f
+    /** Lo que baja de más el suelo al pie del tramo en diagonal (la vereda de los guardias). */
+    const val FOSO = 0.9f
+
+    /** El este de la cara de dentro del muro del este en el norte [n] (en los ejes del pueblo). */
+    fun esteEn(n: Float): Float = if (n >= QUIEBRE_N) MURO_E else MURO_E_SUR + (MURO_E - MURO_E_SUR) * (n - MURO_SUR) / (QUIEBRE_N - MURO_SUR)
 
     /** La línea del pie del muro en el lienzo, de la izquierda (el muro del norte, detrás de las casas) a la derecha. */
     val PIE_DEL_MURO: List<Offset> by lazy {
         val norte = (0..10).map { i -> val e = MURO_OESTE + (MURO_E - MURO_OESTE) * i / 10f; sp(e, MURO_N) }
-        val este = (1..14).map { i -> val n = MURO_N + (MURO_SUR - MURO_N) * i / 14f; sp(MURO_E, n) }
+        val este = (1..34).map { i -> val n = MURO_N + (MURO_SUR - MURO_N) * i / 34f; sp(esteEn(n), n) }
         norte + este
     }
 
     /** La altura del pie del muro en la columna [x] del lienzo. */
     fun pieDelMuro(x: Float): Float = TrazosValle.alturaEn(PIE_DEL_MURO, x)
 
+    /** La línea de la mitad del muro del este (a 1.1 m), de la esquina del nordeste al borde derecho: el maíz no la pasa. */
+    private val MEDIO_DEL_MURO: List<Offset> by lazy { (0..34).map { i -> val n = MURO_N + (MURO_SUR - MURO_N) * i / 34f; sp(esteEn(n), n, 1.1f) } }
+    fun medioDelMuro(x: Float): Float = TrazosValle.alturaEn(MEDIO_DEL_MURO, x)
+
     /** Si el punto (este, norte) del mundo está dentro del muro, con [margen] metros. */
     fun dentro(e: Float, n: Float, margen: Float = 0f): Boolean {
-        val q = pueblo(e, n); return q.x < MURO_E - margen && q.y < MURO_N - margen && q.y > MURO_SUR + margen
+        val q = pueblo(e, n); return q.x < esteEn(q.y) - margen && q.y < MURO_N - margen && q.y > MURO_SUR + margen
     }
 
     // ---------------------------------------------------------------- La plaza y lo alto (en el mundo)

@@ -28,8 +28,12 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
  */
 internal object MuroCosasColonos {
     private val C = ColorColonos
-    /** La normal de la cara de dentro del muro del este, en el mundo. */
+    /** La normal de la cara de dentro del muro del este, en el mundo: la del tramo recto y la del muro en el norte [n]. */
     private val CARA = SitioColonos.mundo(V3(-1f, 0f, 0f))
+    private fun cara(n: Float): V3 = MuroColonos.normal(MuroColonos.sDe(n))
+
+    /** Un punto junto al portón, en la línea del tramo recto (las cosas grandes de dentro: el carro, los fardos). */
+    private fun r(n: Float, alto: Float, adentro: Float = 0f) = MuroColonos.enRecto(n, alto, adentro)
 
     /** Dónde está en el muro del este el punto del norte [n] a [alto] metros, [adentro] hacia el pueblo. */
     private fun e(n: Float, alto: Float, adentro: Float = 0f) = MuroColonos.enEste(n, alto, adentro)
@@ -168,8 +172,8 @@ internal object MuroCosasColonos {
 
     /** El hueco del este: un carro volcado, con las ruedas al aire, y alambre de púas tendido; con la jauría, estacas afiladas. */
     private fun DrawScope.hueco(v: VistaColonos) {
-        val n0 = SitioColonos.HUECO_DESDE; val n1 = SitioColonos.HUECO_HASTA; val k = SitioColonos.kp(MURO_E, (n0 + n1) / 2f)
-        val pinta = { c: Color -> v.cara(c, CARA, e((n0 + n1) / 2f, 0.6f), 0.1f) }
+        val n0 = SitioColonos.HUECO_DESDE; val n1 = SitioColonos.HUECO_HASTA; val k = SitioColonos.kp(SitioColonos.esteEn((n0 + n1) / 2f), (n0 + n1) / 2f)
+        val pinta = { c: Color -> v.cara(c, cara((n0 + n1) / 2f), e((n0 + n1) / 2f, 0.6f), 0.1f) }
         // El carro volcado: la caja de tablas de lado (con sus tablas y su canto gastado) y las dos ruedas al aire.
         val caja = poligono(e(n0 + 0.6f, 1.1f, -0.2f), e(n1 - 0.9f, 1.0f, -0.2f), e(n1 - 0.9f, 0f, -0.1f), e(n0 + 0.6f, 0f, -0.1f))
         drawPath(caja, pinta(lerp(C.TABLA, C.TABLA_OSC, 0.55f)))
@@ -208,8 +212,8 @@ internal object MuroCosasColonos {
 
     /** El banco vacío y el sombrero de paja colgado de un clavo, junto al portón, «que nadie quita». */
     private fun DrawScope.bancoYSombrero(v: VistaColonos) {
-        val n = PORTON_N - PORTON_ANCHO / 2f - 1.2f; val k = SitioColonos.kp(MURO_E, n)
-        val pinta = { c: Color -> v.cara(c, CARA, e(n, 0.5f), 0.1f) }
+        val n = PORTON_N - PORTON_ANCHO / 2f - 1.2f; val k = SitioColonos.kp(SitioColonos.esteEn(n), n)
+        val pinta = { c: Color -> v.cara(c, cara(n), e(n, 0.5f), 0.1f) }
         drawPath(poligono(e(n - 0.7f, 0.45f, 0.5f), e(n + 0.6f, 0.45f, 0.5f), e(n + 0.6f, 0.45f, 0.15f), e(n - 0.7f, 0.45f, 0.15f)), pinta(C.PINO))
         for (s in listOf(n - 0.6f, n + 0.5f)) drawLine(pinta(C.TABLA_OSC), e(s, 0.45f, 0.45f), e(s, 0f, 0.45f), (0.06f * k).coerceIn(0.5f, 1.2f))
         val clavo = e(n + 0.1f, 1.55f, 0.02f)
@@ -221,8 +225,8 @@ internal object MuroCosasColonos {
     private fun DrawScope.asedio(v: VistaColonos) {
         val k = SitioColonos.kp(MURO_E, PORTON_N)
         val pinta = { c: Color -> v.cara(c, CARA, e(PORTON_N, 0.6f), 0.1f) }
-        drawPath(poligono(e(PORTON_N - 1.6f, 1.0f, 1.4f), e(PORTON_N + 1.6f, 1.0f, 1.4f), e(PORTON_N + 1.6f, 0.45f, 1.4f), e(PORTON_N - 1.6f, 0.45f, 1.4f)), pinta(C.TABLA_OSC))
-        for (n in listOf(PORTON_N - 1.1f, PORTON_N + 1.1f)) drawCircle(pinta(C.NEGRA), 0.4f * k, e(n, 0.4f, 1.5f), style = Stroke((0.07f * k).coerceIn(0.6f, 1.5f)))
+        drawPath(poligono(r(PORTON_N - 1.6f, 1.0f, 1.4f), r(PORTON_N + 1.6f, 1.0f, 1.4f), r(PORTON_N + 1.6f, 0.45f, 1.4f), r(PORTON_N - 1.6f, 0.45f, 1.4f)), pinta(C.TABLA_OSC))
+        for (n in listOf(PORTON_N - 1.1f, PORTON_N + 1.1f)) drawCircle(pinta(C.NEGRA), 0.4f * k, r(n, 0.4f, 1.5f), style = Stroke((0.07f * k).coerceIn(0.6f, 1.5f)))
         for (n in listOf(-3f, 1f, 5f, 15f)) { val q = e(n, 0f, 0.6f); drawRect(pinta(C.LAMINA), Offset(q.x - 0.15f * k, q.y - 0.35f * k), Size(0.3f * k, 0.35f * k)) }
         val agujero = e(PORTON_N + 3.2f, 1.55f, 0.02f); drawCircle(pinta(C.NEGRA), (0.05f * k).coerceAtLeast(0.6f), agujero)
     }
@@ -260,13 +264,13 @@ internal object MuroCosasColonos {
     /** Los que llegan: fardos y, los días de los carros, un carro con su toldo junto al portón, por dentro. */
     private fun DrawScope.llegados(v: VistaColonos) {
         val k = SitioColonos.kp(MURO_E - 3f, PORTON_N)
-        val pinta = { c: Color -> v.cara(c, V3(-0.6f, 0.5f, -0.4f), e(PORTON_N, 0.5f, 3f), 0.1f) }
+        val pinta = { c: Color -> v.cara(c, V3(-0.6f, 0.5f, -0.4f), r(PORTON_N, 0.5f, 3f), 0.1f) }
         for ((i, n) in listOf(PORTON_N - 1.5f, PORTON_N - 0.8f, PORTON_N + 1.4f).withIndex()) {
-            val q = e(n, 0f, 2.2f + 0.3f * i); drawOval(pinta(if (i == 1) C.LADRILLO else C.GACETA), Offset(q.x - 0.3f * k, q.y - 0.4f * k), Size(0.6f * k, 0.45f * k))
+            val q = r(n, 0f, 2.2f + 0.3f * i); drawOval(pinta(if (i == 1) C.LADRILLO else C.GACETA), Offset(q.x - 0.3f * k, q.y - 0.4f * k), Size(0.6f * k, 0.45f * k))
         }
         if (Senal.CARROS_EN_EL_PORTON in v.senales || Senal.CARROS_DE_LOS_NUEVOS in v.senales) {
-            drawPath(poligono(e(PORTON_N - 2.5f, 1.8f, 4f), e(PORTON_N + 0.8f, 1.8f, 4f), e(PORTON_N + 0.8f, 0.5f, 4f), e(PORTON_N - 2.5f, 0.5f, 4f)), pinta(C.GACETA))
-            for (n in listOf(PORTON_N - 2f, PORTON_N + 0.3f)) drawCircle(pinta(C.NEGRA), 0.45f * k, e(n, 0.45f, 4.1f), style = Stroke(0.8f))
+            drawPath(poligono(r(PORTON_N - 2.5f, 1.8f, 4f), r(PORTON_N + 0.8f, 1.8f, 4f), r(PORTON_N + 0.8f, 0.5f, 4f), r(PORTON_N - 2.5f, 0.5f, 4f)), pinta(C.GACETA))
+            for (n in listOf(PORTON_N - 2f, PORTON_N + 0.3f)) drawCircle(pinta(C.NEGRA), 0.45f * k, r(n, 0.45f, 4.1f), style = Stroke(0.8f))
         }
     }
 

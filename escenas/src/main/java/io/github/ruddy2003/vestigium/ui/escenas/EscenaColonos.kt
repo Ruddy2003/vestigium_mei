@@ -423,6 +423,7 @@ internal object EscenaColonos : EscenaVida {
         with(InviernoColonos) { caminoAlArroyo(v) }
         with(LuzColonos) { sombrasLargas(v) }
         with(PuebloColonos) { casas(v) }
+        with(MilpaColonos) { trojeCarroYPozo(v) }
         with(PlazaColonos) { plaza(v) }
     }
 

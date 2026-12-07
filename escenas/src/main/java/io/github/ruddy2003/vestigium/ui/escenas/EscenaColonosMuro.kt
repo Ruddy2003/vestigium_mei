@@ -11,9 +11,11 @@ import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Muro
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.MURO_E
+import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.MURO_E_SUR
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.MURO_N
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.MURO_OESTE
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.MURO_SUR
+import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.QUIEBRE_N
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
@@ -26,8 +28,8 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
  * (tablas viejas y nuevas, láminas, puertas de coche, el letrero de una tienda de muebles, la caja de un camión, una
  * puerta azul, el costado de un armario), y cada época suya se reconoce ([EscenaColonos.muro]).
  *
- * Cada tramo tiene su sitio a lo largo del muro ([s], en metros desde la esquina del sureste, primero por el este y
- * luego por el norte). **La piedra empieza por el tramo quemado** [Diseño propio]: primero los tramos de lo quemado, de
+ * Cada tramo tiene su sitio a lo largo del muro ([s], en metros desde la esquina del sureste: primero el tramo en
+ * diagonal del este hasta el portón, luego el recto del este y luego el del norte). **La piedra empieza por el tramo quemado** [Diseño propio]: primero los tramos de lo quemado, de
  * sur a norte, luego los demás del este y al final los del norte.
  */
 internal object MuroColonos {
@@ -40,23 +42,35 @@ internal object MuroColonos {
         var orden = 0
     }
 
-    /** Lo largo del muro del este y el sitio del portón y del hueco en [s]. */
-    private val ESTE = MURO_N - MURO_SUR
+    /** Lo largo del tramo en diagonal (del sureste al portón), del muro del este entero y del muro entero, en [s]. */
+    private val DIAGONAL = kotlin.math.hypot(MURO_E - MURO_E_SUR, QUIEBRE_N - MURO_SUR)
+    private val ESTE = DIAGONAL + (MURO_N - QUIEBRE_N)
     private val LARGO = ESTE + (MURO_E - MURO_OESTE)
-    private val PORTON0 = SitioColonos.PORTON_N - SitioColonos.PORTON_ANCHO / 2f - MURO_SUR
+    /** Hacia dónde corre el tramo en diagonal (este, norte del pueblo) y su normal hacia dentro. */
+    private val DIR = Offset((MURO_E - MURO_E_SUR) / DIAGONAL, (QUIEBRE_N - MURO_SUR) / DIAGONAL)
+    private val ADENTRO = Offset(-DIR.y, DIR.x)
+
+    /** El [s] del muro del este en el norte [n]. */
+    fun sDe(n: Float): Float = if (n <= QUIEBRE_N) (n - MURO_SUR) / DIR.y else DIAGONAL + (n - QUIEBRE_N)
+
+    /** El sitio del portón y del hueco en [s]. */
+    private val PORTON0 = sDe(SitioColonos.PORTON_N - SitioColonos.PORTON_ANCHO / 2f)
     private val PORTON1 = PORTON0 + SitioColonos.PORTON_ANCHO
-    private val HUECO0 = SitioColonos.HUECO_DESDE - MURO_SUR
-    private val HUECO1 = SitioColonos.HUECO_HASTA - MURO_SUR
-    /** Lo que arde el 2 de agosto de 2029: el lado este al sur del portón, lo más cercano y grande (de N = −1.5 a 10.5). */
-    private const val QUEMA0 = 1.5f
-    private const val QUEMA1 = 13.5f
+    private val HUECO0 = sDe(SitioColonos.HUECO_DESDE)
+    private val HUECO1 = sDe(SitioColonos.HUECO_HASTA)
+    /** Lo que arde el 2 de agosto de 2029: el tramo en diagonal, lo más cercano y grande (de N = −1.5 a 10.5). */
+    private val QUEMA0 = sDe(-1.5f)
+    private val QUEMA1 = sDe(10.5f)
 
     /** Dónde está el punto [s] del muro, en el mundo (este, norte). */
     fun punto(s: Float): Pair<Float, Float> { val w = enElPueblo(s, 0f); return w.x to w.y }
 
     /** El punto [s] del muro, [adentro] metros hacia el pueblo, en el mundo. */
-    private fun enElPueblo(s: Float, adentro: Float): Offset =
-        if (s <= ESTE) SitioColonos.mundo(MURO_E - adentro, MURO_SUR + s) else SitioColonos.mundo(MURO_E - (s - ESTE), MURO_N - adentro)
+    private fun enElPueblo(s: Float, adentro: Float): Offset = when {
+        s <= DIAGONAL -> { val q = Offset(MURO_E_SUR, MURO_SUR) + DIR * s + ADENTRO * adentro; SitioColonos.mundo(q.x, q.y) }
+        s <= ESTE -> SitioColonos.mundo(MURO_E - adentro, QUIEBRE_N + (s - DIAGONAL))
+        else -> SitioColonos.mundo(MURO_E - (s - ESTE), MURO_N - adentro)
+    }
 
     /** El punto [s] del muro a [alto] metros, en el lienzo. */
     fun p(s: Float, alto: Float, adentro: Float = 0f): Offset {
@@ -65,7 +79,9 @@ internal object MuroColonos {
     }
 
     /** La normal de la cara de dentro (este, arriba, norte) en [s], en el mundo. */
-    fun normal(s: Float): V3 = SitioColonos.mundo(if (s <= ESTE) V3(-1f, 0f, 0f) else V3(0f, 0f, -1f))
+    fun normal(s: Float): V3 = SitioColonos.mundo(
+        when { s <= DIAGONAL -> V3(ADENTRO.x, 0f, ADENTRO.y); s <= ESTE -> V3(-1f, 0f, 0f); else -> V3(0f, 0f, -1f) }
+    )
 
     /** Los tramos, de la esquina del sureste a la del noroeste, fijos (no cambian con el día). */
     val TRAMOS: List<Tramo> by lazy {
@@ -354,7 +370,13 @@ internal object MuroColonos {
     fun DrawScope.lumbre(q: Offset, radio: Float, fuerza: Float, c: Color) = resplandor(q, radio, fuerza, c)
 
     /** Para clavar cosas: un punto de la cara de dentro del muro del este a la altura [alto] en el norte [n]. */
-    fun enEste(n: Float, alto: Float, adentro: Float = 0f): Offset = p(n - MURO_SUR, alto, adentro)
+    fun enEste(n: Float, alto: Float, adentro: Float = 0f): Offset = p(sDe(n), alto, adentro)
+
+    /** Lo mismo, pero en la línea del tramo recto del este (para lo que va junto al portón aunque caiga más al sur). */
+    fun enRecto(n: Float, alto: Float, adentro: Float = 0f): Offset {
+        val w = SitioColonos.mundo(MURO_E - adentro, n); val pie = SitioColonos.mundo(MURO_E, n)
+        return SitioColonos.p(w.x, SitioColonos.suelo(pie.x, pie.y) + alto, w.y)
+    }
 
     /** Una tira de luz (la que el sol de la mañana pinta en el filo). */
     fun DrawScope.filo(a: Offset, b: Offset, c: Color, w: Float) = drawLine(c, a, b, w, blendMode = BlendMode.Plus)

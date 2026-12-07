@@ -48,7 +48,7 @@ internal object AnimalesColonos {
     fun DrawScope.animales(v: VistaColonos) {
         if (v.encierro) return
         val lista = ArrayList<Triple<Float, Float, () -> Unit>>()
-        if (EscenaColonos.mula(v.m)) { val (e, n) = 14.6f to 3.6f; lista += Triple(e, n) { mula(v, e, n) } }
+        if (EscenaColonos.mula(v.m)) { val (e, n) = 9.5f to 4.0f; lista += Triple(e, n) { mula(v, e, n) } }
         perro(v)?.let { (e, n, echado) -> lista += Triple(e, n) { perro(v, e, n, echado) } }
         if (gallinasFuera(v.m)) {
             val az = v.m.azar("gallinas", (v.m.hora * 3).toInt())

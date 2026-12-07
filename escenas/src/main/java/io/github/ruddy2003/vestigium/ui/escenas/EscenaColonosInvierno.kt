@@ -91,7 +91,7 @@ internal object InviernoColonos {
         }
         val pp = SitioColonos.POSTE
         cosas += SitioColonos.hondo(pp.x, pp.z) to { with(PlazaColonos) { poste(v, hondura(pp.x, pp.z)) } }
-        for (tj in listOf(MilpaColonos.TROJE1, MilpaColonos.TROJE2)) cosas += tj.hondo to { with(MilpaColonos) { troje(v, tj) }; ventisquero(v, tj, null); loma(v, tj) }
+        for (tj in listOf(MilpaColonos.TROJE1)) cosas += tj.hondo to { with(MilpaColonos) { troje(v, tj) }; ventisquero(v, tj, null); loma(v, tj) }
         for (i in 0 until 11) {
             val a0 = i * MilpaColonos.LARGO / 11f; val a1 = (i + 1) * MilpaColonos.LARGO / 11f; val q = MilpaColonos.w((a0 + a1) / 2f, 0f)
             cosas += SitioColonos.hondo(q.x, q.y) to { cercaEnterrada(v, a0, a1) }
@@ -106,7 +106,7 @@ internal object InviernoColonos {
     private fun DrawScope.campo(v: VistaColonos) {
         val az = SitioColonos.fijo("campo de nieve")
         val norte = (0..10).map { i -> Offset(SitioColonos.MURO_OESTE + (SitioColonos.MURO_E - SitioColonos.MURO_OESTE) * i / 10f, SitioColonos.MURO_N - 0.3f) }
-        val este = (1..14).map { i -> Offset(SitioColonos.MURO_E - 0.3f, SitioColonos.MURO_N + (SitioColonos.MURO_SUR - SitioColonos.MURO_N) * i / 14f) }
+        val este = (1..34).map { i -> val n = SitioColonos.MURO_N + (SitioColonos.MURO_SUR - SitioColonos.MURO_N) * i / 34f; Offset(SitioColonos.esteEn(n) - 0.3f, n) }
         val borde = (norte + este).map { SitioColonos.sp(it.x, it.y, 1.35f + az.entre(-0.12f, 0.12f)) }
         val forma = poligono(borde + listOf(Offset(borde.last().x + 40f, ALTO + 10f), Offset(borde.first().x - 40f, ALTO + 10f)))
         drawPath(forma, Brush.verticalGradient(listOf(superficie(v, 135f), superficie(v, 200f), superficie(v, ALTO)), startY = 125f, endY = ALTO))

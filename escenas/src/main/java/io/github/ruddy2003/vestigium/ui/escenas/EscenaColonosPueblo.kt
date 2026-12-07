@@ -221,6 +221,7 @@ internal object PuebloColonos {
         repeat(46) {
             val w = SitioColonos.mundo(az.entre(2f, 14f), az.entre(0f, 28f)); val e = w.x; val n = w.y; val q = g(e, n); val k = SitioColonos.k(e, n)
             val r = az.entre(0.04f, 0.11f) * k
+            if (!SitioColonos.dentro(e, n, 0.2f)) return@repeat
             drawOval(v.p.por(C.PIEDRA, -0.4f, 0.06f).copy(alpha = 0.7f), q + Offset(-r, -r * 0.2f), androidx.compose.ui.geometry.Size(r * 2f, r * 0.8f))
             drawOval(v.p.por(C.PIEDRA, 0.6f, 0.06f), q + Offset(-r * 0.8f, -r * 0.6f), androidx.compose.ui.geometry.Size(r * 1.4f, r * 0.6f))
         }

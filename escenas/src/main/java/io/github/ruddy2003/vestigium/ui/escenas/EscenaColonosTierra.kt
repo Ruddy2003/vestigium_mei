@@ -22,7 +22,7 @@ internal object TierraColonos {
     private val C = ColorColonos
 
     /** La zanja, con los ejes del pueblo: de junto al muro del este, por el borde de la plaza, a la puerta de la milpa. */
-    private val ZANJA: List<Offset> by lazy { listOf(Offset(13.4f, 8.8f), Offset(11.8f, 6.6f), Offset(10.0f, 5.1f), Offset(8.5f, 3.9f), Offset(7.7f, 3.2f)).map { SitioColonos.mundo(it.x, it.y) } }
+    private val ZANJA: List<Offset> by lazy { listOf(Offset(12.0f, 8.6f), Offset(11.0f, 7.0f), Offset(10.0f, 5.6f), Offset(8.5f, 3.9f), Offset(7.7f, 3.2f)).map { SitioColonos.mundo(it.x, it.y) } }
     /** Por donde va el carro (en el mundo): del portón a la plaza y a la puerta de la milpa. */
     private val RODADA: List<Offset> by lazy { PuebloColonos.PORTON_CAMINO.reversed() + listOf(Offset(7.6f, 1.9f), Offset(8.1f, 1.0f), Offset(8.4f, 0.5f)) }
 
@@ -55,6 +55,7 @@ internal object TierraColonos {
         repeat(150) {
             val w = SitioColonos.mundo(az.entre(1.5f, 14f), az.entre(1.2f, 16f)); val q = g(w); val k = SitioColonos.k(w.x, w.y)
             val rx = az.entre(0.18f, 0.55f) * k; val ry = rx * az.entre(0.12f, 0.22f); val claro = az.real() < 0.5f
+            if (!SitioColonos.dentro(w.x, w.y, 0.2f)) return@repeat
             val c = v.p.por(lerp(tierra, if (claro) C.CAL else C.NEGRA, if (claro) 0.18f else 0.22f), arriba, 0.04f)
             drawOval(c.copy(alpha = az.entre(0.14f, 0.28f)), Offset(q.x - rx, q.y - ry), Size(rx * 2f, ry * 2f))
         }
