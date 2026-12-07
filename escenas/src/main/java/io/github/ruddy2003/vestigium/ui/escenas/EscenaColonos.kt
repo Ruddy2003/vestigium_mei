@@ -1,12 +1,20 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
+import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Clima
+import io.github.ruddy2003.vestigium.vidas.Semilla
 import io.github.ruddy2003.vestigium.vidas.FichaDelDia
 import java.time.LocalDate
 
@@ -396,54 +404,33 @@ internal object EscenaColonos : EscenaVida {
     // ---------------------------------------------------------------- El cuadro
 
     /**
-     * El cuadro por planos, de lo lejano a lo cercano, con un banco de bruma entre cada uno ([InviernoColonos.nieblaEntre]):
-     * el cielo y el llano; el muro; el pueblo (o, en el encierro, el pueblo enterrado), con la sombra de la tarde y las de
-     * las nubes encima; la milpa; la esquina de Ruth; las bombillas y la luz en el aire; el tiempo y el grano.
+     * El cuadro por planos, de lo lejano a lo cercano (S21, la recomposición): el cielo con sus cúmulos y el llano en tres
+     * capas con los sauces del arroyo ([FondoColonos]); el muro de frente ([MuroFrenteColonos]); la plaza con su capa de
+     * sombras y la lumbre de la fogata ([ClaroColonos]); los edificios y la torre ([EdificiosColonos]); la milpa; los
+     * animales ([BestiasColonos]); el patio y la casa de Ruth ([DelanteColonos]); el tiempo y el grano. Desde dónde se
+     * mira: [CamaraColonos].
      */
     override fun DrawScope.quieta(m: Momento) {
-        val v = VistaColonos(m)
-        with(LlanoColonos) { cielo(v); llano(v); arroyo(v) }
-        with(LuzColonos) { alba(v) }
-        with(InviernoColonos) { nieblaEntre(v, 0) }
-        with(MuroColonos) { muro(v) }
-        with(LuzColonos) { filoDelMuro(v) }
-        with(InviernoColonos) { nieblaEntre(v, 1) }
-        if (v.encierro) with(InviernoColonos) { encierro(v) } else pueblo(v)
-        with(SombrasColonos) { sombraQueSube(v) }
-        with(LuzColonos) { nubesQuePasan(v) }
-        with(InviernoColonos) { nieblaEntre(v, 2) }
-        if (!v.encierro) with(MilpaColonos) { milpa(v) }
-        with(InviernoColonos) { nieblaEntre(v, 3) }
-        with(LuzColonos) { ultimaLuz(v) }
-        with(CasaColonos) { primerPlano(v) }
-        with(LuzColonos) { bombillas(v); luzEnElAire(v) }
-        with(IncendioColonos) { nocheDelIncendio(v) }
-        with(InviernoColonos) { tiempo(v); grano(v) }
+        val v = MiradaColonos(m)
+        with(FondoColonos) { cielo(v); llano(v); sauces(v) }
+        with(MuroFrenteColonos) { muro(v) }
+        with(ClaroColonos) { plaza(v); sombras(v); lumbre(v) }
+        with(EdificiosColonos) { edificios(v) }
+        with(ClaroColonos) { milpa(v) }
+        with(BestiasColonos) { bestias(v) }
+        with(DelanteColonos) { delante(v) }
+        if (v.clima == Clima.NIEVE) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.35f to v.l.tono(Color(0xFFE8ECF0)).copy(alpha = 0.22f), 1f to Color.Transparent, startY = 0f, endY = 230f), Offset.Zero, Size(ANCHO, 230f))
+        else tiempoQuieto(v.l, v.clima, CamaraColonos.H, m.semilla("tiempo"))
+        grano(Azar(Semilla.de("colonos", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
-    /** El pueblo de siempre: el suelo, las sombras largas en él, las casas y la plaza. */
-    private fun DrawScope.pueblo(v: VistaColonos) {
-        with(PuebloColonos) { suelo(v) }
-        with(CasaColonos) { tierraPisada(v) }
-        with(InviernoColonos) { caminoAlArroyo(v) }
-        with(MuroColonos) { pieOscuro(v) }
-        with(SombrasColonos) { sombrasLargas(v) }
-        with(IncendioColonos) { sueloAlumbrado(v) }
-        with(PuebloColonos) { casas(v) }
-        with(MilpaColonos) { trojeCarroYPozo(v) }
-        with(PlazaColonos) { plaza(v) }
-    }
-
-    override fun seMueve(m: Momento): Boolean = true                             // el humo de las cocinas, la bomba de viento y el arroyo no paran
+    override fun seMueve(m: Momento): Boolean = true                             // la fogata, el humo y el tiempo no paran
 
     override fun DrawScope.viva(m: Momento, reloj: Float) {
-        val v = VistaColonos(m, ligera = true)
-        with(LlanoColonos) { rueda(v, reloj) }
-        with(IncendioColonos) { chispas(v, reloj) }
-        with(PuebloColonos) { humos(v, reloj) }
-        if (!v.encierro) with(PlazaColonos) { vivo(v, reloj) }
-        with(LuzColonos) { vivo(v, reloj) }
-        with(InviernoColonos) { vivo(v, reloj) }
+        val v = MiradaColonos(m, ligera = true)
+        with(ClaroColonos) { fogataViva(v, reloj) }
+        with(EdificiosColonos) { humos(v, reloj) }
+        tiempoVivo(v.l, v.clima, reloj, CamaraColonos.H, m.semilla("tiempo"))
     }
 
     // ---------------------------------------------------------------- El gato
