@@ -206,7 +206,7 @@ fun escenaDe(tema: TemaId): EscenaVida? = when (tema) {
     TemaId.ORDEN -> EscenaOrden
     TemaId.VAPOR -> EscenaVapor
     TemaId.LABORATORIO -> EscenaLaboratorio
-    TemaId.COLONOS -> null          // S19
+    TemaId.COLONOS -> EscenaColonos
     TemaId.NAPOLEON -> EscenaNapoleon
     TemaId.DECO -> EscenaDeco
     TemaId.BOTANICO -> EscenaBotanico
