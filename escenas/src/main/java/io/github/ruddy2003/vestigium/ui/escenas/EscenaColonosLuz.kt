@@ -78,6 +78,28 @@ internal object LuzColonos {
     fun rumbo(h: Float): Float = 180f + 16f * (h - 13f)
     fun altura(h: Float): Float = maxOf(1.5f, 62f * sin(PI.toFloat() * ((h - 5.6f) / 14.8f).coerceIn(0f, 1f)).pow(1.6f))
 
+    /**
+     * Dónde se ve el disco del sol en el lienzo, con esta cámara (por su rumbo y su altura), o null si no se ve: sale casi
+     * enfrente, se va a la derecha del cuadro hacia las ocho, y por la tarde está a la espalda (de la tarde se ve lo que
+     * alumbra, no el sol).
+     */
+    fun solEnElCielo(l: Luces): Offset? {
+        if (l.solAltura < -0.2f) return null
+        val h = horaDelSol(l); val az = rumbo(h) - 62f
+        if (az < -60f || az > 58f) return null
+        val ra = Math.toRadians(az.toDouble()); val el = Math.toRadians(altura(h).toDouble())
+        return Offset(SitioColonos.CX + SitioColonos.F * kotlin.math.tan(ra).toFloat(), H - SitioColonos.F * (kotlin.math.tan(el) / cos(ra)).toFloat())
+    }
+
+    /** La luz para pintar los astros: la misma, con el sol en su sitio de esta cámara (o sin sol, si no se ve). */
+    fun lucesDelCielo(l: Luces): Luces {
+        val p = solEnElCielo(l)
+        return Luces(alto = l.alto, medio = l.medio, bajo = l.bajo, ambiente = l.ambiente, bruma = l.bruma, brumaFuerza = l.brumaFuerza,
+            solX = (p?.x ?: 0f) / ANCHO, solAltura = if (p == null) l.solAltura else 1f - p.y / H, solColor = l.solColor,
+            solFuerza = if (p == null) 0f else l.solFuerza, lunaX = l.lunaX, lunaAltura = l.lunaAltura, estrellas = l.estrellas,
+            noche = l.noche, nublado = l.nublado, eclipse = l.eclipse)
+    }
+
     fun sol(m: Momento, l: Luces): Sol {
         val base = Rayo(l)
         if (base.fuerza > 0.05f || l.noche < 0.55f) {
@@ -416,10 +438,10 @@ internal object LuzColonos {
     fun DrawScope.luzEnElAire(v: VistaColonos) {
         val h = LuzColonos.horaDelSol(v.l)
         val fuerza = v.r.fuerza / 0.72f * ((0.55f - v.l.nublado) / 0.25f).coerceIn(0f, 1f)
-        if (v.sol.luna || fuerza < 0.1f || h < 5.9f || h > 9.6f) return
+        if (v.sol.luna || v.encierro || fuerza < 0.1f || h < 5.9f || h > 9.6f) return
         val k = fuerza * (if (h < 6.4f) (h - 5.9f) / 0.5f else if (h > 8.6f) (9.6f - h) else 1f).coerceIn(0f, 1f)
         val calido = lerp(v.l.solColor, Color(0xFFFFD49A), 0.4f)
-        val sol = v.l.sol(H)
+        val sol = solEnElCielo(v.l) ?: Offset(ANCHO + 120f, H - 60f)
         val polvo = if (v.clima == Clima.POLVO || v.clima == Clima.VIENTO) 1.5f else 1f
         for (rendija in MuroColonos.rendijas(v.m)) {
             val (arriba, abajo, ancho) = rendija

@@ -45,7 +45,7 @@ internal object LlanoColonos {
 
     fun DrawScope.cielo(v: VistaColonos) {
         val l = v.l; val semilla = v.m.semilla("cielo")
-        cielo(l, H, semilla); astros(l, H, semilla); nubes(l, H, v.clima, semilla)
+        cielo(l, H, semilla); astros(LuzColonos.lucesDelCielo(l), H, semilla); nubes(l, H, v.clima, semilla)
         if (Senal.EMBUDO in v.senales) tornado(v)
         if (v.clima == Clima.POLVO) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color(0xFFB08A5C).copy(alpha = 0.45f), 1f to Color(0xFFA88456).copy(alpha = 0.7f), startY = 30f, endY = H + 4f), Offset(0f, 30f), Size(ANCHO, H - 26f))
         if (v.clima == Clima.TORMENTA) cortinas(v)

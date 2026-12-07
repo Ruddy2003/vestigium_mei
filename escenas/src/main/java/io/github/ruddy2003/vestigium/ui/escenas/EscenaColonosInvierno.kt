@@ -276,13 +276,31 @@ internal object InviernoColonos {
             if (n.x * -m.x + n.y * -m.y > 0f) {
                 val l = n.getDistance().coerceAtLeast(0.001f); val pinta = v.pintaLejos(V3(n.x / l, 0.1f, n.y / l), cara[3], lejos)
                 drawPath(poligono(cara), Brush.verticalGradient(listOf(pinta(C.NIEVE), lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.45f)), startY = minOf(cara[0].y, cara[1].y), endY = maxOf(cara[2].y, cara[3].y)))
-                drawLine(lerp(pinta(C.NIEVE), Color.White, 0.35f).copy(alpha = 0.7f), cara[0], cara[1], 0.6f)
+                materiaDeNieve(cara, pinta(C.NIEVE), lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.6f))
             } else tapadas += cara
         }
         for (cara in tapadas) {
             drawPath(poligono(cara), superficie(v, cara[0].y))
             drawLine(lerp(superficie(v, cara[0].y), C.NIEVE_SOMBRA, 0.4f).copy(alpha = 0.6f), cara[0], cara[1], 0.7f)
         }
+    }
+
+    /**
+     * La materia de una pared de nieve cortada a pala ([cara]: arriba a, arriba b, abajo b, abajo a): las capas de cada
+     * nevada (rayas finas a lo largo), los cortes de la pala (marcas casi verticales, un bloque por palada), la sombra fría
+     * bajo la ceja de arriba y el filo de luz de la ceja.
+     */
+    private fun DrawScope.materiaDeNieve(cara: List<Offset>, clara: Color, fria: Color) {
+        val largo = (cara[1] - cara[0]).getDistance(); val alto = maxOf((cara[3] - cara[0]).getDistance(), (cara[2] - cara[1]).getDistance())
+        if (alto < 2f) return
+        for (f in listOf(0.3f, 0.52f, 0.78f)) drawLine(fria.copy(alpha = 0.22f), lerpO(cara[0], cara[3], f), lerpO(cara[1], cara[2], f), (0.025f * alto).coerceIn(0.35f, 0.9f))
+        val cortes = (largo / 11f).toInt().coerceIn(1, 14)
+        for (i in 1..cortes) {
+            val u = i / (cortes + 1f); val arriba = lerpO(lerpO(cara[0], cara[1], u), lerpO(cara[3], cara[2], u), 0.1f); val abajo = lerpO(lerpO(cara[0], cara[1], u + 0.012f), lerpO(cara[3], cara[2], u + 0.012f), 0.92f)
+            drawLine(fria.copy(alpha = 0.16f), arriba, abajo, (0.03f * alto).coerceIn(0.4f, 1.2f))
+        }
+        drawPath(poligono(cara[0], cara[1], lerpO(cara[1], cara[2], 0.1f), lerpO(cara[0], cara[3], 0.1f)), fria.copy(alpha = 0.3f))
+        drawLine(lerp(clara, Color.White, 0.45f).copy(alpha = 0.85f), cara[0], cara[1], (0.035f * alto).coerceIn(0.6f, 1.6f))
     }
 
     /** `abren_camino`: la zanja de la plaza al portón abierto, en la nieve del suelo (el pueblo ya no está enterrado). */
