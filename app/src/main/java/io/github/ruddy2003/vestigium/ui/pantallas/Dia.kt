@@ -263,7 +263,7 @@ fun PantallaDia(nav: Nav, apilado: Boolean = false, nivel: Int = 0) {
         if (esHoy) SugerirSemanaCorta(hoy)
 
         // La noche pasada (tanda 3, esquema 30): el sueño ya no es una sección de Día; se llena en su propia pantalla.
-        fun abrirNochePasada() { Seleccion.sueno = fecha; nav.ir("noche_pasada") }
+        fun abrirNochePasada() { Seleccion.nochePasada = fecha; nav.ir("noche_pasada") }
         // «Te falta hoy» y lo que se contesta ahí mismo: lo de anoche, el experimento, los datos que faltan y «¿quién es?» (N-16).
         val pendientes: @Composable () -> Unit = {
             if (esHoy) {

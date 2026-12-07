@@ -38,9 +38,9 @@ import io.github.ruddy2003.vestigium.ui.comun.BotonTexto
  */
 @Composable
 fun PantallaNochePasada(nav: Nav) {
-    var fecha by remember { mutableStateOf(Seleccion.sueno ?: Fechas.hoyCalendario()) }
-    LaunchedEffect(Seleccion.sueno) { Seleccion.sueno?.let { fecha = it } }
-    DisposableEffect(Unit) { onDispose { Seleccion.sueno = null } }
+    var fecha by remember { mutableStateOf(Seleccion.nochePasada ?: Fechas.hoyCalendario()) }
+    LaunchedEffect(Seleccion.nochePasada) { Seleccion.nochePasada?.let { fecha = it } }
+    DisposableEffect(Unit) { onDispose { Seleccion.nochePasada = null } }
     var basico by remember { mutableStateOf(Seleccion.suenoBasico) }
     LaunchedEffect(Seleccion.suenoBasico) { if (Seleccion.suenoBasico) { basico = true; Seleccion.suenoBasico = false } }
     val d = Repo.dias[fecha] ?: Dia(fecha = fecha)

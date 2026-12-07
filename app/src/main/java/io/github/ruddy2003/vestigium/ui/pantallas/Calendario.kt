@@ -93,7 +93,7 @@ object Seleccion {
     /** La hoja de la noche se pidió en «Solo lo básico» (el botón del aviso de la noche; esquema 30). */
     var basico by mutableStateOf(false)
     /** El día (del despertar) que abre la pantalla de la noche pasada; null = hoy (esquema 30). */
-    var sueno by mutableStateOf<String?>(null)
+    var nochePasada by mutableStateOf<String?>(null)
     /** La noche pasada se pidió en «Solo lo básico» (esquema 30). */
     var suenoBasico by mutableStateOf(false)
     var diaAbierto by mutableStateOf<String?>(null)
