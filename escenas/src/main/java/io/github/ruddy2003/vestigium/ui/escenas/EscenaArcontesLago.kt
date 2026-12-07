@@ -56,8 +56,9 @@ internal object LagoArcontes {
             velaLejos(v)
         }
         clipPath(agua) {
-            val orilla = suave(SitioArcontes.ORILLA.take(22)); val c = v.l.tono(ColorArcontes.LAGO_ORILLA)
-            for ((w, a) in listOf(16f to 0.12f, 8f to 0.16f)) drawPath(orilla, c.a(a * (1f - 0.75f * v.noche)), style = Stroke(w, cap = StrokeCap.Round))
+            // El agua de la orilla, turquesa clara (poco hondo, fondo de arena): más ancha cuanto más cerca.
+            val orilla = suave(SitioArcontes.ORILLA.take(22)); val c = v.l.tono(lerp(ColorArcontes.TURQUESA, ColorArcontes.LAGO_ORILLA, 0.3f))
+            for ((w, a) in listOf(30f to 0.14f, 16f to 0.2f, 7f to 0.24f)) drawPath(orilla, c.a(a * v.r.dia * (1f - 0.75f * v.noche)), style = Stroke(w, cap = StrokeCap.Round))
             fondoDeLaPlaya(v)
         }
     }
@@ -95,6 +96,10 @@ internal object LagoArcontes {
             0f to lerp(l.bajo, lago, 0.3f), 0.04f to lerp(l.bajo, lago, 0.45f), 0.14f to lerp(l.medio, lago, 0.5f),
             0.45f to lerp(l.alto, hondo, 0.55f + 0.2f * noche), 0.8f to lerp(l.alto, lago, 0.6f), 1f to lerp(lago, orilla, 0.45f * (1f - noche)),
             startY = LINEA, endY = ALTO), Offset(0f, LINEA), Size(ANCHO, ALTO - LINEA))
+        // En medio, el azul hondo (de día; lo de la orilla, turquesa, va en [lago]).
+        val dia = v.r.dia * (1f - 0.5f * v.l.nublado)
+        if (dia > 0.02f) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.12f to ColorArcontes.LAGO_AZUL.a(0.26f * dia), 0.5f to ColorArcontes.LAGO_AZUL.a(0.34f * dia), 0.9f to Color.Transparent,
+            startY = LINEA + 2f, endY = ALTO), Offset(0f, LINEA + 2f), Size(ANCHO, ALTO - LINEA - 2f))
         // A mediodía, con sol, el lago se ahonda de azul (más contraste que en los otros cuadros).
         if (v.mediodia > 0.02f) drawRect(Brush.verticalGradient(0f to Color(0xFF2C6F9C).a(0.2f * v.mediodia), 0.3f to Color(0xFF1E5A8A).a(0.45f * v.mediodia), 1f to Color(0xFF22688C).a(0.3f * v.mediodia),
             startY = LINEA + 3f, endY = ALTO), Offset(0f, LINEA + 3f), Size(ANCHO, ALTO - LINEA - 3f))
@@ -182,15 +187,16 @@ internal object LagoArcontes {
         if (k < 0.03f) return
         val oro = lerp(l.solColor, Color(0xFFFFF4D8), 0.55f)
         // El brillo de fondo: una cuña tenue que se abre hacia los pies.
-        val cuna = cerrado(listOf(Offset(x0 - 3f, LINEA), Offset(x0 + 3f, LINEA), Offset(x0 + 34f, ALTO), Offset(x0 - 40f, ALTO)))
+        val abre = 1f + 0.7f * bajo                                                                  // con el sol bajo, más ancho
+        val cuna = cerrado(listOf(Offset(x0 - 4f, LINEA), Offset(x0 + 4f, LINEA), Offset(x0 + 34f * abre, ALTO), Offset(x0 - 40f * abre, ALTO)))
         drawPath(cuna, Brush.verticalGradient(0f to oro.a(0.55f * k), 0.35f to oro.a(0.22f * k), 1f to oro.a(0.08f * k), startY = LINEA, endY = ALTO), blendMode = BlendMode.Screen)
         // Las escamas: trazos cortos, más largos y separados cuanto más cerca; con viento, más y más sueltos.
         val az = v.azar("camino")
-        val n = (150 + 120 * v.viento).toInt()
+        val n = (200 + 120 * v.viento).toInt()
         repeat(n) {
             val f = az.real(); val prof = f * f
             val y = LINEA + 1f + (ALTO - LINEA - 1f) * prof
-            val ancho = 3f + 40f * prof * (1f + 0.6f * v.viento)
+            val ancho = (3.5f + 40f * prof * (1f + 0.6f * v.viento)) * abre
             val g = (az.real() + az.real() + az.real()) / 3f - 0.5f                            // más escamas en el centro de la calle
             val x = x0 - 3f * prof + g * 2f * ancho
             val largo = (1.2f + 9f * prof) * az.entre(0.4f, 1.2f)
@@ -217,7 +223,7 @@ internal object LagoArcontes {
         if (ve < 0.03f) return
         val az = Azar(915L); val p = v.p
         val zona = Rect(224f, 205f, ANCHO, ALTO)
-        drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to v.l.tono(lerp(ColorArcontes.LAGO_ORILLA, ColorArcontes.ARENA, 0.5f)).a(0.55f * ve), startY = zona.top, endY = zona.bottom),
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.4f to v.l.tono(ColorArcontes.TURQUESA).a(0.4f * ve), 1f to v.l.tono(lerp(ColorArcontes.TURQUESA, ColorArcontes.ARENA, 0.35f)).a(0.62f * ve), startY = zona.top, endY = zona.bottom),
             zona.topLeft, zona.size)
         repeat(70) {
             val x = az.entre(zona.left, zona.right); val y = az.entre(zona.top + 6f, zona.bottom)

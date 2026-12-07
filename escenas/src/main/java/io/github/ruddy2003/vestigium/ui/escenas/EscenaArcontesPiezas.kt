@@ -196,10 +196,11 @@ internal object OrillaArcontes {
         with(PuebloArcontes) { pueblo(v) }
         with(LuzArcontes) { sombrasArrojadas(v) }
         with(BarcasArcontes) { barcas(v) }
+        with(PatioArcontes) { canas(v) }
         with(CobertizoArcontes) { cobertizo(v) }
         with(SecaderoArcontes) { canizosLejos(v) }
         with(DelanteArcontes) { tinasDelFondo(v) }
-        with(PatioArcontes) { muelle(v) }
+        with(MuelleArcontes) { muelle(v) }
         with(SecaderoArcontes) { canizoCerca(v) }
         with(DelanteArcontes) { cosas(v) }
         with(SecaderoArcontes) { red(v) }

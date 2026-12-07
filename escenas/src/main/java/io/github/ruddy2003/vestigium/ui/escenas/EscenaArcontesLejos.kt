@@ -183,10 +183,10 @@ internal object LejosArcontes {
 
     // ---------------------------------------------------------------- El Arbel
 
-    /** El color de la ladera por la estación: verde en invierno, amarilla en primavera, pajiza en verano, parda en otoño. */
+    /** El color de la ladera por la estación: verde en invierno y en primavera (las lluvias), pajiza en verano, parda en otoño. */
     private fun ladera(e: Estacion): Color = when (e) {
-        Estacion.INVIERNO -> lerp(lerp(ColorArcontes.CEBADA, ColorArcontes.OLIVO, 0.45f), ColorArcontes.TIERRA, 0.25f)
-        Estacion.PRIMAVERA -> lerp(lerp(ColorArcontes.OLIVO, ColorArcontes.CEBADA_MADURA, 0.4f), ColorArcontes.TIERRA, 0.3f)
+        Estacion.INVIERNO -> lerp(lerp(ColorArcontes.CEBADA, ColorArcontes.OLIVO, 0.35f), ColorArcontes.CANA_VERDE, 0.2f)          // verde de verdad: llueve
+        Estacion.PRIMAVERA -> lerp(lerp(ColorArcontes.CEBADA, ColorArcontes.CANA_VERDE, 0.35f), ColorArcontes.CEBADA_MADURA, 0.12f)
         Estacion.VERANO -> lerp(ColorArcontes.RASTROJO, ColorArcontes.TIERRA, 0.3f)
         else -> lerp(ColorArcontes.TIERRA, ColorArcontes.RASTROJO, 0.4f)           // el otoño (el templado del norte no tiene otras)
     }
@@ -256,6 +256,11 @@ internal object LejosArcontes {
             val parcela = suave(listOf(Offset(x0, y0), Offset(x0 + w, y0 + w * 0.12f), Offset(x0 + w * 0.92f, y0 + h + w * 0.12f), Offset(x0 + 0.06f * w, y0 + h)), cerrar = true, tension = 0.25f)
             drawPath(parcela, p.frente(campo, 0.3f).a(0.7f))
             drawLine(p.luz(campo, 0.3f).a(0.5f), Offset(x0, y0), Offset(x0 + w, y0 + w * 0.12f), 0.6f)
+        }
+        // En primavera, las anémonas rojas en corros por la ladera baja, entre los bancales.
+        if (v.m.ficha.estacion == Estacion.PRIMAVERA) repeat(9) {
+            val cx = az.entre(6f, 150f); val cy = alturaArbel(cx) + az.entre(34f, 72f)
+            repeat(14) { drawCircle(p.medio(ColorArcontes.ANEMONA, 0.22f).a(0.85f), az.entre(0.35f, 0.75f), Offset(cx + az.entre(-6f, 6f), cy + az.entre(-1.6f, 1.6f))) }
         }
         // El sendero de cabras, apenas: un zigzag claro que sube a la pared.
         val senda = listOf(Offset(80f, 114f), Offset(100f, 102f), Offset(88f, 90f), Offset(104f, 77f), Offset(96f, 64f), Offset(106f, 52f))

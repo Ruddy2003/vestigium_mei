@@ -115,7 +115,40 @@ internal object PuebloArcontes {
         if (c.ancho > 9f) drawRect(hueco, Offset(a.x + c.ancho * 0.7f, a.y - alto * 0.75f), Size(1.1f, 1.3f))
         if (c.ancho >= 11f || c.alto >= 8f) cuarto(c, p, lejos, a + up, b - a, alto * 0.42f)
         cosa(v, c, p, a + up, b + up)
-        if (EscenaArcontes.sucot(v.m) && c.cosa != 4) cabana(v, Offset(a.x + c.ancho * 0.55f, a.y - alto - 1.2f), 0.9f)
+        if (EscenaArcontes.sucot(v.m) && c.cosa != 4) cabanaDeAzotea(v, c, p, a + up, b - a, alto)
+    }
+
+    /**
+     * La cabaña de Sucot en la azotea, hecha para leerse pequeña: cuatro palos (los de atrás más cortos y en sombra), dentro
+     * la sombra, y encima el techo de ramas, una tabla verde con su canto oscuro, que vuela un poco y deja asomar ramitas;
+     * de noche, la lámpara dentro alumbra el techo por debajo.
+     */
+    private fun DrawScope.cabanaDeAzotea(v: VistaArcontes, c: Casa, p: Pincel, esquina: Offset, ab: Offset, altoCasa: Float) {
+        val lejos = 0.32f; val fondo = Offset(c.fondo, -c.fondo * SUBE)
+        fun q(s: Float, t: Float) = esquina + ab * s + fondo * t
+        val h = (altoCasa * 0.55f).coerceIn(3.4f, 6f); val up = Offset(0f, -h)
+        val palo = lerp(ColorArcontes.CEDRO, ColorArcontes.BREA, 0.35f); val rama = lerp(ColorArcontes.OLIVO, ColorArcontes.CEBADA, 0.35f)
+        val noche = maxOf(v.noche, EscenaArcontes.oscuridad(v.m)); val encendida = noche >= 0.4f
+        val fi = q(0.12f, 0.2f); val fd = q(0.62f, 0.2f); val ai = q(0.12f, 0.85f); val ad = q(0.62f, 0.85f)
+        // Dentro: la sombra (o la lámpara), y los palos de atrás.
+        val dentro = cerrado(listOf(fi, fd, fd + up, ai + up, ai))
+        drawPath(dentro, if (encendida) lerp(p.sombra(rama, lejos), ColorArcontes.LLAMA, 0.5f * noche) else p.sombra(lerp(rama, ColorArcontes.BREA, 0.3f), lejos).a(0.75f))
+        for (q0 in listOf(ai, ad)) drawLine(p.sombra(palo, lejos), q0, q0 + up, 0.5f)
+        if (encendida) { resplandor(Offset((fi.x + fd.x) / 2f, fi.y - h * 0.45f), 5f, 0.7f * noche, ColorArcontes.LLAMA); drawCircle(lerp(ColorArcontes.LLAMA, Color.White, 0.5f).a(noche), 0.4f, Offset((fi.x + fd.x) / 2f, fi.y - h * 0.4f)) }
+        // Los palos de delante.
+        for (q0 in listOf(fi, fd)) { drawLine(p.lado(palo, lejos, alReves = true), q0, q0 + up + Offset(0f, -0.4f), 0.6f); drawLine(p.luz(palo, lejos).a(0.5f), q0 + Offset(-0.15f, 0f), q0 + up + Offset(-0.15f, 0f), 0.2f) }
+        // El techo: la tabla de ramas, que vuela un poco por delante y por los lados; el canto oscuro y las ramitas que asoman.
+        val vuela = 0.9f
+        val t0 = fi + up + Offset(-vuela, 0.3f); val t1 = fd + up + Offset(vuela, 0.3f); val t2 = ad + up + Offset(vuela, 0f); val t3 = ai + up + Offset(-vuela, 0f)
+        drawPath(cerrado(listOf(t0, t1, t1 + Offset(0f, 0.9f), t0 + Offset(0f, 0.9f))), if (encendida) lerp(p.sombra(rama, lejos), ColorArcontes.LLAMA, 0.55f * noche) else p.sombra(rama, lejos))
+        drawPath(cerrado(listOf(t0, t1, t2, t3)), p.arriba(rama, lejos))
+        val az = Azar((c.x * 10f).toLong())
+        repeat(9) {
+            val s = az.entre(0f, 1f); val base = Offset(t0.x + (t1.x - t0.x) * s, t0.y + (t1.y - t0.y) * s) + Offset(0f, az.entre(-1f, 0.6f))
+            drawLine(p.medio(rama, lejos), base, base + Offset(az.entre(-1f, 1f), az.entre(-1.4f, -0.5f)), 0.45f, StrokeCap.Round)
+            drawCircle(p.luz(rama, lejos).a(0.8f), az.entre(0.35f, 0.6f), base + Offset(az.entre(-0.8f, 0.8f), az.entre(-0.8f, 0f)))
+        }
+        for (k in 0..2) { val g = Offset(t0.x + (t1.x - t0.x) * (0.2f + 0.3f * k), t0.y + (t1.y - t0.y) * (0.2f + 0.3f * k) + 1.4f); drawCircle(lerp(ColorArcontes.VELA_ROJA, ColorArcontes.LLAMA, 0.2f).a(0.9f), 0.45f, g) }   // las granadas
     }
 
     /** El cuarto de arriba en la azotea (de [esquina], la de la azotea; [ab], la cara de delante entera), atrás a la derecha. */

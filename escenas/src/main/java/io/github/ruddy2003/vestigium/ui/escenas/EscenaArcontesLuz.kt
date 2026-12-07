@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.StrokeCap
@@ -22,6 +21,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import kotlin.math.abs
@@ -120,7 +120,8 @@ internal object LuzArcontes {
 
     /** Las sombras arrojadas por el sol o la luna sobre la tierra y la playa (una sola capa para todo). */
     fun DrawScope.sombrasArrojadas(v: VistaArcontes) {
-        capaSombra(v.r, 1f + 0.3f * v.mediodia) { c ->
+        capaSombra(v.r, 1f + 0.3f * v.mediodia) { r ->
+            val c = lerp(r, ColorArcontes.SOMBRA_VIOLETA, 0.55f * v.mediodia)   // a mediodía, cortas y azul violeta sobre lo blanco
             with(BarcasArcontes) { sombras(v, c) }
             with(CobertizoArcontes) { sombra(v, c) }
             with(SecaderoArcontes) { sombras(v, c) }
@@ -130,114 +131,143 @@ internal object LuzArcontes {
 
     /**
      * La sombra del Arbel sobre el pueblo, la tierra y el agua, por filas: en cada fila, los tramos donde ya ha llegado, con
-     * su borde roto. Una capa que multiplica; en lo que aún está al sol, con el sol bajo, un velo dorado. En el agua no es
-     * una mancha con contorno: se borra y se vuelve a pintar a bandas horizontales ([bandasEnElAgua]), y el cobre del
-     * cielo aguanta en las calles lisas ([cobreEnLoLiso]).
+     * su borde roto. Una capa que multiplica; en lo que aún está al sol, con el sol bajo, un velo dorado. En el agua (y en el
+     * muelle, que está en ella) no es una mancha con contorno: se borra y se vuelve a pintar como un degradado ancho y blando
+     * que sigue una curva suave ([sombraEnElAgua]); el cobre del cielo aguanta en unas pocas calles lisas ([cobreEnLoLiso]).
+     * Lo alto que aún da el sol se saca de la capa (queda pintado al sol) y se calienta del color del sol ([loAltoAlSol]).
      */
     fun DrawScope.sombraDelArbel(v: VistaArcontes) {
         val s = v.sombra
         if (s.cuanta <= 0.02f) return
         val c = colorDeSombra(v)
         val forma = contorno(s) ?: return
-        val agua = cerrado(SitioArcontes.AGUA); val espigon = cerrado(PatioArcontes.espigon())
+        val agua = cerrado(SitioArcontes.AGUA)
+        val borde = bordeEnElAgua(s)
+        val altos = if (s.hora >= 12f) altos(v) else emptyList()
         drawIntoCanvas { tela ->
             tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.9f * s.cuanta).coerceIn(0f, 1f) })
             drawPath(forma, c)
             // La penumbra: el borde se aclara hacia fuera (sin raya oscura de contorno).
             drawPath(forma, Color.Black.a(0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(7f), blendMode = BlendMode.DstOut)
             drawPath(forma, Color.Black.a(0.3f), style = androidx.compose.ui.graphics.drawscope.Stroke(3.5f), blendMode = BlendMode.DstOut)
-            clipPath(agua) { clipPath(espigon, ClipOp.Difference) { bandasEnElAgua(s, c) } }
+            clipPath(agua) { sombraEnElAgua(borde, c) }
+            for (a in altos) encendido(v, a) { q0, q1, f -> drawLine(Color.Black.a(f), q0, q1, a.grueso + 0.8f, blendMode = BlendMode.DstOut) }
             tela.restore()
         }
-        clipPath(agua) { clipPath(espigon, ClipOp.Difference) { clipPath(forma) { cobreEnLoLiso(v) } } }
-        loAltoAlSol(v)
+        clipPath(agua) { clipPath(enElAgua(borde, 0.6f)) { cobreEnLoLiso(v) } }
+        loAltoAlSol(v, altos)
         doradoAlSol(v)
     }
 
-    /** Algo alto: dónde pisa el suelo ([suelo], donde se mira cuándo llega la sombra), de dónde a dónde va y su grueso. */
-    class Alto(val suelo: Offset, val de: Offset, val a: Offset, val grueso: Float)
+    /**
+     * Algo alto: dónde pisa el suelo ([suelo], donde se mira cuándo llega la sombra), de dónde a dónde va, su grueso y, si
+     * hace falta, la cara donde se recorta ([dentro]).
+     */
+    class Alto(val suelo: Offset, val de: Offset, val a: Offset, val grueso: Float, val dentro: List<Offset>? = null)
 
     /** Las horas que tarda la sombra en subir una unidad del lienzo por algo alto **[Aproximación]**. */
     private const val SUBE_POR_UNIDAD = 0.012f
 
-    /**
-     * Lo alto sigue al sol: la sombra del Arbel llega primero al pie de las cosas y sube por ellas (la base en sombra, lo
-     * alto encendido). Los palos de la red, los palos y las vergas de las barcas y la torre, que la mancha de la sombra ha
-     * tapado enteros, se vuelven a encender a trozos donde aún les da el sol.
-     */
-    private fun DrawScope.loAltoAlSol(v: VistaArcontes) {
-        val s = v.sombra
-        if (s.hora < 12f) return
+    /** Lo alto del cuadro: los palos de la red, los palos y las vergas de las barcas varadas y la torre. */
+    private fun altos(v: VistaArcontes): List<Alto> {
         val altos = ArrayList<Alto>()
         altos += Alto(SitioArcontes.PIE_RED_1, SitioArcontes.PIE_RED_1, SitioArcontes.PALO_RED_1, 3f)
         altos += Alto(SitioArcontes.PIE_RED_2, SitioArcontes.PIE_RED_2, SitioArcontes.PALO_RED_2, 2.4f)
         altos += BarcasArcontes.altos(v)
-        for (a in altos) alto(v, a)
         val torre = PuebloArcontes.TORRE; val pie = Offset(torre.x + torre.ancho * 0.6f, torre.y)
-        clipPath(cerrado(PuebloArcontes.caraDeLaTorre())) { alto(v, Alto(pie, pie + Offset(0f, 1f), pie + Offset(0f, -torre.alto - 6f), 40f)) }
-    }
-
-    private fun DrawScope.alto(v: VistaArcontes, a: Alto) {
-        val s = v.sombra
-        val atraso = s.hora + s.borde(a.suelo.x, a.suelo.y) - s.llega(a.suelo.x, a.suelo.y)       // las horas desde que la sombra llegó al pie
-        val calido = lerp(v.l.solColor, ColorArcontes.LLAMA, 0.35f)
-        val n = 12
-        for (k in 0 until n) {
-            val q0 = Offset(a.de.x + (a.a.x - a.de.x) * k / n, a.de.y + (a.a.y - a.de.y) * k / n)
-            val q1 = Offset(a.de.x + (a.a.x - a.de.x) * (k + 1) / n, a.de.y + (a.a.y - a.de.y) * (k + 1) / n)
-            val q = Offset((q0.x + q1.x) * 0.5f, (q0.y + q1.y) * 0.5f)
-            val sol = (((a.suelo.y - q.y) * SUBE_POR_UNIDAD - atraso) / 0.1f).coerceIn(0f, 1f)
-            val tapado = if (sombraAqui(s, q.x, q.y) > 0f) (s.en(q.x, q.y) / s.cuanta).coerceIn(0.4f, 1f) else 0f
-            val f = sol * tapado
-            if (f > 0.02f) drawLine(calido.a(0.52f * f * s.cuanta), q0, q1, a.grueso, blendMode = BlendMode.Screen)       // aclara sin borrar la materia
-        }
+        altos += Alto(pie, pie + Offset(0f, 1f), pie + Offset(0f, -torre.alto - 6f), 40f, PuebloArcontes.caraDeLaTorre())
+        return altos
     }
 
     /**
-     * La sombra en el agua: se borra la mancha y se pinta fila a fila, bandas horizontales de ancho y fuerza desiguales, a
-     * veces con un hilo de agua entre ellas, más finas, más juntas y más apagadas cuanto más lejos, y con las dos puntas de cada banda en degradado (el borde
-     * blando, de 6 a 16 unidades). Las bandas de arriba se encienden poco a poco, según va llegando la sombra.
+     * Lo alto sigue al sol: la sombra del Arbel llega primero al pie de las cosas y sube por ellas (la base en sombra, lo
+     * alto encendido). [hacer] recibe cada trozo de [a] que aún da el sol, con cuánto (de 0 a 1), recortado a su cara.
      */
-    private fun DrawScope.bandasEnElAgua(s: SombraArbel, c: Color) {
-        drawRect(Color.Black, blendMode = BlendMode.DstOut)
-        var y = LagoArcontes.LINEA + 0.3f; var i = 0
-        while (y < ALTO + 2f) {
-            val prof = ((y - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)).coerceIn(0f, 1f)
-            val paso = (0.8f + 4.4f * prof) * (0.75f + 0.5f * (0.5f + 0.5f * sin(i * 1.37f + 0.3f)))
-            val hueco = if (prof > 0.2f && sin(i * 2.71f + 1.1f) > 0.6f) 0.35f else -0.06f            // casi siempre juntas; a veces, un hilo de agua
-            val t = tramo(s, y)
-            if (t != null) {
-                val (xa, xb0) = t
-                val xb = if (xb0 > ANCHO) xb0 else xb0 + (6f + 14f * prof) * (sin(i * 1.93f + 0.4f) + 0.5f * sin(i * 0.61f))   // las puntas, desiguales
-                val medio = (maxOf(xa, 190f) + minOf(xb, ANCHO)) * 0.5f
-                val llegada = (s.en(medio, y) / s.cuanta).coerceIn(0f, 1f)
-                val fuerza = (0.5f + 0.45f * prof) * (0.74f + 0.26f * sin(i * 0.83f + 0.7f)) * (0.35f + 0.65f * llegada)
-                val blando = 10f + 18f * prof
-                val desde = xa - blando * 0.5f; val hasta = xb + blando * 0.5f
-                val f = (blando / (hasta - desde)).coerceIn(0f, 0.5f)
-                val tinta = Brush.horizontalGradient(0f to c.a(0f), f to c.a(fuerza), (1f - f) to c.a(fuerza), 1f to c.a(0f), startX = desde, endX = hasta)
-                drawLine(tinta, Offset(desde, y + paso * 0.5f), Offset(hasta, y + paso * 0.5f), paso * (1f - hueco))
+    private fun DrawScope.encendido(v: VistaArcontes, a: Alto, hacer: DrawScope.(Offset, Offset, Float) -> Unit) {
+        val s = v.sombra
+        val atraso = s.hora + s.borde(a.suelo.x, a.suelo.y) - s.llega(a.suelo.x, a.suelo.y)       // las horas desde que la sombra llegó al pie
+        val n = 12
+        fun trozos() {
+            for (k in 0 until n) {
+                val q0 = Offset(a.de.x + (a.a.x - a.de.x) * k / n, a.de.y + (a.a.y - a.de.y) * k / n)
+                val q1 = Offset(a.de.x + (a.a.x - a.de.x) * (k + 1) / n, a.de.y + (a.a.y - a.de.y) * (k + 1) / n)
+                val q = Offset((q0.x + q1.x) * 0.5f, (q0.y + q1.y) * 0.5f)
+                val sol = (((a.suelo.y - q.y) * SUBE_POR_UNIDAD - atraso) / 0.1f).coerceIn(0f, 1f)
+                val tapado = if (sombraAqui(s, q.x, q.y) > 0f) (s.en(q.x, q.y) / s.cuanta).coerceIn(0.4f, 1f) else 0f
+                val f = sol * tapado
+                if (f > 0.02f) hacer(q0, q1, f)
             }
-            y += paso; i++
         }
+        val dentro = a.dentro
+        if (dentro != null) clipPath(cerrado(dentro)) { trozos() } else trozos()
+    }
+
+    /**
+     * Lo alto encendido de verdad: ya sacado de la sombra, se calienta del color del sol de esa hora (que se pone detrás
+     * del Arbel, a la izquierda) y, en los palos, el filo que mira al sol brilla.
+     */
+    private fun DrawScope.loAltoAlSol(v: VistaArcontes, altos: List<Alto>) {
+        if (altos.isEmpty()) return
+        val s = v.sombra
+        val calido = lerp(v.l.solColor, ColorArcontes.LLAMA, 0.3f); val filo = lerp(calido, Color.White, 0.45f)
+        for (a in altos) encendido(v, a) { q0, q1, f ->
+            drawLine(calido.a(0.6f * f * s.cuanta), q0, q1, a.grueso, blendMode = BlendMode.Overlay)
+            if (a.grueso < 10f) drawLine(filo.a(0.7f * f * s.cuanta), q0 + Offset(-a.grueso * 0.3f, 0f), q1 + Offset(-a.grueso * 0.3f, 0f), maxOf(0.5f, a.grueso * 0.3f))
+        }
+    }
+
+    /** La x del borde de la sombra en el agua, fila a fila (cada 4 unidades), suavizada: una curva, no la rejilla. */
+    private fun bordeEnElAgua(s: SombraArbel): Pair<List<Float>, List<Float>> {
+        val ys = ArrayList<Float>(); val crudo = ArrayList<Float>()
+        var y = LagoArcontes.LINEA - 2f
+        while (y <= ALTO + 6f) { ys += y; crudo += tramo(s, y)?.second?.coerceAtMost(ANCHO + 90f) ?: -80f; y += 4f }
+        val liso = crudo.indices.map { i -> var suma = 0f; for (j in i - 5..i + 5) suma += crudo[j.coerceIn(0, crudo.size - 1)]; suma / 11f }
+        return ys to liso
+    }
+
+    /**
+     * Lo que queda a la izquierda del borde en el agua, corrido hacia fuera (1 − [f]) del ancho del degradado: con [f] 1, justo
+     * hasta donde llega la sombra (como en la tierra de al lado); con 0, todo el ancho del degradado más allá.
+     */
+    private fun enElAgua(borde: Pair<List<Float>, List<Float>>, f: Float): androidx.compose.ui.graphics.Path {
+        val (ys, xs) = borde
+        val puntos = ys.indices.map { i ->
+            val prof = ((ys[i] - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)).coerceIn(0f, 1f)
+            Offset(xs[i] + (16f + 74f * prof) * (1f - f), ys[i])
+        }
+        return suave(listOf(Offset(-20f, ys.first())) + puntos + listOf(Offset(-20f, ys.last())), cerrar = true, tension = 0.3f)
+    }
+
+    /**
+     * La sombra en el agua: se borra la mancha y se pinta un degradado ancho y blando (de 16 unidades lejos a 90 a los pies),
+     * en capas que se corren, más fuerte cerca que lejos.
+     */
+    private fun DrawScope.sombraEnElAgua(borde: Pair<List<Float>, List<Float>>, c: Color) {
+        drawRect(Color.Black, blendMode = BlendMode.DstOut)
+        val tinta = Brush.verticalGradient(0f to c.a(0.55f), 0.5f to c.a(0.85f), 1f to c, startY = LagoArcontes.LINEA, endY = ALTO)
+        val capas = 8
+        for (k in 0 until capas) drawPath(enElAgua(borde, k / (capas - 1f)), tinta, alpha = 0.26f)
     }
 
     /**
      * El cobre en lo liso: por la tarde, en la sombra del agua, las calles sin viento siguen copiando el cielo encendido de
-     * enfrente; unas rayas largas de cobre, más con calma.
+     * enfrente; tres o cuatro calles largas y desiguales, rotas en dos trozos que se apagan en las puntas, más con calma.
      */
     private fun DrawScope.cobreEnLoLiso(v: VistaArcontes) {
         val tarde = ((v.sombra.hora - 17.6f) / 1.2f).coerceIn(0f, 1f) * v.sombra.cuanta * (1f - 0.6f * v.viento)
         if (tarde <= 0.02f) return
-        val az = v.azar("lisas"); val cobre = lerp(ColorArcontes.COBRE, v.l.bajo, 0.25f)
-        repeat(6) {
-            val y = az.entre(123f, 240f); val prof = (y - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)
-            val x = az.entre(215f, 370f); val largo = az.entre(40f, 120f) * (0.5f + prof)
-            for (k in 0..2) {                                                     // la calle, rota en dos o tres trozos que se apagan en las puntas
-                val a = x + largo * (-0.5f + 0.36f * k); val b = a + largo * az.entre(0.18f, 0.32f); val dy = az.entre(-0.4f, 0.4f) * (1f + 3f * prof)
-                val tinta = if (k == 1) lerp(cobre, ColorArcontes.LLAMA, 0.35f) else cobre
-                drawLine(Brush.horizontalGradient(0f to tinta.a(0f), 0.5f to tinta.a(0.5f * tarde), 1f to tinta.a(0f), startX = a, endX = b),
-                    Offset(a, y + dy), Offset(b, y + dy), 0.5f + 2.4f * prof)
+        val az = v.azar("lisas"); val cobre = lerp(ColorArcontes.COBRE, v.l.bajo, 0.2f)
+        val n = 3 + (az.real() * 1.99f).toInt()
+        repeat(n) {
+            val y = az.entre(124f, 232f); val prof = (y - LagoArcontes.LINEA) / (ALTO - LagoArcontes.LINEA)
+            val x = az.entre(230f, 330f); val largo = az.entre(90f, 190f) * (0.55f + prof)
+            for (k in 0..1) {
+                val a0 = x + largo * (-0.5f + 0.56f * k); val b = a0 + largo * az.entre(0.36f, 0.5f); val dy = az.entre(-0.5f, 0.5f) * (1f + 3f * prof)
+                val a = maxOf(a0, SitioArcontes.orillaEn(y + dy) + 16f)                    // en el agua abierta: no por encima de las cañas
+                if (b - a < 12f || (y > 205f && b > 255f)) continue                       // ni por el muelle
+                val tinta = if (k == 0) lerp(cobre, ColorArcontes.LLAMA, 0.3f) else cobre
+                drawLine(Brush.horizontalGradient(0f to tinta.a(0f), 0.4f to tinta.a(0.55f * tarde), 0.7f to tinta.a(0.45f * tarde), 1f to tinta.a(0f), startX = a, endX = b),
+                    Offset(a, y + dy), Offset(b, y + dy), 0.7f + 3f * prof, StrokeCap.Round)
             }
         }
     }

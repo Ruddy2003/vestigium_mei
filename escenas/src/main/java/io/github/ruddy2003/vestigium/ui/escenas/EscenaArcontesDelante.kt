@@ -29,9 +29,9 @@ import kotlin.math.sin
 /**
  * Lo de delante, visto a la altura de los ojos ([SitioArcontes.en]): las tres tinas de salmuera (de piedra revocada, con
  * su brocal grueso, la costra de sal y la salmuera que copia el cielo y el palo que tiene detrás; la del rincón, cortada
- * por los bordes), los sacos de arpillera gris atados, uno abierto con la sal gris derramada y la piedra de moler; la
- * piedra de abrir, una laja de basalto con su canto sobre un poyo, mojada, con escamas en racimos, el cuchillo, dos peces
- * abiertos y el cesto; y una estera enrollada. Todo en metros: x a la derecha del eje, d de frente, z de alto.
+ * por los bordes), un saco de arpillera de pie y atado, otro abierto con su montón de sal gris clara derramada y la
+ * piedra de moler; la piedra de abrir, una laja de basalto con su canto sobre un poyo, mojada, con escamas en racimos, el
+ * cuchillo, dos peces de plata y el cesto de junco; y una estera enrollada. Todo en metros: x a la derecha del eje, d de frente, z de alto.
  */
 internal object DelanteArcontes {
     // La piedra de abrir: la laja (de x0 a x1, de d0 a d1, la cara de arriba a z) y su poyo.
@@ -45,13 +45,13 @@ internal object DelanteArcontes {
     val TINAS = listOf(floatArrayOf(-2.1f, 3.35f, 0.6f), floatArrayOf(-3.2f, 6.6f, 0.75f))
     private const val BROCAL = 0.28f; private const val MURO = 0.17f; private const val SALMUERA = 0.17f
 
-    /** Los sacos de pie (x, d, radio, alto), el abierto y la piedra de moler (x, d). */
-    private val SACOS = listOf(floatArrayOf(-1.95f, 4.6f, 0.2f, 0.6f), floatArrayOf(-1.55f, 4.25f, 0.21f, 0.64f))
+    /** El saco de pie (x, d, radio, alto), el abierto y la piedra de moler (x, d). Uno solo de pie: el suelo, libre. */
+    private val SACOS = listOf(floatArrayOf(-1.85f, 4.55f, 0.21f, 0.62f))
     private val ABIERTO = floatArrayOf(-0.95f, 3.6f, 0.23f, 0.4f)
     private val MOLER = floatArrayOf(-0.45f, 3.25f)
 
-    private val PLASTE = Color(0xFF8E877B)                                       // el revoque de cal, sucio y gris: la sal es lo blanco
-    private val ARPILLERA = Color(0xFF8E887C)
+    private val PLASTE = Color(0xFFA2957E)                                       // el revoque de cal, sucio y tibio: la sal es lo blanco
+    private val ARPILLERA = Color(0xFFAA9268)                                    // la arpillera de cáñamo, parda clara
 
     // ---------------------------------------------------------------- El orden
 
@@ -157,7 +157,7 @@ internal object DelanteArcontes {
     // ---------------------------------------------------------------- La sal
 
     /**
-     * Un saco de arpillera gris, de pie y atado: panzudo, con la boca fruncida, la cuerda y las orejas de la tela; el tejido
+     * Un saco de arpillera parda, de pie y atado: panzudo, con la boca fruncida, la cuerda y las orejas de la tela; el tejido
      * se ve de cerca y por abajo lo blanquea la sal.
      */
     private fun DrawScope.saco(v: VistaArcontes, s: FloatArray) {
@@ -189,11 +189,11 @@ internal object DelanteArcontes {
         if (v.noche > 0.4f) { drawPath(forma, ColorArcontes.LUNA.a(0.1f * v.frio)); drawPath(oreja, ColorArcontes.LUNA.a(0.12f * v.frio)) }
     }
 
-    /** El saco abierto: la boca vuelta hacia fuera, la sal gris dentro en montón y la que se ha derramado por delante. */
+    /** El saco abierto: la boca vuelta hacia fuera, la sal gris clara dentro en montón y la que se ha derramado por delante. */
     private fun DrawScope.abierto(v: VistaArcontes) {
         val s = ABIERTO; val pie = en(s[0], s[1]); val k = porMetro(s[1]); val w = s[2] * k; val h = s[3] * k
         val p = v.pincel(pie.x, pie.y); val az = Azar(667L)
-        val sal = lerp(ColorArcontes.SAL, ColorArcontes.PLOMO, 0.22f)
+        val sal = lerp(ColorArcontes.SAL, ColorArcontes.PLOMO, 0.1f)
         // Lo derramado, en abanico por el suelo hacia delante y a la derecha.
         val derrame = suave(listOf(pie + Offset(-w * 0.8f, 0f), pie + Offset(-w * 0.2f, w * 0.18f), pie + Offset(w * 0.6f, w * 0.34f), pie + Offset(w * 1.5f, w * 0.3f),
             pie + Offset(w * 1.9f, w * 0.12f), pie + Offset(w * 1.2f, -w * 0.05f), pie + Offset(w * 0.4f, -w * 0.08f)), cerrar = true)
@@ -255,7 +255,7 @@ internal object DelanteArcontes {
 
     /**
      * La piedra de abrir: una laja de basalto de 13 cm de canto sobre su poyo de piedras, la cara de arriba mojada (copia el
-     * cielo hacia el fondo y brilla), las escamas en racimos donde se trabaja; el cuchillo, dos peces abiertos y el cesto; o
+     * cielo hacia el fondo y brilla), las escamas en racimos donde se trabaja; el cuchillo, dos peces de plata y el cesto; o
      * de luto, el paño de saco echado encima.
      */
     private fun DrawScope.piedra(v: VistaArcontes) {
@@ -318,44 +318,25 @@ internal object DelanteArcontes {
     }
 
     /**
-     * Los peces de la piedra: dos enteros tumbados de lado (de plata, con el lomo oscuro, el ojo y el brillo, que a la
-     * altura de los ojos se leen de perfil) y uno abierto que cuelga por el canto: la carne rosada con la espina y las
-     * costillas, la piel de plata en el borde y la cola abajo.
+     * Los peces de la piedra: dos enteros tumbados de lado, que a la altura de los ojos se leen de perfil: el lomo azul, el
+     * costado de plata con su raya clara, el vientre blanco, el ojo y un brillo blanco.
      */
     private fun DrawScope.peces(v: VistaArcontes, p: Pincel, k: Float) {
         val luna = 0.6f * v.noche * v.frio
         val plata = lerp(p.luz(ColorArcontes.PEZ), ColorArcontes.LUNA, luna)
-        val lomo = lerp(p.sombra(lerp(ColorArcontes.PEZ, ColorArcontes.LAGO_HONDO, 0.55f)), ColorArcontes.LUNA, luna * 0.3f)
+        val lomo = lerp(p.medio(ColorArcontes.PEZ_LOMO), ColorArcontes.LUNA, luna * 0.3f)
         val vientre = lerp(p.medio(ColorArcontes.PEZ), ColorArcontes.LUNA, luna * 0.6f)
         for ((x, d, giro) in listOf(Triple(-0.04f, 4.02f, -0.05f), Triple(-0.14f, 3.8f, 0.07f))) {
             val c = en(x, d, PZ); val kk = porMetro(d); val largo = 0.15f * kk; val alto = 0.03f * kk
             fun q(u: Float, t: Float) = c + Offset(u * largo, t * alto - giro * u * largo)
             val cuerpo = suave(listOf(q(-1f, -0.1f), q(-0.72f, -0.95f), q(0f, -1.15f), q(0.62f, -0.62f), q(0.84f, -0.05f), q(0.62f, 0.42f), q(0f, 0.62f), q(-0.72f, 0.45f)), cerrar = true, tension = 0.4f)
             drawPath(cerrado(listOf(q(0.78f, -0.05f), q(1.16f, -1f), q(1.04f, -0.05f), q(1.16f, 0.75f))), lomo)                     // la cola
-            drawPath(cuerpo, Brush.verticalGradient(0f to lomo, 0.42f to plata, 0.6f to lerp(plata, Color.White, 0.25f), 1f to vientre, startY = c.y - alto * 1.15f, endY = c.y + alto * 0.62f))
-            drawLine(p.sombra(ColorArcontes.PEZ).a(0.7f), q(-0.58f, -0.8f), q(-0.52f, 0.4f), 0.4f)                                   // la agalla
+            drawPath(cuerpo, Brush.verticalGradient(0f to lomo, 0.36f to lerp(lomo, plata, 0.55f), 0.5f to plata, 0.66f to lerp(plata, Color.White, 0.35f), 1f to vientre, startY = c.y - alto * 1.15f, endY = c.y + alto * 0.62f))
+            drawLine(p.sombra(ColorArcontes.PEZ_LOMO).a(0.6f), q(-0.58f, -0.8f), q(-0.52f, 0.4f), 0.4f)                              // la agalla
             drawCircle(ColorArcontes.BREA, maxOf(0.45f, alto * 0.2f), q(-0.78f, -0.25f))
-            drawLine(lerp(plata, Color.White, 0.6f).a(0.75f * (1f - 0.4f * v.noche)), q(-0.35f, -0.42f), q(0.4f, -0.5f), 0.5f, StrokeCap.Round)
+            drawLine(lerp(plata, Color.White, 0.7f).a(0.85f * (1f - 0.4f * v.noche)), q(-0.35f, -0.3f), q(0.45f, -0.38f), 0.6f, StrokeCap.Round)
+            drawCircle(Color.White.a(0.9f * (1f - 0.5f * v.noche)), 0.45f, q(-0.1f, -0.55f))                                       // el brillo
         }
-        // El abierto, a horcajadas en el canto: la cabeza arriba, sobre la laja; el cuerpo colgando por delante.
-        val carne = lerp(lerp(ColorArcontes.LINO, ColorArcontes.VELA_ROJA, 0.22f), ColorArcontes.PLOMO, 0.12f)
-        val e = en(-0.56f, PD0, PZ); val kk = porMetro(PD0); val w = 0.05f * kk; val largo = 0.16f * kk
-        val arriba = en(-0.56f, PD0 + 0.12f, PZ)
-        val abierto = suave(listOf(arriba + Offset(-w * 0.45f, 0f), arriba + Offset(w * 0.45f, 0f), e + Offset(w * 1.05f, 0f), e + Offset(w * 0.9f, largo * 0.45f), e + Offset(w * 0.3f, largo * 0.85f),
-            e + Offset(-w * 0.25f, largo * 0.85f), e + Offset(-w * 0.95f, largo * 0.4f), e + Offset(-w * 1.05f, 0f)), cerrar = true, tension = 0.35f)
-        val cola = e + Offset(0f, largo * 0.84f)
-        drawPath(cerrado(listOf(cola + Offset(-w * 0.25f, 0f), cola + Offset(-w * 0.75f, largo * 0.3f), cola + Offset(0f, largo * 0.2f), cola + Offset(w * 0.75f, largo * 0.3f), cola + Offset(w * 0.25f, 0f))), lomo)
-        drawPath(abierto, Brush.verticalGradient(0f to p.luz(carne), 0.25f to p.medio(carne), 1f to p.sombra(carne), startY = arriba.y, endY = cola.y))
-        drawPath(abierto, plata, style = Stroke(0.9f))
-        val espina = p.sombra(lerp(carne, ColorArcontes.BREA, 0.35f))
-        drawLine(espina, arriba + Offset(0f, 1f), e + Offset(0f, largo * 0.8f), 0.6f)
-        for (i in 1..5) {
-            val y = e.y + largo * 0.72f * i / 6f
-            drawLine(espina.a(0.5f), Offset(e.x - w * 0.7f, y + 1.2f), Offset(e.x, y), 0.35f); drawLine(espina.a(0.5f), Offset(e.x + w * 0.7f, y + 1.2f), Offset(e.x, y), 0.35f)
-        }
-        drawLine(lerp(carne, Color.White, 0.45f).a(0.6f * (1f - 0.5f * v.noche)), e + Offset(-w * 0.6f, 1.5f), e + Offset(-w * 0.5f, largo * 0.4f), 0.5f, StrokeCap.Round)
-        drawLine(p.sombra(carne).a(0.6f), e + Offset(-w, 0.6f), e + Offset(w, 0.6f), 0.5f)                                              // el doblez en la arista
-        drawCircle(ColorArcontes.BREA, 0.5f, arriba + Offset(w * 0.25f, 0.8f))
     }
 
     /** El cuchillo de media luna, tumbado en la laja junto al borde, con su mango de madera oscura y el remache. */
@@ -377,12 +358,12 @@ internal object DelanteArcontes {
         if (!ObjetosArcontes.elCuadroPinta(v.m, "cesto")) return
         val p = v.pincel(c.x, c.y); val k = porMetro(3.88f); val w = r * k; val alto = h * k; val ry = w * 0.24f
         val cuerpo = cerrado(listOf(c + Offset(-w * 0.82f, 0f), c + Offset(-w, -alto), c + Offset(w, -alto), c + Offset(w * 0.82f, 0f)))
-        drawPath(cuerpo, Brush.horizontalGradient(if (p.solALaDerecha) listOf(p.sombra(ColorArcontes.CANA), p.luz(ColorArcontes.CANA)) else listOf(p.luz(ColorArcontes.CANA), p.sombra(ColorArcontes.CANA)), c.x - w, c.x + w))
-        clipPath(cuerpo) { for (i in 0..6) drawLine(p.sombra(ColorArcontes.CANA).a(0.55f), c + Offset(-w, -alto * i / 6f), c + Offset(w, -alto * i / 6f + 0.6f), 0.5f); for (i in -4..4) drawLine(p.sombra(ColorArcontes.CANA).a(0.3f), c + Offset(i * w / 4.5f, 0f), c + Offset(i * w / 4f, -alto), 0.4f) }
-        drawOval(p.sombra(lerp(ColorArcontes.CANA, ColorArcontes.BREA, 0.45f)), Offset(c.x - w, c.y - alto - ry), Size(2f * w, 2f * ry))
-        drawOval(p.luz(ColorArcontes.CANA), Offset(c.x - w, c.y - alto - ry), Size(2f * w, 2f * ry), style = Stroke(0.8f))
+        drawPath(cuerpo, Brush.horizontalGradient(if (p.solALaDerecha) listOf(p.sombra(ColorArcontes.JUNCO), p.luz(ColorArcontes.JUNCO)) else listOf(p.luz(ColorArcontes.JUNCO), p.sombra(ColorArcontes.JUNCO)), c.x - w, c.x + w))
+        clipPath(cuerpo) { for (i in 0..6) drawLine(p.sombra(ColorArcontes.JUNCO).a(0.55f), c + Offset(-w, -alto * i / 6f), c + Offset(w, -alto * i / 6f + 0.6f), 0.5f); for (i in -4..4) drawLine(p.sombra(ColorArcontes.JUNCO).a(0.3f), c + Offset(i * w / 4.5f, 0f), c + Offset(i * w / 4f, -alto), 0.4f) }
+        drawOval(p.sombra(lerp(ColorArcontes.JUNCO, ColorArcontes.BREA, 0.45f)), Offset(c.x - w, c.y - alto - ry), Size(2f * w, 2f * ry))
+        drawOval(p.luz(ColorArcontes.JUNCO), Offset(c.x - w, c.y - alto - ry), Size(2f * w, 2f * ry), style = Stroke(0.8f))
         val plata = lerp(p.luz(ColorArcontes.PEZ), ColorArcontes.LUNA, 0.6f * v.noche * v.frio)
-        for (i in 0..3) drawOval(plata.a(0.9f), Offset(c.x - w * 0.7f + i * w * 0.34f, c.y - alto - ry * 0.5f - (i % 2) * 0.8f), Size(w * 0.4f, ry * 0.7f))
+        for (i in 0..3) drawOval(lerp(p.medio(ColorArcontes.PEZ_LOMO), plata, if (i % 2 == 0) 0.75f else 0.4f).a(0.95f), Offset(c.x - w * 0.7f + i * w * 0.34f, c.y - alto - ry * 0.5f - (i % 2) * 0.8f), Size(w * 0.4f, ry * 0.7f))
     }
 
     // ---------------------------------------------------------------- Los objetos del día
@@ -424,5 +405,11 @@ internal object DelanteArcontes {
             sombraArrojada(r, cerrado(listOf(q + Offset(-w, 0f), q + Offset(-w, -h), q + Offset(w, -h), q + Offset(w, 0f))), q, c.a(f(q)), q.y - 24f, q.y - 24f)
         }
         grande(v)?.let { g -> sombraArrojada(r, g.forma, g.pie, c.a(f(g.pie)), g.pie.y - 20f, g.pie.y - 20f) }
+        // A mediodía la sombra tumbada queda debajo de las cosas: la corta, pegada al pie, es la que se ve.
+        if (v.mediodia > 0.05f) {
+            fun pegada(q: Offset, w: Float) = drawOval(c.a(0.75f * f(q) * v.mediodia), Offset(q.x - w * 1.1f, q.y - w * 0.14f), Size(w * 2.2f, w * 0.4f))
+            for (s in SACOS + listOf(ABIERTO)) pegada(en(s[0], s[1]), s[2] * porMetro(s[1]))
+            pegada(m, wm)
+        }
     }
 }

@@ -39,7 +39,7 @@ internal object BarcasArcontes {
 
     /** Cada una tumbada a su manera; la de cerca, de 56 unidades, con el palo tendido a lo largo y la red en las piedras. */
     val HUECOS = listOf(
-        Hueco(Offset(213f, 140.4f), 25f, 0.26f, ColorArcontes.VELA_PARDA, 0.2f, true),
+        Hueco(Offset(213f, 140.4f), 25f, 0.26f, ColorArcontes.VELA_OCRE, 0.2f, true),
         Hueco(Offset(193f, 150f), 33f, -0.13f, ColorArcontes.VELA_OCRE, 0.32f, true),
         Hueco(Offset(180f, 162f), 41f, 0.18f, ColorArcontes.VELA_ROJA, 0.14f, true),
         Hueco(Offset(176f, 184f), 56f, -0.22f, ColorArcontes.VELA_PARDA, 0.4f, false),
@@ -118,7 +118,11 @@ internal object BarcasArcontes {
         drawPath(suave(arriba), p.luz(lerp(propio, ColorArcontes.CEDRO, 0.6f), lejos), style = Stroke(0.9f))
         drawLine(p.lado(propio, lejos), arriba[10], arriba[10] + u * (h.largo * 0.035f) + Offset(0f, -alto * 0.3f), 0.8f + h.largo * 0.012f, StrokeCap.Round)   // la roda
         drawPath(suave(abajo), p.sombra(propio, lejos).a(0.8f), style = Stroke(0.8f))
-        if (v.noche > 0.4f) drawPath(suave(arriba), ColorArcontes.LUNA.a(0.3f * v.frio), style = Stroke(0.6f))
+        if (v.noche > 0.4f) {                                                     // de noche, con luna o sin ella: la regala y la quilla toman el cielo
+            val cielo = lerp(v.l.alto, ColorArcontes.LUNA, 0.5f)
+            drawPath(suave(arriba), cielo.a(0.3f * v.frio + 0.22f * v.noche), style = Stroke(0.7f))
+            drawPath(suave(abajo), cielo.a(0.12f * v.noche), style = Stroke(0.5f))
+        }
         if (h.arbolada) palo(v, p, arriba[5], h.largo, h.vela, lejos, 0.05f + h.escora * 0.6f)
         if (EscenaArcontes.sucot(v.m) && (i == 1 || i == 2)) with(PuebloArcontes) { cabana(v, otra[5] + Offset(0f, 0.5f), h.largo * 0.05f) }
         if (i != HUECOS.size - 1) remos(p, h, lejos) else cestoDePesca(v, arriba[10] + u * (h.largo * 0.08f) + Offset(0f, alto * 1.1f), h.largo * 0.07f)
@@ -157,8 +161,8 @@ internal object BarcasArcontes {
         val a = cima + Offset(-largo * 0.06f, largo * 0.04f); val b = cima + Offset(largo * 0.34f, largo * 0.42f)
         drawLine(p.medio(ColorArcontes.CEDRO, lejos), a, b, 0.8f, StrokeCap.Round)
         val rollo = Path().apply { moveTo(a.x, a.y + 0.4f); cubicTo(a.x + (b.x - a.x) * 0.3f, a.y + (b.y - a.y) * 0.3f + 1.6f, a.x + (b.x - a.x) * 0.7f, a.y + (b.y - a.y) * 0.7f + 1.8f, b.x, b.y + 0.6f) }
-        drawPath(rollo, p.lado(vela, lejos, alReves = true), style = Stroke(1.6f + largo * 0.03f, cap = StrokeCap.Round))
-        drawPath(rollo, p.luz(vela, lejos).a(0.5f), style = Stroke(0.6f, cap = StrokeCap.Round))
+        drawPath(rollo, p.lado(vela, lejos, alReves = true), style = Stroke(1.8f + largo * 0.04f, cap = StrokeCap.Round))
+        drawPath(rollo, lerp(p.luz(vela, lejos), Color.White, 0.15f).a(0.7f), style = Stroke(0.7f + largo * 0.01f, cap = StrokeCap.Round))
         if (v.noche > 0.4f) drawLine(ColorArcontes.LUNA.a(0.2f * v.frio), pie, cima, 0.5f)
     }
 

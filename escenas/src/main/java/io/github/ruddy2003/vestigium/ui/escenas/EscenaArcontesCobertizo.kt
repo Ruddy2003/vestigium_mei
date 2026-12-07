@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -26,8 +27,9 @@ import kotlin.math.sin
 /**
  * El cobertizo de las ánforas, a unos 17 m, girado en tres cuartos (se ven la fachada larga y el hastial que mira al lago):
  * bajo, con el zócalo de basalto y el adobe encima, dos vanos, el tejado de teja vieja parda a dos aguas con las gaviotas
- * en el caballete; dentro y a su sombra, las ánforas de fondo en punta; el nicho de la lámpara en el hastial. Delante, el
- * camino de las caravanas con los burros cargados de 13 a 17 h. En metros (x, d), como lo de delante.
+ * en el caballete; dentro y a su sombra, las ánforas de fondo en punta; el nicho de la lámpara en el hastial; un manto de
+ * lana teñida de añil tendido del alero. Delante, al sol, un grupo de ánforas de barro rojizo clavadas en la arena que
+ * esperan la caravana, y el camino con los burros cargados de 13 a 17 h. En metros (x, d), como lo de delante.
  */
 internal object CobertizoArcontes {
     // La planta: delante a la izquierda y a la derecha, al fondo a la derecha y a la izquierda (x, d).
@@ -55,7 +57,9 @@ internal object CobertizoArcontes {
         hastial(v, p, lejos, az)
         tejado(v, p, lejos)
         anforasFuera(p, lejos)
+        manto(v, p, lejos)
         if (v.r.dia > 0.4f && v.clima != Clima.TORMENTA) gaviotas(v, p, lejos)
+        anforasAlSol(v)
         burros(v)
     }
 
@@ -167,6 +171,62 @@ internal object CobertizoArcontes {
         for (i in 0 until 3) { val sitio = medio + W * (0.5f * i); val pie = en(sitio, 0f); anfora(pie, pie.y - en(sitio, 0.8f).y, -0.1f + 0.08f * i, p.lado(BARRO_VIEJO, lejos), p.luz(BARRO_VIEJO, lejos).a(0.45f)) }
     }
 
+    /** Las ánforas que esperan la caravana, al sol en la arena delante del cobertizo (x, d): dos filas, de atrás adelante. */
+    private val AL_SOL = listOf(Offset(-3.25f, 12.6f), Offset(-3.55f, 12.4f), Offset(-2.95f, 12.35f), Offset(-2.7f, 12.05f), Offset(-3.4f, 11.9f), Offset(-3.05f, 11.8f), Offset(-2.42f, 11.7f))
+
+    /**
+     * Las ánforas al sol: de barro rojizo, con la cara del sol encendida y la otra en sombra, el cuello y las asas, la
+     * marca de la arena en el pie; ladeadas, clavadas por la punta. Una nota de color con uso: esperan la caravana.
+     */
+    private fun DrawScope.anforasAlSol(v: VistaArcontes) {
+        if (EscenaArcontes.provisional(v.m)) return
+        for ((i, q) in AL_SOL.withIndex()) {
+            val pie = SitioArcontes.en(q.x, q.y); val h = pie.y - SitioArcontes.en(q.x, q.y, 0.78f).y
+            val p = v.pincel(pie.x, pie.y); val lejos = v.lejos(pie.y) * 0.7f
+            val barro = lerp(ColorArcontes.BARRO_ROJO, ColorArcontes.ADOBE, 0.12f * (i % 3))
+            val giro = 0.07f * sin(i * 2.3f + 0.4f)
+            val b = h * 0.2f; val cs = cos(giro); val sn = sin(giro)
+            fun e(x: Float, y: Float) = pie + Offset(x * cs - y * sn, x * sn + y * cs)
+            val forma = suave(listOf(e(0f, 0f), e(-0.4f * b, -0.25f * h), e(-b, -0.58f * h), e(-0.86f * b, -0.78f * h), e(-0.3f * b, -0.86f * h), e(-0.28f * b, -h),
+                e(0.28f * b, -h), e(0.3f * b, -0.86f * h), e(0.86f * b, -0.78f * h), e(b, -0.58f * h), e(0.4f * b, -0.25f * h)), cerrar = true, tension = 0.4f)
+            val luces = if (p.solALaDerecha) listOf(p.sombra(barro, lejos), p.medio(barro, lejos), p.luz(barro, lejos)) else listOf(p.luz(barro, lejos), p.medio(barro, lejos), p.sombra(barro, lejos))
+            drawPath(forma, Brush.horizontalGradient(luces, pie.x - b, pie.x + b))
+            val lado = if (p.solALaDerecha) 1f else -1f
+            drawLine(lerp(p.luz(barro, lejos), Color.White, 0.25f).a(0.55f * v.r.dia), e(0.55f * b * lado, -0.72f * h), e(0.5f * b * lado, -0.4f * h), b * 0.25f, StrokeCap.Round)
+            drawLine(p.sombra(barro, lejos).a(0.6f), e(-0.3f * b, -0.86f * h), e(0.3f * b, -0.86f * h), 0.5f)                               // el hombro
+            for (m in listOf(-1f, 1f)) drawPath(suave(listOf(e(0.3f * b * m, -0.95f * h), e(0.85f * b * m, -0.93f * h), e(0.8f * b * m, -0.78f * h))), p.medio(barro, lejos), style = Stroke(b * 0.18f))
+            drawOval(p.sombra(lerp(barro, ColorArcontes.BREA, 0.4f), lejos), Offset(pie.x - b * 0.28f, pie.y - h - b * 0.08f), Size(b * 0.56f, b * 0.16f))   // la boca
+            drawOval(p.arriba(ColorArcontes.OCRE_PISADO).a(0.6f), Offset(pie.x - b * 0.6f, pie.y - b * 0.12f), Size(b * 1.2f, b * 0.28f))                  // la arena
+            if (v.noche > 0.4f) drawLine(ColorArcontes.LUNA.a(0.3f * v.frio), e(-0.9f * b, -0.6f * h), e(-0.5f * b, -0.25f * h), 0.5f)
+        }
+    }
+
+    /**
+     * El manto de lana teñida de añil, tendido a secar desde el alero entre los dos vanos: cae en pliegues, con su orla de
+     * dos rayas granates cerca del borde, y un poco de tela que vuelve sobre las tejas. Con lluvia o tormenta, recogido.
+     */
+    private fun DrawScope.manto(v: VistaArcontes, p: Pincel, lejos: Float) {
+        if (EscenaArcontes.provisional(v.m) || v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA) return
+        val a = FI + U * (4.2f * 0.405f) - W * 0.04f; val b = FI + U * (4.2f * 0.525f) - W * 0.04f
+        val bajo = 1.02f
+        val arriba0 = en(a, ALERO - 0.02f); val arriba1 = en(b, ALERO - 0.02f)
+        val n = 6
+        val borde = (0..n).map { i -> val t = i / n.toFloat(); en(entre(a, b, t), bajo + 0.06f * sin(i * 2.1f + 0.6f) + if (i % 2 == 0) 0.04f else 0f) }
+        val forma = Path().apply { moveTo(arriba0.x, arriba0.y); lineTo(arriba1.x, arriba1.y); lineTo(borde.last().x, borde.last().y); for (i in n - 1 downTo 0) lineTo(borde[i].x, borde[i].y); close() }
+        val tela = ColorArcontes.ANIL
+        drawPath(forma, Brush.verticalGradient(listOf(p.frente(lerp(tela, ColorArcontes.LINO, 0.08f), lejos), p.frente(tela, lejos), p.sombra(tela, lejos)), arriba0.y, borde[0].y))
+        clipPath(forma) {
+            for (i in 1 until n) {                                                   // los pliegues: un hueco en sombra y un lomo al sol
+                val t = i / n.toFloat(); val top = Offset(arriba0.x + (arriba1.x - arriba0.x) * t, arriba0.y + (arriba1.y - arriba0.y) * t)
+                drawLine(p.sombra(tela, lejos).a(0.55f), top + Offset(0.2f, 2f), borde[i] + Offset(0.4f, 0f), 0.9f)
+                drawLine(p.luz(tela, lejos).a(0.35f), top + Offset(1.1f, 2f), borde[i] + Offset(1.3f, 0f), 0.5f)
+            }
+            for (o in listOf(2.2f, 3.4f)) drawPath(suave(borde.map { it + Offset(0f, -o) }), p.medio(ColorArcontes.GRANATE, lejos).a(0.9f), style = Stroke(0.7f))     // la orla
+        }
+        drawLine(p.arriba(lerp(tela, ColorArcontes.LINO, 0.15f), lejos), arriba0 + Offset(-0.3f, -0.6f), arriba1 + Offset(0.3f, -0.6f), 1.4f, StrokeCap.Round)    // lo que vuelve sobre las tejas
+        if (v.noche > 0.4f) drawPath(forma, ColorArcontes.CIELO_ANTIGUO.a(0.35f * v.noche))
+    }
+
     /** Las gaviotas posadas en el caballete, de día: el cuerpo blanco, el ala gris, la cabeza al viento. */
     private fun DrawScope.gaviotas(v: VistaArcontes, p: Pincel, lejos: Float) {
         val cuantas = if (EscenaArcontes.secadero(v.m) > 0.6f) 4 else 2
@@ -238,6 +298,12 @@ internal object CobertizoArcontes {
         val s = 1f - v.sombra.en(pie.x, pie.y); if (s < 0.05f) return
         val forma = cerrado(listOf(en(FI, 0f), en(FD, 0f), en(BD, 0f), en(BD, ALERO), en(entre(FD, BD, 0.5f), CUMBRE), en(FD, ALERO), en(FI, ALERO)))
         sombraArrojada(r, forma, pie, c.a(s), pie.y - 6f, pie.y - 6f)
+        if (EscenaArcontes.provisional(v.m)) return
+        for (q in AL_SOL) {
+            val a = SitioArcontes.en(q.x, q.y); val h = a.y - SitioArcontes.en(q.x, q.y, 0.78f).y; val b = h * 0.2f
+            val sa = 1f - v.sombra.en(a.x, a.y); if (sa < 0.05f) continue
+            sombraArrojada(r, cerrado(listOf(a, a + Offset(-b, -h * 0.58f), a + Offset(-b * 0.3f, -h), a + Offset(b * 0.3f, -h), a + Offset(b, -h * 0.58f))), a, c.a(sa), a.y - 6f, a.y - 6f)
+        }
     }
 
     /** La lámpara de barro en su nicho del hastial: su charco de luz en la pared, en las ánforas de fuera y en la arena. */
