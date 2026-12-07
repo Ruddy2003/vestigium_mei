@@ -231,25 +231,46 @@ internal object MilpaColonos {
         val hojas = (0 until 26).map { val a = az.entre(0.4f, 9f); val d = az.entre(0.3f, 2.6f); w(a, d) }
             .filter { s(it).x < MARCO_X + 12f && s(it).x > 250f }
             .sortedByDescending { SitioColonos.hondo(it.x, it.y) }
+        // La mata, pegada a la tierra: una sombra baja debajo de todas las hojas, que las asienta.
+        for (q in hojas) { val pie = s(q); val r = 0.36f * SitioColonos.k(q.x, q.y); drawOval(v.pincelEn(pie).por(lerp(verde, C.NEGRA, 0.6f), -0.6f, 0f).copy(alpha = 0.45f * crece), pie + Offset(-r, -r * 0.3f), Size(r * 2f, r * 0.55f)) }
         for ((i, q) in hojas.withIndex()) {
             if (az.real() > crece) continue
-            val pie = s(q); val k = SitioColonos.k(q.x, q.y); val r = (0.24f + 0.1f * az.real()) * k
+            val pie = s(q); val k = SitioColonos.k(q.x, q.y); val r = (0.22f + 0.1f * az.real()) * k
             val p = v.pincelEn(pie); val lejos = 0f
-            // La guía hacia la siguiente hoja.
-            hojas.getOrNull(i + 1)?.let { sig -> drawLine(p.por(verde, -0.2f, lejos), pie, s(sig), (0.025f * k).coerceIn(0.4f, 2f)) }
-            val c = pie + Offset(0f, -r * 0.55f)
-            val hoja = Path().apply {
-                for (j in 0 until 10) {
-                    val ang = j / 10f * 6.2832f; val rr = r * (if (j % 2 == 0) 1f else 0.72f)
-                    val pt = c + Offset(kotlin.math.cos(ang) * rr, kotlin.math.sin(ang) * rr * 0.55f)
-                    if (j == 0) moveTo(pt) else lineTo(pt.x, pt.y)
+            // La guía hacia la siguiente hoja, si está cerca: tendida en la tierra, combada.
+            hojas.getOrNull(i + 1)?.let { sig ->
+                val b = s(sig); if ((b - pie).getDistance() < 4f * r) {
+                    val guia = Path().apply { moveTo(pie.x, pie.y); cubicTo(pie.x + (b.x - pie.x) * 0.3f, pie.y + r * 0.2f, pie.x + (b.x - pie.x) * 0.7f, b.y + r * 0.2f, b.x, b.y) }
+                    drawPath(guia, p.por(verde, -0.2f, lejos), style = Stroke((0.022f * k).coerceIn(0.4f, 1.6f)))
                 }
-                close()
             }
-            drawPath(hoja, p.por(verde, -0.5f, lejos))
-            drawPath(hoja, Brush.verticalGradient(listOf(p.por(verde, 0.8f, lejos), p.por(verde, 0.1f, lejos), Color.Transparent), c.y - r * 0.55f, c.y + r * 0.45f))
-            for (j in 0 until 5) { val ang = 3.4f + j * 0.65f; drawLine(p.por(lerp(verde, C.CAL, 0.3f), 0.4f, lejos).copy(alpha = 0.6f), c + Offset(0f, r * 0.1f), c + Offset(kotlin.math.cos(ang) * r * 0.8f, kotlin.math.sin(ang) * r * 0.45f), (0.012f * k).coerceIn(0.3f, 1f)) }
-            if (mes >= 8 && i % 4 == 1) calabaza(p, pie + Offset(r * 0.6f, -r * 0.1f), k, seca)
+            hojaDeCalabaza(p, pie + Offset(0f, -r * 0.3f), r, az.entre(-0.4f, 0.4f), verde, k)
+            if (mes >= 8 && i % 4 == 1) calabaza(p, pie + Offset(r * 0.6f, r * 0.1f), k, seca)
+        }
+    }
+
+    /**
+     * Una hoja de calabaza vista desde arriba y algo de lado: cinco lóbulos redondos (como un sombrero ancho), la cara de
+     * luz arriba y la de sombra en el borde de abajo, con sus nervios desde el pecíolo.
+     */
+    private fun DrawScope.hojaDeCalabaza(p: io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel, c: Offset, r: Float, giro: Float, verde: Color, k: Float) {
+        val aplasta = 0.58f
+        val hoja = Path().apply {
+            val paso = 6.2832f / 5f
+            fun en(a: Float, rr: Float) = c + Offset(kotlin.math.cos(a) * rr, kotlin.math.sin(a) * rr * aplasta)
+            val inicio = en(giro, r * 0.55f); moveTo(inicio.x, inicio.y)
+            for (j in 1..5) {
+                val a0 = giro + (j - 1) * paso; val a1 = giro + j * paso
+                val l1 = en(a0 + 0.2f * paso, r * 1.3f); val l2 = en(a1 - 0.2f * paso, r * 1.3f); val muesca = en(a1, r * 0.55f)
+                cubicTo(l1.x, l1.y, l2.x, l2.y, muesca.x, muesca.y)
+            }
+            close()
+        }
+        drawPath(hoja, p.por(verde, -0.55f, 0f))
+        drawPath(hoja, Brush.verticalGradient(listOf(p.por(lerp(verde, C.ESPIGA, 0.12f), 0.85f, 0f), p.por(verde, 0.2f, 0f), p.por(verde, -0.3f, 0f)), c.y - r * aplasta, c.y + r * aplasta))
+        for (j in 0 until 5) {
+            val a = giro + j / 5f * 6.2832f
+            drawLine(p.por(lerp(verde, C.CAL, 0.35f), 0.5f, 0f).copy(alpha = 0.55f), c, c + Offset(kotlin.math.cos(a) * r * 0.8f, kotlin.math.sin(a) * r * 0.8f * aplasta), (0.01f * k).coerceIn(0.3f, 0.9f))
         }
     }
 

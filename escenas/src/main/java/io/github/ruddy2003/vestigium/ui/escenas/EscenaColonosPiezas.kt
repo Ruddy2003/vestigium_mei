@@ -133,10 +133,14 @@ internal object SitioColonos {
     /** Lo lejos que está (e, n), de 0 (aquí) a 1 (el horizonte), para la bruma. */
     fun lejos(e: Float, n: Float): Float = (hondo(e, n) / 220f).coerceIn(0f, 1f)
 
-    /** La altura del suelo en (e, n): el altillo de la casa de Ruth, que baja suave hacia el muro **[Diseño propio]**. */
+    /**
+     * La altura del suelo en (e, n): el altillo de la casa de Ruth, que baja hacia el muro **[Diseño propio]**. La bajada
+     * es cóncava (más empinada arriba, plana al llegar al muro), como una grada: desde el escalón se ve todo el pueblo, sin
+     * lomo que tape nada (la pendiente nunca pasa del ángulo con que se mira el suelo), y la plaza queda más abajo en el cuadro.
+     */
     fun suelo(e: Float, n: Float): Float {
         val t = ((hypot(e - 1f, n - 3f) - 3.5f) / 19f).coerceIn(0f, 1f)
-        return -CAIDA * t * t * (3f - 2f * t)
+        return -CAIDA * t * (2f - t)
     }
 
     /** Una normal del mundo (este, arriba, norte) en los ejes de quien mira (derecha, arriba, adelante). */

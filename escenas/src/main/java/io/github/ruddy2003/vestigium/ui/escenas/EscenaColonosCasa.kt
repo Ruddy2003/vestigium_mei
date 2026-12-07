@@ -106,8 +106,8 @@ internal object CasaColonos {
         }
         vereda(v, arriba, tierra)
         // Pocas piedras: la mayoría a la orilla de la vereda, donde las echa el pie; alguna suelta.
-        repeat(26) { i ->
-            val (x, y) = if (i < 17) { val t = az.real(); val q = lerpO(VEREDA[0], VEREDA[1], t); Pair(q.x + az.entre(-1f, 1f) * (8f + 14f * (1f - t)) * 1.6f, q.y + az.entre(-3f, 3f)) } else Pair(az.entre(40f, 340f), az.entre(206f, 288f))
+        repeat(20) { i ->
+            val (x, y) = if (i < 9) { val t = az.entre(0.25f, 1f); val q = lerpO(VEREDA[0], VEREDA[1], t); val lado = if (az.real() < 0.5f) -1f else 1f; Pair(q.x + lado * az.entre(16f, 30f) * (1.4f - 0.5f * t), q.y + az.entre(-4f, 4f)) } else Pair(az.entre(40f, 340f), az.entre(206f, 288f))
             val w = alSuelo(x, y); val kk = SitioColonos.k(w.x, w.y); val r = az.entre(0.015f, 0.05f) * kk * (if (i % 7 == 0) 1.6f else 1f)
             val q = v.pincelEn(Offset(x, y))
             drawOval(Color.Black.copy(alpha = 0.22f), Offset(x - r, y - r * 0.15f), Size(r * 2.2f, r * 0.75f))
@@ -227,7 +227,13 @@ internal object CasaColonos {
         val pinta = v.pintaCerca(NORMAL, q(0.45f, 1f))
         val hueco = listOf(q(PUERTA0, 1.98f), q(PUERTA1, 1.98f), q(PUERTA1, 0.24f), q(PUERTA0, 0.24f))
         val dentro = HorasColonos.luzDeDentro(v.m) * v.noche
-        drawPath(poligono(hueco), lerp(Color(0xFF17120F), C.LUMBRE, 0.5f * dentro))
+        // Dentro, en penumbra cálida (no un agujero negro): más oscuro arriba; de día, la luz de fuera entra por el suelo.
+        val hondo = lerp(lerp(Color(0xFF17120F), C.TABLA_OSC, 0.22f), C.LUMBRE, 0.5f * dentro)
+        drawPath(poligono(hueco), Brush.verticalGradient(listOf(lerp(hondo, Color.Black, 0.3f), hondo, lerp(hondo, C.TABLA, 0.18f * (1f - v.noche))), hueco[0].y, hueco[3].y))
+        if (v.noche < 0.6f) {
+            val umbral = listOf(lerpO(hueco[3], hueco[2], 0.15f), hueco[2], lerpO(hueco[2], hueco[1], 0.12f), lerpO(lerpO(hueco[3], hueco[0], 0.08f), lerpO(hueco[2], hueco[1], 0.08f), 0.45f))
+            drawPath(poligono(umbral), lerp(v.l.bajo, C.TIERRA, 0.5f).copy(alpha = 0.22f * (1f - v.noche)))
+        }
         when (estado) {
             Puerta.ENTORNADA, Puerta.DESPEJADA -> {
                 // La hoja abierta hacia dentro: se ve de canto, pegada al marco de la izquierda.
@@ -385,7 +391,7 @@ internal object CasaColonos {
 
     /** Las botas, cuando está en casa: una de pie y otra caída. */
     private fun DrawScope.botas(v: VistaColonos) {
-        val pie = q(0.1f, 0f, 0.72f); val kk = k(0.1f, 0.72f); val p = v.pincelEn(pie)
+        val pie = q(0.5f, 0f, 0.6f); val kk = k(0.5f, 0.6f); val p = v.pincelEn(pie)
         val cuero = lerp(C.TABLA_OSC, C.OXIDO, 0.25f)
         drawPath(poligono(listOf(pie + Offset(-0.06f * kk, -0.32f * kk), pie + Offset(0.06f * kk, -0.32f * kk), pie + Offset(0.07f * kk, -0.05f * kk), pie + Offset(0.17f * kk, -0.03f * kk), pie + Offset(0.17f * kk, 0f), pie + Offset(-0.07f * kk, 0f))), p.por(cuero, 0.3f, 0f))
         val b = pie + Offset(0.24f * kk, 0.02f * kk)
