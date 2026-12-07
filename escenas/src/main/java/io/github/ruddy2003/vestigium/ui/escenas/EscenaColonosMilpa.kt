@@ -415,8 +415,9 @@ internal object MilpaColonos {
         for (a in listOf(a0, a1)) {
             val q = w(a, 0f); val pie = s(q); val k = SitioColonos.k(q.x, q.y); val top = s(q, 1.0f)
             val pinta = v.pintaCerca(n, pie)
-            drawLine(pinta(lerp(C.TABLA, C.TABLA_OSC, 0.5f)), pie, top, (0.06f * k).coerceIn(0.6f, 2.6f), StrokeCap.Butt)
-            drawLine(pinta(lerp(C.TABLA, C.CAL, 0.25f)), pie + Offset((-0.015f * k).coerceAtLeast(-0.8f), 0f), top + Offset((-0.015f * k).coerceAtLeast(-0.8f), 0f), (0.025f * k).coerceIn(0.3f, 1f))
+            // Sauce seco, gris claro: un palo que no pesa delante del muro.
+            drawLine(pinta(lerp(C.TABLA, C.CAL, 0.2f)), pie, top, (0.06f * k).coerceIn(0.6f, 2.6f), StrokeCap.Butt)
+            drawLine(pinta(lerp(C.TABLA, C.CAL, 0.5f)), pie + Offset((-0.015f * k).coerceAtLeast(-0.8f), 0f), top + Offset((-0.015f * k).coerceAtLeast(-0.8f), 0f), (0.025f * k).coerceIn(0.3f, 1f))
             if (v.nieve > 0.2f) drawLine(pinta(C.NIEVE), top, top + Offset(0f, (0.04f * k).coerceAtLeast(0.6f)), (0.09f * k).coerceIn(0.6f, 5f))
         }
         val pinta = v.pintaCerca(n, s(w((a0 + a1) / 2f, 0f)))

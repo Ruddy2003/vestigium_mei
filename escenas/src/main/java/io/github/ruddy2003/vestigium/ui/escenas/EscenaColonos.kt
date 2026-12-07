@@ -421,6 +421,7 @@ internal object EscenaColonos : EscenaVida {
     private fun DrawScope.pueblo(v: VistaColonos) {
         with(PuebloColonos) { suelo(v) }
         with(InviernoColonos) { caminoAlArroyo(v) }
+        with(MuroColonos) { pieOscuro(v) }
         with(LuzColonos) { sombrasLargas(v) }
         with(PuebloColonos) { casas(v) }
         with(MilpaColonos) { trojeCarroYPozo(v) }

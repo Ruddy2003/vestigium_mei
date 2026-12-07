@@ -210,19 +210,27 @@ internal object LuzColonos {
     }
 
     /**
-     * La sombra del muro sobre el suelo del pueblo, con el sol del este (por la mañana): cada metro del borde de arriba del
-     * muro, empujado por el sol hasta dar con el suelo (que sube hacia quien mira, así que la sombra se acorta). Donde el
-     * muro tiene huecos (el hueco del este, lo quemado), no hay sombra: entran las franjas de sol.
+     * La sombra del muro sobre el suelo del pueblo, donde el sol le da por fuera: el tramo recto, con el sol del este (por
+     * la mañana); el tramo en diagonal, también hasta pasado mediodía (le da por fuera mientras el sol no pase de su
+     * línea). Cada metro del borde de arriba del muro, empujado por el sol hasta dar con el suelo (que sube hacia quien
+     * mira, así que la sombra se acorta). Donde el muro tiene huecos (el hueco del este, lo quemado), no hay sombra:
+     * entran las franjas de sol.
      */
     fun sombraDelMuro(m: Momento, sol: Sol): SombraDelMuro? {
-        if (sol.luna || SitioColonos.pueblo(sol.mundo).x <= 0.05f) return null
+        if (sol.luna) return null
+        val ps = SitioColonos.pueblo(sol.mundo)
+        // Lo que le da el sol por fuera al tramo en diagonal: el sol contra la normal de fuera (la de dentro, al revés).
+        val dx = SitioColonos.MURO_E - SitioColonos.MURO_E_SUR; val dn = SitioColonos.QUIEBRE_N - SitioColonos.MURO_SUR
+        val porFuera = (ps.x * dn - ps.z * dx) / kotlin.math.hypot(dx, dn)
+        if (ps.x <= 0.05f && porFuera <= 0.05f) return null
         val cuanta = cuantaDeSol(EscenaColonos.luces(m)); if (cuanta <= 0.05f) return null
         val tramos = MuroColonos.perfil(m)
         val formas = ArrayList<List<Offset>>()
         var pie = ArrayList<Offset>(); var lejos = ArrayList<Offset>()
         fun cierra() { if (pie.size >= 2) formas += pie + lejos.reversed(); pie = ArrayList(); lejos = ArrayList() }
         for ((e, n, alto) in tramos) {
-            if (alto <= 0.05f) { cierra(); continue }
+            val tapa = if (SitioColonos.pueblo(e, n).y <= SitioColonos.QUIEBRE_N) porFuera > 0.05f else ps.x > 0.05f
+            if (alto <= 0.05f || !tapa) { cierra(); continue }
             val g = SitioColonos.suelo(e, n)
             pie += SitioColonos.p(e, g, n); lejos += alSuelo(e, g + alto, n, sol)
         }
@@ -459,8 +467,8 @@ internal object LuzColonos {
                 val fin = abajo + dir * (60f + 40f * ancho)
                 val haz = poligono(arriba + Offset(-ancho * 0.5f, 0f), arriba + Offset(ancho * 0.5f, 0f), fin + Offset(ancho * 2.4f, 0f), fin + Offset(-ancho * 2.4f, 0f))
                 // El haz ancho del hueco, más tenue; los de las rendijas, finos y vivos.
-                val fino = (6f / (6f + ancho)).coerceIn(0.35f, 1f)
-                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.34f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = (0.1f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
+                val fino = (10f / (10f + ancho)).coerceIn(0.5f, 1f)
+                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.42f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = (0.16f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
                 val az = SitioColonos.fijo("motas", arriba.x.toInt())
                 repeat(14) {
                     val t = az.real(); val q = arriba + (fin - arriba) * t + Offset(az.entre(-1f, 1f) * ancho * (0.5f + 2f * t), 0f)

@@ -111,7 +111,8 @@ internal object LlanoColonos {
     fun DrawScope.llano(v: VistaColonos) {
         val c = colorDelLlano(v); val l = v.l
         val lejos = l.tono(c, 0.85f); val cerca = l.tono(lerp(c, C.NEGRA, 0.12f), 0.25f)
-        drawRect(Brush.verticalGradient(0f to lejos, 0.3f to l.tono(c, 0.6f), 1f to cerca, startY = H, endY = 176f), Offset(0f, H), Size(ANCHO, 176f - H))
+        // Hasta el pie del muro cercano (lo que se ve por el hueco y por lo quemado), no solo hasta la raya de lo alto.
+        drawRect(Brush.verticalGradient(0f to lejos, 0.22f to l.tono(c, 0.6f), 0.55f to cerca, 1f to l.tono(lerp(c, C.NEGRA, 0.18f), 0.15f), startY = H, endY = LLANO_HASTA), Offset(0f, H), Size(ANCHO, LLANO_HASTA - H))
         val noche = (v.noche * 0.6f).coerceIn(0f, 1f)
         if (!v.encierro) {
             textura(v, c)
@@ -123,7 +124,7 @@ internal object LlanoColonos {
         if (Senal.HUMO_EN_LA_CARRETERA in v.senales || v.asedio || Senal.TRES_HUMOS_EN_LA_LOMA in v.senales) hogueras(v)
         // La raya: la calima del horizonte, y de noche el llano negro bajo ella.
         drawRect(Brush.verticalGradient(0f to l.bruma.copy(alpha = 0.55f), 1f to Color.Transparent, startY = H - 2f, endY = H + 7f), Offset(0f, H - 2f), Size(ANCHO, 9f))
-        if (noche > 0.05f) drawRect(Brush.verticalGradient(0f to Color(0xFF0E1020).copy(alpha = 0.3f * noche), 1f to Color(0xFF0A0C18).copy(alpha = 0.75f * noche), startY = H + 1f, endY = 176f), Offset(0f, H + 1f), Size(ANCHO, 176f - H))
+        if (noche > 0.05f) drawRect(Brush.verticalGradient(0f to Color(0xFF0E1020).copy(alpha = 0.3f * noche), 1f to Color(0xFF0A0C18).copy(alpha = 0.75f * noche), startY = H + 1f, endY = LLANO_HASTA), Offset(0f, H + 1f), Size(ANCHO, LLANO_HASTA - H))
         // Con luna, el llano tiene forma: la carretera, que brilla un poco, y el lomo de la loma.
         if (v.luna > 0.1f && !v.encierro) {
             val luna = C.LUNA.copy(alpha = 0.22f * v.luna)
@@ -133,11 +134,14 @@ internal object LlanoColonos {
     }
 
     /** La hierba rala y las matas: rayitas tendidas, más largas y separadas cerca; dos semanas de primavera, flores amarillas y moradas. */
+    /** Hasta dónde se pinta el llano: el pie del tramo cercano del muro sale en y ≈ 233 por el borde derecho. */
+    private const val LLANO_HASTA = 250f
+
     private fun DrawScope.textura(v: VistaColonos, c: Color) {
         val az = SitioColonos.fijo("llano"); val l = v.l
         val flores = EscenaColonos.mesDia(v.m) in "04-18".."05-04" && v.nieve < 0.2f
-        repeat(260) {
-            val t = az.real(); val y = H + 1f + 66f * t * t; val x = az.entre(0f, ANCHO); val largo = 0.8f + 5f * t
+        repeat(330) {
+            val t = az.real(); val y = H + 1f + (LLANO_HASTA - H - 12f) * t * t; val x = az.entre(0f, ANCHO); val largo = 0.8f + 7f * t
             val tono = if (az.real() < 0.5f) lerp(c, C.NEGRA, 0.25f) else lerp(c, C.CAL, 0.18f)
             drawLine(l.tono(tono, 0.8f - 0.6f * t).copy(alpha = 0.6f), Offset(x, y), Offset(x + largo, y), (0.3f + 0.9f * t))
             if (flores && az.real() < 0.25f) drawCircle(l.tono(if (az.real() < 0.6f) C.ESPIGA else Color(0xFF8A6AA8), 0.7f - 0.5f * t), 0.3f + 0.8f * t, Offset(x, y - 0.6f))

@@ -26,6 +26,9 @@ import io.github.ruddy2003.vestigium.vidas.Azar
  */
 internal object MuroTramosColonos {
     private val C = ColorColonos
+    /** El negro del carbón de lo quemado, más negro que el hollín. */
+    private val CARBON = Color(0xFF1A1716)
+
     /** El verde lavado de una lámina y de la caja del camión. */
     private val VERDE = Color(0xFF718A6C)
 
@@ -80,7 +83,8 @@ internal object MuroTramosColonos {
         while (a < t.s1 - 0.04f) {
             val b = (a + if (cerca) az.entre(0.13f, 0.34f) else az.entre(0.35f, 0.6f)).coerceAtMost(t.s1)
             val tono = when {
-                az.real() < nuevas -> lerp(C.PINO, C.CAL, az.entre(0.08f, 0.28f))
+                // Las nuevas, de pino recién cortado: amarillas, que se ven aun en la sombra.
+                az.real() < nuevas -> lerp(lerp(C.PINO, C.ESPIGA, 0.4f), C.CAL, az.entre(0.05f, 0.25f))
                 az.real() < 0.16f -> lerp(C.TABLA, C.LADRILLO, 0.38f)                // la que traía pintura roja
                 az.real() < 0.12f -> lerp(C.TABLA, C.AZUL, 0.32f)                    // y la de azul
                 az.real() < 0.28f -> C.TABLA_OSC
@@ -255,9 +259,10 @@ internal object MuroTramosColonos {
             val a = t.s0 + (t.s1 - t.s0) * i / cuantas; val b = t.s0 + (t.s1 - t.s0) * (i + 1) / cuantas
             if (huecos && ((((a + b) / 2f) * 1.7f).toInt() % 3 == 0)) continue                    // el hueco, el mismo que deja pasar el sol
             val tope = alto * az.entre(0.45f, 1.15f)
-            drawPath(poligono(q(a, tope * az.entre(0.85f, 1f)), q(b, tope), q(b, 0f), q(a, 0f)), pinta(lerp(C.QUEMADO, C.TABLA_OSC, az.entre(0f, 0.3f))))
-            // La piel de lagarto del carbón: rayas cortas de través, y el canto que aún enseña la madera.
-            if (k > 8f) for (j in 1..3) { val h = tope * j / 4f; drawLine(pinta(lerp(C.QUEMADO, C.TABLA, 0.25f)).copy(alpha = 0.5f), q(a + 0.03f, h), q(b - 0.03f, h + 0.02f), g(k, 0.01f, 0.3f, 0.7f)) }
+            drawPath(poligono(q(a, tope * az.entre(0.85f, 1f)), q(b, tope), q(b, 0f), q(a, 0f)), pinta(lerp(CARBON, C.QUEMADO, az.entre(0f, 0.5f))))
+            // La piel de lagarto del carbón: rayas cortas de través, gris de ceniza, y la punta comida por el fuego.
+            if (k > 8f) for (j in 1..4) { val h = tope * j / 5f; drawLine(pinta(lerp(C.QUEMADO, C.CAL, 0.22f)).copy(alpha = 0.4f), q(a + 0.03f, h), q(b - 0.03f, h + 0.02f), g(k, 0.01f, 0.3f, 0.7f)) }
+            drawLine(pinta(lerp(C.QUEMADO, C.CAL, 0.35f)).copy(alpha = 0.6f), q(a, tope * 0.97f), q(b, tope), g(k, 0.02f, 0.4f, 1.2f))
             drawLine(pinta(lerp(C.OXIDO, C.NEGRA, 0.5f)).copy(alpha = 0.5f), q(a, tope * 0.9f), q(a, tope * 0.4f), 0.5f)
         }
         // Una lámina torcida por el fuego, doblada hacia dentro.

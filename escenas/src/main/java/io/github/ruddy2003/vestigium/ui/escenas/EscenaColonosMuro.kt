@@ -174,10 +174,13 @@ internal object MuroColonos {
             when {
                 h == Hecho.NADA -> add(Triple(p(s, 1.6f), p(s, 0f), (p(t.s1, 0f).x - p(t.s0, 0f).x).let { kotlin.math.abs(it) } * 0.6f))
                 h == Hecho.QUEMADO && EscenaColonos.huecosEnLoQuemado(m) -> add(Triple(p(s, 1.1f), p(s, 0.1f), 4f))
-                h == Hecho.TABLAS && t.tipo == Tipo.TABLAS && t.semilla % 2 == 0 -> add(Triple(p(s, 1.7f), p(s, 0.2f), 1.2f))
+                // Entre las tablas de los tramos cercanos y del medio: pocos rayos y anchos (los lejanos no se verían).
+                h == Hecho.TABLAS && t.tipo == Tipo.TABLAS && kDe(s) > 9f -> add(Triple(p(s, 1.7f), p(s, 0.2f), (0.06f * kDe(s)).coerceIn(1.2f, 6f)))
             }
         }
     }
+
+    private fun kDe(s: Float): Float { val (e, n) = punto(s); return SitioColonos.k(e, n) }
 
     // ---------------------------------------------------------------- El dibujo
 
@@ -195,7 +198,7 @@ internal object MuroColonos {
         val alto = alto(v.m, t); val n = normal(t.s0)
         val centro = p((t.s0 + t.s1) / 2f, alto / 2f)
         val (e, nn) = punto((t.s0 + t.s1) / 2f); val lejos = SitioColonos.lejos(e, nn); val k = SitioColonos.k(e, nn)
-        val calor = rebote(v, n)
+        val calor = if (hecho == Hecho.QUEMADO) 0f else rebote(v, n)
         val pinta = { c: Color -> calienta(v.cara(c, n, centro, lejos), calor) }
         val az = SitioColonos.fijo("tramo", t.semilla)
         with(MuroTramosColonos) {
@@ -287,6 +290,20 @@ internal object MuroColonos {
             val a = PiezasColonos.lerpO(p(s - 0.22f, 0f, 1.45f), p(s - 0.2f, y + 0.6f, 0.55f), f)
             val b = PiezasColonos.lerpO(p(s + 0.22f, 0f, 1.45f), p(s + 0.2f, y + 0.6f, 0.55f), f)
             drawLine(pinta(C.TABLA_OSC), a, b, g * 0.8f)
+        }
+    }
+
+    /**
+     * El oscuro del pie del muro, en el suelo del pueblo: donde la tierra se junta con las tablas no llega el cielo; una
+     * franja de un palmo, oscura en el pie y que se deshace hacia dentro. También de noche y nublado.
+     */
+    fun DrawScope.pieOscuro(v: VistaColonos) {
+        val c = lerp(C.NEGRA, Color(0xFF2A2440), 0.3f).copy(alpha = 0.42f * (1f - 0.4f * v.noche))
+        for (t in TRAMOS) {
+            if (hecho(v.m, t) == Hecho.NADA) continue
+            val s = (t.s0 + t.s1) / 2f
+            val banda = poligono(p(t.s0, 0f), p(t.s1, 0f), p(t.s1, 0f, 0.32f), p(t.s0, 0f, 0.32f))
+            drawPath(banda, androidx.compose.ui.graphics.Brush.linearGradient(listOf(c, c.copy(alpha = 0f)), start = p(s, 0f), end = p(s, 0f, 0.32f)))
         }
     }
 
