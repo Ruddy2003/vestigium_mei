@@ -149,7 +149,7 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
         val azul = (fuerzaFuera * 1.1f / (1f + (dv / 1.7f) * (dv / 1.7f))).coerceIn(0f, 0.85f)
         val calido = ((fuerza + (if (brasero) 0.25f else 0f)) / (1f + (dl / 1.5f) * (dl / 1.5f))).coerceIn(0f, 1f)
         val rincon = 1f - 0.22f * (1f - minOf(w.x, w.z) / 0.9f).coerceIn(0f, 1f) - 0.12f * (w.y / CuartoCirculo.ALTO).coerceIn(0f, 1f)
-        val claro = 1f + 0.22f * fuerzaFuera
+        val claro = 1.12f + 0.22f * fuerzaFuera
         val c = lerp(lerp(VIOLETA, AZUL, azul), PARDO, 0.8f * calido)
         val k = rincon * claro
         return Color((c.red * k).coerceIn(0f, 1f), (c.green * k).coerceIn(0f, 1f), (c.blue * k).coerceIn(0f, 1f))
@@ -160,7 +160,7 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
         if (fuerza <= 0.001f) return 0f
         val d = llama - w; val dist = d.largo().coerceAtLeast(0.04f)
         val lam = ((n.unidad().punto(d * (1f / dist)) + 0.12f) / 1.12f).coerceAtLeast(0f)
-        return 1.7f * fuerza * lam / (1f + (dist / 0.55f) * (dist / 0.55f))
+        return 1.45f * fuerza * lam / (1f + (dist / 0.78f) * (dist / 0.78f))
     }
 
     /** Cuánta luz fría del trapo le llega a [w] en una cara que mira a [n]. */
@@ -201,9 +201,9 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
     }
 
     companion object {
-        val VIOLETA = Color(0xFF4E4068)
-        val AZUL = Color(0xFF3E4C78)
-        val PARDO = Color(0xFF6E5040)
+        val VIOLETA = Color(0xFF41365C)
+        val AZUL = Color(0xFF36446E)
+        val PARDO = Color(0xFF684A3A)
     }
 }
 
@@ -289,13 +289,17 @@ internal object PiezasCirculo {
         return poligono(puntos)
     }
 
-    /** La sombra del contorno sobre los cuatro planos, cada una recortada a su plano, con su penumbra. */
-    fun DrawScope.sombraEnElCuarto(luz: V3, contorno: List<V3>, c: Color, planos: List<Plano> = Plano.entries, blanda: Float = 1.6f) {
+    /**
+     * La sombra del contorno sobre los cuatro planos, cada una recortada a su plano, con su penumbra. [c] es la brocha de la
+     * capa de sombras: más fuerte cerca de la lámpara, donde lo que quita es mucha luz, y más floja lejos.
+     */
+    fun DrawScope.sombraEnElCuarto(luz: V3, contorno: List<V3>, planos: List<Plano> = Plano.entries, blanda: Float = 1.6f, c: (Plano) -> Brush) {
         for (pl in planos) {
             val s = sombraEn(pl, luz, contorno) ?: continue
+            val brocha = c(pl)
             clipPath(CuartoCirculo.formaDe(pl)) {
-                drawPath(s, c.copy(alpha = 0.45f), style = Stroke(blanda * 2f))
-                drawPath(s, c)
+                drawPath(s, brocha, alpha = 0.45f, style = Stroke(blanda * 2f))
+                drawPath(s, brocha)
             }
         }
     }

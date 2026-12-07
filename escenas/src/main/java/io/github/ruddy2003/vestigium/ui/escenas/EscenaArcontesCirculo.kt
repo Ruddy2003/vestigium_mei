@@ -49,9 +49,9 @@ internal object CirculoArcontes {
     /** Los sitios del ruedo: ocho esteras («siete u ocho personas», y Eleazar es una de ellas). */
     const val SITIOS = 8
 
-    /** El sitio de Eleazar (el de quien mira, cortado por el borde de abajo) y el de Ismael (de espaldas a la pared de la ventana). */
+    /** El sitio de Eleazar (el de quien mira, bajo el borde de abajo) y el de Ismael (de espaldas a la pared de la ventana). */
     const val NUESTRO = 0
-    const val DE_ISMAEL = 4
+    const val DE_ISMAEL = 5
 
     private fun diaDelAnio(m: Momento): Long = LocalDate.parse(m.ficha.dia).toEpochDay()
 
@@ -68,7 +68,7 @@ internal object CirculoArcontes {
     private val TODOS = setOf("sello_28", "circulo_30")
 
     /** El sitio que queda vacío las noches de siete (ni el nuestro ni el de Ismael): la estera sin nada. */
-    fun sitioVacio(m: Momento): Int? = if (gente(m) == SITIOS) null else listOf(2, 3, 5, 6, 7)[Math.floorMod(diaDelAnio(m), 5L).toInt()]
+    fun sitioVacio(m: Momento): Int? = if (gente(m) == SITIOS) null else listOf(2, 3, 4, 6, 7)[Math.floorMod(diaDelAnio(m), 5L).toInt()]
 
     /** Los pares de sandalias junto a la puerta: uno por cada uno de dentro (también los de Eleazar). */
     fun sandalias(m: Momento): Int = gente(m)
@@ -314,9 +314,10 @@ internal object CirculoArcontes {
         with(VentanaCirculo) { ventana(v) }
         with(CuartoCirculo) { puerta(v); suelo(v) }
         with(LuzCirculo) { luzEnElCuarto(v); sombras(v) }
-        with(VentanaCirculo) { franjaFria(v) }
         with(CosasCirculo) { colgadas(v); dePared(v); delSuelo(v) }
-        with(RuedoCirculo) { sandalias(v); ruedo(v) }
+        with(RuedoCirculo) { sandalias(v) }
+        with(VentanaCirculo) { franjaFria(v) }
+        with(RuedoCirculo) { ruedo(v) }
         with(LuzCirculo) { aire(v) }
     }
 
@@ -346,7 +347,7 @@ internal object CirculoArcontes {
     fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
         add(Ancla(TipoAncla.MIRADOR, CosasCirculo.MIRADOR.x, CosasCirculo.MIRADOR.y))       // en el poyo de adobe de la pared de la ventana
-        add(Ancla(TipoAncla.OBJETO, if (ObjetosCirculo.esGrande(m)) 318f else ObjetosCirculo.xChico(m), PISO_GATO))
-        add(Ancla(TipoAncla.ABRIGO, 300f, PISO_GATO))
+        add(Ancla(TipoAncla.OBJETO, if (ObjetosCirculo.esGrande(m)) 322f else ObjetosCirculo.xChico(m), PISO_GATO))
+        add(Ancla(TipoAncla.ABRIGO, 296f, PISO_GATO))                                    // al pie del pellejo del sitio 7
     }
 }

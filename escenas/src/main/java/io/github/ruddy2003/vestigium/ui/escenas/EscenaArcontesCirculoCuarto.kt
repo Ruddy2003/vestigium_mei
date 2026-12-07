@@ -102,13 +102,13 @@ internal object CuartoCirculo {
         // El cañizo con su barro, del rincón (lejos, en penumbra) a lo de encima de la lámpara.
         val sobre = V3(v.llama.x, ALTO, v.llama.z)
         drawPath(formaTecho, Brush.linearGradient(0f to v.c(V3(0.2f, ALTO, 0.2f), ColorCirculo.CANIZO, ABAJO), 0.5f to v.c(V3(1.4f, ALTO, 1.1f), ColorCirculo.CANIZO, ABAJO),
-            1f to v.c(V3(sobre.x, ALTO, sobre.z + 0.4f), ColorCirculo.CANIZO, ABAJO), start = CamCirculo.p(0f, ALTO, 0f), end = CamCirculo.p(sobre.x, ALTO, sobre.z + 0.6f)))
+            1f to v.c(V3(3.6f, ALTO, 2.2f), ColorCirculo.CANIZO, ABAJO), start = CamCirculo.p(0f, ALTO, 0f), end = CamCirculo.p(3.6f, ALTO, 2.2f)))
         canas(v)
         // El óvalo de la lámpara y el tizne de años justo encima.
         val luz = Color(ColorCirculo.CANIZO.red * ColorCirculo.LUZ.red, ColorCirculo.CANIZO.green * ColorCirculo.LUZ.green, ColorCirculo.CANIZO.blue * ColorCirculo.LUZ.blue)
         clipPath(formaTecho) {
-            manchaEnPlano(sobre, V3(1.9f, 0f, 0f), V3(0f, 0f, 1.9f), luz, 0.3f * v.fuerza)
-            manchaEnPlano(sobre, V3(0.85f, 0f, 0f), V3(0f, 0f, 0.85f), lerp(luz, Color(0xFFFFE0A8), 0.3f), 0.42f * v.fuerza)
+            manchaEnPlano(sobre, V3(1.5f, 0f, 0f), V3(0f, 0f, 1.5f), luz, 0.2f * v.fuerza)
+            manchaEnPlano(sobre, V3(0.8f, 0f, 0f), V3(0f, 0f, 0.8f), lerp(luz, Color(0xFFFFE0A8), 0.3f), 0.4f * v.fuerza)
             manchaEnPlano(sobre + V3(0.05f, 0f, -0.05f), V3(0.42f, 0f, 0f), V3(0f, 0f, 0.36f), Color(0xFF3A2C2A), 0.85f, 0.5f, modo = BlendMode.Multiply)
         }
         for (u in VIGAS) viga(v, u)
@@ -120,8 +120,10 @@ internal object CuartoCirculo {
         clipPath(formaTecho) {
             var z = 0.03f
             while (z < FONDO) {
-                val c = v.c(V3(v.llama.x, ALTO, z), lerp(ColorCirculo.CANIZO, if (az.real() < 0.5f) ColorCirculo.CAL else ColorCirculo.HOLLIN, az.entre(0.05f, 0.3f)), ABAJO)
-                drawLine(c, CamCirculo.p(0f, ALTO, z), CamCirculo.p(LARGO, ALTO, z), az.entre(0.5f, 1.3f))
+                val propio = lerp(ColorCirculo.CANIZO, if (az.real() < 0.5f) ColorCirculo.CAL else ColorCirculo.HOLLIN, az.entre(0.05f, 0.3f))
+                val a = CamCirculo.p(0f, ALTO, z); val b = CamCirculo.p(LARGO, ALTO, z)
+                val paradas = arrayOf(0f, 0.3f, v.llama.x / LARGO, 0.8f, 1f).map { t -> t to v.c(V3(LARGO * t, ALTO, z), propio, ABAJO).copy(alpha = 0.6f) }.toTypedArray()
+                drawLine(Brush.linearGradient(*paradas, start = a, end = b), a, b, az.entre(0.5f, 1.3f))
                 z += az.entre(0.035f, 0.07f)
             }
         }
@@ -225,25 +227,24 @@ internal object CuartoCirculo {
     /** Donde la cal se ha caído: el adobe con su paja, a trozos; y alguna grieta del revoco. */
     private fun DrawScope.desconchones(v: VistaCirculo) {
         val az = Azar(5150L)
-        val ventana = listOf(floatArrayOf(0.55f, 1.55f, 0.32f, 0.2f), floatArrayOf(1.7f, 0.85f, 0.22f, 0.14f), floatArrayOf(2.4f, 1.9f, 0.26f, 0.12f),
-            floatArrayOf(3.95f, 1.0f, 0.3f, 0.18f), floatArrayOf(4.4f, 1.75f, 0.2f, 0.16f), floatArrayOf(3.0f, 0.78f, 0.18f, 0.1f))
-        val puerta = listOf(floatArrayOf(0.25f, 1.75f, 0.2f, 0.15f), floatArrayOf(1.2f, 0.75f, 0.24f, 0.13f), floatArrayOf(1.6f, 1.95f, 0.18f, 0.1f))
+        val ventana = listOf(floatArrayOf(0.6f, 1.6f, 0.2f, 0.12f), floatArrayOf(1.75f, 0.8f, 0.15f, 0.08f), floatArrayOf(4.05f, 1.05f, 0.2f, 0.11f))
+        val puerta = listOf(floatArrayOf(0.3f, 1.8f, 0.14f, 0.09f), floatArrayOf(1.25f, 0.78f, 0.16f, 0.08f))
         for ((lista, enVentana) in listOf(ventana to true, puerta to false)) for (d in lista) {
             val n = if (enVentana) DE_LA_VENTANA else DE_LA_PUERTA
-            val puntos = (0 until 9).map { i ->
-                val a = (i / 9f) * 6.2832f; val r = az.entre(0.7f, 1.15f)
+            val mundo = (0 until 11).map { i ->
+                val a = (i / 11f) * 6.2832f; val r = az.entre(0.55f, 1.2f)
                 val s = d[0] + d[2] * r * kotlin.math.cos(a); val y = d[1] + d[3] * r * sin(a)
-                CamCirculo.p(if (enVentana) V3(s, y, 0.003f) else V3(0.003f, y, s))
+                if (enVentana) V3(s, y, 0.003f) else V3(0.003f, y, s)
             }
+            val puntos = mundo.map { CamCirculo.p(it) }
             val c = if (enVentana) V3(d[0], d[1], 0f) else V3(0f, d[1], d[0])
-            val forma = TrazoArcontes.suave(puntos, cerrar = true, tension = 0.4f)
-            drawPath(forma, v.c(c, ColorCirculo.ADOBE, n))
-            drawPath(forma, v.c(c, ColorCirculo.CAL, n).copy(alpha = 0.55f), style = Stroke(0.6f))
+            val forma = TrazoArcontes.suave(puntos, cerrar = true, tension = 0.3f)
+            drawPath(forma, v.c(c, lerp(ColorCirculo.ADOBE, ColorCirculo.CAL, 0.25f), n).copy(alpha = 0.5f))
             // La paja del adobe.
-            repeat(5) {
+            repeat(3) {
                 val q = puntos[az.entero(puntos.size)]; val cc = CamCirculo.p(c)
                 val en = cc + (q - cc) * az.entre(0.1f, 0.6f)
-                drawLine(v.c(c, ColorCirculo.CANIZO, n), en, en + Offset(az.entre(-2.2f, 2.2f), az.entre(-0.8f, 0.8f)), 0.4f)
+                drawLine(v.c(c, ColorCirculo.CANIZO, n).copy(alpha = 0.7f), en, en + Offset(az.entre(-1.6f, 1.6f), az.entre(-0.6f, 0.6f)), 0.4f)
             }
         }
         // Grietas finas del revoco (no rectas).
@@ -351,7 +352,7 @@ internal object CuartoCirculo {
             start = CamCirculo.p(0f, 0f, 0f), end = CamCirculo.p(3.6f, 0f, 3.4f)))
         clipPath(formaSuelo) {
             // Lo gastado alrededor del sitio de la lámpara: la tierra más lisa y más clara, pisada años.
-            manchaEnPlano(V3(CirculoArcontes.LAMPARA.x, 0f, CirculoArcontes.LAMPARA.z), V3(1.5f, 0f, 0f), V3(0f, 0f, 1.4f), v.c(l, ColorCirculo.TIERRA_GASTADA, ARRIBA), 0.55f, 0.6f, suma = false)
+            manchaEnPlano(V3(CirculoArcontes.LAMPARA.x, 0f, CirculoArcontes.LAMPARA.z), V3(1.5f, 0f, 0f), V3(0f, 0f, 1.4f), v.c(l + V3(1.1f, 0f, 0.4f), ColorCirculo.TIERRA_GASTADA, ARRIBA), 0.4f, 0.6f, suma = false)
             manchasDeTierra(v)
         }
     }

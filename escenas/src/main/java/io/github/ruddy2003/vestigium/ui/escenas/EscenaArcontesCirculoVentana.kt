@@ -158,12 +158,15 @@ internal object VentanaCirculo {
 
     /** Una hoja de higuera, de cinco lóbulos redondos (la silueta, contra el cielo o en sombra sobre el trapo). */
     fun DrawScope.hoja(c: Offset, r: Float, giro: Float, color: Color) {
-        for (k in 0 until 5) {
-            val a = giro + (k - 2) * 0.62f - 1.5708f
-            val d = Offset(kotlin.math.cos(a), sin(a)) * (r * (if (k == 2) 0.62f else 0.5f))
-            drawCircle(color, r * (if (k == 2) 0.42f else 0.36f), c + d)
+        // Una sola silueta (no círculos encimados): el radio sube y baja cinco veces alrededor, con la muesca del rabo abajo.
+        val puntos = (0 until 20).map { i ->
+            val a = i / 20f * 6.2832f
+            val lobulo = 0.6f + 0.4f * kotlin.math.cos(5f * a)
+            val muesca = if (kotlin.math.abs(a - 3.1416f) < 0.35f) 0.55f else 1f
+            val ang = a + giro - 1.5708f
+            c + Offset(kotlin.math.cos(ang), sin(ang)) * (r * lobulo * muesca)
         }
-        drawCircle(color, r * 0.4f, c)
+        drawPath(TrazoArcontes.suave(puntos, cerrar = true, tension = 0.45f), color)
     }
 
     /** La cabaña de ramas de Sucot en el huerto, con su lucecita dentro. */
@@ -197,74 +200,68 @@ internal object VentanaCirculo {
         fun detras(cuanto: Float) = Color((delante.red + ColorCirculo.TRAPO.red * fuera.red * cuanto).coerceIn(0f, 1f), (delante.green + ColorCirculo.TRAPO.green * fuera.green * cuanto).coerceIn(0f, 1f),
             (delante.blue + ColorCirculo.TRAPO.blue * fuera.blue * cuanto).coerceIn(0f, 1f))
         val arriba = CamCirculo.p(centro.copy(y = VENTANA_ALTO)).y; val abajo = CamCirculo.p(centro.copy(y = VENTANA_PIE)).y
-        drawPath(forma, Brush.verticalGradient(0f to detras(0.75f * k), 0.45f to detras(0.95f * k), 0.85f to detras(0.6f * k), 1f to detras(0.35f * k), startY = arriba, endY = abajo))
+        // Tela basta encendida por detrás: deja pasar la luz de fuera a medias (no es un papel blanco).
+        drawPath(forma, Brush.verticalGradient(0f to detras(0.3f * k), 0.3f to detras(0.5f * k), 0.75f to detras(0.42f * k), 1f to detras(0.2f * k), startY = arriba, endY = abajo))
         clipPath(forma) {
             sombraDeHiguera(v, k)
-            pliegues(v, k)
-            remiendo(v, k)
-            trama(v, k)
+            pliegues(k)
+            remiendo(k)
         }
-        // El dobladillo de arriba, doble (pasa menos luz), la clavija y las dos piedras.
-        drawPath(TrazoArcontes.suave(listOf(CamCirculo.p(borde[0]), CamCirculo.p(borde[1]))), lerp(delante, ColorCirculo.HOLLIN, 0.2f).copy(alpha = 0.7f), style = Stroke(1.6f))
+        // El dobladillo de arriba, doble (pasa menos luz), la clavija de la punta izquierda y una piedra en la punta de abajo.
+        drawPath(TrazoArcontes.suave(listOf(CamCirculo.p(borde[0]), CamCirculo.p((borde[0] + borde[1]) * 0.5f + V3(0f, -0.025f, 0f)), CamCirculo.p(borde[1]))),
+            lerp(delante, ColorCirculo.HOLLIN, 0.25f).copy(alpha = 0.75f), style = Stroke(1.5f))
         val clavija = CamCirculo.p(borde[0] + V3(0.01f, -0.01f, 0.02f))
-        drawLine(v.c(V3(2.95f, 1.78f, -0.1f), ColorCirculo.VIGA, V3(0.3f, -0.6f, 1f)), clavija, clavija + Offset(2.6f, 1.4f), 1.6f, StrokeCap.Round)
-        for (s in listOf(3.12f, 3.43f)) {
-            val p = CamCirculo.p(s, borde[2].y + 0.02f, TRAPO_Z + 0.03f)
-            drawOval(v.c(V3(s, borde[2].y + 0.03f, TRAPO_Z + 0.05f), ColorCirculo.PIEDRA, V3(0f, -0.4f, 1f)), p - Offset(3.4f, 2.2f), Size(6.8f, 3.6f))
-            drawArc(v.c(V3(s, borde[2].y + 0.05f, TRAPO_Z), lerp(ColorCirculo.PIEDRA, ColorCirculo.CAL, 0.3f), ABAJO), 200f, 140f, false, p - Offset(3f, 2f), Size(6f, 3.2f), style = Stroke(0.5f))
-        }
+        drawLine(v.c(V3(2.95f, 1.78f, -0.1f), ColorCirculo.VIGA, V3(0.3f, -0.6f, 1f)), clavija, clavija + Offset(2.4f, 1.3f), 1.5f, StrokeCap.Round)
+        val s = 3.47f; val p = CamCirculo.p(s, borde[2].y + 0.015f, TRAPO_Z + 0.03f)
+        drawOval(v.c(V3(s, borde[2].y + 0.03f, TRAPO_Z + 0.05f), lerp(ColorCirculo.PIEDRA, ColorCirculo.BARRO, 0.3f), V3(0f, -0.4f, 1f)), p - Offset(3.6f, 1.6f), Size(7.2f, 2.6f))
+        drawArc(v.c(V3(s, borde[2].y + 0.05f, TRAPO_Z), lerp(ColorCirculo.PIEDRA, ColorCirculo.CAL, 0.3f), ABAJO), 190f, 150f, false, p - Offset(3.4f, 1.5f), Size(6.8f, 2.4f), style = Stroke(0.5f))
+        // Un hilo suelto, colgando del borde de abajo.
+        val hilo = CamCirculo.p(3.22f, borde[4].y, TRAPO_Z)
+        drawLine(lerp(delante, ColorCirculo.TRAPO, 0.3f).copy(alpha = 0.7f), hilo, hilo + Offset(0.6f, 3.2f), 0.4f)
     }
 
     /** La sombra de la higuera en el trapo: hojas de cinco lóbulos y la rama, borrosas; pelada en invierno, solo ramitas. */
     private fun DrawScope.sombraDeHiguera(v: VistaCirculo, k: Float) {
         if (k < 0.15f) return
-        val c = Color(0xFF2E2A3A).copy(alpha = (0.28f + 0.25f * (if (CirculoArcontes.fuera(v.m) == CirculoArcontes.Fuera.PLATA) 1f else 0f)) * k.coerceAtMost(1f))
+        val c = Color(0xFF2E2A3A).copy(alpha = ((0.2f + 0.2f * (if (CirculoArcontes.fuera(v.m) == CirculoArcontes.Fuera.PLATA) 1f else 0f)) * k.coerceAtMost(1f)).coerceIn(0f, 1f))
         val az = Azar(8181L)
-        val rama = listOf(V3(2.95f, 1.36f, TRAPO_Z), V3(3.15f, 1.52f, TRAPO_Z), V3(3.38f, 1.6f, TRAPO_Z), V3(3.6f, 1.75f, TRAPO_Z))
-        drawPath(TrazoArcontes.suave(rama.map { CamCirculo.p(it) }), c, style = Stroke(1.6f, cap = StrokeCap.Round))
+        val rama = listOf(V3(3.0f, 1.4f, TRAPO_Z), V3(3.18f, 1.55f, TRAPO_Z), V3(3.4f, 1.62f, TRAPO_Z), V3(3.6f, 1.76f, TRAPO_Z))
+        drawPath(TrazoArcontes.suave(rama.map { CamCirculo.p(it) }), c, style = Stroke(1.2f, cap = StrokeCap.Round))
         val h = CirculoArcontes.higuera(v.m)
-        for (i in 0 until 6) {
-            val w = rama[0] + (rama[3] - rama[0]) * (i / 5f) + V3(az.entre(-0.05f, 0.05f), az.entre(-0.08f, 0.1f), 0f)
+        for (i in 0 until 4) {
+            val w = rama[0] + (rama[3] - rama[0]) * ((i + 0.5f) / 4f) + V3(az.entre(-0.03f, 0.03f), az.entre(-0.07f, 0.08f), 0f)
             val p = CamCirculo.p(w)
-            if (h == CirculoArcontes.Higuera.PELADA) drawLine(c, p, p + Offset(az.entre(-3f, 3f), az.entre(-5f, -2f)), 0.8f, StrokeCap.Round)
-            else hoja(p, if (h == CirculoArcontes.Higuera.BROTES) 1.8f else 3.6f, az.entre(-0.8f, 0.8f), c)
+            if (h == CirculoArcontes.Higuera.PELADA) drawLine(c, p, p + Offset(az.entre(-3f, 3f), az.entre(-4f, -2f)), 0.7f, StrokeCap.Round)
+            else hoja(p, if (h == CirculoArcontes.Higuera.BROTES) 1.5f else 2.7f, az.entre(-0.8f, 0.8f), c)
         }
     }
 
-    /** Los pliegues de la tela, que cuelga de la clavija y del borde: bandas blandas, más oscuras y más claras. */
-    private fun DrawScope.pliegues(v: VistaCirculo, k: Float) {
-        val az = Azar(8282L)
-        for (i in 0 until 5) {
-            val s = 3.0f + 0.11f * i + az.entre(-0.02f, 0.02f)
-            val a = CamCirculo.p(s - 0.04f, VENTANA_ALTO, TRAPO_Z); val b = CamCirculo.p(s + 0.03f, VENTANA_PIE, TRAPO_Z)
-            drawLine(Color(0xFF3A3040).copy(alpha = 0.16f + 0.1f * k), a, b, 1.8f + az.entre(0f, 1.4f), StrokeCap.Round)
-            drawLine(Color.White.copy(alpha = 0.06f * k), a + Offset(1.8f, 0f), b + Offset(1.8f, 0f), 0.8f, StrokeCap.Round, blendMode = BlendMode.Plus)
+    /**
+     * Los pliegues: la tela cuelga de sus dos puntas de arriba y se vence en medio, así que de cada punta bajan unos pliegues
+     * en abanico hacia el centro (más oscuros, donde hay más tela que atravesar) con su filo claro; abajo, el vientre.
+     */
+    private fun DrawScope.pliegues(k: Float) {
+        val h = huecoEn(TRAPO_Z)
+        val oscuro = Color(0xFF2E2634).copy(alpha = (0.16f + 0.14f * k).coerceIn(0f, 1f))
+        val claro = Color.White.copy(alpha = (0.04f + 0.06f * k).coerceIn(0f, 1f))
+        val puntas = listOf(V3(h[0] + 0.06f, h[3] - 0.01f, TRAPO_Z) to 1f, V3(h[1] - 0.01f, h[3] - 0.01f, TRAPO_Z) to -1f)
+        for ((punta, lado) in puntas) for (i in 0 until 3) {
+            val fin = V3(punta.x + lado * (0.13f + 0.08f * i), h[2] + 0.05f + 0.07f * i, TRAPO_Z)
+            val medio = V3(punta.x + lado * (0.02f + 0.04f * i), (punta.y + fin.y) / 2f, TRAPO_Z)
+            val trazo = TrazoArcontes.suave(listOf(CamCirculo.p(punta), CamCirculo.p(medio), CamCirculo.p(fin)))
+            drawPath(trazo, oscuro, style = Stroke(2.3f - 0.5f * i, cap = StrokeCap.Round))
+            drawPath(trazo, claro, style = Stroke(0.6f, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
         }
+        val vientre = CamCirculo.p((h[0] + h[1]) / 2f + 0.04f, h[2] + 0.06f, TRAPO_Z)
+        mancha(vientre, 14f, 3.2f, Color(0xFF2E2634), (0.22f * k).coerceIn(0f, 1f))
     }
 
-    /** El remiendo: un trozo de otra tela, más gruesa (pasa menos luz), cosido con puntadas. */
-    private fun DrawScope.remiendo(v: VistaCirculo, k: Float) {
-        val r = listOf(V3(3.28f, 1.42f, TRAPO_Z), V3(3.44f, 1.43f, TRAPO_Z), V3(3.45f, 1.57f, TRAPO_Z), V3(3.29f, 1.56f, TRAPO_Z))
+    /** El remiendo: un trozo de otra tela, más gruesa (pasa menos luz), con el borde cosido. */
+    private fun DrawScope.remiendo(k: Float) {
+        val r = listOf(V3(3.3f, 1.42f, TRAPO_Z), V3(3.44f, 1.44f, TRAPO_Z), V3(3.45f, 1.56f, TRAPO_Z), V3(3.31f, 1.55f, TRAPO_Z))
         val forma = CamCirculo.forma(r)
-        drawPath(forma, Color(0xFF3A2E30).copy(alpha = 0.2f + 0.15f * k))
-        val pts = r.map { CamCirculo.p(it) }
-        for (i in pts.indices) {
-            val a = pts[i]; val b = pts[(i + 1) % pts.size]
-            for (j in 0 until 5) { val t = (j + 0.3f) / 5f; val q = a + (b - a) * t; drawLine(Color(0xFF2A2026).copy(alpha = 0.5f), q, q + (b - a) * 0.06f, 0.45f) }
-        }
-    }
-
-    /** La trama basta: hilos de través, desiguales (solo en un sentido: nada de cuadrícula). */
-    private fun DrawScope.trama(v: VistaCirculo, k: Float) {
-        val az = Azar(8383L)
-        var y = VENTANA_PIE
-        while (y < VENTANA_ALTO) {
-            drawLine(Color(0xFF2E2630).copy(alpha = az.entre(0.05f, 0.14f)), CamCirculo.p(VENTANA_DESDE, y, TRAPO_Z), CamCirculo.p(VENTANA_HASTA, y + 0.005f, TRAPO_Z), 0.4f)
-            y += az.entre(0.018f, 0.032f)
-        }
-        // Un hilo suelto, colgando del borde de abajo.
-        val pie = CamCirculo.p(3.31f, VENTANA_PIE + 0.01f, TRAPO_Z)
-        drawLine(Color(0xFF8A7A60).copy(alpha = 0.6f * (0.4f + k)), pie, pie + Offset(0.6f, 3.4f), 0.4f)
+        drawPath(forma, Color(0xFF3A2E30).copy(alpha = (0.18f + 0.14f * k).coerceIn(0f, 1f)))
+        drawPath(forma, Color(0xFF2A2026).copy(alpha = 0.35f), style = Stroke(0.45f))
     }
 
     // ---------------------------------------------------------------- La franja fría
@@ -281,15 +278,23 @@ internal object VentanaCirculo {
         val rendija = huecosAbiertos(false)[0].map { it.copy(z = -0.01f) }
         val grieta = CirculoArcontes.grieta(v.m)
         val plata = CirculoArcontes.fuera(v.m) == CirculoArcontes.Fuera.PLATA
+        val (cae, dondeCae) = CirculoArcontes.franja(v.m)
         for (plano in listOf(PiezasCirculo.Plano.PUERTA, PiezasCirculo.Plano.SUELO)) {
             val puntos = rendija.map { q ->
                 val t = if (plano == PiezasCirculo.Plano.PUERTA) -q.x / d.x else -q.y / d.y
                 CamCirculo.p(q + d * t)
             }
             val forma = poligono(puntos)
+            val aqui = (plano == PiezasCirculo.Plano.PUERTA) == (cae == CirculoArcontes.Cae.PARED)
             clipPath(CuartoCirculo.formaDe(plano)) {
-                drawPath(forma, color.copy(alpha = (0.16f * k).coerceIn(0f, 1f)), style = Stroke(5f), blendMode = BlendMode.Plus)
-                drawPath(forma, color.copy(alpha = (0.62f * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
+                // La mancha blanda alrededor (la luz del cielo entra ancha) y, dentro, la franja con su filo.
+                if (aqui) {
+                    val (e1, e2) = if (plano == PiezasCirculo.Plano.PUERTA) V3(0f, 0f, 0.5f) to V3(0f, 0.4f, 0f)
+                        else V3(d.x, 0f, d.z).unidad() * 0.7f to V3(-d.z, 0f, d.x).unidad() * 0.32f
+                    manchaEnPlano(dondeCae, e1, e2, color, (0.28f * k).coerceIn(0f, 1f), 0.35f)
+                }
+                drawPath(forma, color.copy(alpha = (0.14f * k).coerceIn(0f, 1f)), style = Stroke(5f), blendMode = BlendMode.Plus)
+                drawPath(forma, color.copy(alpha = (0.5f * k).coerceIn(0f, 1f)), blendMode = BlendMode.Plus)
                 if (grieta) drawPath(forma, ColorArcontes.FIGURA_BORDE.copy(alpha = 0.7f), style = Stroke(1.2f))
                 if (plata && !grieta) clipPath(forma) {
                     // La sombra de la rama en la franja: unas rayas oscuras de través.
@@ -306,15 +311,21 @@ internal object VentanaCirculo {
         val (cae, dondeCae) = CirculoArcontes.franja(v.m)
         val o = CuartoCirculo.RENDIJA_CENTRO
         val a = CamCirculo.p(o); val b = CamCirculo.p(dondeCae)
-        val ancho = 2.2f; val dir = b - a; val l = dir.getDistance().coerceAtLeast(1f); val n = Offset(-dir.y / l, dir.x / l)
-        val forma = poligono(listOf(a + n * ancho * 0.5f, b + n * ancho * 2.2f, b - n * ancho * 2.2f, a - n * ancho * 0.5f))
-        drawPath(forma, Brush.linearGradient(0f to color.copy(alpha = (0.2f * k).coerceIn(0f, 1f)), 1f to color.copy(alpha = (0.04f * k).coerceIn(0f, 1f)), start = a, end = b), blendMode = BlendMode.Plus)
+        // Solo se ve el haz cuando la luz de fuera es directa (el sol bajo, la luna, la grieta); el cielo azul apenas lo marca.
+        val directa = when (CirculoArcontes.fuera(v.m)) {
+            CirculoArcontes.Fuera.COBRE -> 1f
+            CirculoArcontes.Fuera.PLATA -> 0.6f
+            else -> if (CirculoArcontes.grieta(v.m)) 0.8f else 0.25f
+        }
+        val ancho = 3f; val dir = b - a; val l = dir.getDistance().coerceAtLeast(1f); val n = Offset(-dir.y / l, dir.x / l)
+        val forma = poligono(listOf(a + n * ancho * 0.5f, b + n * ancho * 2.6f, b - n * ancho * 2.6f, a - n * ancho * 0.5f))
+        drawPath(forma, Brush.linearGradient(0f to color.copy(alpha = (0.14f * k * directa).coerceIn(0f, 1f)), 1f to color.copy(alpha = (0.02f * k * directa).coerceIn(0f, 1f)), start = a, end = b), blendMode = BlendMode.Plus)
         val az = Azar(9191L)
         repeat(16) {
             val t = az.real(); val q = a + dir * t + n * az.entre(-2f, 2f) * (1f + t)
-            drawCircle(color.copy(alpha = (0.5f * k * (1f - 0.6f * t)).coerceIn(0f, 1f)), az.entre(0.3f, 0.6f), q, blendMode = BlendMode.Plus)
+            drawCircle(color.copy(alpha = (0.45f * k * directa * (1f - 0.6f * t)).coerceIn(0f, 1f)), az.entre(0.3f, 0.6f), q, blendMode = BlendMode.Plus)
         }
-        if (cae == CirculoArcontes.Cae.SUELO) mancha(b, 10f, 3f, color, (0.1f * k).coerceIn(0f, 1f))
+        if (cae == CirculoArcontes.Cae.SUELO) mancha(b, 10f, 3f, color, (0.08f * k).coerceIn(0f, 1f))
     }
 
     // ---------------------------------------------------------------- Lo que se mueve

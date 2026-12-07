@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CosasCirculo.vasija
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasCirculo.ARRIBA
@@ -32,31 +33,51 @@ internal object RuedoCirculo {
     /** Lo que hay en un sitio. */
     enum class Cosa { CUENCO, MANTO, ODRE, MADEJAS, COJIN, PALO }
 
-    /** Un sitio del ruedo: dónde (el centro del asiento, en el suelo), si es estera, pellejo o las dos, su color y lo suyo. */
-    class Sitio(val i: Int, val centro: V3, val estera: Boolean, val pellejo: Color?, val largo: Float, val cosas: List<Pair<Cosa, V3>>)
+    /**
+     * Un sitio del ruedo, en su [angulo] alrededor de la lámpara (grados: 0 hacia x+, 90 hacia z+) y a su [radio]: estera,
+     * pellejo o las dos, y lo suyo, puesto en metros desde el centro del sitio (hacia la lámpara, de lado).
+     */
+    class Sitio(val i: Int, angulo: Float, radio: Float, val estera: Boolean, val pellejo: Color?, val largo: Float, puestas: List<Triple<Cosa, Float, Float>>) {
+        private val a = Math.toRadians(angulo.toDouble())
+        /** Del sitio a la lámpara (unitario, en el suelo) y de lado. */
+        val hacia = V3(-cos(a).toFloat(), 0f, -sin(a).toFloat())
+        val lado = V3(-hacia.z, 0f, hacia.x)
+        val centro: V3 = CirculoArcontes.LAMPARA - hacia * radio
+        val cosas: List<Pair<Cosa, V3>> = puestas.map { (c, f, l) -> c to (centro + hacia * f + lado * l) }
+    }
 
-    private fun s(i: Int, u: Float, v: Float, estera: Boolean, pellejo: Color?, largo: Float, vararg cosas: Pair<Cosa, V3>) = Sitio(i, V3(u, 0f, v), estera, pellejo, largo, cosas.toList())
+    private fun s(i: Int, angulo: Float, estera: Boolean, pellejo: Color?, largo: Float, vararg cosas: Triple<Cosa, Float, Float>) =
+        Sitio(i, angulo, RADIO, estera, pellejo, largo, cosas.toList())
 
-    /** Los ocho sitios (el 0, el nuestro, cortado por el borde de abajo; el 4, el de Ismael, de espaldas a la pared). */
+    /** El radio del ruedo: ocho sitios casi pegados, a un metro y pico de la lámpara. */
+    const val RADIO = 1.2f
+
+    /**
+     * Los ocho sitios, uno cada 45° **[Diseño propio]**: el 0, el nuestro, queda debajo del borde (ahí está quien mira); el 1
+     * y el 7, cortados por las esquinas; el 5, el de Ismael, de espaldas a la pared de la ventana, con su cojín.
+     */
     val SITIOS = listOf(
-        s(0, 3.18f, 2.78f, true, null, 1.05f),
-        s(1, 2.0f, 3.25f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Cosa.MANTO to V3(2.02f, 0f, 3.05f)),
-        s(2, 1.08f, 2.62f, true, ColorCirculo.PELLEJO, 1.0f, Cosa.ODRE to V3(0.78f, 0f, 2.75f), Cosa.CUENCO to V3(1.32f, 0f, 2.38f)),
-        s(3, 1.0f, 1.72f, false, ColorCirculo.PELLEJO, 0.78f, Cosa.CUENCO to V3(1.22f, 0f, 1.95f), Cosa.MANTO to V3(0.78f, 0f, 1.6f)),
-        s(4, 2.05f, 0.66f, true, ColorCirculo.PELLEJO, 0.95f, Cosa.COJIN to V3(2.05f, 0f, 0.2f), Cosa.PALO to V3(1.66f, 0f, 0.92f)),
-        s(5, 3.22f, 0.74f, true, null, 0.92f, Cosa.MADEJAS to V3(3.5f, 0f, 0.85f), Cosa.CUENCO to V3(2.95f, 0f, 0.98f)),
-        s(6, 3.98f, 1.58f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Cosa.MANTO to V3(4.2f, 0f, 1.62f)),
-        s(7, 4.02f, 2.5f, true, null, 1.0f, Cosa.CUENCO to V3(3.72f, 0f, 2.32f)),
+        s(0, 45f, true, null, 1.0f),
+        s(1, 90f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Triple(Cosa.MANTO, -0.18f, 0.12f)),
+        s(2, 135f, true, ColorCirculo.PELLEJO, 0.95f, Triple(Cosa.ODRE, -0.2f, -0.32f), Triple(Cosa.CUENCO, 0.24f, 0.14f)),
+        s(3, 180f, true, ColorCirculo.PELLEJO, 0.9f, Triple(Cosa.CUENCO, 0.26f, -0.05f), Triple(Cosa.MANTO, -0.2f, 0.27f)),
+        s(4, 225f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Triple(Cosa.CUENCO, 0.25f, 0.12f)),
+        s(5, 270f, true, ColorCirculo.PELLEJO, 0.95f, Triple(Cosa.COJIN, -0.42f, 0f), Triple(Cosa.PALO, 0.24f, -0.3f)),
+        s(6, 315f, true, null, 0.92f, Triple(Cosa.MADEJAS, 0.02f, 0.34f), Triple(Cosa.CUENCO, 0.25f, -0.12f)),
+        s(7, 0f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Triple(Cosa.MANTO, -0.2f, 0.05f)),
     )
 
-    /** La tabla de las hojas: junto a Ismael mientras lee él; desde `ojos_30`, delante de nuestro sitio. */
-    val TABLA_ISMAEL = V3(2.18f, 0f, 1.16f)
-    val TABLA_NUESTRA = V3(2.6f, 0f, 2.52f)
-    val ACEITERA = V3(2.22f, 0f, 1.78f)
-    val CUENCO_DE_TAPAR = V3(2.68f, 0f, 1.78f)
-    val ZURRON = V3(2.88f, 0f, 2.64f)
+    /** La tabla de las hojas: delante de Ismael mientras lee él; desde `ojos_30`, delante de nuestro sitio. */
+    val TABLA_ISMAEL = V3(2.28f, 0f, 1.1f)
+    val TABLA_NUESTRA = V3(2.98f, 0f, 2.43f)
+    /** La aceitera, justo detrás de la lámpara: su sombra sube grande por la pared de la ventana. */
+    val ACEITERA = V3(2.47f, 0f, 1.68f)
+    val PERFIL_ACEITERA = listOf(0f to 0.05f, 0.02f to 0.065f, 0.045f to 0.075f, 0.075f to 0.076f, 0.1f to 0.068f, 0.125f to 0.052f, 0.15f to 0.036f,
+        0.17f to 0.026f, 0.19f to 0.023f, 0.21f to 0.025f, 0.222f to 0.028f)
+    val CUENCO_DE_TAPAR = V3(2.74f, 0f, 2.02f)
+    val ZURRON = V3(2.77f, 0f, 2.64f)
     val CUENCO_DE_LA_ENTRADA = V3(0.55f, 0f, 2.1f)
-    val SUELO_ALISADO = V3(2.25f, 0f, 1.22f)
+    val SUELO_ALISADO = V3(1.9f, 0f, 1.55f)
 
     // ---------------------------------------------------------------- Las sombras
 
@@ -69,7 +90,8 @@ internal object RuedoCirculo {
             if (v.brasero && s.cosas.none { it.first == Cosa.MANTO } && s.i != 0) add(PiezasCirculo.perfil(l, mantoDeInvierno(s), perfilDe(Cosa.MANTO)))
         }
         if (v.lampara != CirculoArcontes.Lampara.TAPADA) add(PiezasCirculo.perfil(l, CUENCO_DE_TAPAR, listOf(0f to 0.05f, 0.06f to 0.08f)))
-        add(PiezasCirculo.perfil(l, ACEITERA, listOf(0f to 0.035f, 0.05f to 0.05f, 0.1f to 0.035f, 0.15f to 0.02f, 0.17f to 0.025f)))
+        add(PiezasCirculo.perfil(l, ACEITERA, PERFIL_ACEITERA))
+        add(asaDeLaAceitera(l))
         if (CirculoArcontes.zurron(v.m)) add(PiezasCirculo.perfil(l, ZURRON, listOf(0f to 0.14f, 0.12f to 0.12f, 0.16f to 0.05f)))
         if (CirculoArcontes.hojas(v.m).let { it != CirculoArcontes.Hojas.NINGUNA && it != CirculoArcontes.Hojas.EXTENDIDAS })
             add(PiezasCirculo.perfil(l, tabla(v.m), listOf(0f to 0.17f, 0.05f to 0.17f)))
@@ -77,14 +99,26 @@ internal object RuedoCirculo {
 
     private fun perfilDe(c: Cosa): List<Pair<Float, Float>> = when (c) {
         Cosa.CUENCO -> listOf(0f to 0.05f, 0.06f to 0.08f)
-        Cosa.MANTO -> listOf(0f to 0.16f, 0.09f to 0.14f, 0.13f to 0.08f)
+        Cosa.MANTO -> listOf(0f to 0.16f, 0.08f to 0.15f)
         Cosa.ODRE -> listOf(0f to 0.12f, 0.14f to 0.14f, 0.22f to 0.06f, 0.3f to 0.03f)
-        Cosa.MADEJAS -> listOf(0f to 0.1f, 0.08f to 0.09f)
-        Cosa.COJIN -> listOf(0f to 0.2f, 0.22f to 0.18f, 0.3f to 0.1f)
+        Cosa.MADEJAS -> listOf(0f to 0.1f, 0.06f to 0.09f)
+        Cosa.COJIN -> listOf(0f to 0.22f, 0.15f to 0.2f)
         Cosa.PALO -> listOf(0f to 0.01f, 0.02f to 0.01f)
     }
 
-    private fun mantoDeInvierno(s: Sitio): V3 = s.centro + (s.centro - CirculoArcontes.LAMPARA) * (0.18f / (s.centro - CirculoArcontes.LAMPARA).largo())
+    private fun mantoDeInvierno(s: Sitio): V3 = s.centro - s.hacia * 0.18f + s.lado * 0.2f
+
+    /**
+     * El asa de la aceitera, de lado a la luz, del cuello al hombro: un aro hecho de trozos (su sombra en la pared deja ver el
+     * hueco); y el pico, del otro lado. Con el asa y el pico, la sombra grande es la de una jarra y nada más.
+     */
+    private fun asaDeLaAceitera(l: V3): List<V3> {
+        val d = (ACEITERA - l).let { V3(it.x, 0f, it.z) }.unidad(); val lado = V3(-d.z, 0f, d.x)
+        // (de lado, alto): por fuera, del cuello al hombro; por dentro, de vuelta.
+        val aro = listOf(0.018f to 0.188f, 0.055f to 0.184f, 0.082f to 0.162f, 0.088f to 0.135f, 0.076f to 0.106f, 0.062f to 0.096f,
+            0.06f to 0.112f, 0.07f to 0.134f, 0.066f to 0.158f, 0.048f to 0.172f, 0.018f to 0.174f)
+        return aro.map { (s, h) -> ACEITERA + lado * s + V3(0f, h, 0f) }
+    }
 
     fun tabla(m: Momento): V3 = if (CirculoArcontes.leeEleazar(m)) TABLA_NUESTRA else TABLA_ISMAEL
 
@@ -164,27 +198,29 @@ internal object RuedoCirculo {
     }
 
     private fun DrawScope.sitio(v: VistaCirculo, s: Sitio, vacio: Boolean) {
-        val hacia = (CirculoArcontes.LAMPARA - s.centro).let { it * (1f / it.largo()) }
-        if (s.estera) estera(v, s.centro, hacia, s.largo, 0.62f, s.i)
-        if (s.pellejo != null) pellejo(v, s.centro + hacia * (if (s.estera) -0.12f else 0f), s.pellejo, s.i)
+        if (s.estera) estera(v, s.centro, s.hacia, s.largo, 0.62f, s.i)
+        if (s.pellejo != null) pellejo(v, s.centro - s.hacia * (if (s.estera) 0.1f else 0f), s.pellejo, s.i)
         if (vacio) return
         for ((c, w) in s.cosas.sortedByDescending { CamCirculo.hondo(it.second) }) cosa(v, c, w, s.i)
         if (v.brasero && s.cosas.none { it.first == Cosa.MANTO } && s.i != 0) cosa(v, Cosa.MANTO, mantoDeInvierno(s), s.i + 10)
         if (s.i == 0) nuestroSitio(v)
     }
 
-    /** Una estera de junco: haces a lo largo, unas cuerdas de través que los atan y los cabos deshilachados. */
+    /**
+     * Una estera de junco, de lado a la lámpara (los sitios se tocan y cierran el ruedo): haces a lo largo, unas cuerdas de
+     * través que los atan, el canto que da a quien mira y los cabos deshilachados de las puntas.
+     */
     private fun DrawScope.estera(v: VistaCirculo, c: V3, hacia: V3, largo: Float, ancho: Float, semilla: Int) {
-        val a = hacia; val b = V3(-hacia.z, 0f, hacia.x)
+        val a = V3(-hacia.z, 0f, hacia.x); val b = hacia
         val az = Azar(9000L + semilla)
-        val g = az.entre(-0.12f, 0.12f)
+        val g = az.entre(-0.1f, 0.1f)
         val aa = a * cos(g) + b * sin(g); val bb = b * cos(g) - a * sin(g)
         val e = V3(0f, 0.006f, 0f)
         val esquinas = listOf(c + e - aa * (largo / 2f) - bb * (ancho / 2f), c + e + aa * (largo / 2f) - bb * (ancho / 2f), c + e + aa * (largo / 2f) + bb * (ancho / 2f), c + e - aa * (largo / 2f) + bb * (ancho / 2f))
         val forma = CamCirculo.forma(esquinas)
-        val cerca = c + aa * (largo / 2f); val lejos = c - aa * (largo / 2f)
+        val dentro = c + bb * (ancho / 2f); val fuera = c - bb * (ancho / 2f)
         val propio = lerp(ColorCirculo.JUNCO, ColorCirculo.JUNCO_OSCURO, az.entre(0f, 0.35f))
-        drawPath(forma, Brush.linearGradient(0f to v.c(lejos, propio, ARRIBA), 1f to v.c(cerca, propio, ARRIBA), start = CamCirculo.p(lejos), end = CamCirculo.p(cerca)))
+        drawPath(forma, Brush.linearGradient(0f to v.c(fuera, propio, ARRIBA), 1f to v.c(dentro, propio, ARRIBA), start = CamCirculo.p(fuera), end = CamCirculo.p(dentro)))
         // Los haces de junco, a lo largo.
         val haces = 9
         for (i in 1 until haces) {
@@ -197,11 +233,13 @@ internal object RuedoCirculo {
             val p0 = c + e + aa * (largo * t) - bb * (ancho / 2f); val p1 = c + e + aa * (largo * t) + bb * (ancho / 2f)
             drawLine(v.c(c, ColorCirculo.CUERO, ARRIBA).copy(alpha = 0.55f), CamCirculo.p(p0), CamCirculo.p(p1), 0.5f)
         }
-        // El canto de delante, con su grueso, y los cabos sueltos.
-        drawLine(v.c(cerca, ColorCirculo.JUNCO_OSCURO, V3(0.5f, 0f, 0.8f)), CamCirculo.p(esquinas[1]), CamCirculo.p(esquinas[2]), 1.1f)
-        repeat(6) {
-            val t = az.entre(-0.5f, 0.5f); val q = c + e + aa * (largo / 2f) + bb * (ancho * t)
-            drawLine(v.c(q, propio, ARRIBA), CamCirculo.p(q), CamCirculo.p(q + aa * az.entre(0.02f, 0.05f) + bb * az.entre(-0.02f, 0.02f)), 0.5f)
+        // El canto que se ve (el largo más cerca de quien mira), con su grueso, y los cabos sueltos de las dos puntas.
+        val (c0, c1, n) = if (CamCirculo.hondo(dentro) < CamCirculo.hondo(fuera)) Triple(esquinas[2], esquinas[3], bb) else Triple(esquinas[0], esquinas[1], bb * -1f)
+        drawLine(v.c((c0 + c1) * 0.5f, ColorCirculo.JUNCO_OSCURO, n), CamCirculo.p(c0), CamCirculo.p(c1), 1.1f)
+        repeat(8) { i ->
+            val punta = if (i % 2 == 0) 1f else -1f
+            val t = az.entre(-0.5f, 0.5f); val q = c + e + aa * (punta * largo / 2f) + bb * (ancho * t)
+            drawLine(v.c(q, propio, ARRIBA), CamCirculo.p(q), CamCirculo.p(q + aa * (punta * az.entre(0.02f, 0.05f)) + bb * az.entre(-0.02f, 0.02f)), 0.5f)
         }
     }
 
@@ -216,11 +254,19 @@ internal object RuedoCirculo {
         val forma = TrazoArcontes.suave(puntos.map { CamCirculo.p(it) }, cerrar = true, tension = 0.6f)
         val lado = (v.llama - c).let { it * (1f / it.largo()) }
         val cerca = c + lado * 0.28f; val lejos = c - lado * 0.28f
-        drawPath(forma, Brush.linearGradient(0f to v.c(lejos, propio, V3(0f, 1f, 0f)), 1f to v.c(cerca, lerp(propio, Color.White, 0.1f), V3(lado.x, 0.8f, lado.z)), start = CamCirculo.p(lejos), end = CamCirculo.p(cerca)))
-        repeat(26) {
-            val q = puntos[az.entero(n)]; val p = CamCirculo.p(q); val cc = CamCirculo.p(c)
-            val en = cc + (p - cc) * az.entre(0.3f, 0.95f)
-            drawCircle(v.c(q, lerp(propio, Color.White, 0.25f), V3(lado.x, 0.9f, lado.z)).copy(alpha = 0.55f), az.entre(0.5f, 1.1f), en)
+        drawPath(forma, Brush.linearGradient(0f to v.c(lejos, propio, V3(0f, 1f, 0f)), 1f to v.c(cerca, lerp(propio, Color.White, 0.08f), V3(lado.x, 0.8f, lado.z)), start = CamCirculo.p(lejos), end = CamCirculo.p(cerca)))
+        // La lana gruesa del borde hace sombra en el suelo; dentro, los rizos (arcos cortos, el lado de la lámpara claro).
+        drawPath(forma, v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.45f), ARRIBA).copy(alpha = 0.55f), style = Stroke(1.4f))
+        clipPath(forma) {
+            val claro = v.c(c, lerp(propio, Color.White, 0.2f), V3(lado.x, 0.9f, lado.z)).copy(alpha = 0.6f)
+            val oscuro = v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.35f), V3(-lado.x, 0.6f, -lado.z)).copy(alpha = 0.45f)
+            repeat(60) {
+                val q = c + V3(az.entre(-0.34f, 0.34f), 0.015f, az.entre(-0.26f, 0.26f))
+                val p = CamCirculo.p(q); val k = CamCirculo.k(q)
+                val r = az.entre(0.012f, 0.022f) * k; val giro = az.entre(0f, 360f)
+                val tam = Size(r * 2f, r); val esq = p - Offset(r, r * 0.5f)
+                drawArc(if (it % 3 == 0) oscuro.copy(alpha = 0.3f) else claro.copy(alpha = 0.35f), giro, 160f, false, esq, tam, style = Stroke(0.45f))
+            }
         }
     }
 
@@ -228,10 +274,14 @@ internal object RuedoCirculo {
     private fun DrawScope.cosa(v: VistaCirculo, c: Cosa, w: V3, semilla: Int) {
         when (c) {
             Cosa.CUENCO -> vasija(v, w, listOf(0f to 0.05f, 0.04f to 0.075f, 0.06f to 0.08f), lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.3f), boca = lerp(ColorCirculo.BARRO, ColorCirculo.HOLLIN, 0.4f))
-            Cosa.MANTO -> mantoDoblado(v, w, if (semilla % 3 == 0) ColorCirculo.MANTO_ROJO else if (semilla % 3 == 1) ColorCirculo.MANTO_PARDO else lerp(ColorCirculo.LINO, ColorCirculo.MANTO_PARDO, 0.3f))
+            Cosa.MANTO -> mantoDoblado(v, w, when (semilla % 10) {
+                1 -> lerp(ColorCirculo.LINO, ColorCirculo.MANTO_PARDO, 0.35f)        // lana sin teñir
+                3, 7 -> ColorCirculo.MANTO_ROJO
+                else -> ColorCirculo.MANTO_PARDO
+            })
             Cosa.ODRE -> odre(v, w)
             Cosa.MADEJAS -> madejas(v, w, CirculoArcontes.madejasDeshechas(v.m))
-            Cosa.COJIN -> mantoDoblado(v, w + V3(0f, 0.05f, 0f), lerp(ColorCirculo.MANTO_ROJO, ColorCirculo.MANTO_PARDO, 0.5f), grande = true)
+            Cosa.COJIN -> mantoDoblado(v, w, lerp(ColorCirculo.MANTO_ROJO, ColorCirculo.MANTO_PARDO, 0.5f), grande = true)
             Cosa.PALO -> {
                 val a = CamCirculo.p(w + V3(-0.25f, 0.01f, 0.1f)); val b = CamCirculo.p(w + V3(0.25f, 0.01f, -0.06f))
                 drawLine(v.c(w, ColorCirculo.VIGA, ARRIBA), a, b, 1.2f, StrokeCap.Round)
@@ -241,11 +291,35 @@ internal object RuedoCirculo {
 
     /** Un manto doblado (o el cojín de Ismael): un bulto blando con su pliegue. */
     private fun DrawScope.mantoDoblado(v: VistaCirculo, w: V3, propio: Color, grande: Boolean = false) {
-        val r = if (grande) 0.2f else 0.15f
-        vasija(v, w, listOf(0f to r, 0.05f to r * 1.02f, 0.09f to r * 0.9f, 0.12f to r * 0.55f), propio)
-        val k = CamCirculo.k(w); val p = CamCirculo.p(w + V3(0f, 0.08f, 0f))
-        drawLine(lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.45f), p - Offset(r * k * 0.7f, 0f), p + Offset(r * k * 0.6f, 0.6f), 0.7f)
+        val largo = if (grande) 0.46f else 0.34f; val ancho = if (grande) 0.3f else 0.24f; val alto = if (grande) 0.15f else 0.08f
+        // De lado al ruedo, como queda doblado junto a quien se sienta.
+        val g = kotlin.math.atan2(w.z - CirculoArcontes.LAMPARA.z, w.x - CirculoArcontes.LAMPARA.x) + 1.5708f
+        val a = V3(cos(g), 0f, sin(g)); val b = V3(-sin(g), 0f, cos(g))
+        val e = listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f)
+        val abajo = e.map { (i, j) -> w + a * (i * largo / 2f) + b * (j * ancho / 2f) }
+        val arriba = e.map { (i, j) -> w + a * (i * largo / 2f * 0.93f) + b * (j * ancho / 2f * 0.9f) + V3(0f, alto, 0f) }
+        // Los costados que se ven (los que miran a quien mira) y la cara de arriba, blandos.
+        for (i in 0 until 4) {
+            val j = (i + 1) % 4
+            val cara = listOf(abajo[i], abajo[j], arriba[j], arriba[i])
+            val centro = PiezasCirculo.centro(cara)
+            val n = ((abajo[i] + abajo[j]) * 0.5f - w).let { V3(it.x, 0f, it.z) }.unidad()
+            if ((OJO - centro).punto(n) <= 0f) continue
+            drawPath(TrazoArcontes.suave(cara.map { CamCirculo.p(it) }, cerrar = true, tension = 0.15f), v.c(centro, lerp(propio, ColorCirculo.HOLLIN, 0.12f), n))
+        }
+        val tapa = TrazoArcontes.suave(arriba.map { CamCirculo.p(it) }, cerrar = true, tension = 0.2f)
+        drawPath(tapa, v.c(w + V3(0f, alto, 0f), propio, ARRIBA))
+        // El doblez, de través, y dos rayas del tejido a lo largo (las de los mantos de lana de entonces).
+        val d0 = w + V3(0f, alto + 0.004f, 0f) + a * (largo * 0.12f)
+        drawLine(lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.4f), CamCirculo.p(d0 - b * (ancho * 0.44f)), CamCirculo.p(d0 + b * (ancho * 0.44f)), 0.8f)
+        for (s in listOf(-0.3f, 0.3f)) {
+            val r0 = w + V3(0f, alto + 0.004f, 0f) + b * (ancho * s)
+            drawLine(lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.3f).copy(alpha = 0.7f), CamCirculo.p(r0 - a * (largo * 0.44f)), CamCirculo.p(r0 + a * (largo * 0.44f)), 0.7f)
+        }
     }
+
+    /** Dónde están los ojos de quien mira (para saber qué costado de una cosa se ve). */
+    private val OJO = V3(CamCirculo.CU, CamCirculo.OJO, CamCirculo.CV)
 
     /** El odre del barquero (él trae el vino): un pellejo hinchado, atado por el cuello. */
     private fun DrawScope.odre(v: VistaCirculo, w: V3) {
@@ -289,7 +363,13 @@ internal object RuedoCirculo {
         val hojas = CirculoArcontes.hojas(v.m)
         if (hojas == CirculoArcontes.Hojas.EXTENDIDAS) hojasExtendidas(v)
         else if (hojas != CirculoArcontes.Hojas.NINGUNA) tablaConHojas(v, tabla(v.m), hojas)
-        vasija(v, ACEITERA, listOf(0f to 0.035f, 0.05f to 0.05f, 0.1f to 0.035f, 0.15f to 0.02f, 0.17f to 0.025f), ColorCirculo.BARRO_COCIDO, boca = ColorCirculo.HOLLIN)
+        vasija(v, ACEITERA, PERFIL_ACEITERA, lerp(ColorCirculo.BARRO_COCIDO, ColorCirculo.BARRO, 0.35f), boca = ColorCirculo.HOLLIN, veta = ColorCirculo.HOLLIN)
+        val ka = CamCirculo.k(ACEITERA); val asa = CamCirculo.p(ACEITERA + V3(0.06f, 0.145f, 0f))
+        drawArc(v.c(ACEITERA + V3(0.08f, 0.145f, 0f), ColorCirculo.BARRO_COCIDO, V3(0.6f, 0.2f, 0.8f)), -85f, 170f, false, asa - Offset(0.03f * ka, 0.05f * ka), Size(0.06f * ka, 0.1f * ka),
+            style = Stroke(0.014f * ka))
+        val boca = CamCirculo.p(ACEITERA + V3(0f, 0.22f, 0f))
+        drawPath(poligono(listOf(boca + Offset(-0.02f * ka, 0.004f * ka), boca + Offset(-0.038f * ka, -0.006f * ka), boca + Offset(-0.018f * ka, -0.005f * ka))),
+            v.c(ACEITERA + V3(-0.04f, 0.22f, 0f), ColorCirculo.BARRO_COCIDO, V3(-0.3f, 0.5f, 0.8f)))
         // La piedra plana donde está.
         val b = v.base
         vasija(v, b + V3(0.02f, 0f, 0f), listOf(0f to 0.11f, 0.03f to 0.105f), lerp(ColorCirculo.PIEDRA, ColorCirculo.CAL, 0.1f), boca = lerp(ColorCirculo.PIEDRA, ColorCirculo.CAL, 0.15f))
@@ -401,21 +481,21 @@ internal object RuedoCirculo {
  * Los objetos del día en el cuarto del círculo **(solo el contrato, tanda S20)**, como los de la orilla
  * ([ObjetosArcontes]): el cuarto deja su sitio y llama aquí; los dibuja otro dibujante después.
  *
- * - Los **chicos** van en nuestra estera, junto a la lámpara: el centro de lo que apoya es [SOPORTE] (en metros del cuarto;
- *   en el lienzo, hacia x 170, y 250). [escala] 1 son 30 unidades por metro (el cuarto pasa la suya, unas 4,1 ahí).
- * - Los **grandes** ([ObjetosArcontes.GRANDES]) van de pie delante del poyo, a la derecha: pisan en [PIE_GRANDE] y se
- *   arriman a [APOYO_GRANDE]. Devuelven una [io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa]; el cuarto le tumba la
- *   sombra de la lámpara.
+ * - Los **chicos** van en el borde de nuestra estera, del lado de la lámpara: el centro de lo que apoya es [SOPORTE] (en
+ *   metros del cuarto; en el lienzo, hacia x 221, y 268). [escala] 1 son 30 unidades por metro (ahí, unas 4,7).
+ * - Los **grandes** ([ObjetosArcontes.GRANDES]) van de pie fuera del ruedo, a la derecha, entre los sitios 6 y 7: pisan en
+ *   [PIE_GRANDE] (hacia x 338, y 233) y se arriman a [APOYO_GRANDE]. Devuelven una
+ *   [io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa]; el cuarto le tumba la sombra de la lámpara.
  * - **Lo que ya está en el cuarto** ([YA_EN_EL_CUARTO]): la lámpara, el cesto y la red; y las hojas, desde `hojas_29`. Ese
  *   día no se pinta otro. A diferencia de la orilla, aquí no están el cuchillo, las ánforas, la sal, los plomos ni la barca:
  *   esos días el objeto sí sale en el cuarto.
  */
 internal object ObjetosCirculo {
-    val SOPORTE = V3(2.95f, 0f, 2.4f)
-    val PIE_GRANDE = V3(4.3f, 0f, 0.6f)
-    val APOYO_GRANDE = V3(4.3f, CosasCirculo.POYO_ALTO, CosasCirculo.POYO_FONDO)
+    val SOPORTE = V3(3.34f, 0f, 2.29f)
+    val PIE_GRANDE = V3(4.06f, 0f, 1.22f)
+    val APOYO_GRANDE = V3(4.06f, 0.45f, 1.22f)
 
-    val YA_EN_EL_CUARTO = setOf("lampara", "cesto", "red")
+    val YA_EN_EL_CUARTO = setOf("lampara", "cesto")
 
     fun esGrande(m: Momento): Boolean = ObjetosArcontes.esGrande(m)
 

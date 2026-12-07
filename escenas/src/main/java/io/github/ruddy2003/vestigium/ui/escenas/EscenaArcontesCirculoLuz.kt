@@ -56,10 +56,10 @@ internal object LuzCirculo {
             }
         }
         if (v.brasero) {
-            // Las ascuas alumbran por debajo lo que tienen cerca: la pared de la ventana, apenas.
-            clipPath(CuartoCirculo.formaDe(PiezasCirculo.Plano.VENTANA)) {
+            // Las ascuas alumbran por debajo lo que tienen cerca: la pared de la puerta, apenas.
+            clipPath(CuartoCirculo.formaDe(PiezasCirculo.Plano.PUERTA)) {
                 val b = CosasCirculo.BRASERO
-                manchaEnPlano(V3(b.x, 0.3f, 0f), V3(1.1f, 0f, 0f), V3(0f, 0.7f, 0f), Color(0xFF9A3A1E), 0.18f, 0.3f)
+                manchaEnPlano(V3(0f, 0.3f, b.z), V3(0f, 0f, 1.1f), V3(0f, 0.7f, 0f), Color(0xFF9A3A1E), 0.2f, 0.3f)
             }
         }
     }
@@ -76,8 +76,15 @@ internal object LuzCirculo {
         if (v.lampara != CirculoArcontes.Lampara.ENCENDIDA) return
         val contornos = vigas() + CosasCirculo.contornos(v) + RuedoCirculo.contornos(v) + deLaLampara(v)
         val l = v.llama
-        capaSombra(rayoFijo(0.5f, 30f, 0.8f, ColorCirculo.SOMBRA)) { c ->
-            for (k in contornos) sombraEnElCuarto(l, k, c)
+        val centro = CamCirculo.p(l)
+        capaSombra(rayoFijo(0.5f, 30f, 0.85f, ColorCirculo.SOMBRA)) { c ->
+            val brocha = Brush.radialGradient(0f to c, 0.35f to c, 0.7f to c.copy(alpha = 0.7f), 1f to c.copy(alpha = 0.4f), center = centro, radius = 300f)
+            for (k in contornos) {
+                // En el suelo, la sombra se va aclarando lejos de lo que la tumba (la llena la luz del cuarto).
+                val pie = k.minBy { it.y }
+                val suelo = Brush.radialGradient(0f to c, 0.25f to c, 1f to c.copy(alpha = 0.15f), center = CamCirculo.p(V3(pie.x, 0f, pie.z)), radius = CamCirculo.k(pie) * 1.1f)
+                sombraEnElCuarto(l, k) { pl -> if (pl == PiezasCirculo.Plano.SUELO) suelo else brocha }
+            }
         }
     }
 
