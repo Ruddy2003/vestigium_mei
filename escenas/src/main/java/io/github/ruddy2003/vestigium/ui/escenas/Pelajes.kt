@@ -56,7 +56,7 @@ fun pelajeDe(tema: TemaId): Pelaje? = when (tema) {
     TemaId.ORDEN -> PELAJE_ORDEN
     TemaId.VAPOR -> PELAJE_VAPOR
     TemaId.LABORATORIO -> PELAJE_LABORATORIO
-    TemaId.COLONOS -> null          // S19
+    TemaId.COLONOS -> PELAJE_COLONOS
     TemaId.NAPOLEON -> PELAJE_NAPOLEON
     TemaId.DECO -> PELAJE_DECO
     TemaId.BOTANICO -> PELAJE_BOTANICO

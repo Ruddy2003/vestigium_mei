@@ -57,7 +57,7 @@ fun banderitaHistoria(tema: TemaId): Banderita? = when (tema) {
     TemaId.ORDEN -> BanderitaOrden
     TemaId.VAPOR -> BanderitaVapor
     TemaId.LABORATORIO -> BanderitaLaboratorio
-    TemaId.COLONOS -> null          // S19
+    TemaId.COLONOS -> BanderitaColonos
     TemaId.NAPOLEON -> BanderitaNapoleon
     TemaId.DECO -> BanderitaDeco
     TemaId.BOTANICO -> BanderitaBotanico
