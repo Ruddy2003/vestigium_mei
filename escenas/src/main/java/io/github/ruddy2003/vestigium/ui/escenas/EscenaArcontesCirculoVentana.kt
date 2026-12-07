@@ -201,12 +201,15 @@ internal object VentanaCirculo {
         }
     }
 
-    /** Una hoja de higuera, de cinco lóbulos redondos (la silueta, contra el cielo o en sombra sobre el trapo). */
+    /**
+     * Una hoja de higuera, de tres lóbulos romos (la silueta, contra el cielo o en sombra sobre el trapo). Tres y romos, no
+     * cinco puntas: de cinco, a tamaño de teléfono se leía una estrella, y recortada por la rendija, un aspa.
+     */
     fun DrawScope.hoja(c: Offset, r: Float, giro: Float, color: Color) {
-        // Una sola silueta (no círculos encimados): el radio sube y baja cinco veces alrededor, con la muesca del rabo abajo.
+        // Una sola silueta (no círculos encimados): el radio sube y baja tres veces alrededor, con la muesca del rabo abajo.
         val puntos = (0 until 20).map { i ->
             val a = i / 20f * 6.2832f
-            val lobulo = 0.6f + 0.4f * kotlin.math.cos(5f * a)
+            val lobulo = 0.7f + 0.3f * kotlin.math.cos(3f * a)
             val muesca = if (kotlin.math.abs(a - 3.1416f) < 0.35f) 0.55f else 1f
             val ang = a + giro - 1.5708f
             c + Offset(kotlin.math.cos(ang), sin(ang)) * (r * lobulo * muesca)
