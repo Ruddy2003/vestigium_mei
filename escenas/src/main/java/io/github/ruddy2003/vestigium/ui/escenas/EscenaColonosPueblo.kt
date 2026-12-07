@@ -51,7 +51,7 @@ internal object PuebloColonos {
      */
     internal class Casa(val cual: Cual, val caja: Caja, val propio: Color, val paneles: Int, val puerta: Float, val ventana: Float?, val chimenea: Offset?)
 
-    val GABINO = Caja(7.4f, 12.0f, 4.0f, 3.4f, 2.3f, 18f, 0.35f)
+    val GABINO = Caja(8.4f, 10.4f, 4.0f, 3.4f, 2.3f, 18f, 0.35f)
     val AZUL = Caja(13.8f, 13.7f, 4.4f, 3.2f, 2.4f, 6f)
     val RADIO = Caja(20.4f, 13.8f, 4.0f, 3.4f, 2.6f, 0f)
     val GENERADOR = Caja(21.3f, 16.7f, 2.6f, 2.0f, 2.0f, 0f, 0.25f)
@@ -159,14 +159,14 @@ internal object PuebloColonos {
         return poligono(izq + der.reversed())
     }
 
-    private val PORTON_CAMINO = listOf(Offset(14.5f, 7.0f), Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.6f, 10.6f))
-    private val CAMINO_RUTH = listOf(Offset(2.4f, 1.6f), Offset(5.5f, 3.4f), Offset(9.0f, 5.2f), Offset(12.5f, 6.6f))
+    private val PORTON_CAMINO = listOf(Offset(10.6f, 5.1f), Offset(14.5f, 6.6f), Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.6f, 10.6f))
+    private val CAMINO_RUTH = listOf(Offset(2.4f, 1.6f), Offset(4.6f, 2.8f), Offset(7.0f, 4.0f), Offset(9.4f, 5.0f))
 
     private fun DrawScope.plazaGastada(v: VistaColonos, c: Color, arriba: Float) {
         val az = SitioColonos.fijo("plaza")
         val clara = v.p.por(lerp(c, C.CAL, 0.12f), arriba, 0.05f)
-        drawPath(ovalo(14.2f, 7.2f, 5.6f, 4.4f, az), clara.copy(alpha = 0.45f))
-        drawPath(ovalo(14.6f, 7.0f, 3.6f, 2.8f, az), clara.copy(alpha = 0.35f))
+        drawPath(ovalo(9.8f, 5.2f, 4.6f, 3.6f, az), clara.copy(alpha = 0.45f))
+        drawPath(ovalo(10.2f, 5.0f, 3.0f, 2.3f, az), clara.copy(alpha = 0.35f))
         drawPath(banda(CAMINO_RUTH, 1.3f), clara.copy(alpha = 0.4f))
         drawPath(banda(PORTON_CAMINO, 2.4f), clara.copy(alpha = 0.35f))
         // Las rodadas del carro, del portón a la plaza.
@@ -207,7 +207,7 @@ internal object PuebloColonos {
     private fun DrawScope.charcos(v: VistaColonos) {
         val az = SitioColonos.fijo("charcos")
         val cielo = lerp(v.l.medio, v.l.alto, 0.35f)
-        for ((e, n) in listOf(16.8f to 8.6f, 12.5f to 8.0f, 20.5f to 9.2f, 9.0f to 5.0f, 23.0f to 10.0f, 6.0f to 3.6f)) {
+        for ((e, n) in listOf(12.2f to 6.7f, 8.2f to 6.3f, 20.5f to 9.2f, 9.0f to 5.0f, 23.0f to 10.0f, 6.0f to 3.6f)) {
             val re = az.entre(0.6f, 1.3f)
             drawPath(ovalo(e, n, re * 1.15f, re * 0.75f, az), lerp(C.BARRO, C.NEGRA, 0.35f).copy(alpha = 0.6f))
             drawPath(ovalo(e, n, re, re * 0.6f, az), lerp(cielo, Color.White, 0.08f).copy(alpha = 0.85f))
@@ -223,7 +223,7 @@ internal object PuebloColonos {
         val pisada = v.p.por(lerp(C.TIERRA, C.NIEVE_SOMBRA, 0.55f), arriba, 0.05f).copy(alpha = (0.75f - 0.35f * k).coerceIn(0.2f, 0.7f))
         drawPath(banda(CAMINO_RUTH, 0.8f), pisada)
         drawPath(banda(PORTON_CAMINO, 1.4f), pisada)
-        for (c in hoy(v.m)) drawPath(banda(listOf(c.caja.en(c.puerta, -c.caja.fondo / 2f - 0.3f).let { Offset(it.first, it.second) }, Offset(14.5f, 7.2f)), 0.6f), pisada.copy(alpha = pisada.alpha * 0.7f))
+        for (c in hoy(v.m)) drawPath(banda(listOf(c.caja.en(c.puerta, -c.caja.fondo / 2f - 0.3f).let { Offset(it.first, it.second) }, Offset(10.0f, 5.3f)), 0.6f), pisada.copy(alpha = pisada.alpha * 0.7f))
         // Al pie de las paredes, la nieve amontonada en azul.
         for (c in hoy(v.m)) for ((_, q) in c.caja.paredes()) drawLine(azul.copy(alpha = 0.55f), q[3] + Offset(0f, 1f), q[2] + Offset(0f, 1f), (0.25f * c.caja.k).coerceIn(1.5f, 4f))
     }

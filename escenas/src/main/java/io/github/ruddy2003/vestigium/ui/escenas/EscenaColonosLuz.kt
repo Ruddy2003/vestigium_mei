@@ -160,7 +160,7 @@ internal object LuzColonos {
      */
     fun alumbrados(m: Momento): Set<Alto> {
         val l = EscenaColonos.luces(m); val s = tarde(m, l); val donde = dondeEsta(m)
-        if (cuantaDeSol(l) <= 0.05f) return emptySet()
+        if (l.solAltura < -0.05f || cuantaDeSol(l) <= 0.05f) return emptySet()                // de noche, la luna no cuenta
         if (s.cuanta <= 0.05f) return donde.keys
         return donde.filter { (_, q) -> q.y < s.y(q.x) }.keys
     }

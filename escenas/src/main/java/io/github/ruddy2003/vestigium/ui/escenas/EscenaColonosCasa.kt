@@ -16,6 +16,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos.sobreElSoporte
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lamina
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
@@ -87,18 +88,34 @@ internal object CasaColonos {
         objeto(v)
     }
 
-    /** La tierra pisada de delante de la puerta: guijarros, la raya de goteras bajo el alero, matitas al pie de la pared, pisadas. */
+    /**
+     * La tierra pisada de delante de la puerta: las manchas anchas del barro seco, la vereda gastada que baja del escalón a
+     * la plaza (la línea que lleva la mirada al centro), pocas piedras y casi todas a la orilla de la vereda, la tabla
+     * echada en el barro, la raya de goteras bajo el alero, matitas al pie de la pared y lo más cercano, más oscuro.
+     */
     private fun DrawScope.tierraPisada(v: VistaColonos) {
         val az = SitioColonos.fijo("tierra pisada")
-        val arriba = v.luzDe(V3(0f, 1f, 0f))
-        // Los guijarros, más grandes cuanto más cerca.
-        repeat(70) {
-            val x = az.entre(60f, 330f); val y = az.entre(205f, 288f); val w = alSuelo(x, y); if (w.y < 0.0f + 0.2436f * (w.x - 2.6f) && w.x > 2.6f) return@repeat
-            val k = SitioColonos.k(w.x, w.y); val r = az.entre(0.012f, 0.035f) * k
-            val p = v.pincelEn(Offset(x, y))
-            drawOval(Color.Black.copy(alpha = 0.25f), Offset(x - r, y - r * 0.2f), Size(r * 2.1f, r * 0.8f))
-            drawOval(p.por(lerp(C.PIEDRA, C.TIERRA, az.entre(0f, 0.6f)), 0.4f + 0.4f * arriba, 0f), Offset(x - r, y - r * 0.7f), Size(r * 2f, r))
+        val arriba = v.luzDe(V3(0f, 1f, 0f)); val p = v.pincelEn(Offset(200f, 250f))
+        val tierra = lerp(C.TIERRA, C.NEGRA, 0.06f)
+        // Las manchas del barro seco: pinceladas anchas y bajas, más grandes cuanto más cerca.
+        repeat(26) {
+            val x = az.entre(30f, 350f); val y = az.entre(196f, 292f); val w = alSuelo(x, y); val kk = SitioColonos.k(w.x, w.y)
+            val rx = az.entre(0.3f, 0.8f) * kk; val ry = rx * az.entre(0.14f, 0.24f); val claro = az.real() < 0.45f
+            val c = lerp(tierra, if (claro) C.CAL else C.NEGRA, if (claro) 0.16f else 0.24f)
+            drawOval(p.por(c, arriba, 0f).copy(alpha = az.entre(0.16f, 0.3f)), Offset(x - rx, y - ry), Size(rx * 2f, ry * 2f))
         }
+        vereda(v, arriba, tierra)
+        // Pocas piedras: la mayoría a la orilla de la vereda, donde las echa el pie; alguna suelta.
+        repeat(26) { i ->
+            val (x, y) = if (i < 17) { val t = az.real(); val q = lerpO(VEREDA[0], VEREDA[1], t); Pair(q.x + az.entre(-1f, 1f) * (8f + 14f * (1f - t)) * 1.6f, q.y + az.entre(-3f, 3f)) } else Pair(az.entre(40f, 340f), az.entre(206f, 288f))
+            val w = alSuelo(x, y); val kk = SitioColonos.k(w.x, w.y); val r = az.entre(0.015f, 0.05f) * kk * (if (i % 7 == 0) 1.6f else 1f)
+            val q = v.pincelEn(Offset(x, y))
+            drawOval(Color.Black.copy(alpha = 0.22f), Offset(x - r, y - r * 0.15f), Size(r * 2.2f, r * 0.75f))
+            drawOval(q.por(lerp(C.PIEDRA, C.TIERRA, az.entre(0f, 0.5f)), -0.3f, 0f), Offset(x - r, y - r * 0.7f), Size(r * 2f, r * 0.95f))
+            drawOval(q.por(lerp(C.PIEDRA, C.CAL, 0.15f), 0.4f + 0.5f * arriba, 0f), Offset(x - r * 0.75f, y - r * 0.72f), Size(r * 1.3f, r * 0.5f))
+        }
+        // Lo más cercano, más oscuro: el suelo a los pies de quien mira, fuera de la luz.
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, p.por(lerp(tierra, C.NEGRA, 0.55f), -0.4f, 0f).copy(alpha = 0.34f)), startY = 238f, endY = ALTO), Offset(0f, 238f), Size(ANCHO, ALTO - 238f))
         // La raya de goteras: hoyitos bajo el borde del alero.
         val pinta = v.pintaCerca(V3(0f, 1f, 0f), q(0.6f, 0f, VUELO))
         for (i in 0 until 26) { val t = -0.4f + i * 0.075f; if (t > ESQUINA + 0.05f) break; val c = q(t, 0f, VUELO + 0.03f); val r = 0.03f * k(t, VUELO); drawOval(pinta(lerp(C.TIERRA, C.NEGRA, 0.45f)), c + Offset(-r, -r * 0.3f), Size(r * 2f, r * 0.7f)) }
@@ -107,6 +124,54 @@ internal object CasaColonos {
         if (mes in 4..10 && v.nieve < 0.4f) for (i in 0 until 12) {
             val t = az.entre(0.85f, 1.45f); val c = q(t, 0f, az.entre(0.02f, 0.12f)); val h = az.entre(0.08f, 0.2f) * k(t)
             for (j in -1..1) drawLine(pinta(lerp(C.HIERBA, C.MAIZ, 0.3f)), c, c + Offset(j * h * 0.4f, -h), 0.7f)
+        }
+    }
+
+    /** La vereda en el lienzo: del pie del escalón hacia la plaza (siguiendo el camino de Ruth del pueblo). */
+    private val VEREDA = listOf(Offset(104f, 262f), Offset(170f, 236f))
+
+    /**
+     * La vereda gastada del escalón a la plaza: la tierra más clara y lisa por pisada, con su orilla algo más oscura, las
+     * huellas hundidas y, cerca del escalón, la tabla echada en el barro para no meter el lodo en la casa.
+     */
+    private fun DrawScope.vereda(v: VistaColonos, arriba: Float, tierra: Color) {
+        val p = v.pincelEn(Offset(150f, 248f)); val az = SitioColonos.fijo("vereda")
+        val eje = listOf(mundo(0.42f, 0.66f), Offset(2.4f, 1.6f), Offset(3.5f, 2.2f))
+        fun borde(ancho: Float): Path {
+            val izq = ArrayList<Offset>(); val der = ArrayList<Offset>()
+            for (i in eje.indices) {
+                val a = eje[maxOf(0, i - 1)]; val b = eje[minOf(eje.size - 1, i + 1)]; val d = b - a; val l = d.getDistance().coerceAtLeast(0.01f)
+                val nrm = Offset(-d.y / l, d.x / l) * (ancho * (1.15f - 0.25f * i / (eje.size - 1)) / 2f)
+                izq += SitioColonos.s(eje[i].x + nrm.x, eje[i].y + nrm.y); der += SitioColonos.s(eje[i].x - nrm.x, eje[i].y - nrm.y)
+            }
+            return Path().apply {
+                moveTo(izq[0].x, izq[0].y)
+                for (i in 1 until izq.size) { val a = izq[i - 1]; val b = izq[i]; cubicTo(lerpO(a, b, 0.4f).x, lerpO(a, b, 0.4f).y, lerpO(a, b, 0.6f).x, lerpO(a, b, 0.6f).y, b.x, b.y) }
+                val r = der.reversed(); lineTo(r[0].x, r[0].y)
+                for (i in 1 until r.size) { val a = r[i - 1]; val b = r[i]; cubicTo(lerpO(a, b, 0.4f).x, lerpO(a, b, 0.4f).y, lerpO(a, b, 0.6f).x, lerpO(a, b, 0.6f).y, b.x, b.y) }
+                close()
+            }
+        }
+        drawPath(borde(1.25f), p.por(lerp(tierra, C.NEGRA, 0.2f), arriba, 0f).copy(alpha = 0.28f))
+        drawPath(borde(0.95f), p.por(lerp(tierra, C.CAL, 0.22f), arriba + 0.2f, 0f).copy(alpha = 0.5f))
+        drawPath(borde(0.5f), p.por(lerp(tierra, C.CAL, 0.3f), arriba + 0.3f, 0f).copy(alpha = 0.3f))
+        // Las huellas: hoyitos alargados, por pares, a lo largo de la vereda.
+        for (i in 0 until 9) {
+            val t = (i + 0.5f) / 9f; val w = if (t < 0.5f) lerpO(eje[0], eje[1], t * 2f) else lerpO(eje[1], eje[2], t * 2f - 1f)
+            val lado = if (i % 2 == 0) 0.12f else -0.12f; val q = SitioColonos.s(w.x - 0.47f * lado, w.y + 0.88f * lado)
+            val kk = SitioColonos.k(w.x, w.y); val rx = 0.06f * kk * az.entre(0.85f, 1.15f)
+            drawOval(p.por(lerp(tierra, C.NEGRA, 0.35f), -0.3f, 0f).copy(alpha = 0.35f), Offset(q.x - rx, q.y - rx * 0.3f), Size(rx * 2f, rx * 0.6f))
+        }
+        // La tabla en el barro, al pie del escalón, un poco torcida.
+        if (v.nieve < 0.6f) {
+            val a = mundo(0.05f, 0.72f); val b = mundo(0.85f, 0.86f); val d = (b - a).let { it / it.getDistance() }; val n = Offset(-d.y, d.x) * 0.13f
+            val tabla = listOf(SitioColonos.s(a.x + n.x, a.y + n.y), SitioColonos.s(b.x + n.x, b.y + n.y), SitioColonos.s(b.x - n.x, b.y - n.y), SitioColonos.s(a.x - n.x, a.y - n.y))
+            val pinta = v.pintaCerca(V3(0f, 1f, 0f), lerpO(tabla[0], tabla[2], 0.5f))
+            drawPath(poligono(tabla.map { it + Offset(0f, 1.6f) }), Color.Black.copy(alpha = 0.28f))
+            drawPath(poligono(tabla), pinta(lerp(C.TABLA, C.TIERRA, 0.3f)))
+            drawLine(pinta(lerp(C.TABLA, C.PINO, 0.3f)), tabla[0], tabla[1], 0.8f)
+            drawLine(pinta(lerp(C.TABLA_OSC, C.TIERRA, 0.2f)).copy(alpha = 0.7f), lerpO(tabla[0], tabla[3], 0.5f), lerpO(tabla[1], tabla[2], 0.5f), 0.5f)
+            drawPath(poligono(lerpO(tabla[2], tabla[1], 0.1f), tabla[2], lerpO(tabla[2], tabla[3], 0.25f)), pinta(lerp(C.TIERRA, C.NEGRA, 0.2f)).copy(alpha = 0.6f))   // el barro encima
         }
     }
 
@@ -120,11 +185,11 @@ internal object CasaColonos {
             add(caja(1.95f, 0.3f, 0.7f, 0.45f, 0.4f))
             add(caja(2.0f, 0.9f, 0.45f, 0.45f, 0.85f))
         }
-        val costal = alSuelo(286f, 262f)
+        val costal = alSuelo(304f, 263f)
         capaSombra(v.r, (1f - v.sombraEn(Offset(200f, 255f))).coerceIn(0f, 1f) * 0.85f) { c ->
             clipPath(Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 195f, 400f, ALTO + 5f)) }) {
                 for (cj in cajas) sombra(LuzColonos.sombraDeCaja(cj, sol), c)
-                sombra(LuzColonos.sombraDeCaja(Caja(costal.x, costal.y, 0.5f, 0.4f, 0.55f, 20f, 0f), sol), c)
+                sombra(LuzColonos.sombraDeCaja(Caja(costal.x, costal.y, 0.36f, 0.3f, 0.28f, 20f, 0f), sol), c)
                 val esc = mundo(0.9f, 0.3f); sombra(LuzColonos.sombraDePalo(esc.x, esc.y, 1.3f, 0.06f, sol), c)
                 if (Senal.SACO_DE_SAL in v.senales || Senal.CAJA_EN_EL_ESCALON in v.senales) { val b = alSuelo(BULTO_DEL_DIA.x, BULTO_DEL_DIA.y); sombra(LuzColonos.sombraDeCaja(Caja(b.x, b.y, 0.4f, 0.3f, 0.35f, 20f, 0f), sol), c) }
             }
@@ -279,14 +344,24 @@ internal object CasaColonos {
     /** La silla coja: de palo, con una pata calzada con una piedra, mirando a la plaza. */
     private fun DrawScope.silla(v: VistaColonos) {
         val w = mundo(2.0f, 0.9f); val pie = SitioColonos.s(w.x, w.y); val kk = SitioColonos.k(w.x, w.y)
-        val pinta = v.pintaCerca(V3(-0.5f, 0.3f, -0.8f), pie + Offset(0f, -0.4f * kk))
+        val pinta = v.pintaCerca(V3(-0.5f, 0.3f, -0.8f), pie + Offset(0f, -0.4f * kk)); val lado = v.pintaCerca(V3(0.6f, 0.2f, -0.6f), pie)
         val asiento = pie + Offset(0f, -0.45f * kk)
-        for ((dx, dz) in listOf(-0.2f to 0.06f, 0.2f to 0.08f, -0.16f to -0.1f, 0.22f to -0.08f)) drawLine(pinta(C.TABLA_OSC), asiento + Offset(dx * kk, 0f), pie + Offset(dx * kk * 1.05f, dz * kk), 0.045f * kk)
-        drawOval(pinta(C.PIEDRA), pie + Offset(0.14f * kk, -0.05f * kk), Size(0.14f * kk, 0.08f * kk))
-        drawPath(poligono(asiento + Offset(-0.24f * kk, -0.03f * kk), asiento + Offset(0.24f * kk, -0.06f * kk), asiento + Offset(0.26f * kk, 0.03f * kk), asiento + Offset(-0.22f * kk, 0.05f * kk)), pinta(C.TABLA))
-        drawLine(pinta(C.TABLA_OSC), asiento + Offset(0.22f * kk, -0.04f * kk), asiento + Offset(0.26f * kk, -0.5f * kk), 0.05f * kk)
-        drawLine(pinta(C.TABLA_OSC), asiento + Offset(-0.2f * kk, -0.02f * kk), asiento + Offset(-0.16f * kk, -0.48f * kk), 0.05f * kk)
-        for (h in listOf(0.3f, 0.44f)) drawLine(pinta(C.TABLA), asiento + Offset(-0.17f * kk, -h * kk), asiento + Offset(0.25f * kk, -(h + 0.03f) * kk), 0.05f * kk)
+        // Las patas (la de atrás a la derecha, calzada con una piedra) y el travesaño.
+        for ((dx, dz) in listOf(-0.16f to -0.1f, 0.22f to -0.08f)) drawLine(lado(C.TABLA_OSC), asiento + Offset(dx * kk, -0.04f * kk), pie + Offset(dx * kk, dz * kk), 0.05f * kk)
+        for ((dx, dz) in listOf(-0.22f to 0.06f, 0.2f to 0.08f)) drawLine(pinta(lerp(C.TABLA, C.TABLA_OSC, 0.3f)), asiento + Offset(dx * kk, 0.02f * kk), pie + Offset(dx * kk * 1.05f, dz * kk), 0.06f * kk)
+        drawLine(pinta(C.TABLA_OSC), asiento + Offset(-0.21f * kk, 0.22f * kk), asiento + Offset(0.2f * kk, 0.24f * kk), 0.035f * kk)
+        drawOval(pinta(C.PIEDRA), pie + Offset(0.14f * kk, -0.12f * kk), Size(0.16f * kk, 0.09f * kk))
+        // El respaldo: dos palos y una tabla ancha, de espaldas a quien mira, con la manta vieja echada.
+        drawLine(lado(C.TABLA_OSC), asiento + Offset(0.2f * kk, -0.02f * kk), asiento + Offset(0.25f * kk, -0.52f * kk), 0.06f * kk)
+        drawLine(lado(C.TABLA_OSC), asiento + Offset(-0.19f * kk, 0f), asiento + Offset(-0.15f * kk, -0.5f * kk), 0.06f * kk)
+        drawPath(poligono(asiento + Offset(-0.17f * kk, -0.5f * kk), asiento + Offset(0.26f * kk, -0.54f * kk), asiento + Offset(0.25f * kk, -0.36f * kk), asiento + Offset(-0.16f * kk, -0.33f * kk)), pinta(C.TABLA))
+        drawLine(lado(lerp(C.TABLA, C.PINO, 0.4f)), asiento + Offset(-0.17f * kk, -0.5f * kk), asiento + Offset(0.26f * kk, -0.54f * kk), 0.025f * kk)
+        // El asiento, visto un poco desde arriba.
+        drawPath(poligono(asiento + Offset(-0.24f * kk, -0.02f * kk), asiento + Offset(0.24f * kk, -0.05f * kk), asiento + Offset(0.27f * kk, 0.04f * kk), asiento + Offset(-0.22f * kk, 0.07f * kk)), pinta(lerp(C.TABLA, C.PINO, 0.25f)))
+        drawPath(poligono(asiento + Offset(-0.22f * kk, 0.07f * kk), asiento + Offset(0.27f * kk, 0.04f * kk), asiento + Offset(0.27f * kk, 0.08f * kk), asiento + Offset(-0.22f * kk, 0.11f * kk)), lado(C.TABLA_OSC))
+        val manta = lerp(C.LADRILLO, C.TABLA, 0.35f)
+        drawPath(poligono(asiento + Offset(0.02f * kk, -0.53f * kk), asiento + Offset(0.2f * kk, -0.55f * kk), asiento + Offset(0.22f * kk, -0.12f * kk), asiento + Offset(0.12f * kk, -0.06f * kk), asiento + Offset(0.03f * kk, -0.14f * kk)), pinta(manta))
+        drawLine(lado(lerp(manta, C.NEGRA, 0.4f)), asiento + Offset(0.12f * kk, -0.5f * kk), asiento + Offset(0.14f * kk, -0.1f * kk), 0.02f * kk)
     }
 
     /** La cubeta bajo el bajante (con lluvia, rebosando). */
@@ -340,14 +415,22 @@ internal object CasaColonos {
 
     /** El costal recostado en el primer palo de la cerca. */
     private fun DrawScope.costal(v: VistaColonos) {
-        val c = Offset(286f, 266f); val w = alSuelo(c.x, c.y); val kk = SitioColonos.k(w.x, w.y); val p = v.pincelEn(c)
+        val c = Offset(304f, 264f); val w = alSuelo(c.x, c.y); val kk = SitioColonos.k(w.x, w.y) * 0.72f; val p = v.pincelEn(c)
+        val tela = lerp(C.GACETA, C.TABLA, 0.45f)
+        // Lleno a medias y vencido hacia la cerca: ancho abajo, la boca atada y doblada hacia un lado.
         val forma = Path().apply {
-            moveTo(c.x - 0.22f * kk, c.y); cubicTo(c.x - 0.3f * kk, c.y - 0.3f * kk, c.x - 0.18f * kk, c.y - 0.55f * kk, c.x - 0.05f * kk, c.y - 0.58f * kk)
-            cubicTo(c.x + 0.12f * kk, c.y - 0.6f * kk, c.x + 0.26f * kk, c.y - 0.3f * kk, c.x + 0.24f * kk, c.y); close()
+            moveTo(c.x - 0.26f * kk, c.y); cubicTo(c.x - 0.32f * kk, c.y - 0.16f * kk, c.x - 0.2f * kk, c.y - 0.3f * kk, c.x - 0.02f * kk, c.y - 0.34f * kk)
+            cubicTo(c.x + 0.1f * kk, c.y - 0.38f * kk, c.x + 0.16f * kk, c.y - 0.4f * kk, c.x + 0.2f * kk, c.y - 0.36f * kk)
+            cubicTo(c.x + 0.3f * kk, c.y - 0.22f * kk, c.x + 0.3f * kk, c.y - 0.06f * kk, c.x + 0.24f * kk, c.y); close()
         }
-        drawPath(forma, Brush.horizontalGradient(listOf(p.por(C.GACETA, -0.5f, 0f), p.por(C.GACETA, 0.6f, 0f)), c.x - 0.3f * kk, c.x + 0.3f * kk))
-        drawLine(p.por(lerp(C.GACETA, C.TABLA, 0.5f), 0f, 0f), c + Offset(-0.1f * kk, -0.5f * kk), c + Offset(0.08f * kk, -0.52f * kk), 1.2f)
-        for (i in 0 until 3) drawLine(p.por(lerp(C.GACETA, C.TABLA, 0.3f), -0.2f, 0f).copy(alpha = 0.5f), c + Offset(-0.15f * kk, -(0.12f + 0.12f * i) * kk), c + Offset(0.18f * kk, -(0.13f + 0.12f * i) * kk), 0.5f)
+        drawOval(Color.Black.copy(alpha = 0.3f), Offset(c.x - 0.3f * kk, c.y - 0.05f * kk), Size(0.6f * kk, 0.1f * kk))
+        drawPath(forma, Brush.horizontalGradient(listOf(p.por(tela, -0.6f, 0f), p.por(tela, 0.1f, 0f), p.por(tela, 0.7f, 0f)), c.x - 0.3f * kk, c.x + 0.3f * kk))
+        // La boca atada, el pliegue y la trama.
+        val boca = c + Offset(0.17f * kk, -0.38f * kk)
+        drawPath(poligono(boca + Offset(-0.05f * kk, 0.02f * kk), boca + Offset(0.03f * kk, -0.08f * kk), boca + Offset(0.12f * kk, -0.05f * kk), boca + Offset(0.06f * kk, 0.04f * kk)), p.por(tela, 0.4f, 0f))
+        drawLine(p.por(C.TABLA_OSC, 0f, 0f), boca + Offset(-0.04f * kk, 0.03f * kk), boca + Offset(0.07f * kk, 0.04f * kk), 1.4f)
+        drawPath(Path().apply { moveTo(c.x - 0.12f * kk, c.y - 0.3f * kk); cubicTo(c.x - 0.05f * kk, c.y - 0.2f * kk, c.x + 0.02f * kk, c.y - 0.12f * kk, c.x - 0.02f * kk, c.y - 0.02f * kk) }, p.por(lerp(tela, C.NEGRA, 0.4f), -0.3f, 0f).copy(alpha = 0.6f), style = Stroke(1.2f))
+        for (i in 0 until 4) drawLine(p.por(lerp(tela, C.NEGRA, 0.25f), 0f, 0f).copy(alpha = 0.35f), c + Offset(-0.22f * kk, -(0.05f + 0.07f * i) * kk), c + Offset(0.24f * kk, -(0.06f + 0.07f * i) * kk), 0.5f)
     }
 
     /** El objeto del día: el chico sobre el escalón; el grande recostado en la lámina. */

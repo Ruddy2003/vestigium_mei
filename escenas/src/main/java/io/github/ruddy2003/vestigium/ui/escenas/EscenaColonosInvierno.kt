@@ -51,7 +51,7 @@ internal object InviernoColonos {
     private val C = ColorColonos
 
     /** La plaza del encierro: donde se juntan los pasillos. */
-    private val PLAZA = Offset(14.2f, 7.4f)
+    private val PLAZA = Offset(9.8f, 5.3f)
 
     /** Lo hondo de la nieve del encierro en (e, n), en metros. */
     fun hondura(e: Float, n: Float): Float = 0.7f + 0.4f * ((SitioColonos.hondo(e, n) - 4f) / 10f).coerceIn(0f, 1f)
@@ -227,8 +227,8 @@ internal object InviernoColonos {
     /** Los pasillos de hoy: de la boca del hoyo de Ruth a la plaza, de cada puerta a la plaza o al del portón, y al portón. */
     private fun pasillos(v: VistaColonos): List<Cavado> = buildList {
         val ejes = ArrayList<List<Offset>>()
-        ejes += listOf(Offset(3.45f, 1.6f), Offset(5.5f, 3.3f), Offset(9.0f, 5.2f), Offset(12.6f, 6.8f), PLAZA)
-        ejes += listOf(PLAZA, Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.1f, 10.6f))
+        ejes += listOf(Offset(3.45f, 1.6f), Offset(5.5f, 3.2f), Offset(7.6f, 4.4f), PLAZA)
+        ejes += listOf(PLAZA, Offset(14.5f, 6.6f), Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.1f, 10.6f))
         for (c in PuebloColonos.hoy(v.m)) {
             val via = when (c.cual) {
                 Cual.COMUN -> listOf(Offset(17.1f, 17.6f), Offset(17.0f, 11.2f), PLAZA)
@@ -288,7 +288,7 @@ internal object InviernoColonos {
     /** `abren_camino`: la zanja de la plaza al portón abierto, en la nieve del suelo (el pueblo ya no está enterrado). */
     fun DrawScope.caminoAlArroyo(v: VistaColonos) {
         if (Senal.CAMINO_AL_ARROYO !in v.senales) return
-        val eje = listOf(Offset(8.0f, 5.0f), Offset(12.6f, 6.8f), PLAZA, Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.4f, 10.6f))
+        val eje = listOf(Offset(5.5f, 3.2f), Offset(7.6f, 4.4f), PLAZA, Offset(14.5f, 6.6f), Offset(18.5f, 8.3f), Offset(22.5f, 9.6f), Offset(26.4f, 10.6f))
         for (z in zanja(eje, 1.1f) { _, _ -> 0.55f }.sortedByDescending { it.hondo }) cavado(v, z)
     }
 

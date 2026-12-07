@@ -150,23 +150,32 @@ internal object LlanoColonos {
         // La carretera: el asfalto roto, gris pardo, con sus bordes comidos por la tierra.
         val franja = poligono((0..10).map { val x = 86f + 300f * it / 10f; Offset(x, carretera(x) - 0.6f - 0.4f * it / 10f) } + (10 downTo 0).map { val x = 86f + 300f * it / 10f; Offset(x, carretera(x) + 0.6f + 0.6f * it / 10f) })
         drawPath(franja, l.tono(lerp(C.LAMINA_OSC, C.TIERRA, 0.4f), 0.6f))
-        var x = 92f
+        var x = 96f + az.entre(0f, 8f)
         while (x < 380f) {
-            val y = carretera(x); val k = 0.6f + (y - 110f) * 0.14f               // el tamaño, por lo cerca
-            val largo = 5f * k; val alto = 2.1f * k
-            val oxido = lerp(C.OXIDO, C.LAMINA_OSC, az.entre(0f, 0.5f))
+            val y = carretera(x) + az.entre(-0.4f, 0.5f); val k = 0.55f + (y - 110f) * 0.11f   // el tamaño, por lo cerca
+            val largo = az.entre(3.6f, 5.2f) * k; val alto = az.entre(0.9f, 1.4f) * k
+            val oxido = lerp(lerp(C.OXIDO, C.LAMINA_OSC, az.entre(0.35f, 0.8f)), C.TIERRA, 0.2f)
             // La sombra en el asfalto, hacia el lado contrario del sol.
-            if (v.r.fuerza > 0.05f) drawOval(Color(0xFF2A2630).copy(alpha = 0.35f * v.r.fuerza), Offset(x - largo * 0.1f + v.r.ax * 1.5f, y - alto * 0.2f), Size(largo * 1.2f, alto * 0.6f))
+            if (v.r.fuerza > 0.05f) drawOval(Color(0xFF2A2630).copy(alpha = 0.3f * v.r.fuerza), Offset(x - largo * 0.05f + v.r.ax * 1.2f, y - alto * 0.15f), Size(largo * 1.15f, alto * 0.5f))
+            // El casco: una caja baja y torcida, con el techo hundido y la cabina corrida, cada uno distinto; a veces volcado.
+            val volcado = az.real() < 0.18f; val hundido = az.entre(0.15f, 0.45f); val cabina = az.entre(0.2f, 0.45f)
             val casco = Path().apply {
-                moveTo(x, y); lineTo(x, y - alto * 0.55f); cubicTo(x + largo * 0.15f, y - alto * 0.6f, x + largo * 0.25f, y - alto, x + largo * 0.45f, y - alto)
-                cubicTo(x + largo * 0.7f, y - alto, x + largo * 0.75f, y - alto * 0.6f, x + largo, y - alto * 0.5f); lineTo(x + largo, y); close()
+                moveTo(x, y); lineTo(x + largo * 0.04f, y - alto * 0.6f)
+                if (volcado) lineTo(x + largo * 0.9f, y - alto * 0.75f)
+                else {
+                    lineTo(x + largo * cabina, y - alto * 0.65f); lineTo(x + largo * (cabina + 0.08f), y - alto)
+                    lineTo(x + largo * (cabina + 0.22f), y - alto * (1f - hundido * 0.4f)); lineTo(x + largo * (cabina + 0.36f), y - alto * 0.95f)
+                    lineTo(x + largo * (cabina + 0.45f), y - alto * 0.6f); lineTo(x + largo * 0.96f, y - alto * 0.5f)
+                }
+                lineTo(x + largo, y); close()
             }
             drawPath(casco, l.tono(oxido, 0.55f))
+            drawLine(l.tono(lerp(oxido, C.NEGRA, 0.5f), 0.55f), Offset(x + largo * 0.05f, y - alto * 0.12f), Offset(x + largo * 0.95f, y - alto * 0.1f), (0.3f * k).coerceAtLeast(0.3f))
             // El techo, que recoge la luz (y la luna).
             val filo = if (v.sol.luna) C.LUNA else lerp(C.LAMINA, C.CAL, 0.3f)
-            drawLine(l.tono(filo, 0.5f).copy(alpha = 0.6f + 0.3f * v.r.fuerza), Offset(x + largo * 0.3f, y - alto), Offset(x + largo * 0.62f, y - alto), 0.5f)
-            if (v.nieve > 0.3f) drawLine(l.tono(C.NIEVE, 0.4f), Offset(x + largo * 0.25f, y - alto * 0.95f), Offset(x + largo * 0.7f, y - alto * 0.95f), 0.8f)
-            x += largo + az.entre(3f, 9f) + (if (az.real() < 0.2f) az.entre(10f, 26f) else 0f)
+            if (!volcado) drawLine(l.tono(filo, 0.5f).copy(alpha = 0.4f + 0.3f * v.r.fuerza), Offset(x + largo * (cabina + 0.08f), y - alto), Offset(x + largo * (cabina + 0.34f), y - alto * 0.96f), 0.4f)
+            if (v.nieve > 0.3f) drawLine(l.tono(C.NIEVE, 0.4f), Offset(x + largo * 0.1f, y - alto * 0.85f), Offset(x + largo * 0.8f, y - alto * 0.8f), 0.7f)
+            x += largo + az.entre(6f, 16f) + (if (az.real() < 0.35f) az.entre(12f, 34f) else 0f)
         }
     }
 

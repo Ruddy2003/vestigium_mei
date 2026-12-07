@@ -173,15 +173,15 @@ internal object SitioColonos {
 
     // ---------------------------------------------------------------- La plaza y lo alto
 
-    val FOGATA = V3(15f, 0f, 6.2f)
+    val FOGATA = V3(10.4f, 0f, 4.3f)
     val FOGATA_EN: Offset get() = s(FOGATA.x, FOGATA.z)
-    val POSTE = V3(10.2f, 0f, 9.6f)
-    const val POSTE_ALTO = 5.6f
-    val BARRIL = V3(16.3f, 0f, 7.0f)
+    val POSTE = V3(8.25f, 0f, 7.9f)
+    const val POSTE_ALTO = 4.6f
+    val BARRIL = V3(11.7f, 0f, 5.1f)
 
     /** La casa de la radio: su esquina de la antena y la antena (11.5 m, lo más alto del pueblo). */
     val ANTENA = V3(23.6f, 0f, 15.6f)
-    const val ANTENA_ALTO = 11.6f
+    const val ANTENA_ALTO = 12.4f
     /** La torre del agua, fuera del muro del este, junto al tubo que baja a los filtros. */
     val TORRE = V3(32f, 0f, 8.5f)
     const val TORRE_ALTO = 10.8f

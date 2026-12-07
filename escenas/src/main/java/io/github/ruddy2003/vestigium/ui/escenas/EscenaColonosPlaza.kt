@@ -125,13 +125,13 @@ internal object PlazaColonos {
 
     /** El banco de la plaza: un tablón sobre dos bloques, con la leña de sauce apilada al lado. */
     private fun DrawScope.banco(v: VistaColonos) {
-        val e0 = 13.2f; val n0 = 8.4f; val pinta = v.pintaLejos(V3(0f, 1f, 0f), s(e0, n0), 0.07f)
+        val e0 = 8.9f; val n0 = 6.7f; val pinta = v.pintaLejos(V3(0f, 1f, 0f), s(e0, n0), 0.07f)
         val a = s(e0 - 0.9f, n0 + 0.35f, 0.45f); val b = s(e0 + 0.9f, n0 - 0.35f, 0.45f); val kk = k(e0, n0)
         for (q in listOf(a, b)) drawRect(pinta(lerp(C.PIEDRA, C.TIERRA, 0.3f)), q + Offset(-0.12f * kk, 0f), Size(0.24f * kk, 0.45f * kk))
         drawLine(pinta(C.TABLA), a, b, 0.14f * kk)
         drawLine(pinta(C.TABLA_OSC), a + Offset(0f, 0.08f * kk), b + Offset(0f, 0.08f * kk), 0.05f * kk)
         // La leña.
-        val l = s(11.8f, 8.2f)
+        val l = s(10.2f, 7.0f)
         for (i in 0 until 6) { val y = l.y - (i % 3) * 0.12f * kk - (i / 3) * 0.1f * kk; drawLine(pinta(lerp(C.TABLA, C.SAUCE, 0.25f)), Offset(l.x - 0.4f * kk + (i / 3) * 3f, y), Offset(l.x + 0.4f * kk + (i / 3) * 3f, y - 0.05f * kk), 0.11f * kk, StrokeCap.Round) }
     }
 
@@ -206,7 +206,7 @@ internal object PlazaColonos {
 
     /** Las canastas de elotes junto al fuego. */
     private fun DrawScope.canastas(v: VistaColonos) {
-        for ((e, n) in listOf(13.6f to 5.6f, 16.6f to 5.4f, 14.4f to 4.9f)) {
+        for ((e, n) in listOf(9.0f to 3.7f, 12.0f to 3.5f, 9.8f to 3.0f)) {
             val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
             val w = 0.6f * kk; val h = 0.35f * kk
             drawPath(poligono(pie + Offset(-w / 2f, -h), pie + Offset(w / 2f, -h), pie + Offset(w * 0.4f, 0f), pie + Offset(-w * 0.4f, 0f)), pinta(lerp(C.ESPIGA, C.TABLA, 0.4f)))
@@ -217,7 +217,7 @@ internal object PlazaColonos {
 
     /** El montón de la noche larga: tablas viejas, ramas y, encima, un sillón destripado. */
     private fun DrawScope.monton(v: VistaColonos) {
-        val e = 12.4f; val n = 6.6f; val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
+        val e = 7.8f; val n = 4.7f; val pie = s(e, n); val kk = k(e, n); val pinta = v.pintaLejos(V3(-0.4f, 0.5f, -0.8f), pie, 0.07f)
         val az = v.m.azar("monton")
         repeat(12) { val a = az.entre(-0.6f, 0.6f); val l = az.entre(0.6f, 1.2f) * kk; val y = pie.y - az.entre(0f, 0.6f) * kk; val x = pie.x + az.entre(-0.7f, 0.7f) * kk
             drawLine(pinta(listOf(C.TABLA, C.TABLA_OSC, C.PINO, C.SAUCE)[it % 4]), Offset(x - l / 2f, y - a * l * 0.3f), Offset(x + l / 2f, y + a * l * 0.3f), 0.1f * kk, StrokeCap.Round) }
