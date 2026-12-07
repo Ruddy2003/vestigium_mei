@@ -1,0 +1,262 @@
+package io.github.ruddy2003.vestigium.ui.escenas
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
+import kotlin.math.abs
+import kotlin.math.sin
+
+/**
+ * La sombra del Arbel por la tarde **[Aproximación]**: a cada punto del suelo y del agua le llega a una hora ([llega]),
+ * que sale de una rejilla hecha a mano: primero el pueblo, al pie de la pared (desde las 16:40); la playa hacia las 18:20;
+ * el secadero y quien mira hacia las 18:50, cuando el sol se mete detrás del monte; el agua de delante hacia las 19:10, el
+ * lago del fondo hacia las 19:30, y lo último, los montes de la otra orilla. Por la mañana, al revés y deprisa: la luz
+ * baja por la pared del Arbel y luego llega a la tierra. [cuanta] es cuánto sol hay (0 con el cielo cubierto).
+ */
+internal class SombraArbel(val hora: Float, val cuanta: Float) {
+    /** La hora a la que la sombra llega a ([x], [y]). */
+    fun llega(x: Float, y: Float): Float {
+        val i = (XS.indexOfLast { it <= x }).coerceIn(0, XS.size - 2)
+        val j = (YS.indexOfLast { it <= y }).coerceIn(0, YS.size - 2)
+        val u = ((x - XS[i]) / (XS[i + 1] - XS[i])).coerceIn(0f, 1f)
+        val w = ((y - YS[j]) / (YS[j + 1] - YS[j])).coerceIn(0f, 1f)
+        val a = H[j][i] + (H[j][i + 1] - H[j][i]) * u
+        val b = H[j + 1][i] + (H[j + 1][i + 1] - H[j + 1][i]) * u
+        return a + (b - a) * w
+    }
+
+    /** La hora a la que la luz de la mañana llega a la altura [y]: la cumbre del Arbel primero, la tierra después. */
+    fun sale(y: Float): Float = 5.72f + 0.5f * ((y - 40f) / 90f).coerceIn(0f, 1f)
+
+    /** Cuánta sombra hay en ([x], [y]), de 0 (al sol) a 1, con un borde de penumbra de unos diez minutos. */
+    fun en(x: Float, y: Float): Float {
+        if (cuanta <= 0.01f) return 0f
+        val tarde = ((hora - llega(x, y) + 0.08f) / 0.16f).coerceIn(0f, 1f)
+        val manana = if (hora < 7f) ((sale(y) - hora + 0.06f) / 0.12f).coerceIn(0f, 1f) else 0f
+        return cuanta * maxOf(tarde, manana)
+    }
+
+    /** El borde roto de la sombra (no es una línea de regla). */
+    fun borde(x: Float, y: Float): Float = 0.05f * sin(x * 0.061f + y * 0.03f + 1.3f) + 0.03f * sin(x * 0.17f + 0.4f) + 0.02f * sin(x * 0.41f + y * 0.2f + 2.2f)
+
+    companion object {
+        private val XS = floatArrayOf(0f, 120f, 165f, 240f, 300f, 380f)
+        private val YS = floatArrayOf(112f, 125f, 150f, 200f, 285f)
+        private val H = arrayOf(
+            floatArrayOf(19.1f, 18.2f, 16.6f, 19.6f, 20.2f, 20.3f),
+            floatArrayOf(19.0f, 18.0f, 16.8f, 17.6f, 19.4f, 19.6f),
+            floatArrayOf(18.95f, 18.4f, 17.8f, 18.3f, 19.3f, 19.5f),
+            floatArrayOf(18.9f, 18.8f, 18.7f, 18.9f, 19.2f, 19.4f),
+            floatArrayOf(18.85f, 18.85f, 18.85f, 19.0f, 19.2f, 19.3f),
+        )
+    }
+}
+
+/**
+ * La luz de la orilla: el rayo del sol y el de la luna, la sombra del Arbel, las sombras arrojadas, las lumbres y la luz
+ * en el aire. La forma de luz del cuadro son tres piezas (el espejo del lago, la sombra a rayas de los cañizos y la sombra
+ * del Arbel); aquí van las dos de la luz y la sombra, y el espejo en [LagoArcontes].
+ */
+internal object LuzArcontes {
+    /** La hora del sol, sacada de dónde lo pone el motor. */
+    fun horaDelSol(l: Luces): Float = 5.6f + 14.8f * ((0.86f - l.solX) / 0.52f)
+
+    /** Cuánto sol hay (0 de noche o con el cielo cubierto). */
+    fun sol(l: Luces): Float = (Rayo(l).fuerza / 0.72f).coerceIn(0f, 1f)
+
+    fun sombra(l: Luces): SombraArbel = SombraArbel(horaDelSol(l), sol(l) * ((0.55f - l.nublado) / 0.25f).coerceIn(0f, 1f))
+
+    /** La luz de la luna: su fase, su altura, las nubes y lo de noche que es. */
+    fun luna(l: Luces, fase: Float): Float =
+        (EscenaArcontes.iluminada(fase) * (l.lunaAltura / 0.12f).coerceIn(0f, 1f) * (1f - l.nublado) * ((l.noche - 0.25f) / 0.55f).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+
+    /** La luz fría de la noche: la luna, o sin luna, el cielo cargado de estrellas (una noche sin luna sigue teniendo cuadro). */
+    fun frio(l: Luces, luna: Float): Float = maxOf(luna, 0.32f * l.estrellas * (1f - l.nublado)).coerceIn(0f, 1f)
+
+    /**
+     * El rayo: de día, el del motor, pero con el sol enfrente por la mañana y por la tarde (las sombras vienen hacia quien
+     * mira) y detrás a mediodía (se van al fondo) **[Aproximación]**; de noche, el de la luna, fría y baja.
+     */
+    fun rayo(l: Luces, luna: Float): Rayo {
+        val d = Rayo(l)
+        if (d.dia > 0.08f) {
+            val g = ((l.solAltura - 0.75f) / 0.45f).coerceIn(-0.7f, 1f)
+            return Rayo(d.dia, d.lat, d.cot, d.tan, d.ax, d.ay * g, d.fuerza, d.color, d.contraste)
+        }
+        val cruda = ((l.lunaX - 0.5f) * 2.6f).coerceIn(-1f, 1f)
+        val lat = if (abs(cruda) < 0.35f) (if (cruda < 0f) -0.35f else 0.35f) else cruda
+        val cot = 1.5f
+        return Rayo(dia = 0f, lat = lat, cot = cot, tan = 1f / cot, ax = -lat * cot, ay = 0.2f * cot,
+            fuerza = 0.42f * luna, color = Color(0xFF6E72B4), contraste = 0.3f + 0.45f * luna)
+    }
+
+    /** El rayo en la sombra del Arbel ([s] de 0 a 1): sin sol que arroje sombras y con menos contraste. */
+    fun enSombra(r: Rayo, s: Float): Rayo =
+        if (s <= 0.01f) r else Rayo(r.dia, r.lat, r.cot, r.tan, r.ax, r.ay, r.fuerza * (1f - s), r.color, r.contraste * (1f - 0.65f * s))
+
+    /** El color de la sombra del Arbel: azul violeta, más caliente cuanto más baja el sol. */
+    private fun colorDeSombra(v: VistaArcontes): Color = lerp(Color(0xFF6C6AA6), Color(0xFF7E6A9E), ((v.sombra.hora - 18f) / 1.5f).coerceIn(0f, 1f))
+
+    /** Las sombras arrojadas por el sol o la luna sobre la tierra y la playa (una sola capa para todo). */
+    fun DrawScope.sombrasArrojadas(v: VistaArcontes) {
+        capaSombra(v.r) { c ->
+            with(BarcasArcontes) { sombras(v, c) }
+            with(SecaderoArcontes) { sombras(v, c) }
+            with(PatioArcontes) { sombras(v, c) }
+        }
+    }
+
+    /**
+     * La sombra del Arbel sobre el pueblo, la tierra y el agua, por filas: en cada fila, los tramos donde ya ha llegado, con
+     * su borde roto. Una capa que multiplica; en lo que aún está al sol, con el sol bajo, un velo dorado.
+     */
+    fun DrawScope.sombraDelArbel(v: VistaArcontes) {
+        val s = v.sombra
+        if (s.cuanta <= 0.02f) return
+        val c = colorDeSombra(v)
+        val forma = contorno(s) ?: return
+        drawIntoCanvas { tela ->
+            tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.9f * s.cuanta).coerceIn(0f, 1f) })
+            drawPath(forma, c)
+            drawPath(forma, c.a(0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(5f))      // la penumbra
+            tela.restore()
+        }
+        doradoAlSol(v)
+    }
+
+    /**
+     * El contorno de la sombra: en cada fila, desde dónde hasta dónde ha llegado (el cruce, interpolado), y con eso un
+     * contorno suave. Null si aún no hay sombra.
+     */
+    fun contorno(s: SombraArbel): androidx.compose.ui.graphics.Path? {
+        val izq = ArrayList<Offset>(); val der = ArrayList<Offset>()
+        var y = 100f
+        while (y <= ALTO + 6f) {
+            var xa = Float.NaN; var xb = Float.NaN
+            var x = -6f; var antes = sombraAqui(s, x, y)
+            if (antes > 0f) xa = x
+            while (x < ANCHO + 6f) {
+                val sig = x + 3f; val f = sombraAqui(s, sig, y)
+                if (antes <= 0f && f > 0f && xa.isNaN()) xa = x + 3f * (-antes / (f - antes)).coerceIn(0f, 1f)
+                if (antes > 0f && f <= 0f) xb = x + 3f * (antes / (antes - f)).coerceIn(0f, 1f)
+                antes = f; x = sig
+            }
+            if (!xa.isNaN()) { izq += Offset(xa, y); der += Offset(if (xb.isNaN() || xb < xa) ANCHO + 6f else xb, y) }
+            y += 3f
+        }
+        if (izq.size < 2) return null
+        return suave(izq + der.reversed(), cerrar = true, tension = 0.4f)
+    }
+
+    /** Cuánto le sobra a ([x], [y]) para estar en sombra (positivo: ya está), con el borde roto; por encima de los montes, nunca. */
+    private fun sombraAqui(s: SombraArbel, x: Float, y: Float): Float {
+        if (y < cimaEn(x)) return -1f
+        val h = s.hora + s.borde(x, y)
+        if (s.hora < 7f) return maxOf(h - s.llega(x, y), s.sale(y) - s.hora)
+        return h - s.llega(x, y)
+    }
+
+    /** Lo alto de lo que hay en el fondo en [x] (el Arbel, las lomas, los montes): por encima, cielo. */
+    private fun cimaEn(x: Float): Float = when {
+        x < 186f -> 125f                     // el Arbel se ilumina con su propio pincel; la sombra empieza en su pie
+        x < 252f -> 116f
+        else -> SitioArcontes.MONTES.minByOrNull { abs(it.x - x) }?.y?.plus(1f) ?: 112f
+    }
+
+    /** Con el sol bajo, lo que aún está al sol se calienta (oro), y más la pared del Arbel por la mañana. */
+    private fun DrawScope.doradoAlSol(v: VistaArcontes) {
+        val bajo = (1f - v.l.solAltura / 0.55f).coerceIn(0f, 1f) * v.sombra.cuanta
+        if (bajo < 0.05f) return
+        val tarde = v.sombra.hora > 13f
+        val c = lerp(v.l.solColor, Color(0xFFFFB25A), 0.4f)
+        if (tarde) mancha(Offset(330f, 113f), 70f, 10f, c, 0.35f * bajo)                   // los montes de enfrente, lo último encendido
+        else mancha(Offset(150f, 150f), 120f, 40f, c, 0.12f * bajo)
+    }
+
+    /**
+     * Las lumbres de la orilla (la parte quieta: los halos y los charcos de luz; las llamas tiemblan en [vivo]): las
+     * lámparas del pueblo y su reflejo, las antorchas de las barcas, las fogatas de los de fuera, la lámpara del secadero,
+     * el punto de la cueva y la luz del monte.
+     */
+    fun DrawScope.lumbres(v: VistaArcontes) {
+        if (v.noche < 0.05f && EscenaArcontes.oscuridad(v.m) < 0.3f) return
+        with(PuebloArcontes) { lumbres(v) }
+        with(BarcasArcontes) { lumbres(v) }
+        with(SecaderoArcontes) { lumbre(v) }
+        with(LejosArcontes) { lucesDelMonte(v) }
+    }
+
+    /** Un punto de lumbre con su halo: lo que usan las lámparas, las antorchas y las fogatas. */
+    fun DrawScope.punto(en: Offset, radio: Float, fuerza: Float, color: Color = ColorArcontes.LLAMA) {
+        if (fuerza <= 0.02f) return
+        resplandor(en, radio * 5f, 0.55f * fuerza, color)
+        drawCircle(lerp(color, Color.White, 0.55f).a(fuerza), radio, en)
+    }
+
+    /** El reflejo largo y tembloroso de una lumbre en el agua negra (la parte quieta). */
+    fun DrawScope.columna(pie: Offset, alto: Float, fuerza: Float, color: Color = ColorArcontes.LLAMA) {
+        if (fuerza <= 0.02f) return
+        var y = pie.y + 1.2f; var i = 0
+        while (y < pie.y + alto) {
+            val k = (y - pie.y) / alto
+            val w = 0.6f + 2.2f * k + 0.8f * sin(i * 2.3f)
+            drawLine(color.a(fuerza * (0.7f - 0.6f * k)), Offset(pie.x - w + sin(i * 1.7f) * 0.8f, y), Offset(pie.x + w + sin(i * 1.7f) * 0.8f, y), 0.8f, StrokeCap.Round, blendMode = BlendMode.Screen)
+            y += 1.6f + 1.4f * k; i++
+        }
+    }
+
+    /**
+     * La luz en el aire: por la mañana, el vaho dorado sobre el lago a contraluz; al atardecer, los abanicos de rayos por
+     * encima del Arbel, que se ven en el humo de las cocinas; a mediodía, el calor que tiembla sobre la playa (un velo).
+     */
+    fun DrawScope.aire(v: VistaArcontes) {
+        val l = v.l; val sol = sol(l)
+        if (sol < 0.05f || l.nublado > 0.5f) return
+        val h = v.sombra.hora
+        if (h < 9f) {
+            val k = sol * (1f - ((h - 6f) / 3f).coerceIn(0f, 1f) * 0.6f)
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to lerp(l.solColor, Color.White, 0.3f).a(0.16f * k), 1f to Color.Transparent, startY = 96f, endY = 150f),
+                Offset(200f, 96f), Size(180f, 54f), blendMode = BlendMode.Screen)
+        }
+        if (h > 18.4f && h < 20.3f) abanicos(v, sol * ((20.3f - h) / 0.6f).coerceIn(0f, 1f) * ((h - 18.4f) / 0.4f).coerceIn(0f, 1f))
+    }
+
+    /** Los rayos que salen por detrás del Arbel al ponerse el sol: anchos, tenues, abiertos en abanico hacia la derecha. */
+    private fun DrawScope.abanicos(v: VistaArcontes, fuerza: Float) {
+        if (fuerza < 0.03f) return
+        val o = Offset(132f, 46f); val c = lerp(v.l.solColor, Color(0xFFFFD9A0), 0.4f)
+        val az = v.azar("abanicos")
+        clipPath(cerrado(listOf(Offset(130f, 0f), Offset(ANCHO, 0f), Offset(ANCHO, 140f), Offset(150f, 140f), Offset(140f, 50f)))) {
+            repeat(7) { i ->
+                val ang = -0.35f + 0.16f * i + az.entre(-0.04f, 0.04f); val largo = 260f
+                val fin = Offset(o.x + largo * kotlin.math.cos(ang), o.y + largo * sin(ang))
+                val ancho = az.entre(6f, 16f)
+                drawLine(Brush.linearGradient(listOf(c.a(0.16f * fuerza), Color.Transparent), o, fin), o, fin, ancho, blendMode = BlendMode.Screen)
+            }
+        }
+    }
+
+    /** Lo que se mueve de la luz: las llamas de las lámparas, de las antorchas y de las fogatas, y sus reflejos. */
+    fun DrawScope.vivo(v: VistaArcontes, reloj: Float) {
+        if (v.noche < 0.05f && EscenaArcontes.oscuridad(v.m) < 0.3f) return
+        with(PuebloArcontes) { vivo(v, reloj) }
+        with(BarcasArcontes) { vivo(v, reloj) }
+    }
+}
