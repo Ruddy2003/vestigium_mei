@@ -22,10 +22,11 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Las dos herramientas largas de Ruth, recostadas en la lámina: la azada (la hoja de una pala vieja, cortada y afilada, en
- * un mango de sauce) y la escopeta de dos cañones, vieja, con su trapo. Las llama [GrandesColonos].
+ * un mango de sauce), con la hoja en la tierra, y la escopeta de dos cañones, vieja, con su trapo. Las llama [GrandesColonos].
  */
 internal object HerramientasColonos {
     private val C = ColorColonos
@@ -35,57 +36,136 @@ internal object HerramientasColonos {
 
     // ---------------------------------------------------------------- La azada
 
-    /** Hacia dónde sale la hoja de la azada desde la punta del mango: hacia la esquina, contra lo claro de la plaza. */
-    private val HACIA = V3(0.2f, 0f, 1f)
+    /** El ángulo entre la hoja y el mango: 68°, el de una azada (menos de recto). */
+    private const val ANGULO = 1.187f
 
-    /** Los ejes de la azada: el mango (de la punta al pie), hacia dónde va la hoja y su ancho. */
-    private class Ejes(val pie: V3, val punta: V3, val h: V3, val n: V3, val d: V3, val w: V3)
+    /**
+     * Cuánto se ladea la hoja alrededor del mango (15°): recargada, la azada se fue un poco de lado, y la hoja enseña más su
+     * cara a quien mira **[Diseño propio]**.
+     */
+    private const val GIRO = 0.262f
 
-    private fun ejes(pie: V3, puntaEnPared: V3): Ejes {
-        val punta = V3(puntaEnPared.x + 0.1f, puntaEnPared.y - 0.03f, puntaEnPared.z)
-        val h = unidad(pie - punta)
-        val n = unidad(HACIA - h * punto(HACIA, h))
-        val d = unidad(h * 0.42f + n * 0.91f)
-        return Ejes(pie, punta, h, n, d, unidad(cruz(h, n)))
+    /**
+     * Cuánto más grande va la hoja (con su cuello) que la de las medidas de abajo, que ya son una cuarta más que las de una
+     * azada de verdad: en total, casi el doble, para que la hoja se lea a tamaño de teléfono **[Diseño propio]**.
+     */
+    private const val HOJA = 1.5f
+
+    /** Lo que mide el mango, del cubo a la punta. */
+    private const val LARGO = 1.37f
+
+    /**
+     * Dónde queda el fin del mango antes de asentar la hoja: a 0,9 m de la lámina, delante de la cubeta y sin tocarla ni
+     * tocar la escoba; en el encierro, delante del montón de nieve que hay contra la pared. La punta toca la lámina entre la
+     * puerta y la esquina, por encima del montón.
+     */
+    private val FIN = V3(0.7f, 0.08f, -0.1f)
+
+    /** Cuánto se hunde la hoja en la nieve pisada del hoyo, en el encierro (algo más de la tercera parte de lo que levanta). */
+    private const val HUNDIDA = 0.055f
+
+    /**
+     * Los ejes de la azada: el [fin] del mango (donde entra en el cubo) y su [punta] (en la lámina); [g], a lo largo del
+     * mango hacia el fin; [n], hacia donde sale el cuello; [d], hacia donde va la hoja, y [w], su ancho.
+     */
+    private class Ejes(val fin: V3, val punta: V3, val g: V3, val n: V3, val d: V3, val w: V3)
+
+    private fun ejes(fin: V3, punta: V3): Ejes {
+        val cuerpo = unidad(punta - fin)
+        val abajo = V3(0f, -1f, 0f)
+        val n0 = unidad(abajo - cuerpo * punto(abajo, cuerpo))
+        val n = unidad(n0 * cos(GIRO) + cruz(cuerpo, n0) * sin(GIRO))
+        val d = unidad(cuerpo * cos(ANGULO) + n * sin(ANGULO))
+        return Ejes(fin, punta, cuerpo * -1f, n, d, unidad(cruz(cuerpo, n)))
     }
 
     /**
-     * La azada, de pie, con la hoja arriba: el mango de sauce (torcido, con sus nudos y restos de corteza) y la hoja de una
-     * pala vieja, cortada a lo ancho y afilada a piedra (el filo claro), con su cubo doblado y clavado; en la hoja, los tres
-     * dueños grabados con un clavo: tres grupos de rayas que no son letras **[Diseño propio]**.
+     * La azada asentada: el mango, de [LARGO], del [FIN] a la lámina; la hoja, bajo el mango, hacia la pared, y todo bajado
+     * hasta que lo más bajo de la hoja (el filo) toca la tierra o, en el encierro, se hunde [HUNDIDA] en la nieve.
      */
-    fun azada(v: VistaObjColonos, apoyo: Pair<V3, V3>): Cosa {
-        val e = ejes(apoyo.first, apoyo.second)
+    private fun asentada(encierro: Boolean): Ejes {
+        val x = GrandesColonos.PARED + 0.025f; val z = 0.04f
+        val dx = FIN.x - x; val dz = FIN.z - z
+        val e = ejes(FIN, V3(x, FIN.y + sqrt((LARGO * LARGO - dx * dx - dz * dz).coerceAtLeast(0.1f)), z))
+        val baja = V3(0f, -(hojaDeAzada(e) + cuello(e)).minOf { it.y } - (if (encierro) HUNDIDA else 0f), 0f)
+        return ejes(e.fin + baja, e.punta + baja)
+    }
+
+    /**
+     * La azada, con la hoja abajo, en la tierra, y el mango de sauce subiendo en diagonal hasta recostarse en la lámina: la
+     * hoja de una pala vieja, cortada a lo ancho y afilada a piedra (el filo claro), en ángulo con el mango y apoyada en su
+     * filo, como se deja una azada; se le ve la cara, con el óxido y los tres dueños grabados con un clavo (tres grupos de
+     * rayas que no son letras) **[Diseño propio]**. Lleva su cubo doblado en cuello de cisne y clavado. En el encierro, la
+     * hoja se hunde a medias en la nieve pisada del hoyo, con su reborde.
+     */
+    fun azada(v: VistaObjColonos, encierro: Boolean): Cosa {
+        val e = asentada(encierro)
         val hoja = hojaDeAzada(e)
+        val vista = sobreLaNieve(hoja)
         val mango = mangoDeSauce(e)
-        val forma = poligono(envolvente((mango + hoja).map { v.q(it) }))
-        return Cosa(forma, v.q(e.pie)) {
-            sombraDePalo(v, listOf(e.pie, e.punta), 0.017f)
-            sombraDeCara(v, hoja, 0.45f)
-            contacto(v, e.pie.x, e.pie.z, 0.03f, 0.03f, 0.5f)
-            nieveAlPie(v, e.pie.x, e.pie.z, 0.04f, 0.04f)
+        val forma = poligono(envolvente((mango + vista).map { v.q(it) }))
+        val centro = (hoja[0] + hoja[1] + hoja[2] + hoja[3]) * 0.25f
+        return Cosa(forma, v.q(V3(centro.x, 0f, centro.z))) {
+            sombraDePalo(v, listOf(e.fin, e.punta), 0.017f)
+            sombraDeCara(v, vista, 0.45f)
+            if (!encierro) {
+                contacto(v, centro.x, centro.z, 0.2f, 0.16f, 0.4f)
+                nieveAlPie(v, centro.x, centro.z, 0.18f, 0.14f)
+            }
             pintaMango(v, e, mango)
             pintaHoja(v, e, hoja)
+            if (encierro) reborde(v, hoja)
         }
     }
 
     /**
-     * Las cuatro esquinas de la hoja (los hombros, junto al cubo, y las dos del filo): una cuarta más grande de lo que sería,
-     * para que se lea a tamaño de teléfono **[Diseño propio]**.
+     * Las cuatro esquinas de la hoja (los hombros, junto al cuello, y las dos del filo), [HOJA] veces una hoja de 0,2 m en
+     * los hombros, 0,25 m en el filo y 0,24 m de largo.
      */
     private fun hojaDeAzada(e: Ejes): List<V3> {
         val b0 = cuello(e).last()
-        return listOf(b0.mas(e.w, -0.1f), b0.mas(e.w, 0.1f), b0.mas(e.d, 0.24f).mas(e.w, 0.125f), b0.mas(e.d, 0.24f).mas(e.w, -0.125f))
+        val l = 0.24f * HOJA; val h = 0.1f * HOJA; val f = 0.125f * HOJA
+        return listOf(b0.mas(e.w, -h), b0.mas(e.w, h), b0.mas(e.d, l).mas(e.w, f), b0.mas(e.d, l).mas(e.w, -f))
     }
 
-    /** El cuello de cisne de la azada: sale del cubo hacia arriba y se dobla hacia donde va la hoja. */
-    private fun cuello(e: Ejes): List<V3> =
-        listOf(e.punta, e.punta.mas(e.h, -0.035f).mas(e.n, 0.012f), e.punta.mas(e.h, -0.042f).mas(e.n, 0.045f), e.punta.mas(e.h, -0.02f).mas(e.n, 0.075f))
+    /** El cuello de cisne de la azada: sale del cubo, pasado el fin del mango, y se dobla hacia donde va la hoja. */
+    private fun cuello(e: Ejes): List<V3> {
+        val s = HOJA
+        return listOf(e.fin, e.fin.mas(e.g, 0.035f * s).mas(e.n, 0.012f * s), e.fin.mas(e.g, 0.042f * s).mas(e.n, 0.045f * s), e.fin.mas(e.g, 0.02f * s).mas(e.n, 0.075f * s))
+    }
 
-    /** El eje del mango, torcido: del pie a la punta, con su vaivén. */
+    /** El eje del mango, torcido: de la punta (en la lámina) al fin (en el cubo), con su vaivén. */
     private fun mangoDeSauce(e: Ejes): List<V3> {
-        val lado = unidad(cruz(e.h, e.w))
-        return (0..10).map { i -> val s = i / 10f; lerp3(e.pie, e.punta, s).mas(e.w, 0.009f * sin(s * 7.5f)).mas(lado, 0.006f * sin(s * 5f + 1f)) }
+        val lado = unidad(cruz(e.g, e.w))
+        return (0..10).map { i -> val s = i / 10f; lerp3(e.punta, e.fin, s).mas(e.w, 0.009f * sin(s * 7.5f)).mas(lado, 0.006f * sin(s * 5f + 1f)) }
+    }
+
+    /** Lo de una cara (sus puntos, en orden) que queda por encima de la nieve o de la tierra (y ≥ 0). */
+    private fun sobreLaNieve(cara: List<V3>): List<V3> {
+        val r = ArrayList<V3>()
+        for (i in cara.indices) {
+            val a = cara[i]; val b = cara[(i + 1) % cara.size]
+            if (a.y >= SUELO) r += a
+            if ((a.y >= SUELO) != (b.y >= SUELO)) r += lerp3(a, b, (a.y - SUELO) / (a.y - b.y))
+        }
+        return r
+    }
+
+    /** Un poco por debajo de cero, para que lo que apenas toca la tierra no se corte. */
+    private const val SUELO = -0.001f
+
+    /** Lo de un tramo que queda por encima de la nieve, o null si queda todo debajo. */
+    private fun tramo(a: V3, b: V3): List<V3>? {
+        if (a.y < SUELO && b.y < SUELO) return null
+        if (a.y >= SUELO && b.y >= SUELO) return listOf(a, b)
+        val x = lerp3(a, b, (a.y - SUELO) / (a.y - b.y))
+        return if (a.y >= SUELO) listOf(a, x) else listOf(x, b)
+    }
+
+    /** Una cara de la hoja, sin lo que queda bajo la nieve. */
+    private fun DrawScope.caraSobre(v: VistaObjColonos, puntos: List<V3>, color: Color) {
+        val vista = sobreLaNieve(puntos)
+        if (vista.size >= 3) drawPath(poligono(vista.map { v.q(it) }), color)
     }
 
     private fun DrawScope.pintaMango(v: VistaObjColonos, e: Ejes, mango: List<V3>) {
@@ -96,50 +176,89 @@ internal object HerramientasColonos {
         for ((i, s) in nudos.withIndex()) {
             val c = lerp3(mango[(s * 10).toInt()], mango[(s * 10).toInt() + 1], s * 10f - (s * 10).toInt())
             val fuera = unidad(v.ojo - c)
-            drawPath(ovalo(v, c.mas(fuera, 0.014f), e.h * 0.012f, unidad(cruz(e.h, fuera)) * 0.008f, 10), v.c(lerp(O.CORTEZA, C.NEGRA, 0.35f), fuera.x, fuera.y, fuera.z))
-            if (i == 1) tubo(v, listOf(c, c.mas(e.w, 0.03f).mas(e.h, -0.012f)), 0.006f, O.CORTEZA)
+            drawPath(ovalo(v, c.mas(fuera, 0.014f), e.g * 0.012f, unidad(cruz(e.g, fuera)) * 0.008f, 10), v.c(lerp(O.CORTEZA, C.NEGRA, 0.35f), fuera.x, fuera.y, fuera.z))
+            if (i == 1) tubo(v, listOf(c, c.mas(e.w, 0.03f).mas(e.g, 0.012f)), 0.006f, O.CORTEZA)
         }
         for (i in 0 until 8) {
-            val c = lerp3(e.pie, e.punta, 0.08f + 0.11f * i); val fuera = unidad(v.ojo - c); val lado = unidad(cruz(e.h, fuera))
-            trazo(v, listOf(c.mas(lado, -0.015f).mas(fuera, 0.012f), c.mas(lado, 0.015f).mas(fuera, 0.012f).mas(e.h, -0.03f)), v.c(lerp(O.SAUCE, C.TABLA_OSC, 0.5f), fuera.x, fuera.y, fuera.z).a(0.45f), (0.0028f * v.k).coerceAtLeast(0.35f))
+            val c = lerp3(e.punta, e.fin, 0.08f + 0.11f * i); val fuera = unidad(v.ojo - c); val lado = unidad(cruz(e.g, fuera))
+            trazo(v, listOf(c.mas(lado, -0.015f).mas(fuera, 0.012f), c.mas(lado, 0.015f).mas(fuera, 0.012f).mas(e.g, 0.03f)), v.c(lerp(O.SAUCE, C.TABLA_OSC, 0.5f), fuera.x, fuera.y, fuera.z).a(0.45f), (0.0028f * v.k).coerceAtLeast(0.35f))
         }
     }
 
+    /**
+     * El hierro de la hoja: oscuro y oxidado, y con la luz a medias (el hierro viejo no se aclara al sol como la tierra),
+     * para que acostada, mirando al cielo, no se pierda en la tierra clara; el filo, en cambio, va claro.
+     */
+    private val CHAPA = lerp(O.HIERRO, C.OXIDO, 0.42f)
+
     /** La hoja: el cubo doblado con su clavo, la chapa abombada (dos luces), el óxido, el filo claro y los tres dueños. */
     private fun DrawScope.pintaHoja(v: VistaObjColonos, e: Ejes, hoja: List<V3>) {
-        tubo(v, listOf(e.punta.mas(e.h, 0.1f), e.punta.mas(e.h, 0.01f)), 0.02f, lerp(O.HIERRO, C.OXIDO, 0.3f), brillo = 0.3f)
-        tubo(v, cuello(e), 0.009f, lerp(O.HIERRO, C.OXIDO, 0.2f), brillo = 0.5f)
-        drawCircle(v.c(O.FILO, 0.5f, 0.5f, -0.7f), (0.006f * v.k).coerceAtLeast(0.5f), v.q(e.punta.mas(e.h, 0.06f).mas(unidad(v.ojo - e.punta), 0.02f)))
+        tubo(v, listOf(e.fin.mas(e.g, -0.1f), e.fin.mas(e.g, -0.01f)), 0.021f, lerp(O.HIERRO, C.OXIDO, 0.3f), brillo = 0.3f)
+        tubo(v, cuello(e), 0.011f, lerp(O.HIERRO, C.OXIDO, 0.2f), brillo = 0.5f)
+        drawCircle(v.c(O.FILO, 0.5f, 0.5f, -0.7f), (0.006f * v.k).coerceAtLeast(0.5f), v.q(e.fin.mas(e.g, -0.06f).mas(unidad(v.ojo - e.fin), 0.02f)))
         val n = normalDe(v, hoja[0], hoja[1], hoja[2])
-        val medio0 = lerp3(hoja[0], hoja[1], 0.5f).mas(n, -0.012f); val medio1 = lerp3(hoja[3], hoja[2], 0.5f).mas(n, -0.016f)
+        val medio0 = lerp3(hoja[0], hoja[1], 0.5f).mas(n, -0.015f); val medio1 = lerp3(hoja[3], hoja[2], 0.5f).mas(n, -0.02f)
         for ((mitad, giro) in listOf(listOf(hoja[0], medio0, medio1, hoja[3]) to -0.35f, listOf(medio0, hoja[1], hoja[2], medio1) to 0.35f)) {
             val nn = unidad(n.mas(e.w, giro))
-            drawPath(poligono(mitad.map { v.q(it) }), v.c(lerp(lerp(O.HIERRO, C.LAMINA, 0.4f), C.OXIDO, 0.24f), nn.x, nn.y, nn.z))
+            caraSobre(v, mitad, v.p.por(CHAPA, v.t(nn.x, nn.y, nn.z) * 0.55f))
         }
         val ox = lerp(C.OXIDO, C.TABLA_OSC, 0.15f)
-        for ((u, w, r) in listOf(Triple(0.15f, -0.4f, 0.03f), Triple(0.3f, 0.5f, 0.022f), Triple(0.55f, -0.75f, 0.018f))) {
+        for ((u, w, r) in listOf(Triple(0.15f, -0.4f, 0.045f), Triple(0.3f, 0.5f, 0.033f), Triple(0.55f, -0.75f, 0.027f))) {
             val c = lerp3(lerp3(hoja[0], hoja[3], u), lerp3(hoja[1], hoja[2], u), 0.5f + w * 0.5f).mas(n, 0.002f)
-            drawPath(ovalo(v, c, e.w * r, e.d * (r * 0.7f), 10), v.c(ox, n.x, n.y, n.z).a(0.7f))
+            if (c.y > r) drawPath(ovalo(v, c, e.w * r, e.d * (r * 0.7f), 10), v.c(ox, n.x, n.y, n.z).a(0.7f))
         }
-        trazo(v, listOf(hoja[3], hoja[2]), v.c(O.FILO, n.x + e.d.x, n.y + e.d.y, n.z + e.d.z), (0.009f * v.k).coerceAtLeast(0.8f))
-        trazo(v, listOf(hoja[3].mas(e.d, -0.012f), hoja[2].mas(e.d, -0.012f)), v.c(lerp(O.FILO, O.HIERRO, 0.4f), n.x, n.y, n.z), (0.005f * v.k).coerceAtLeast(0.5f))
-        tresDuenos(v, e, hoja, n)
+        tramo(hoja[3], hoja[2])?.let { trazo(v, it, v.c(O.FILO, n.x + e.d.x, n.y + e.d.y, n.z + e.d.z), (0.012f * v.k).coerceAtLeast(0.8f)) }
+        tramo(hoja[3].mas(e.d, -0.016f), hoja[2].mas(e.d, -0.016f))?.let { trazo(v, it, v.c(lerp(O.FILO, O.HIERRO, 0.4f), n.x, n.y, n.z), (0.006f * v.k).coerceAtLeast(0.5f)) }
+        tresDuenos(v, hoja, n)
     }
 
     /**
      * Los tres dueños: tres manchas de rayitas hechas con un clavo, cada una de otra mano (cortas, sueltas, sin cruzarse);
-     * ninguna es una letra **[Diseño propio]**.
+     * ninguna es una letra **[Diseño propio]**. Van en la mitad de la hoja que da al cuello, para que en el encierro no las
+     * tape la nieve.
      */
-    private fun DrawScope.tresDuenos(v: VistaObjColonos, e: Ejes, hoja: List<V3>, n: V3) {
-        val raya = v.c(lerp(O.FILO, C.CAL, 0.1f), n.x, n.y, n.z).a(0.55f)
-        val ancho = (0.0022f * v.k).coerceAtLeast(0.3f)
+    private fun DrawScope.tresDuenos(v: VistaObjColonos, hoja: List<V3>, n: V3) {
+        val raya = v.c(lerp(O.FILO, C.CAL, 0.1f), n.x, n.y, n.z).a(0.6f)
+        val ancho = (0.0026f * v.k).coerceAtLeast(0.3f)
         fun en(u: Float, w: Float) = lerp3(lerp3(hoja[0], hoja[3], u), lerp3(hoja[1], hoja[2], u), w).mas(n, 0.003f)
         for ((g, centro) in listOf(0.22f, 0.5f, 0.78f).withIndex()) for (k in 0 until 5) {
-            val u = 0.38f + 0.05f * k + 0.02f * ((g + k) % 2); val w = centro - 0.07f + 0.035f * ((k * (g + 2)) % 4)
+            val u = 0.17f + 0.05f * k + 0.02f * ((g + k) % 2); val w = centro - 0.07f + 0.035f * ((k * (g + 2)) % 4)
             val du = 0.03f * cos(1.3f * k + g * 0.9f); val dw = 0.05f * sin(1.3f * k + g * 0.9f)
-            trazo(v, listOf(en(u, w), en(u + du, w + dw)), raya, ancho)
+            val a = en(u, w); val b = en(u + du, w + dw)
+            if (a.y > 0.004f && b.y > 0.004f) trazo(v, listOf(a, b), raya, ancho)
         }
     }
+
+    /**
+     * El reborde de nieve donde la hoja se hunde en el encierro: la nieve pisada que se levantó a lo largo del corte, del
+     * tono del piso del hoyo, con su canto claro, la sombra fría pegada a la chapa y unos terrones encima de la hoja.
+     */
+    private fun DrawScope.reborde(v: VistaObjColonos, hoja: List<V3>) {
+        val corte = ArrayList<V3>()
+        for (i in hoja.indices) {
+            val a = hoja[i]; val b = hoja[(i + 1) % hoja.size]
+            if ((a.y >= 0f) != (b.y >= 0f)) corte += lerp3(a, b, a.y / (a.y - b.y))
+        }
+        if (corte.size < 2) return
+        val a = corte[0]; val b = corte[1]
+        val c = lerp3(a, b, 0.5f)
+        val largo = unidad(b - a) * (sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)) * 0.5f + 0.04f)
+        var hacia = unidad(cruz(V3(0f, 1f, 0f), b - a))
+        if (punto(hacia, v.ojo - c) < 0f) hacia = hacia * -1f
+        val piso = v.c(lerp(C.NIEVE_SOMBRA, C.NIEVE, 0.7f), 0f, 1f, 0f)
+        val frente = 0.05f
+        trazo(v, listOf(a.mas(hacia, frente).mas(V3(0f, 0.01f, 0f)), b.mas(hacia, frente).mas(V3(0f, 0.01f, 0f))), v.c(lerp(C.NIEVE_SOMBRA, C.NEGRA, 0.15f), 0f, 0.3f, 0f).a(0.55f), (0.02f * v.k).coerceAtLeast(0.8f))
+        val lomo = (0 until 16).map { j -> val t = 2f * PI_F * j / 16f; v.q(c.mas(largo, cos(t)).mas(hacia, frente * sin(t)).mas(V3(0f, 0.02f * maxOf(0f, sin(t + 0.6f)), 0f))) }
+        drawPath(poligono(lomo), piso)
+        val canto = (1..9).map { j -> val t = PI_F * j / 10f; c.mas(largo, -cos(t) * 0.9f).mas(hacia, frente * 0.6f * sin(t)).mas(V3(0f, 0.02f, 0f)) }
+        trazo(v, canto, lerp(piso, Color.White, 0.45f).a(0.85f), (0.01f * v.k).coerceAtLeast(0.6f))
+        for ((s, r) in listOf(0.2f to 0.02f, 0.55f to 0.015f, 0.8f to 0.018f)) {
+            val t = lerp3(a, b, s).mas(hacia, frente + r).mas(V3(0f, 0.01f + r * 0.6f, 0f))
+            drawPath(ovalo(v, t, unidad(b - a) * r, V3(0f, r * 0.7f, 0f), 8), lerp(piso, Color.White, 0.25f))
+        }
+    }
+
+    private const val PI_F = 3.14159265f
 
     // ---------------------------------------------------------------- La escopeta
 

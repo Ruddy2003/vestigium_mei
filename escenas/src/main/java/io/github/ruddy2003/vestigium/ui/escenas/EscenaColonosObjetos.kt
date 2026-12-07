@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  *   manta. Los dibujan [ChicosColonos], [ChicosColonos2] y [ChicosColonos3]. Van más grandes que los de verdad (cada uno
  *   dice cuánto) para que se lean a tamaño de teléfono **[Diseño propio]**. La manta va doblada sobre el tablón, con una
  *   punta colgando por su canto, y la ristra de mazorcas, tendida a lo largo del canto; la garrafa, de pie.
- * - **Grandes** ([GRANDES]): la azada y la escopeta, de pie en la tierra y recostadas en la lámina, y el filtro (el barril
+ * - **Grandes** ([GRANDES]): la azada (con la hoja en la tierra) y la escopeta, recostadas en la lámina, y el filtro (el barril
  *   sobre sus dos piedras, con su grifo y su jarro), un poco hacia fuera de la pared: entre el escalón, la cubeta y la
  *   pared no cabe. Los dibuja [GrandesColonos]; cada uno se entrega como [Cosa], con su silueta y su pie, y pinta él
  *   mismo su sombra en la tierra y en la lámina.
@@ -32,8 +32,9 @@ import kotlin.math.sqrt
  * - **En el auxilio** («El Remanso sin ella») no sale ninguno, como lo demás suyo del escalón, y el cuadro pinta todo lo
  *   suyo. En el asedio, el farol no se enciende («ni una luz dentro»). En el encierro, el chico va en el piso de nieve
  *   pisada del hoyo (no hay escalón; la manta y la ristra, sobre un cajón, para que no queden en la nieve) y la azada y la
- *   escopeta se recuestan en la lámina por encima del montón de nieve que hay contra ella, con el pie delante del montón;
- *   el filtro queda dentro del hoyo, como siempre. Ninguno queda enterrado ni flotando.
+ *   escopeta se recuestan en la lámina por encima del montón de nieve que hay contra ella, con el pie delante del montón
+ *   (la hoja de la azada, medio hundida en la nieve pisada, con su reborde); el filtro queda dentro del hoyo, como
+ *   siempre. Ninguno queda enterrado ni flotando.
  * - **El dibujo no depende del cuadro.** [chico] y [grande] reciben su sitio, su escala y el [Pincel]: lo ven con la
  *   cámara del cuadro alrededor de su sitio (agrandada, si se pinta a otra escala) y con la luz del pincel
  *   ([VistaObjColonos]). Así salen igual en las hojas y en las pruebas.

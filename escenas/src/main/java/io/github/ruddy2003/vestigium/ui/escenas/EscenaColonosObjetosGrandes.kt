@@ -29,10 +29,10 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Los objetos grandes de Ruth, de pie en la tierra pisada junto a la lámina: la azada y la escopeta, recostadas en ella, y
- * el filtro de agua. Cada uno se entrega como [Cosa] (su silueta, su pie y cómo se pinta) y pinta él mismo su sombra: en
- * la tierra y, si el sol le da a la lámina, en ella. El origen es el pie ([ObjetosColonos.T_GRANDE]); la lámina está en
- * x = [PARED].
+ * Los objetos grandes de Ruth, en la tierra pisada junto a la lámina: la azada (con la hoja en la tierra) y la escopeta,
+ * recostadas en ella, y el filtro de agua. Cada uno se entrega como [Cosa] (su silueta, su pie y cómo se pinta) y pinta
+ * él mismo su sombra: en la tierra y, si el sol le da a la lámina, en ella. El origen es el pie
+ * ([ObjetosColonos.T_GRANDE]); la lámina está en x = [PARED].
  */
 internal object GrandesColonos {
     private val C = ColorColonos
@@ -43,18 +43,19 @@ internal object GrandesColonos {
 
     /** El grande [id], o null si no es de los grandes. [apoyo] es la marca del cuadro; la herramienta la toca a su altura o más arriba. */
     fun grande(id: String, v: VistaObjColonos, apoyo: Offset, encierro: Boolean): Cosa? {
-        if (id == "azada") return HerramientasColonos.azada(v, recargada(1.42f, encierro))
+        if (id == "azada") return HerramientasColonos.azada(v, encierro)
         if (id == "escopeta") return HerramientasColonos.escopeta(v, recargada(1.1f, encierro, LOMO_ESCOPETA))
         if (id == "filtro") return filtro(v)
         return null
     }
 
     /**
-     * Dónde pisa y dónde toca la lámina una herramienta de [largo] metros: el pie, a un palmo de la pared; la punta, en la
-     * lámina. En el encierro el pie va delante del montón de nieve (que llega a medio metro de la pared) y la punta toca la
-     * lámina por encima del montón **[Diseño propio]**. La punta toca la lámina un poco hacia la puerta, para que se vea
-     * apoyada en ella y no en el aire de la esquina; [metida] corre ese punto hacia dentro lo que la pieza sobresale de su
-     * eje (la escopeta se dibuja con el lomo a [LOMO_ESCOPETA] del eje que va del pie a la punta).
+     * Dónde pisa y dónde toca la lámina la escopeta, de [largo] metros (la azada se asienta en su hoja: lo dice
+     * `HerramientasColonos.azada`): el pie, a un palmo de la pared; la punta, en la lámina. En el encierro el pie va
+     * delante del montón de nieve (que llega a medio metro de la pared) y la punta toca la lámina por encima del montón
+     * **[Diseño propio]**. La punta toca la lámina un poco hacia la puerta, para que se vea apoyada en ella y no en el
+     * aire de la esquina; [metida] corre ese punto hacia dentro lo que la pieza sobresale de su eje (la escopeta se dibuja
+     * con el lomo a [LOMO_ESCOPETA] del eje que va del pie a la punta).
      */
     private fun recargada(largo: Float, encierro: Boolean, metida: Float = 0f): Pair<V3, V3> {
         val pie = if (encierro) V3(0.36f, 0f, 0.02f) else V3(0.03f, 0f, 0.01f)
