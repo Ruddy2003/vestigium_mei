@@ -174,13 +174,16 @@ internal object CobertizoArcontes {
     /** Las ánforas que esperan la caravana, al sol en la arena delante del cobertizo (x, d): dos filas, de atrás adelante. */
     private val AL_SOL = listOf(Offset(-3.25f, 12.6f), Offset(-3.55f, 12.4f), Offset(-2.95f, 12.35f), Offset(-2.7f, 12.05f), Offset(-3.4f, 11.9f), Offset(-3.05f, 11.8f), Offset(-2.42f, 11.7f))
 
+    /** Las ánforas al sol de hoy: el día del ánfora, una menos (la de delante, que es la que está junto a la piedra). */
+    fun alSol(m: Momento): List<Offset> = if (ObjetosArcontes.hoyEs(m, "anfora")) AL_SOL.dropLast(1) else AL_SOL
+
     /**
      * Las ánforas al sol: de barro rojizo, con la cara del sol encendida y la otra en sombra, el cuello y las asas, la
      * marca de la arena en el pie; ladeadas, clavadas por la punta. Una nota de color con uso: esperan la caravana.
      */
     private fun DrawScope.anforasAlSol(v: VistaArcontes) {
         if (EscenaArcontes.provisional(v.m)) return
-        for ((i, q) in AL_SOL.withIndex()) {
+        for ((i, q) in alSol(v.m).withIndex()) {
             val pie = SitioArcontes.en(q.x, q.y); val h = pie.y - SitioArcontes.en(q.x, q.y, 0.78f).y
             val p = v.pincel(pie.x, pie.y); val lejos = v.lejos(pie.y) * 0.7f
             val barro = lerp(ColorArcontes.BARRO_ROJO, ColorArcontes.ADOBE, 0.12f * (i % 3))
@@ -305,7 +308,7 @@ internal object CobertizoArcontes {
         val forma = cerrado(listOf(en(FI, 0f), en(FD, 0f), en(BD, 0f), en(BD, ALERO), en(entre(FD, BD, 0.5f), CUMBRE), en(FD, ALERO), en(FI, ALERO)))
         sombraArrojada(r, forma, pie, c.a(s), pie.y - 6f, pie.y - 6f)
         if (EscenaArcontes.provisional(v.m)) return
-        for (q in AL_SOL) {
+        for (q in alSol(v.m)) {
             val a = SitioArcontes.en(q.x, q.y); val h = a.y - SitioArcontes.en(q.x, q.y, 0.78f).y; val b = h * 0.2f
             val sa = 1f - v.sombra.en(a.x, a.y); if (sa < 0.05f) continue
             sombraArrojada(r, cerrado(listOf(a, a + Offset(-b, -h * 0.58f), a + Offset(-b * 0.3f, -h), a + Offset(b * 0.3f, -h), a + Offset(b, -h * 0.58f))), a, c.a(sa), a.y - 6f, a.y - 6f)

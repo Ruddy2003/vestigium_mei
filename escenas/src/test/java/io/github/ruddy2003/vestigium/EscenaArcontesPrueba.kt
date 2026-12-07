@@ -250,15 +250,16 @@ class EscenaArcontesPrueba {
         }
     }
 
-    @Test fun losObjetosSonLosDeEleazarYNoSeDibujanTodavia() {
+    /** Los doce de Eleazar salen todos en la orilla (el detalle, en `EscenaArcontesObjetosPrueba`); el gato les deja su sitio. */
+    @Test fun losObjetosSonLosDeEleazar() {
         assertEquals(Calendarios.de("iniciado")!!.objetos.toSet(), ObjetosArcontes.TODOS.toSet())
         assertTrue(ObjetosArcontes.TODOS.containsAll(ObjetosArcontes.GRANDES)); assertTrue(ObjetosArcontes.TODOS.containsAll(ObjetosArcontes.YA_EN_EL_CUADRO))
-        assertTrue(ObjetosArcontes.DIBUJADOS.isEmpty())
+        assertEquals(ObjetosArcontes.TODOS.toSet(), ObjetosArcontes.DIBUJADOS)
         val m = momento("2027-05-05")
         for (o in ObjetosArcontes.TODOS) {
             val mo = Momento(m.ficha.copy(objeto = o), 13.0)
-            assertEquals(o, o !in ObjetosArcontes.YA_EN_EL_CUADRO, ObjetosArcontes.sale(mo))
-            assertTrue(o, ObjetosArcontes.elCuadroPinta(mo, "cuchillo") && ObjetosArcontes.elCuadroPinta(mo, "cesto"))
+            assertTrue(o, ObjetosArcontes.sale(mo))
+            assertEquals(o, o != "cuchillo", ObjetosArcontes.elCuadroPinta(mo, "cuchillo")); assertEquals(o, o != "cesto", ObjetosArcontes.elCuadroPinta(mo, "cesto"))
             val objeto = EscenaArcontes.anclas(mo).single { it.tipo == TipoAncla.OBJETO }
             assertEquals(o, if (o in ObjetosArcontes.GRANDES) 188f else 132f, objeto.x, 0f)
         }

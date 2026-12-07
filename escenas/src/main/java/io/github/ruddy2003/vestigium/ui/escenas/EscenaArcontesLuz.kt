@@ -334,6 +334,7 @@ internal object LuzArcontes {
         with(PuebloArcontes) { lumbres(v) }
         with(BarcasArcontes) { lumbres(v) }
         with(CobertizoArcontes) { lumbre(v) }
+        DelanteArcontes.lumbreDelObjeto(v)?.let { (c, f) -> resplandor(c, 44f, 0.3f * f, ColorArcontes.LLAMA) }       // la lámpara del objeto, en el aire
         with(LejosArcontes) { lucesDelMonte(v) }
     }
 

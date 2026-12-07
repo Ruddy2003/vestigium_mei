@@ -138,9 +138,11 @@ internal object PatioArcontes {
         val noche = v.noche > 0.4f
         val lejano = if (noche) lerp(l.alto, ColorArcontes.LUNA, 0.35f * v.frio) else l.bajo
         val cercano = if (noche) l.alto else lerp(l.medio, l.alto, 0.5f)
+        val conGrande = ObjetosArcontes.sale(v.m) && ObjetosArcontes.esGrande(v.m)        // el día de un grande, el charco de su pie no está (está él)
         for ((x, d, w) in listOf(Triple(-1.1f, 3.02f, 0.12f), Triple(-2.9f, 4.9f, 0.3f), Triple(0.24f, 3.5f, 0.1f), Triple(-0.6f, 6.4f, 0.38f), Triple(-1.7f, 8.2f, 0.28f))) {
             val q = SitioArcontes.en(x, d); val k = SitioArcontes.porMetro(d); val ry = SitioArcontes.OJO / d
             val forma = suave((0 until 8).map { i -> val a = i * 0.785f + az.entre(-0.2f, 0.2f); val e = az.entre(0.68f, 1.15f); Offset(q.x + kotlin.math.cos(a) * w * k * e, q.y + kotlin.math.sin(a) * w * k * ry * e) }, cerrar = true)
+            if (conGrande && d == 3.5f) continue                                         // (después de sortear su forma, para no mover el azar de lo demás)
             drawPath(forma, p.sombra(SUELO).a(0.45f), style = Stroke(w * k * ry * 0.5f))
             drawPath(forma, Brush.verticalGradient(0f to lerp(lejano, p.sombra(SUELO), 0.3f), 1f to lerp(cercano, p.sombra(SUELO), 0.5f), startY = q.y - w * k * ry, endY = q.y + w * k * ry))
             drawLine(lerp(lejano, Color.White, 0.35f).a(0.55f), Offset(q.x - w * k * 0.55f, q.y - w * k * ry * 0.5f), Offset(q.x + w * k * 0.15f, q.y - w * k * ry * 0.62f), 0.5f, StrokeCap.Round)

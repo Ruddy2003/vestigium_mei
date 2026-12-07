@@ -65,9 +65,10 @@ internal object DelanteArcontes {
         for (s in SACOS) saco(v, s)
         estera(v)
         piedra(v)
-        abierto(v)
+        val sal = ObjetosArcontes.elCuadroPinta(v.m, "sal")                       // el día de la sal, el saco abierto y la muela son los del objeto
+        if (sal) abierto(v)
         objetos(v)
-        moler(v)
+        if (sal) moler(v)
         tina(v, TINAS[0], tapada = false)
     }
 
@@ -259,7 +260,8 @@ internal object DelanteArcontes {
      * de luto, el paño de saco echado encima.
      */
     private fun DrawScope.piedra(v: VistaArcontes) {
-        val pie = en((PX0 + PX1) / 2f, PD0); val p = v.pincel(pie.x, pie.y); val k = porMetro(PD0)
+        val pie = en((PX0 + PX1) / 2f, PD0); val k = porMetro(PD0)
+        val p = v.pincel(pie.x, pie.y, 0.75f * (lumbreDelObjeto(v)?.second ?: 0f))      // la lámpara del objeto, encima, la calienta
         val l = v.l; val az = Azar(665L)
         // El poyo: piedras de basalto puestas a hueso, metidas bajo la laja (que vuela un poco y le da sombra).
         val p0 = en(-0.8f, 3.62f, PZ - GROSOR); val p1 = en(-0.02f, 3.62f, 0f)
@@ -299,6 +301,10 @@ internal object DelanteArcontes {
         }
         drawLine(p.luz(ColorArcontes.BASALTO).a(0.8f), d + Offset(1f, 0.2f), c + Offset(-1f, 0.2f), 0.7f, StrokeCap.Round)           // la arista, gastada
         if (v.noche > 0.3f) drawLine(ColorArcontes.LUNA.a(0.55f * v.frio * v.noche), d, c, 0.8f)
+        lumbreDelObjeto(v)?.let { (f, fuerza) ->
+            // La lámpara del objeto: la arista que coge su luz, más fuerte cerca de ella.
+            drawLine(Brush.horizontalGradient(listOf(Color.Transparent, ColorArcontes.LLAMA.a(0.5f * fuerza), Color.Transparent), f.x - 30f, f.x + 30f), d, c, 0.9f)
+        }
         if (EscenaArcontes.panoDeLuto(v.m)) { luto(v, p, a, b, c, d, k); return }
         if (!EscenaArcontes.cuchilloEnLaPiedra(v.m)) return
         peces(v, p, k)
@@ -376,6 +382,18 @@ internal object DelanteArcontes {
         grande(v)?.let { it.pintar(this) }
     }
 
+    /**
+     * Dónde arde la lámpara del objeto y cuánto (0 a 1), o null si hoy no arde: calienta la piedra que la sostiene (y lo que
+     * hay encima), le enciende la arista y deja un halo en el aire **[Aproximación]**: su charco de luz lo pinta ella.
+     */
+    fun lumbreDelObjeto(v: VistaArcontes): Pair<Offset, Float>? {
+        if (EscenaArcontes.provisional(v.m)) return null
+        val f = ObjetosArcontes.lamparaEncendida(v.m, v.noche)
+        if (f < 0.02f) return null
+        val s = SitioArcontes.SOPORTE
+        return ObjetosArcontes.llama(s, escala(s)) to f
+    }
+
     /** La escala de los objetos (1 son 30 unidades por metro): la de la piedra, unas 2,6. */
     private fun escala(q: Offset): Float = (q.y - SitioArcontes.HORIZONTE) / (SitioArcontes.OJO - if (q.y < 230f) PZ else 0f) / 30f
 
@@ -394,12 +412,14 @@ internal object DelanteArcontes {
         val pie = en((PX0 + PX1) / 2f, 3.62f)
         val silueta = cerrado(listOf(en(-0.8f, 3.62f), en(-0.02f, 3.62f), en(-0.02f, 3.62f, PZ - GROSOR), en(PX1, 3.62f, PZ - GROSOR), en(PX1, 3.62f, PZ), en(PX0, 3.62f, PZ), en(PX0, 3.62f, PZ - GROSOR), en(-0.8f, 3.62f, PZ - GROSOR)))
         sombraArrojada(r, silueta, pie, c.a(f(pie)), pie.y - 40f, pie.y - 40f)
-        for (s in SACOS + listOf(ABIERTO)) {
+        val sal = ObjetosArcontes.elCuadroPinta(v.m, "sal")
+        val sacos = if (sal) SACOS + listOf(ABIERTO) else SACOS
+        for (s in sacos) {
             val q = en(s[0], s[1]); val w = s[2] * porMetro(s[1]); val h = s[3] * porMetro(s[1])
             sombraArrojada(r, cerrado(listOf(q + Offset(-w, 0f), q + Offset(-w * 0.9f, -h * 0.8f), q + Offset(0f, -h * 1.05f), q + Offset(w * 0.9f, -h * 0.8f), q + Offset(w, 0f))), q, c.a(f(q)), q.y - 30f, q.y - 30f)
         }
         val m = en(MOLER[0], MOLER[1]); val wm = 0.21f * porMetro(MOLER[1]); val hm = 0.17f * porMetro(MOLER[1])
-        sombraArrojada(r, cerrado(listOf(m + Offset(-wm, 0f), m + Offset(-wm, -hm), m + Offset(wm, -hm), m + Offset(wm, 0f))), m, c.a(f(m)), m.y - 20f, m.y - 20f)
+        if (sal) sombraArrojada(r, cerrado(listOf(m + Offset(-wm, 0f), m + Offset(-wm, -hm), m + Offset(wm, -hm), m + Offset(wm, 0f))), m, c.a(f(m)), m.y - 20f, m.y - 20f)
         for (t in TINAS) {
             val q = en(t[0], t[1]); val w = t[2] * porMetro(t[1]); val h = BROCAL * porMetro(t[1])
             sombraArrojada(r, cerrado(listOf(q + Offset(-w, 0f), q + Offset(-w, -h), q + Offset(w, -h), q + Offset(w, 0f))), q, c.a(f(q)), q.y - 24f, q.y - 24f)
@@ -408,8 +428,8 @@ internal object DelanteArcontes {
         // A mediodía la sombra tumbada queda debajo de las cosas: la corta, pegada al pie, es la que se ve.
         if (v.mediodia > 0.05f) {
             fun pegada(q: Offset, w: Float) = drawOval(c.a(0.75f * f(q) * v.mediodia), Offset(q.x - w * 1.1f, q.y - w * 0.14f), Size(w * 2.2f, w * 0.4f))
-            for (s in SACOS + listOf(ABIERTO)) pegada(en(s[0], s[1]), s[2] * porMetro(s[1]))
-            pegada(m, wm)
+            for (s in sacos) pegada(en(s[0], s[1]), s[2] * porMetro(s[1]))
+            if (sal) pegada(m, wm)
         }
     }
 }
