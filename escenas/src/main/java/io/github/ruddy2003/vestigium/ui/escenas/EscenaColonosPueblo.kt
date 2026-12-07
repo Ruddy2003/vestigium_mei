@@ -316,11 +316,17 @@ internal object PuebloColonos {
         // Con luna, la lámina brilla: un velo de plata y el lomo de cada onda encendido, del caballete al alero.
         if (v.luna > 0.1f && v.nieve < 0.15f) {
             drawPath(poligono(cuatro), C.LUNA.copy(alpha = 0.1f * v.luna), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+            // Los lomos van en dos trazos por techo (los fuertes y, de cerca, los tenues), no en una raya por onda: de noche pesa menos.
             val ondas = (q.ancho / 0.3f).toInt().coerceIn(4, 22)
+            val fuertes = Path(); val tenues = Path()
             for (i in 1 until ondas) if (i % 2 == 0 || q.k > 14f) {
-                val u = i / ondas.toFloat()
-                drawLine(C.LUNA.copy(alpha = (if (i % 2 == 0) 0.3f else 0.16f) * v.luna), lerpO(t[3], t[2], u), lerpO(t[0], t[1], u), (0.03f * q.k).coerceIn(0.3f, 0.9f), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                val u = i / ondas.toFloat(); val lomo = if (i % 2 == 0) fuertes else tenues
+                val a = lerpO(t[3], t[2], u); val b = lerpO(t[0], t[1], u)
+                lomo.moveTo(a.x, a.y); lomo.lineTo(b.x, b.y)
             }
+            val grueso = Stroke((0.03f * q.k).coerceIn(0.3f, 0.9f))
+            drawPath(fuertes, C.LUNA.copy(alpha = 0.3f * v.luna), style = grueso, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+            if (!tenues.isEmpty) drawPath(tenues, C.LUNA.copy(alpha = 0.16f * v.luna), style = grueso, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
         }
         // Las piedras que sujetan la lámina contra el viento.
         val cuantas = if (c.cual == Cual.COMUN) 7 else 3 + az.entero(3)
