@@ -106,7 +106,8 @@ internal class VistaColonos(val m: Momento, ligera: Boolean = false) {
  * horizonte en y = 108 y una focal de 230 (un gran angular, como el de los demás cuadros al aire libre). El mundo va en
  * metros: E hacia el este, N hacia el norte, Y hacia arriba desde el suelo de su casa. **El pueblo está en un altillo**:
  * el suelo baja unos tres metros hacia el muro del este y el del norte ([suelo]); así el llano se ve por encima del muro.
- * La milpa va en un bajo, metro y medio por debajo de la plaza ([enElBajo]): así el maíz crecido no tapa el muro.
+ * La milpa va en un bajo, un palmo por debajo de la plaza ([enElBajo]), tras su bordo de piedra, en la esquina de abajo a
+ * la derecha: su cerca cruza el cuadro en diagonal hacia el pie del muro.
  */
 internal object SitioColonos {
     const val H = 108f
@@ -114,8 +115,8 @@ internal object SitioColonos {
     const val CX = 190f
     const val OJO = 1.65f
     const val CAIDA = 3.3f
-    /** Lo que baja la milpa, en su bancal de piedra, respecto de la plaza. */
-    const val BANCAL = 1.8f
+    /** Lo que baja la milpa, tras su bordo de piedra, respecto de la plaza. */
+    const val BANCAL = 0.35f
     /** Lo que baja de más el barrio de las casas, hacia el muro del norte: desde el escalón se ven sus techos. */
     const val BARRIO = 2.6f
     private val RUMBO = Math.toRadians(62.0)
@@ -187,16 +188,20 @@ internal object SitioColonos {
         return -CAIDA * t - BARRIO * barrio - maxOf(BANCAL * enElBajo(e, n), foso)
     }
 
-    /** La cerca de la milpa, en el filo del bancal: empieza en [CERCA0] y corre hacia [CERCA_DIR]; el bajo queda hacia [CERCA_HACIA]. */
-    val CERCA0 = Offset(2.6f, 0.1f)
-    val CERCA_DIR = Offset(0.9985f, 0.0531f)
-    val CERCA_HACIA = Offset(0.0531f, -0.9985f)
+    /**
+     * La cerca de la milpa, en el filo del bordo: empieza en [CERCA0] (abajo, hacia x = 262 del lienzo) y corre hacia
+     * [CERCA_DIR] hasta el pie del tramo en diagonal del muro (hacia x = 356); el bajo queda hacia [CERCA_HACIA], la esquina
+     * de abajo a la derecha. Así cruza el cuadro en diagonal y no corre hacia el ojo.
+     */
+    val CERCA0 = Offset(2.406f, 0.451f)
+    val CERCA_DIR = Offset(0.9604f, -0.2786f)
+    val CERCA_HACIA = Offset(-0.2786f, -0.9604f)
 
     /** Cuánto se mete (e, n) hacia la milpa desde el filo de la cerca, en metros (negativo: del lado de la plaza). */
     fun alaCerca(e: Float, n: Float): Float = (e - CERCA0.x) * CERCA_HACIA.x + (n - CERCA0.y) * CERCA_HACIA.y
 
     /**
-     * Cuánto está (e, n) dentro del bajo de la milpa: 0 en la plaza, 1 abajo. El talud, de 0.6 m, va del filo de la cerca
+     * Cuánto está (e, n) dentro del bajo de la milpa: 0 en la plaza, 1 abajo. El bordo, de 0.3 m, va del filo de la cerca
      * hacia dentro; junto al muro del este queda la vereda de los guardias, de metro y medio, a medio bajo (la del andador),
      * y otra alta junto al del sur.
      */
@@ -205,7 +210,7 @@ internal object SitioColonos {
         if (d <= 0.05f) return 0f
         val q = pueblo(e, n)
         val junto = maxOf(0.3f, esteEn(q.y) - 1.6f - q.x)
-        val k = minOf(d - 0.05f, junto, q.y - (MURO_SUR + 1.2f)) / 0.6f
+        val k = minOf(d - 0.05f, junto, q.y - (MURO_SUR + 1.2f)) / 0.3f
         return k.coerceIn(0f, 1f)
     }
 

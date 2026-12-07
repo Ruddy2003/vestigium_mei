@@ -15,7 +15,8 @@ import io.github.ruddy2003.vestigium.vidas.Clima
 
 /**
  * La materia de la tierra del pueblo (`revision_1_colonos.md`, punto 2): el grano de la tierra a pinceladas, **las
- * rodadas del carro** del portón a la puerta de la milpa (rotas, con su lomo), **las pisadas** hacia el portón y la milpa,
+ * rodadas del carro** del portón a la entrada de la milpa (rotas, con su lomo: bajan de la plaza cruzando el tercio de
+ * abajo hasta la esquina de la derecha), **las pisadas** hacia el portón y la milpa,
  * **los charcos secos** cuarteados y **la zanja del agua** que baja a la milpa, con su orilla de luz. Ninguna raya de regla.
  */
 internal object TierraColonos {
@@ -23,8 +24,8 @@ internal object TierraColonos {
 
     /** La zanja, con los ejes del pueblo: de junto al muro del este, por el borde de la plaza, a la puerta de la milpa. */
     private val ZANJA: List<Offset> by lazy { listOf(Offset(12.0f, 8.6f), Offset(11.0f, 7.0f), Offset(10.0f, 5.6f), Offset(8.5f, 3.9f), Offset(7.7f, 3.2f)).map { SitioColonos.mundo(it.x, it.y) } }
-    /** Por donde va el carro (en el mundo): del portón a la plaza y a la puerta de la milpa. */
-    private val RODADA: List<Offset> by lazy { PuebloColonos.PORTON_CAMINO.reversed() + listOf(Offset(7.6f, 1.9f), Offset(8.1f, 1.0f), Offset(8.4f, 0.5f)) }
+    /** Por donde va el carro (en el mundo): del portón a la plaza y, bajando, a la entrada de la milpa. */
+    private val RODADA: List<Offset> by lazy { PuebloColonos.PORTON_CAMINO.reversed() + listOf(Offset(6.6f, 1.9f), Offset(4.8f, 1.1f), Offset(3.6f, 0.5f), Offset(3.0f, 0.15f)) }
 
     private fun g(q: Offset) = SitioColonos.s(q.x, q.y)
 
@@ -72,8 +73,8 @@ internal object TierraColonos {
                     val puntos = (0..4).map { i -> val (q, d) = sobre(RODADA, t + (fin - t) * i / 4f); q + Offset(-d.y, d.x) * (lado + az.entre(-0.03f, 0.03f)) }
                     val k = SitioColonos.k(puntos[2].x, puntos[2].y)
                     val linea = PiezasColonos.linea(puntos.map { g(it) })
-                    drawPath(linea, hondo.copy(alpha = 0.4f), style = Stroke((0.09f * k).coerceIn(0.5f, 6f)))
-                    drawPath(PiezasColonos.linea(puntos.map { g(it) + Offset(0f, -(0.06f * k).coerceIn(0.3f, 3f)) }), lomo.copy(alpha = 0.35f), style = Stroke((0.04f * k).coerceIn(0.3f, 3f)))
+                    drawPath(linea, hondo.copy(alpha = 0.55f), style = Stroke((0.09f * k).coerceIn(0.5f, 6f)))
+                    drawPath(PiezasColonos.linea(puntos.map { g(it) + Offset(0f, -(0.06f * k).coerceIn(0.3f, 3f)) }), lomo.copy(alpha = 0.3f), style = Stroke((0.035f * k).coerceIn(0.3f, 2.4f)))
                 }
                 t = fin + az.entre(0f, 0.02f)
             }
@@ -84,7 +85,7 @@ internal object TierraColonos {
     private fun DrawScope.pisadas(v: VistaColonos, tierra: Color, arriba: Float, az: Azar) {
         if (v.nieve > 0.05f) return
         val c = v.p.por(lerp(tierra, C.NEGRA, 0.35f), -0.3f, 0.04f)
-        val ejes = listOf(PuebloColonos.CAMINO_RUTH + PuebloColonos.PORTON_CAMINO, listOf(Offset(6.0f, 2.3f), Offset(7.6f, 1.6f), Offset(8.3f, 0.7f)))
+        val ejes = listOf(PuebloColonos.CAMINO_RUTH + PuebloColonos.PORTON_CAMINO, listOf(Offset(6.0f, 2.3f), Offset(4.6f, 1.25f), Offset(3.3f, 0.35f)))
         for (eje in ejes) {
             val cuantas = (eje.zipWithNext { a, b -> (b - a).getDistance() }.sum() / 0.38f).toInt()
             for (i in 0 until cuantas) {

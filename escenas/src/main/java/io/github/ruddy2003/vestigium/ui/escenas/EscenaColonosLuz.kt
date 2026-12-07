@@ -482,11 +482,12 @@ internal object LuzColonos {
         val sol = solEnElCielo(v.l) ?: Offset(ANCHO + 120f, H - 60f)
         // A contraluz, la cara de dentro del muro se va a la sombra: una masa oscura y fría contra el cielo encendido.
         drawPath(MuroColonos.caras(v.m), lerp(Color.White, Color(0xFF4A4868), 0.62f * k), blendMode = BlendMode.Multiply)
-        for (i in 0 until filo.size - 1) {
+        // Solo el canto de cada tramo (no los saltos de uno a otro: no es un contorno), más fino y dorado de lejos.
+        for (i in 0 until filo.size - 1 step 2) {
             val a = filo[i]; val b = filo[i + 1]
             val cerca = (1f - abs((a.x + b.x) / 2f - sol.x) / 240f).coerceIn(0.2f, 1f)
-            drawLine(calido.copy(alpha = (0.85f * k * cerca).coerceIn(0f, 1f)), a, b, 1.3f, blendMode = BlendMode.Plus)
-            drawLine(calido.copy(alpha = (0.3f * k * cerca).coerceIn(0f, 1f)), a, b, 3.2f, blendMode = BlendMode.Plus)
+            drawLine(calido.copy(alpha = (0.6f * k * cerca).coerceIn(0f, 1f)), a, b, 1.1f, blendMode = BlendMode.Plus)
+            drawLine(calido.copy(alpha = (0.22f * k * cerca).coerceIn(0f, 1f)), a, b, 3.2f, blendMode = BlendMode.Plus)
         }
     }
 

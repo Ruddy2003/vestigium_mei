@@ -352,9 +352,9 @@ internal object CasaColonos {
         for (i in 0 until 4) drawLine(p.por(C.LAMINA_OSC, 0f, 0f), f + Offset((-0.03f + 0.02f * i) * kk, -0.05f * kk), f + Offset((-0.02f + 0.02f * i) * kk, -0.19f * kk), 0.6f)
     }
 
-    /** El costal recostado en el primer palo de la cerca. */
+    /** El costal recostado en el primer palo de la cerca, del lado de la plaza. */
     private fun DrawScope.costal(v: VistaColonos) {
-        val c = Offset(304f, 264f); val w = alSuelo(c.x, c.y); val kk = SitioColonos.k(w.x, w.y) * 0.72f; val p = v.pincelEn(c)
+        val w = MilpaColonos.w(MilpaColonos.DESDE - 0.12f, -0.3f); val c = SitioColonos.s(w.x, w.y); val kk = SitioColonos.k(w.x, w.y) * 0.72f; val p = v.pincelEn(c)
         val tela = lerp(C.GACETA, C.TABLA, 0.45f)
         // Lleno a medias y vencido hacia la cerca: ancho abajo, la boca atada y doblada hacia un lado.
         val forma = Path().apply {

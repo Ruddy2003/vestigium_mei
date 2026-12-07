@@ -5,8 +5,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Muro
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
@@ -35,7 +33,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 internal object MuroColonos {
     private val C = ColorColonos
 
-    internal enum class Tipo { TABLAS, LAMINA, PUERTA_COCHE, LETRERO, CAJA_CAMION, PUERTA_AZUL, ARMARIO, PORTON }
+    internal enum class Tipo { TABLAS, LAMINA, PUERTA_COCHE, LETRERO, CAJA_CAMION, PUERTA_AZUL, ARMARIO, SOMIER, PORTON }
 
     /** Un tramo del muro, de [s0] a [s1]; [quemable], si cae en el lado que arde en 2029; [enHueco], si cierra el hueco del este. */
     internal class Tramo(val s0: Float, val s1: Float, val tipo: Tipo, val alto: Float, val semilla: Int, val quemable: Boolean, val enHueco: Boolean) {
@@ -83,26 +81,35 @@ internal object MuroColonos {
         when { s <= DIAGONAL -> V3(ADENTRO.x, 0f, ADENTRO.y); s <= ESTE -> V3(-1f, 0f, 0f); else -> V3(0f, 0f, -1f) }
     )
 
+    /**
+     * El tramo en diagonal, el que sale grande por la derecha, va hecho a mano para que cada tramo se lea de una cosa:
+     * (tipo, hasta dónde llega en [s]). Del borde derecho hacia el hueco: la lámina de óxido, las puertas de coche, las
+     * tablas, la puerta azul y el somier; entre el hueco y el portón, la caja del camión.
+     */
+    private val A_MANO = listOf(Tipo.TABLAS to 3.2f, Tipo.LAMINA to 5.6f, Tipo.PUERTA_COCHE to 6.9f, Tipo.TABLAS to 8.9f, Tipo.PUERTA_AZUL to 9.9f, Tipo.SOMIER to 99f)
+
     /** Los tramos, de la esquina del sureste a la del noroeste, fijos (no cambian con el día). */
     val TRAMOS: List<Tramo> by lazy {
         val az = SitioColonos.fijo("muro", "tramos")
-        val tipos = listOf(Tipo.LAMINA, Tipo.TABLAS, Tipo.PUERTA_COCHE, Tipo.TABLAS, Tipo.LETRERO, Tipo.LAMINA, Tipo.TABLAS, Tipo.CAJA_CAMION, Tipo.TABLAS,
-            Tipo.PUERTA_AZUL, Tipo.LAMINA, Tipo.TABLAS, Tipo.ARMARIO, Tipo.TABLAS, Tipo.LAMINA, Tipo.PUERTA_COCHE, Tipo.TABLAS, Tipo.LAMINA, Tipo.TABLAS, Tipo.TABLAS)
-        val lista = ArrayList<Tramo>(); var s = 0f; var i = 0
-        fun ancho(cual: Tipo) = when (cual) { Tipo.PUERTA_COCHE -> 1.3f; Tipo.PUERTA_AZUL -> 1.0f; Tipo.ARMARIO -> 1.6f; Tipo.LETRERO -> 3.4f; Tipo.CAJA_CAMION -> 3.8f; Tipo.LAMINA -> az.entre(1.8f, 2.8f); Tipo.TABLAS -> az.entre(1.8f, 3.4f); Tipo.PORTON -> 0f }
+        val lista = ArrayList<Tramo>()
+        fun alto(cual: Tipo) = when (cual) { Tipo.CAJA_CAMION -> 2.5f; Tipo.PUERTA_COCHE -> 1.95f; Tipo.PUERTA_AZUL, Tipo.SOMIER -> 2.2f; Tipo.ARMARIO -> 2.1f; else -> az.entre(2.05f, 2.45f) }
+        fun pon(s0: Float, s1: Float, cual: Tipo) { lista += Tramo(s0, s1, cual, alto(cual), lista.size, (s0 + s1) / 2f in QUEMA0..QUEMA1, false) }
+        var s = 0f
+        for ((cual, hasta) in A_MANO) { val f = minOf(hasta, HUECO0); pon(s, f, cual); s = f }
+        // El hueco del este se cierra con tablas (y la de la flecha): un tramo propio.
+        lista += Tramo(HUECO0, HUECO1, Tipo.TABLAS, 2.25f, 98, true, true)
+        pon(HUECO1, PORTON0, Tipo.CAJA_CAMION)
+        lista += Tramo(PORTON0, PORTON1, Tipo.PORTON, 2.5f, 99, false, false)
+        // Del portón al norte y por el muro del norte, a la suerte de lo que había.
+        val tipos = listOf(Tipo.LETRERO, Tipo.LAMINA, Tipo.TABLAS, Tipo.ARMARIO, Tipo.TABLAS, Tipo.LAMINA, Tipo.PUERTA_COCHE, Tipo.TABLAS, Tipo.LAMINA, Tipo.TABLAS,
+            Tipo.CAJA_CAMION, Tipo.TABLAS, Tipo.PUERTA_AZUL, Tipo.LAMINA, Tipo.TABLAS, Tipo.SOMIER, Tipo.TABLAS)
+        fun ancho(cual: Tipo) = when (cual) { Tipo.PUERTA_COCHE -> 1.3f; Tipo.PUERTA_AZUL -> 1.0f; Tipo.ARMARIO -> 1.6f; Tipo.SOMIER -> 2.0f; Tipo.LETRERO -> 3.4f; Tipo.CAJA_CAMION -> 3.8f; Tipo.LAMINA -> az.entre(1.8f, 2.8f); Tipo.TABLAS -> az.entre(1.8f, 3.4f); Tipo.PORTON -> 0f }
+        s = PORTON1; var i = 0
         while (s < LARGO - 0.01f) {
-            if (s >= PORTON0 - 0.01f && s < PORTON1) { lista += Tramo(PORTON0, PORTON1, Tipo.PORTON, 2.5f, 99, false, false); s = PORTON1; continue }
-            // El hueco del este se cierra con tablas (y la de la flecha): un tramo propio.
-            if (s >= HUECO0 - 0.01f && s < HUECO1) { lista += Tramo(HUECO0, HUECO1, Tipo.TABLAS, 2.25f, 98, true, true); s = HUECO1; continue }
             val cual = tipos[i % tipos.size]; i++
-            var fin = (s + ancho(cual)).coerceAtMost(LARGO)
-            if (s < HUECO0 && fin > HUECO0) fin = HUECO0
-            if (s < PORTON0 && fin > PORTON0) fin = PORTON0
-            if (fin - s < 0.5f) { lista.lastOrNull()?.let { lista[lista.size - 1] = Tramo(it.s0, fin, it.tipo, it.alto, it.semilla, it.quemable, it.enHueco) }; s = fin; continue }
-            val alto = when (cual) { Tipo.CAJA_CAMION -> 2.5f; Tipo.PUERTA_COCHE -> 1.95f; Tipo.PUERTA_AZUL -> 2.2f; Tipo.ARMARIO -> 2.1f; else -> az.entre(2.05f, 2.45f) }
-            val medio = (s + fin) / 2f
-            lista += Tramo(s, fin, cual, alto, lista.size, medio in QUEMA0..QUEMA1, false)
-            s = fin
+            val f = (s + ancho(cual)).coerceAtMost(LARGO)
+            if (f - s < 0.5f) { lista.lastOrNull()?.let { lista[lista.size - 1] = Tramo(it.s0, f, it.tipo, it.alto, it.semilla, it.quemable, it.enHueco) }; s = f; continue }
+            pon(s, f, cual); s = f
         }
         // El orden de la piedra: lo quemado primero (de sur a norte), luego el resto del este, luego el norte.
         val orden = lista.filter { it.tipo != Tipo.PORTON }.sortedWith(compareBy({ if (it.quemable) 0 else if (it.s0 < ESTE) 1 else 2 }, { it.s0 }))
@@ -182,149 +189,59 @@ internal object MuroColonos {
         with(MuroCosasColonos) { cosas(v) }
     }
 
-    /** Un tramo: su cara de dentro con su materia, su canto de arriba y, con nieve, su copete. */
+    /** Un tramo: su cara de dentro con su materia, su canto de arriba (encendido) y, con nieve, su copete. */
     private fun DrawScope.tramo(v: VistaColonos, t: Tramo) {
         val hecho = hecho(v.m, t); if (hecho == Hecho.NADA) return
         val alto = alto(v.m, t); val n = normal(t.s0)
         val centro = p((t.s0 + t.s1) / 2f, alto / 2f)
         val (e, nn) = punto((t.s0 + t.s1) / 2f); val lejos = SitioColonos.lejos(e, nn); val k = SitioColonos.k(e, nn)
-        val pinta = { c: Color -> v.cara(c, n, centro, lejos) }
+        val calor = rebote(v, n)
+        val pinta = { c: Color -> calienta(v.cara(c, n, centro, lejos), calor) }
         val az = SitioColonos.fijo("tramo", t.semilla)
-        when (hecho) {
-            Hecho.PIEDRA -> piedra(v, t, alto, pinta, az, k)
-            Hecho.QUEMADO -> quemado(v, t, alto, pinta, az, k)
-            Hecho.TABLAS, Hecho.ARDIENDO -> when (t.tipo) {
-                Tipo.TABLAS -> tablas(v, t, alto, pinta, az, k)
-                Tipo.PORTON -> with(MuroCosasColonos) { porton(v, t, pinta, k) }
-                Tipo.LAMINA, Tipo.PUERTA_COCHE, Tipo.LETRERO, Tipo.CAJA_CAMION, Tipo.PUERTA_AZUL, Tipo.ARMARIO -> panel(v, t, alto, pinta, az, k)
+        with(MuroTramosColonos) {
+            when (hecho) {
+                Hecho.PIEDRA -> piedra(t, alto, pinta, az, k)
+                Hecho.QUEMADO -> quemado(v, t, alto, pinta, az, k)
+                Hecho.TABLAS, Hecho.ARDIENDO -> when (t.tipo) {
+                    Tipo.TABLAS -> tablas(v, t, alto, pinta, az, k)
+                    Tipo.PORTON -> with(MuroCosasColonos) { porton(v, t, pinta, k) }
+                    else -> panel(t, alto, pinta, az, k)
+                }
+                Hecho.NADA -> Unit
             }
-            Hecho.NADA -> Unit
         }
         if (hecho == Hecho.TABLAS || hecho == Hecho.ARDIENDO) {
             // El poste de la junta, por dentro: un tronco de sauce más alto que lo clavado, con su lado de luz.
             PiezasColonos.run { poste(p(t.s0, alto + 0.12f, 0.07f), p(t.s0, 0f, 0.07f), (0.13f * k).coerceIn(0.7f, 4f), pinta(lerp(C.TABLA, C.PINO, 0.3f)), pinta(C.TABLA_OSC)) }
         }
         if (hecho == Hecho.ARDIENDO) with(MuroCosasColonos) { fuego(v, t, alto) }
-        // El canto de arriba (el muro tiene grueso) y la nieve que se queda en él.
+        // El canto de arriba (el muro tiene grueso), encendido por la luz de arriba, y la nieve que se queda en él.
         val grueso = if (hecho == Hecho.PIEDRA) 0.45f else 0.08f
         val canto = poligono(p(t.s0, alto), p(t.s1, alto), p(t.s1, alto, -grueso), p(t.s0, alto, -grueso))
-        drawPath(canto, v.cara(if (hecho == Hecho.PIEDRA) C.PIEDRA else C.TABLA, V3(0f, 1f, 0f), centro, lejos))
+        drawPath(canto, v.cara(if (hecho == Hecho.PIEDRA) lerp(C.PIEDRA, C.CAL, 0.3f) else lerp(C.PINO, C.CAL, 0.15f), V3(0f, 1f, 0f), centro, lejos))
+        if (hecho != Hecho.QUEMADO && k > 6f) drawLine(v.cara(lerp(C.PINO, C.CAL, 0.4f), V3(0f, 1f, 0f), centro, lejos).copy(alpha = 0.8f), p(t.s0, alto), p(t.s1, alto), (0.03f * k).coerceIn(0.4f, 1.4f))
         if (v.nieve > 0.15f) drawLine(v.cara(C.NIEVE, V3(0f, 1f, 0f), centro, lejos), p(t.s0, alto + 0.08f), p(t.s1, alto + 0.08f), (0.12f * k * v.nieve).coerceIn(0.5f, 2.2f))
     }
 
-    /** Tablas verticales de pino rescatado, cada una con su gris (las nuevas, claras; las viejas, grises), con rendijas. */
-    private fun DrawScope.tablas(v: VistaColonos, t: Tramo, alto: Float, pinta: (Color) -> Color, az: io.github.ruddy2003.vestigium.vidas.Azar, k: Float) {
-        val ancho = if (k > 8f) 0.24f else 0.45f
-        val cuantas = ((t.s1 - t.s0) / ancho).toInt().coerceAtLeast(1)
-        val flecha = t.enHueco && EscenaColonos.tablaDeLaFlecha(v.m)
-        val nuevas = when {
-            t.enHueco && EscenaColonos.muro(v.m) == Muro.TABLAS -> 0.8f            // las que cerraron el hueco, aún claras
-            Senal.TABLAS_NUEVAS in v.senales -> 0.25f
-            else -> 0.08f
-        }
-        for (i in 0 until cuantas) {
-            val a = t.s0 + (t.s1 - t.s0) * i / cuantas; val b = t.s0 + (t.s1 - t.s0) * (i + 1) / cuantas
-            val tope = alto + az.entre(-0.12f, 0.1f)
-            val tono = when { az.real() < nuevas -> C.PINO; az.real() < 0.3f -> lerp(C.TABLA, C.OXIDO, 0.2f); az.real() < 0.25f -> C.TABLA_OSC; else -> lerp(C.TABLA, C.PINO, az.entre(0f, 0.25f)) }
-            drawPath(poligono(p(a, tope), p(b, tope + az.entre(-0.04f, 0.04f)), p(b, 0f), p(a, 0f)), pinta(tono))
-            drawLine(pinta(C.NEGRA).copy(alpha = 0.55f), p(b, tope), p(b, 0f), (0.025f * k).coerceIn(0.3f, 1f))
-        }
-        // Los travesaños por dentro, donde se clavan las tablas.
-        for (h in listOf(0.35f, alto - 0.35f)) drawLine(pinta(C.TABLA_OSC), p(t.s0, h), p(t.s1, h), (0.07f * k).coerceIn(0.4f, 1.6f))
-        if (flecha) with(MuroCosasColonos) { tablaDeLaFlecha(v, t, pinta, k) }
-        if (Senal.RENDIJAS_TAPADAS in v.senales) for (i in 1 until cuantas step 2) {
-            val b = t.s0 + (t.s1 - t.s0) * i / cuantas
-            drawLine(pinta(lerp(C.BARRO, C.ESPIGA, 0.3f)), p(b, 0.2f), p(b, alto - 0.2f), (0.06f * k).coerceIn(0.5f, 1.5f))
-        }
-    }
+    /**
+     * Cuánto calienta la cara de dentro en sombra el rebote de la tierra al sol [Aproximación]: de día, más cuanto más en
+     * sombra está la cara; así el muro queda más oscuro y más cálido que la hierba del llano.
+     */
+    private fun rebote(v: VistaColonos, n: V3): Float = (v.r.fuerza * (1f - v.l.noche) * (0.45f - v.luzDe(n)) * 0.55f).coerceIn(0f, 0.3f)
 
-    /** Un tramo hecho de una sola cosa grande: una lámina, una puerta de coche, el letrero, la caja de un camión, la puerta azul, un armario. */
-    private fun DrawScope.panel(v: VistaColonos, t: Tramo, alto: Float, pinta: (Color) -> Color, az: io.github.ruddy2003.vestigium.vidas.Azar, k: Float) {
-        val q = listOf(p(t.s0, alto), p(t.s1, alto), p(t.s1, 0f), p(t.s0, 0f))
-        when (t.tipo) {
-            Tipo.LAMINA -> with(PiezasColonos) { lamina(q, pinta, k, az, 2, if (t.semilla % 3 == 0) lerp(C.LAMINA, C.OXIDO, 0.4f) else C.LAMINA) }
-            Tipo.PUERTA_COCHE -> {
-                // Dos puertas de coche oxidadas, una sobre otra, sin forma de marca: el hueco de la ventanilla tapado con tabla.
-                drawPath(poligono(q), pinta(lerp(C.OXIDO, C.LAMINA, 0.3f)))
-                for (j in 0..1) {
-                    val y0 = alto * (0.08f + 0.47f * j); val y1 = y0 + alto * 0.4f
-                    drawPath(poligono(p(t.s0 + 0.08f, y1), p(t.s1 - 0.08f, y1), p(t.s1 - 0.08f, y0), p(t.s0 + 0.08f, y0)), pinta(lerp(C.OXIDO, C.LADRILLO, 0.25f * j)))
-                    drawPath(poligono(p(t.s0 + 0.2f, y1 - 0.05f), p(t.s1 - 0.25f, y1 - 0.05f), p(t.s1 - 0.25f, y1 - 0.18f), p(t.s0 + 0.2f, y1 - 0.18f)), pinta(C.TABLA))
-                }
-            }
-            Tipo.LETRERO -> {
-                // El letrero de una tienda de muebles: tablas largas pintadas, franjas gastadas de color (sin letras).
-                drawPath(poligono(q), pinta(lerp(C.CAL, C.TABLA, 0.45f)))
-                for ((j, c) in listOf(C.LADRILLO, C.AZUL, C.ESPIGA).withIndex()) {
-                    val y = alto * (0.3f + 0.2f * j)
-                    for (x in 0 until 5) { val a = t.s0 + 0.2f + x * 0.62f; if (a + 0.45f < t.s1) drawLine(pinta(lerp(c, C.CAL, 0.35f)), p(a, y), p(a + az.entre(0.25f, 0.5f), y), (0.11f * k).coerceIn(0.6f, 2f)) }
-                }
-            }
-            Tipo.CAJA_CAMION -> {
-                // La caja de un camión: costillas verticales de lámina, una bisagra, el canto abollado.
-                drawPath(poligono(q), pinta(lerp(C.LAMINA, C.CAL, 0.2f)))
-                val cuantas = ((t.s1 - t.s0) / 0.45f).toInt()
-                for (i in 1 until cuantas) { val s = t.s0 + (t.s1 - t.s0) * i / cuantas; drawLine(pinta(C.LAMINA_OSC), p(s, alto), p(s, 0f), (0.05f * k).coerceIn(0.4f, 1.2f)) }
-                drawPath(poligono(p(t.s0, alto * 0.25f), p(t.s1, alto * 0.25f), p(t.s1, 0f), p(t.s0, 0f)), pinta(C.OXIDO).copy(alpha = 0.6f))
-            }
-            Tipo.PUERTA_AZUL -> {
-                drawPath(poligono(q), pinta(C.AZUL))
-                for (j in 0..1) drawPath(poligono(p(t.s0 + 0.15f, alto * (0.55f + 0.38f * j)), p(t.s1 - 0.15f, alto * (0.55f + 0.38f * j)), p(t.s1 - 0.15f, alto * (0.12f + 0.48f * j)), p(t.s0 + 0.15f, alto * (0.12f + 0.48f * j))), pinta(lerp(C.AZUL, C.NEGRA, 0.25f)), style = Stroke((0.04f * k).coerceIn(0.4f, 1f)))
-                drawCircle(pinta(C.ESPIGA), (0.05f * k).coerceIn(0.5f, 1.4f), p(t.s1 - 0.22f, alto * 0.5f))
-            }
-            Tipo.ARMARIO -> {
-                drawPath(poligono(q), pinta(lerp(C.OXIDO, C.TABLA, 0.55f)))
-                drawPath(poligono(p(t.s0 + 0.12f, alto - 0.12f), p(t.s1 - 0.12f, alto - 0.12f), p(t.s1 - 0.12f, 0.2f), p(t.s0 + 0.12f, 0.2f)), pinta(lerp(C.OXIDO, C.NEGRA, 0.35f)), style = Stroke((0.04f * k).coerceIn(0.4f, 1f)))
-            }
-            Tipo.TABLAS, Tipo.PORTON -> Unit
-        }
-        // Donde algo está flojo, el trapo rojo.
-        if (t.semilla % 5 == 2) drawLine(pinta(C.LADRILLO), p(t.s0 + 0.1f, alto - 0.05f), p(t.s0 + 0.1f, alto - 0.5f), (0.12f * k).coerceIn(0.8f, 2.2f))
-    }
-
-    /** Lo quemado: tablas negras, rotas a distintas alturas, láminas torcidas por el fuego; por los huecos se ve el llano. */
-    private fun DrawScope.quemado(v: VistaColonos, t: Tramo, alto: Float, pinta: (Color) -> Color, az: io.github.ruddy2003.vestigium.vidas.Azar, k: Float) {
-        val huecos = EscenaColonos.huecosEnLoQuemado(v.m)
-        val cuantas = ((t.s1 - t.s0) / 0.3f).toInt().coerceAtLeast(2)
-        for (i in 0 until cuantas) {
-            val a = t.s0 + (t.s1 - t.s0) * i / cuantas; val b = t.s0 + (t.s1 - t.s0) * (i + 1) / cuantas
-            if (huecos && ((((a + b) / 2f) * 1.7f).toInt() % 3 == 0)) continue                    // el hueco, el mismo que deja pasar el sol
-            val tope = alto * az.entre(0.45f, 1.15f)
-            drawPath(poligono(p(a, tope * az.entre(0.85f, 1f)), p(b, tope), p(b, 0f), p(a, 0f)), pinta(lerp(C.QUEMADO, C.TABLA_OSC, az.entre(0f, 0.3f))))
-            drawLine(pinta(lerp(C.OXIDO, C.NEGRA, 0.5f)).copy(alpha = 0.5f), p(a, tope * 0.9f), p(a, tope * 0.4f), 0.5f)
-        }
-        // Una lámina torcida por el fuego, doblada hacia dentro.
-        val s = t.s0 + (t.s1 - t.s0) * 0.3f
-        drawPath(poligono(p(s, alto * 0.9f), p(s + 0.9f, alto * 1.1f, 0.4f), p(s + 1f, 0.2f, 0.1f), p(s, 0.1f)), pinta(lerp(C.OXIDO, C.QUEMADO, 0.5f)))
-        // De noche, los huecos se tapan con carros y alambre.
-        if (huecos && v.noche > 0.5f) for (j in 0..2) drawLine(pinta(C.LAMINA_OSC).copy(alpha = 0.8f), p(t.s0, 0.5f + 0.4f * j), p(t.s1, 0.55f + 0.4f * j), 0.4f)
-    }
-
-    /** Piedra del arroyo, redonda y gris, pegada con barro y cal; en cada tramo, una mazorca seca metida en la mezcla. */
-    private fun DrawScope.piedra(v: VistaColonos, t: Tramo, alto: Float, pinta: (Color) -> Color, az: io.github.ruddy2003.vestigium.vidas.Azar, k: Float) {
-        val q = poligono(p(t.s0, alto), p(t.s1, alto), p(t.s1, 0f), p(t.s0, 0f))
-        drawPath(q, pinta(lerp(C.CAL, C.TIERRA, 0.45f)))                      // la mezcla
-        clipPath(q) {
-            val filas = (alto / 0.3f).toInt().coerceAtLeast(3); val porFila = ((t.s1 - t.s0) / 0.34f).toInt().coerceAtLeast(2)
-            for (f in 0 until filas) for (i in 0 until porFila) {
-                val s = t.s0 + (t.s1 - t.s0) * (i + 0.5f + (if (f % 2 == 0) 0.25f else -0.25f)) / porFila
-                val y = alto * (f + 0.5f) / filas
-                val c = p(s, y); val r = (0.15f * k).coerceAtLeast(0.7f)
-                drawOval(pinta(lerp(C.PIEDRA, if (az.real() < 0.5f) C.CAL else C.TIERRA, az.entre(0f, 0.3f))), Offset(c.x - r * az.entre(0.9f, 1.25f), c.y - r * 0.8f), androidx.compose.ui.geometry.Size(r * 2.2f, r * 1.6f))
-            }
-        }
-        val mazorca = p(t.s0 + (t.s1 - t.s0) * 0.5f, alto * 0.62f)
-        drawOval(pinta(C.ESPIGA), Offset(mazorca.x - 0.12f * k, mazorca.y - 0.05f * k), androidx.compose.ui.geometry.Size(0.24f * k, 0.1f * k))
-    }
+    /** Un color calentado por el rebote: más rojo y menos azul. */
+    private fun calienta(c: Color, cuanto: Float): Color =
+        if (cuanto <= 0.005f) c else lerp(c, Color((c.red * 1.18f + 0.03f).coerceAtMost(1f), (c.green * 1.03f).coerceAtMost(1f), c.blue * 0.78f, c.alpha), cuanto)
 
     /**
-     * El andador de madera de los guardias, por dentro, a 1.3 m del suelo: un tablón con su canto sobre pies derechos, con
+     * El andador de madera de los guardias, por dentro, a 1.3 m del suelo, del tramo de tablas cercano al norte (lo de más
+     * cerca, la lámina y las puertas de coche, se queda sin él, para que se lea): un tablón con su canto sobre pies derechos, con
      * un puntal en diagonal en tramos alternos (las tablas de cada año: las viejas grises y, el día de la fundación, las
      * nuevas claras), su nieve, y dos escaleras de mano para subir.
      */
     private fun DrawScope.andador(v: VistaColonos) {
         val az = SitioColonos.fijo("andador")
-        val tramos = TRAMOS.filter { it.tipo != Tipo.PORTON && hecho(v.m, it) != Hecho.NADA && hecho(v.m, it) != Hecho.QUEMADO }
+        val tramos = TRAMOS.filter { it.tipo != Tipo.PORTON && it.s0 >= ANDADOR_DESDE && hecho(v.m, it) != Hecho.NADA && hecho(v.m, it) != Hecho.QUEMADO }
         for (t in tramos.sortedByDescending { val (e, n) = punto((it.s0 + it.s1) / 2f); SitioColonos.hondo(e, n) }) {
             val (e, n) = punto((t.s0 + t.s1) / 2f); val k = SitioColonos.k(e, n); val lejos = SitioColonos.lejos(e, n)
             val y = alturaDelAndador(v.m, t)
@@ -342,6 +259,10 @@ internal object MuroColonos {
             // El canto del tablón, de cinco dedos: lo que da grueso al andador visto de lejos.
             drawPath(poligono(p(t.s0, y, 0.6f), p(t.s1, y, 0.6f), p(t.s1, y - 0.1f, 0.6f), p(t.s0, y - 0.1f, 0.6f)), madera(lerp(C.TABLA, C.TABLA_OSC, 0.4f)))
             if (v.nieve > 0.25f) drawPath(tablon, v.cara(C.NIEVE, V3(0f, 1f, 0f), centro, lejos).copy(alpha = (v.nieve * 0.9f).coerceAtMost(1f)))
+            // El barandal del lado del pueblo: un palo a 0.75 m sobre el tablón, sobre los mismos pies.
+            val baranda = y + 0.75f; val g = (0.04f * k).coerceIn(0.4f, 1.5f)
+            for (s in listOf(t.s0 + 0.2f, t.s1 - 0.2f)) drawLine(madera(C.TABLA_OSC), p(s, baranda, 0.58f), p(s, y, 0.58f), g)
+            drawLine(madera(lerp(C.TABLA, C.PINO, 0.3f)), p(t.s0, baranda, 0.58f), p(t.s1, baranda, 0.58f), g * 1.1f)
         }
         for (s in ESCALERAS) tramos.firstOrNull { s in it.s0..it.s1 }?.let { escalera(v, s, alturaDelAndador(v.m, it)) }
     }
@@ -349,8 +270,11 @@ internal object MuroColonos {
     /** El andador va a 1.3 m; sobre la piedra a medias (que llega al hombro), más bajo. */
     private fun alturaDelAndador(m: Momento, t: Tramo): Float = if (hecho(m, t) == Hecho.PIEDRA && EscenaColonos.muro(m) != Muro.TERMINADO) 0.95f else 1.3f
 
-    /** Dónde se apoyan las escaleras de mano: al norte del hueco y al norte del portón. */
-    private val ESCALERAS = listOf(HUECO1 + 1.3f, PORTON1 + 2.6f)
+    /** Dónde empieza el andador: en el tramo de tablas que sigue a las puertas de coche. */
+    private const val ANDADOR_DESDE = 6.85f
+
+    /** Dónde se apoyan las escaleras de mano: en las tablas del tramo cercano y al norte del portón. */
+    private val ESCALERAS = listOf(7.7f, PORTON1 + 2.6f)
 
     /** Una escalera de mano de palos de sauce, apoyada en el canto del andador, con sus peldaños. */
     private fun DrawScope.escalera(v: VistaColonos, s: Float, y: Float) {
