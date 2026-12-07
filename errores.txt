@@ -1,0 +1,20 @@
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/MainActivity.kt:2255:62 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/MainActivity.kt:2268:90 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Bibliotecas.kt:257:128 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Bibliotecas.kt:267:54 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Bibliotecas.kt:272:94 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Bibliotecas.kt:273:73 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Calendario.kt:96:9 Conflicting declarations:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Calendario.kt:111:9 Conflicting declarations:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Dia.kt:266:44 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/Diarios.kt:162:165 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:41:54 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:42:30 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:42:49 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:42:56 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:42:56 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:42:60 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/vestigium_mei/vestigium_mei/app/src/main/java/io/github/ruddy2003/vestigium/ui/pantallas/NochePasada.kt:43:52 Overload resolution ambiguity between candidates:
+> Task :app:compileReleaseKotlin FAILED
+* What went wrong:
+BUILD FAILED in 9m 43s
