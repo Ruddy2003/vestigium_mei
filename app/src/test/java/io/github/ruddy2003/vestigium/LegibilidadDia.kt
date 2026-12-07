@@ -26,8 +26,11 @@ class LegibilidadDia {
                     if (Estilo.ajeno(lee)) errores += "${t.id} · $k: «$lee» no se lee"
                     if (es != null && !Estilo.ajeno(Estilo.clave(k))) errores += "${t.id} · $k: lleva español sin hacer falta"
                 }
-                val llenar = Estilo.conEspanol(Estilo.seccion("Llenar el día", null).first, "Llenar el día")
-                if (!Regex("[A-Za-zÁÉÍÓÚÑáéíóúñ]").containsMatchIn(llenar)) errores += "${t.id} · Llenar el día: «$llenar»"
+                // Los dos botones grandes de Día: la hoja del día y la de la noche pasada.
+                listOf("Llenar el día", "La noche pasada").forEach { b ->
+                    val boton = Estilo.conEspanol(Estilo.seccion(b, null).first, b)
+                    if (!Regex("[A-Za-zÁÉÍÓÚÑáéíóúñ]").containsMatchIn(boton)) errores += "${t.id} · $b: «$boton»"
+                }
             }
         }
         assertTrue("Claves del día que no se leen:\n" + errores.joinToString("\n"), errores.isEmpty())
