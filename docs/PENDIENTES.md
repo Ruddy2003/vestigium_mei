@@ -210,8 +210,8 @@ El autor pidió repartir lo pendiente, sin las escenas, los cuentos, las bibliot
 | # | Tanda | Estado |
 |---|---|---|
 | 1 | Lo que se guarda, antes del 1 de enero: «con quién», días de uso y gato, YouTube, fechas «solo para mí», visitas quitadas | **Hecha** el 25 nov 2026 en `ccr-3b4fd67f-5vlhkz` (esquema 29, D.201 a D.203): compila (APK 313, sin publicar) y pasan todas las pruebas (capturas 343). Falta pasarla a `main` y probarla en el teléfono. YouTube queda pendiente y la casilla «solo para mí» se descartó |
-| 2 | El paper al día: D.200 y los capítulos del esquema 28 («llamada»), y volver a armar el ensamblado y la versión corta | Pendiente |
-| 3 | La noche en Hoy: el botón grande de la noche y el «cómo estás al despertar» (sección 4, «Lo que queda») | Pendiente |
+| 2 | El paper al día: D.200 y los capítulos del esquema 28 («llamada»), y volver a armar el ensamblado y la versión corta | **Hecha** el 5 dic 2026 en la rama `ccr-e50e410b-nuv2vd` (D.200, capítulos, Apéndice A y el ensamblado con el esquema 28). El ensamblado se vuelve a armar **al terminar todas las tandas** (decisión del autor del 7 dic 2026) |
+| 3 | La noche en Hoy: el botón grande de la noche y el «cómo estás al despertar» (sección 4, «Lo que queda») | Pendiente. Suma las preguntas del diario de sueño (sección 7) |
 | 4 | Privacidad y rescate: la pantalla de rescate, las cartas selladas en el JSON, los reportes en carpetas públicas, qué copia de Drive se restaura, los nulos al leer (H-1-4) | Pendiente |
 | 5 | Accesibilidad: el contorno 3:1 con su prueba, TalkBack en los botones de un signo, el número del ánimo en el Calendario, la oferta de los gastos viejos | Pendiente |
 | 6 | Rendimiento y limpieza: los muebles de Frente y Galia, el lacre, la caché del panel, el formato del dinero, `PiezaLogro`, el halo y las horas; decidir las escalas de Psicodelia y la lámpara genérica | Pendiente |
@@ -224,3 +224,44 @@ Aparte, la lista de lo que solo se prueba en el teléfono, que crece con cada ta
 - Acariciar al gato del cuadro: que no se trabe (escribe la configuración una vez al día).
 - «No estuve aquí» en una visita y, después, agrandar el radio de ese lugar: la visita no vuelve.
 - El reporte para terapia y Análisis → «Ánimo según con quién estás» dicen «registros».
+
+## 7. La auditoría del piloto (7 dic 2026)
+
+El autor auditó, fuera del proyecto, una base de datos real de 40 días (16 oct a 24 nov 2026) y trajo 22 sugerencias. Se revisó cada una contra el código (25 nov) y el autor decidió el 7 dic. **Lo guardado hasta el 31 dic 2026 es piloto:** hasta esa fecha se puede cambiar todo lo que mejore la medición, sin cuidar la comparación con lo de antes.
+
+### Ya existe (no hay que hacer nada)
+- **Avisos al azar dentro de ventanas fijas (7):** el día se parte en tantos tramos como avisos entre `ventana_inicio` y `ventana_fin`, con la hora al azar dentro de cada tramo (`Programador.planDelDia`). La ventana se queda así en el código; el autor la ajusta en la app.
+- **Registros propios aparte de los avisos (9):** `tipo` (`muestreo` o `animo`), `muestreo_valencia` y `latencia_min`. En «con quién» el autor mantiene **todos los registros** (D.201).
+- **Avisos no respondidos (10):** `AvisosDia` guarda vencidos, mostrados y su hora real; falta solo la tabla por aviso (abajo).
+- **Experimentos de semanas alternas (20):** completos; falta que el autor elija los de enero.
+- **Sugerir la etiqueta parecida (16):** el diario ya dice «#x es nueva. ¿Quisiste decir #y?» y la corrige; «Tus temas» une y renombra. No habrá catálogo cerrado. Falta que el autor limpie las del piloto.
+
+### Decidido: se hace antes del 1 de enero
+- **Los avisos caducan a los 60 min (8):** pasada una hora, el aviso se borra y Hoy ya no lo ofrece para contestar; lo que registres después se guarda como registro tuyo (`animo`), no como respuesta al aviso.
+- **Cuestionarios en día fijo (15):** WHO-5 y PSS-4 tocan un día fijo de la semana; UCLA-3, un día fijo del mes; TIPI sigue anual. Se pueden llenar después (si tocaba el domingo, el lunes vale), pero el siguiente vuelve a tocar el domingo, no el lunes. Falta elegir el día.
+- **Spotify sin duplicados (4):** al guardar, la misma canción de la misma app no se guarda otra vez dentro de su duración más un minuto, aunque Android reinicie el servicio. Lo ya guardado se marca o se filtra al exportar.
+- **Una escala de ánimo de varios adjetivos (11):** la versión breve internacional del PANAS (10 adjetivos: 5 positivos y 5 negativos), **una vez al día, en el diario**, no en cada aviso. Antes de programarla: comprobar si hay versión en español validada. No sale en «solo lo básico».
+- **«Solo lo básico» (17):** sustituye al botón «Día difícil» del aviso de la noche (`QuickActivity`, hoy «solo un número»: guarda la valencia y marca `dia_dificil`). Es para los días en que llegas tarde y quieres llenar solo lo mínimo, no para los días difíciles. Por decidir qué lleva (propuesta: valencia, activación y el peor momento en una línea) y si la marca se renombra. La ficha «Fue un día difícil» de la hoja del día (`Dia.dificil`) no cambia.
+- **Preguntas del diario de sueño (14):** en la pantalla de la noche pasada de la tanda 3. Por decidir cuáles (candidatas: hora de acostarte, cuánto tardaste en dormirte, cuántas veces despertaste y cuánto rato, hora de levantarte, qué tan descansado).
+
+### Decidido: no se hace
+- **Zonas horarias del pasado (2):** lo importado de antes de la app se queda con la zona que tiene.
+- **Deslizadores de 0 a 100 (12):** la escala de 1 a 7 está bien.
+- **Rotar preguntas entre avisos (13).**
+
+### Exportación y R (cuando sea; no cambian lo guardado)
+- **Tablas vacías con su encabezado (1)**: hoy salen con 4 bytes.
+- **Horas sin segundos (3)**: normalizarlas al exportar; lo nuevo ya los lleva desde el 6 nov 2026.
+- **`grado_declarado` en `vm_red_nodos.csv` (5)**: hoy `grado` cuenta la co-mención de un día.
+- **Una prueba que falle si una columna exportada no tiene descripción (6)**: la auditoría contó 53.
+- **`vm_avisos.csv`, una fila por aviso (10).**
+- **Columna derivada «calificado después» (18)**: de `ts_valencia`.
+- **Columna `periodo` (19)**: piloto antes del 1 ene 2027.
+- **`vm_mes()` en R (22)**: mes contra mes con los mismos criterios.
+
+### Del autor, sin código
+Elegir los experimentos de enero (20); escribir las hipótesis de los primeros 6 meses y guardar su huella con fecha (21); limpiar las etiquetas del piloto con «Tus temas»; cambiar en la app la ventana de los avisos si quiere.
+
+### Pedidos nuevos del autor (7 dic 2026)
+- **Malestar o dolor en los registros de ánimo:** una escala de malestar físico o dolor en cada registro de ánimo, como la que ya tiene el día (`Dia.dolor`). Campo nuevo opcional.
+- **Intimidad (seguimiento privado):** si hubo eyaculación (sí, no, no sé) y el placer que percibiste en la otra persona (escala de 1 a 5, como `placer`). Campos nuevos opcionales. La duración ya existe (`duracion_min`, en «detalles»).
