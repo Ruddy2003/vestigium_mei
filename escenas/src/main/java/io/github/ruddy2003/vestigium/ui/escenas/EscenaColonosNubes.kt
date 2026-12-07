@@ -40,10 +40,13 @@ internal object NubesColonos {
         if (torre(v, az)) torreDeTormenta(v, az)
     }
 
-    /** Hay torre de tormenta en las tardes de verano: los días nublados y algunos despejados, de las 14 a las 20 (los de tormenta, no: la tormenta ya está encima). */
+    /**
+     * Hay torre de tormenta en las tardes de verano: los días nublados y algunos despejados, de las 14 a las 18:30
+     * (después, la última luz es del tanque y la antena). Los de tormenta, no: la tormenta ya está encima.
+     */
     private fun torre(v: VistaColonos, az: Azar): Boolean {
         val mes = v.m.ficha.dia.substring(5, 7).toInt(); val h = v.m.hora
-        if (mes !in 6..9 || h < 14.0 || h > 20.0 || v.encierro) return false
+        if (mes !in 6..9 || h < 14.0 || h > 18.5 || v.encierro) return false
         return v.clima == Clima.NUBES || (v.clima == Clima.DESPEJADO && az.real() < 0.4f)
     }
 
@@ -56,7 +59,7 @@ internal object NubesColonos {
             val alto = az.real()                                          // 0, junto a la raya; 1, arriba
             val y = H - 8f - 78f * alto * alto - az.entre(0f, 6f)
             val largo = (40f + 160f * alto) * az.entre(0.7f, 1.3f) * estiradas
-            Triple(Offset(az.entre(-60f, ANCHO - 20f), y), largo, (3f + 12f * alto) * az.entre(0.4f, 1.2f) * grosor)
+            Triple(Offset(az.entre(-60f, ANCHO - 20f), y), largo, (3f + 12f * alto) * az.entre(0.6f, 1.2f) * grosor)
         }.sortedByDescending { it.first.y }                               // de la raya (detrás) a lo alto (delante)
         for ((pie, largo, grueso) in lista) nubeLarga(v, pie, largo, grueso, az, carga)
     }
@@ -106,8 +109,8 @@ internal object NubesColonos {
      */
     private fun DrawScope.torreDeTormenta(v: VistaColonos, az: Azar) {
         val l = v.l
-        val w = az.entre(100f, 135f); val x0 = if (az.real() < 0.5f) az.entre(10f, 70f) else az.entre(200f, 260f)
-        val base = H - az.entre(3f, 5f); val alto = az.entre(34f, 46f); val tope = base - alto
+        val w = az.entre(72f, 96f); val x0 = if (az.real() < 0.5f) az.entre(10f, 70f) else az.entre(200f, 260f)
+        val base = H - az.entre(3f, 5f); val alto = az.entre(28f, 38f); val tope = base - alto
         val calido = l.solAltura > -0.1f && l.solAltura < 0.5f
         val luz = lerp(lerp(lerp(l.tono(Color.White), l.solColor, if (calido) 0.4f else 0.08f), l.bajo, 0.35f), l.medio, 0.15f)
         val sombra = lerp(lerp(l.tono(Color(0xFF7A7C92)), l.medio, 0.4f), l.bajo, 0.2f)
@@ -150,7 +153,7 @@ internal object NubesColonos {
                 val largo = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.01f)
                 val nx = dy / largo; val ny = -dx / largo                       // hacia fuera (el borde va contra reloj)
                 val tope = i in 6..8
-                val sale = if (tope) 0.1f else if (i == borde.size - 1) 0.2f else az.entre(0.42f, 0.6f)
+                val sale = if (tope) 0.18f else if (i == borde.size - 1) 0.2f else az.entre(0.42f, 0.6f)
                 val h = largo * sale * 1.33f
                 cubicTo(a.x + dx * 0.1f + nx * h, a.y + dy * 0.1f + ny * h, b.x - dx * 0.1f + nx * h, b.y - dy * 0.1f + ny * h, b.x, b.y)
                 if (!tope) lomos += Offset((a.x + b.x) / 2f + nx * largo * sale * 0.5f, (a.y + b.y) / 2f + ny * largo * sale * 0.5f)
