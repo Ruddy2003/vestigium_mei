@@ -16,7 +16,9 @@ import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos.sobreElSoporte
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.cubicTo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.moveTo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 
@@ -75,7 +77,6 @@ internal object CasaColonos {
 
     fun DrawScope.primerPlano(v: VistaColonos) {
         if (!v.encierro) pieDeLaPared(v)
-        with(EscalonColonos) { sombras(v) }
         with(PuertaColonos) { pared(v); puerta(v); sombraDelAlero(v) }
         with(EscalonColonos) { ropaTendida(v) }
         alero(v)
@@ -181,9 +182,9 @@ internal object CasaColonos {
         for (i in 0 until 7) { val t = -1.6f + i * 0.5f; if (t > ESQUINA) break; drawLine(pinta(C.TABLA_OSC), q(t, ALERO, 0f), q(t, ALERO + 0.08f, VUELO - 0.05f), 2.6f) }
         // El filo de la lámina, ondulado, y lo que se ve de encima: las piedras y el alambre.
         val filo = (0..40).map { i -> val t = -1.8f + (ESQUINA + 1.9f) * i / 40f; q(t, ALERO + 0.1f + (if (i % 2 == 0) 0.025f else 0f), VUELO) }
+        val arriba = v.pintaCerca(V3(0f, 1f, -0.2f), q(0.5f, ALERO + 0.2f, 0.3f)); val cara = v.pintaCerca(NORMAL, q(0.5f, ALERO + 0.2f, 0.3f))
+        for ((t, r) in listOf(-0.9f to 7f, 0.3f to 9f, 0.95f to 6f)) piedraDelAlero(t, r, arriba, cara)
         drawPath(PiezasColonos.linea(filo), pinta(lerp(C.LAMINA, Color.White, 0.2f)), style = Stroke(1.6f))
-        val arriba = v.pintaCerca(V3(0f, 1f, -0.2f), q(0.5f, ALERO + 0.2f, 0.3f))
-        for ((t, r) in listOf(-0.9f to 7f, 0.3f to 9f, 0.95f to 6f)) { val c = q(t, ALERO + 0.18f, VUELO - 0.08f); drawOval(arriba(C.PIEDRA), c + Offset(-r, -r * 0.6f), Size(r * 2f, r * 0.9f)) }
         drawPath(PiezasColonos.alambre(q(-1.8f, ALERO + 0.2f, VUELO - 0.1f), q(ESQUINA, ALERO + 0.2f, VUELO - 0.1f), 6f), pinta(C.NEGRA).copy(alpha = 0.7f), style = Stroke(0.6f))
         // El canal: media caña de lámina bajo el filo, y el bajante por la esquina hasta la cubeta.
         val canal = listOf(q(-1.8f, ALERO - 0.02f, VUELO + 0.05f), q(ESQUINA + 0.05f, ALERO - 0.12f, VUELO + 0.05f))
@@ -205,6 +206,27 @@ internal object CasaColonos {
             val labio = filo.map { it + Offset(0f, -1.5f) }
             drawPath(PiezasColonos.linea(labio), v.caraCerca(C.NIEVE, V3(0f, 1f, 0f), q(0.5f, ALERO, VUELO)).copy(alpha = (0.4f + 0.6f * v.nieve).coerceAtMost(1f)), style = Stroke(3.5f + 4f * v.nieve, cap = StrokeCap.Round))
         }
+    }
+
+    /**
+     * Una piedra de las que sujetan la lámina contra el viento. Desde abajo solo asoma su lomo por encima del filo, sentado
+     * en él (el filo se pinta después y le tapa el pie): arriba, la cara de la luz; abajo, la cara de sombra que mira a
+     * quien ve; y, pegada al filo, la raya oscura donde asienta.
+     */
+    private fun DrawScope.piedraDelAlero(t: Float, r: Float, arriba: (Color) -> Color, cara: (Color) -> Color) {
+        val c = q(t, ALERO + 0.11f, VUELO); val d = (q(t + 0.2f, ALERO + 0.11f, VUELO) - c).let { it / it.getDistance() }
+        val n = Offset(d.y, -d.x).let { if (it.y > 0f) -it else it }; val h = r * 0.7f
+        val a = c - d * r; val b = c + d * (r * 0.85f)
+        val lomo = Path().apply {
+            moveTo(a.x, a.y + 1f)
+            cubicTo(a + n * (h * 0.75f), c - d * (r * 0.55f) + n * (h * 1.08f), c - d * (r * 0.05f) + n * h)
+            cubicTo(c + d * (r * 0.45f) + n * (h * 0.95f), b + n * (h * 0.6f), b + Offset(0f, 1f))
+            close()
+        }
+        drawPath(lomo, Brush.linearGradient(listOf(arriba(lerp(C.PIEDRA, C.CAL, 0.2f)), cara(C.PIEDRA), cara(lerp(C.PIEDRA, C.NEGRA, 0.45f))), c + n * h, c))
+        drawPath(Path().apply { moveTo(c - d * (r * 0.6f) + n * (h * 0.78f)); cubicTo(c - d * (r * 0.3f) + n * (h * 0.98f), c + d * (r * 0.1f) + n * (h * 0.98f), c + d * (r * 0.35f) + n * (h * 0.85f)) },
+            arriba(lerp(C.PIEDRA, C.CAL, 0.55f)).copy(alpha = 0.7f), style = Stroke(0.8f, cap = StrokeCap.Round))
+        drawLine(cara(lerp(C.PIEDRA, C.NEGRA, 0.7f)).copy(alpha = 0.8f), a + d * (r * 0.1f) + n * 0.6f, b - d * (r * 0.1f) + n * 0.6f, 1.4f, StrokeCap.Round)
     }
 
     /** La ristra de mazorcas colgada del alero: las mejores, trenzadas, para la semilla. */
@@ -230,6 +252,10 @@ internal object CasaColonos {
         drawPath(poligono(tapa), arriba(C.TABLA))
         drawPath(poligono(q(0.15f, 0.241f, 0.08f), q(0.6f, 0.241f, 0.08f), q(0.6f, 0.241f, 0.42f), q(0.15f, 0.241f, 0.42f)), arriba(lerp(C.TABLA, C.PINO, 0.35f)).copy(alpha = 0.6f))
         for (o in listOf(0.16f, 0.32f)) drawLine(arriba(C.TABLA_OSC).copy(alpha = 0.6f), q(-0.1f, 0.24f, o), q(0.9f, 0.24f, o), 0.6f)
+        // Junto a la pared, bajo el alero, el tablón ve menos cielo: una sombra blanda que se va hacia el canto. Contra ella se
+        // lee el gato de espaldas a mediodía (arena sobre tablas claras).
+        val junto = arriba(lerp(C.TABLA_OSC, C.NEGRA, 0.45f))
+        for (i in 0 until 12) { val o0 = 0.04f * i; val f = 1f - (i + 0.5f) / 12f; drawPath(poligono(q(-0.1f, 0.241f, o0), q(0.9f, 0.241f, o0), q(0.9f, 0.241f, o0 + 0.04f), q(-0.1f, 0.241f, o0 + 0.04f)), junto.copy(alpha = 0.6f * f)) }
         if (v.nieve > 0.15f) drawPath(poligono(tapa.map { it + Offset(0f, -2f * v.nieve) }), arriba(C.NIEVE).copy(alpha = (0.4f + 0.6f * v.nieve).coerceAtMost(1f)))
     }
 
@@ -244,7 +270,7 @@ internal object CasaColonos {
         if (!v.encierro) {
             lenaDeSauce(v)
             if (!fuera(v)) { silla(v); cubeta(v) }
-            escoba(v)
+            if (hayEscoba(v)) escoba(v)
             if (HorasColonos.botas(v.m) && !fuera(v)) botas(v)
             if (ObjetosColonos.elCuadroPinta(v.m, "lata")) lata(v)
             piedraDeClavos(v)
@@ -311,6 +337,12 @@ internal object CasaColonos {
         drawOval(if (llueve) lerp(v.l.medio, Color.White, 0.2f) else pinta(C.LAMINA_OSC), Offset(pie.x - w / 2f, pie.y - h - 0.05f * kk), Size(w, 0.1f * kk))
         drawLine(pinta(C.NEGRA), pie + Offset(-w / 2f, -h), pie + Offset(0f, -h - 0.15f * kk), 0.5f)
     }
+
+    /**
+     * Si la escoba está en su sitio: los días de la azada y de la escopeta se aparta, porque ellas se recuestan en la lámina
+     * justo donde va (la azada le hacía una V y la escopeta la tapaba); con el filtro, que va en el suelo, se queda.
+     */
+    fun hayEscoba(v: VistaColonos): Boolean = !ObjetosColonos.hoyEs(v.m, "azada") && !ObjetosColonos.hoyEs(v.m, "escopeta")
 
     /** La escoba de ramas, recostada junto a la puerta. */
     private fun DrawScope.escoba(v: VistaColonos) {

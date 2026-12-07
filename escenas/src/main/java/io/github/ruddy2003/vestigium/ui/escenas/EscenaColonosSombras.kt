@@ -82,7 +82,7 @@ internal object SombrasColonos {
 
     /**
      * Lo que echa sombra larga en el suelo del pueblo con el sol [sol], el de la pasada [i]: el muro (por la mañana), las
-     * casas, el poste y la antena. Los palos van siempre con el sol de la hora y más cortos en cada pasada: cinco soles
+     * casas, el poste y la antena; y lo cercano de la puerta de Ruth ([EscalonColonos.formas]). Los palos van siempre con el sol de la hora y más cortos en cada pasada: cinco soles
      * corridos abrirían su sombra en cinco rayas sueltas (las «cuñas de vidrio»); así se oscurece al pie y se deshace
      * hacia la punta, como la de un palo delgado con el sol bajo.
      */
@@ -92,11 +92,13 @@ internal object SombrasColonos {
         val largo = LARGOS[i.coerceIn(0, LARGOS.lastIndex)]
         add(puntosDePalo(SitioColonos.POSTE.x, SitioColonos.POSTE.z, SitioColonos.POSTE_ALTO * largo, 0.12f, v.sol))
         add(puntosDePalo(SitioColonos.ANTENA.x, SitioColonos.ANTENA.z, SitioColonos.ANTENA_ALTO * largo, 0.08f, v.sol))
+        addAll(EscalonColonos.formas(v, sol, largo))
     }
 
     /**
      * Las sombras largas en el suelo del pueblo, en una sola capa: la del muro (larga por la mañana, hacia quien mira), las
-     * de las casas, el poste y la antena. Con la luna, cortas y azules. Donde ya llegó la sombra de la tarde no se suman.
+     * de las casas, el poste y la antena, y las de lo cercano (el escalón, la leña, la silla, la cubeta, el costal, la
+     * escoba). Con la luna, cortas y azules. Donde ya llegó la sombra de la tarde no se suman.
      */
     fun DrawScope.sombrasLargas(v: VistaColonos) {
         if (v.r.fuerza <= 0.03f || v.encierro) return

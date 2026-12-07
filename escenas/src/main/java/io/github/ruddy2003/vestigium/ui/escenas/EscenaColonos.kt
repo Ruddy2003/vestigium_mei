@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
 import io.github.ruddy2003.vestigium.vidas.Clima
 import io.github.ruddy2003.vestigium.vidas.FichaDelDia
 import java.time.LocalDate
@@ -453,7 +454,9 @@ internal object EscenaColonos : EscenaVida {
     /**
      * La luz del gato donde pisa, pareja ([CuadroLab.luzPareja], como en Tierras Antiguas): el matiz del cuadro en su
      * sitio, más frío en la sombra grande; le da de lado el sol o la luna y, de noche, la bombilla de la plaza, lejos, solo
-     * un filo cálido **[Diseño propio]**.
+     * un filo cálido. **La fogata** le llega según lo lejos que esté de ella ([lumbreDeLaFogata]): del lado del fuego, el filo
+     * cálido y más contraste y, ya dentro de su luz, su calor en el pelo; y, lejos de toda lumbre, **el azul de la noche**
+     * (no el pardo gris) **[Diseño propio]**.
      */
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val l = luces(m); val sol = LuzColonos.sol(m, l); val r = sol.rayo
@@ -462,8 +465,38 @@ internal object EscenaColonos : EscenaVida {
         val aqui = lerp(blanco, Color(blanco.red * frio.red, blanco.green * frio.green, blanco.blue * frio.blue), 0.8f * k)
         val astro = (r.fuerza * (1f - k) / 0.6f).coerceIn(0f, 1f)
         val bombilla = if (HorasColonos.Bombilla.PLAZA in HorasColonos.bombillas(m)) 0.35f * l.noche else 0f
-        val filo = lerp(lerp(Color(0xFFFFF0D8), ColorColonos.LUNA, l.noche), ColorColonos.BOMBILLA, (bombilla / (bombilla + 0.4f * astro + 0.01f)).coerceIn(0f, 0.6f))
-        return CuadroLab.luzPareja(aqui, l.noche, filo, r.lat, maxOf(astro, bombilla), lerp(r.color, ColorColonos.NEGRA, 0.2f))
+        val lumbre = lumbreDeLaFogata(m, en, l.noche)
+        val calida = bombilla + lumbre; val dela = (calida / (calida + 0.4f * astro + 0.01f)).coerceIn(0f, 0.6f)
+        val tibio = lerp(ColorColonos.BOMBILLA, ColorColonos.LUMBRE, (lumbre / (calida + 0.001f)).coerceIn(0f, 1f))
+        val filo = lerp(lerp(Color(0xFFFFF0D8), ColorColonos.LUNA, l.noche), tibio, dela)
+        val lat = if (lumbre > 0.5f * maxOf(astro, bombilla)) (if (SitioColonos.FOGATA_EN.x >= en.x) 1f else -1f) else r.lat
+        val pareja = CuadroLab.luzPareja(aqui, l.noche, filo, lat, maxOf(astro, bombilla, lumbre), lerp(r.color, ColorColonos.NEGRA, 0.2f))
+        val w = (lumbre / 0.45f).coerceIn(0f, 1f); val azul = 0.65f * l.noche * (1f - w)
+        if (azul < 0.02f && w < 0.02f) return pareja
+        val q = pareja.rayo
+        val rayo = Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, q.fuerza, q.color, (q.contraste + 0.15f * w).coerceAtMost(1f))
+        val calor = lerp(Color.White, ColorColonos.LUMBRE, 0.6f)
+        return LuzGato(rayo, pareja.noche, lerp(pareja.brillo, lerp(ColorColonos.LUMBRE, Color.White, 0.4f), w)) { c ->
+            pareja.tono(c).let { t ->
+                // El azul de la noche, con la misma luz (sin oscurecerlo): el pelo pierde el pardo y se va al azul de la luna.
+                val y = 0.3f * t.red + 0.59f * t.green + 0.11f * t.blue
+                lerp(t, Color(minOf(1f, y * 0.8f), minOf(1f, y * 0.98f), minOf(1f, y * 1.25f), t.alpha), azul)
+            }.let { t -> lerp(t, Color(minOf(1f, t.red * 1.18f), t.green * calor.green * 1.06f, t.blue * calor.blue, t.alpha), 0.3f * ((w - 0.4f) / 0.6f).coerceIn(0f, 1f)) }
+        }
+    }
+
+    /**
+     * Cuánto le llega al gato en [en] la lumbre de la fogata, de 0 a 1: la misma luz que la fogata echa en la tierra de la
+     * plaza ([PlazaColonos], su resplandor: un círculo de 4.5 m por su fuerza, que se apaga de la mitad a la orilla), así que
+     * el gato es tan cálido como el suelo que pisa; su fuerza ([HorasColonos.fogata]: grande, llamas, brasas), por lo oscuro
+     * de la noche **[Diseño propio]**.
+     */
+    private fun lumbreDeLaFogata(m: Momento, en: Offset, noche: Float): Float {
+        val fuerza = when (HorasColonos.fogata(m)) { HorasColonos.Fogata.GRANDE -> 1f; HorasColonos.Fogata.LLAMAS -> 0.75f; HorasColonos.Fogata.BRASAS -> 0.55f; else -> 0f }
+        if (fuerza <= 0f || noche <= 0.05f) return 0f
+        val radio = 4.5f * SitioColonos.k(SitioColonos.FOGATA.x, SitioColonos.FOGATA.z) * (0.6f + 0.4f * fuerza)
+        val t = (en - SitioColonos.FOGATA_EN).getDistance() / radio
+        return fuerza * noche * (2f - 2f * t).coerceIn(0f, 1f)
     }
 
     /** Lo plantado en el suelo del gato: el saco de sal o la caja del día, delante del escalón. */

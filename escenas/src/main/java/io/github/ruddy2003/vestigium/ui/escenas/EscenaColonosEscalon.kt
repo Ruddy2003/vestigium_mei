@@ -1,21 +1,17 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.cubicTo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.lineTo
@@ -26,61 +22,61 @@ import io.github.ruddy2003.vestigium.vidas.Clima
 
 /**
  * El escalón de alguien que trabaja (`revision_1_colonos.md`, punto 2): **las sombras de lo cercano con la forma de lo
- * que las da** (el tablón, la leña, la silla con sus patas y su respaldo, la cubeta, el costal, la escoba) y el borde
- * blando; **el martillo** en la piedra de los clavos; **la canasta de sauce** con mazorcas, cortada por el borde de abajo;
- * y **la ropa tendida** de la esquina de Ruth al poste de la campana, que cruza la plaza.
+ * que las da** (el tablón, la leña, la silla con sus patas y su respaldo, la cubeta, el costal, la escoba), que se pintan
+ * con las sombras largas, en una sola pasada; **el martillo** en la piedra de los clavos; **la canasta de sauce** con
+ * mazorcas, cortada por el borde de abajo; y **la ropa tendida** de la esquina de Ruth al poste de la campana, que cruza
+ * la plaza.
  */
 internal object EscalonColonos {
     private val C = ColorColonos
 
-    /** Una sombra dentro de la capa: el relleno y dos orillas más claras, para que el borde sea blando y no de regla. */
-    private fun DrawScope.blanda(forma: Path, c: Color) {
-        drawPath(forma, c.copy(alpha = 0.14f), style = Stroke(3.4f, join = StrokeJoin.Round))
-        drawPath(forma, c.copy(alpha = 0.3f), style = Stroke(1.8f, join = StrokeJoin.Round))
-        drawPath(forma, c)
-    }
-
-    /** La sombra de unos puntos del mundo (este, norte, alto), empujados por el sol hasta el suelo [g]: su envolvente. */
-    private fun sombraDe(puntos: List<Triple<Float, Float, Float>>, sol: LuzColonos.Sol, g: Float): Path {
-        val c = sol.corre
-        val suelo = puntos.map { (e, n, y) -> Offset(e + c.x * y, n + c.y * y) }
-        return poligono(envolvente(suelo).map { SitioColonos.p(it.x, g, it.y) })
-    }
-
-    /** Las sombras de lo cercano, en una capa. */
-    fun DrawScope.sombras(v: VistaColonos) {
-        if (v.encierro || v.sol.luna && v.r.fuerza < 0.1f) return
-        val sol = v.sol
-        capaSombra(v.r, (1f - v.sombraEn(Offset(200f, 255f))).coerceIn(0f, 1f) * 0.85f) { c ->
-            clipPath(Path().apply { addRect(Rect(0f, 195f, 400f, ALTO + 5f)) }) {
-                blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(0.4f, 0.24f, 0.95f, 0.48f, 0.24f), sol, 0.02f), c)     // el tablón del escalón
-                blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(1.95f, 0.3f, 0.7f, 0.42f, 0.42f), sol, 0.02f), c)      // la leña
-                if (!CasaColonos.fuera(v)) {
-                    blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(1.45f, 0.38f, 0.28f, 0.28f, 0.32f), sol, 0f), c)   // la cubeta
-                    silla(sol, c)
-                    val costal = CasaColonos.alSuelo(304f, 263f)
-                    blanda(LuzColonos.sombraDeCaja(Caja(costal.x, costal.y, 0.3f, 0.26f, 0.3f, 20f, 0f), sol, 0f), c)
-                }
-                val esc = CasaColonos.mundo(0.9f, 0.3f); blanda(LuzColonos.sombraDePalo(esc.x, esc.y, 1.3f, 0.025f, sol), c)
-                if (Senal.SACO_DE_SAL in v.senales || Senal.CAJA_EN_EL_ESCALON in v.senales) {
-                    val b = CasaColonos.alSuelo(CasaColonos.BULTO_DEL_DIA.x, CasaColonos.BULTO_DEL_DIA.y)
-                    blanda(LuzColonos.sombraDeCaja(Caja(b.x, b.y, 0.4f, 0.3f, 0.35f, 20f, 0f), sol, 0f), c)
-                }
-            }
+    /**
+     * Las sombras de lo cercano, con la forma de lo que las da, como puntos del lienzo. No tienen capa propia: van con las
+     * sombras largas, en su misma capa y en el mismo camino ([SombrasColonos.sombrasLargas]), así que donde se pisan con la
+     * del muro de la mañana o con la que sube por la tarde se pintan una sola vez y el borde blando les sale de los cinco
+     * soles. [sol] es el de la pasada; los palos van con el de la hora, [largo] veces más cortos (como el poste).
+     */
+    fun formas(v: VistaColonos, sol: LuzColonos.Sol, largo: Float): List<List<Offset>> = buildList {
+        if (v.encierro || v.sol.luna && v.r.fuerza < 0.1f) return@buildList
+        val hora = v.sol
+        add(SombrasColonos.puntosDeCaja(CasaColonos.caja(0.4f, 0.24f, 0.95f, 0.48f, 0.24f), sol, 0.02f))     // el tablón del escalón
+        add(SombrasColonos.puntosDeCaja(CasaColonos.caja(1.95f, 0.3f, 0.7f, 0.42f, 0.42f), sol, 0.02f))      // la leña
+        if (!CasaColonos.fuera(v)) {
+            add(SombrasColonos.puntosDeCaja(CasaColonos.caja(1.45f, 0.38f, 0.28f, 0.28f, 0.32f), sol, 0f))   // la cubeta
+            addAll(silla(sol, hora, largo))
+            add(costal(sol))
+        }
+        if (CasaColonos.hayEscoba(v)) { val esc = CasaColonos.mundo(0.9f, 0.3f); add(SombrasColonos.puntosDePalo(esc.x, esc.y, 1.3f * largo, 0.025f, hora)) }   // la escoba
+        if (Senal.SACO_DE_SAL in v.senales || Senal.CAJA_EN_EL_ESCALON in v.senales) {
+            val b = CasaColonos.alSuelo(CasaColonos.BULTO_DEL_DIA.x, CasaColonos.BULTO_DEL_DIA.y)
+            add(SombrasColonos.puntosDeCaja(Caja(b.x, b.y, 0.4f, 0.3f, 0.35f, 20f, 0f), sol, 0f))
         }
     }
 
+    /** La sombra de unos puntos del mundo (este, norte, alto), empujados por el sol hasta el suelo [g]: su envolvente. */
+    private fun sombraDe(puntos: List<Triple<Float, Float, Float>>, sol: LuzColonos.Sol, g: Float): List<Offset> {
+        val c = sol.corre
+        val suelo = puntos.map { (e, n, y) -> Offset(e + c.x * y, n + c.y * y) }
+        return envolvente(suelo).map { SitioColonos.p(it.x, g, it.y) }
+    }
+
+    /** La sombra del costal, donde está (recostado en el primer palo de la cerca): redonda, de su panza a su boca atada. */
+    private fun costal(sol: LuzColonos.Sol): List<Offset> {
+        val w = MilpaColonos.w(MilpaColonos.DESDE - 0.12f, -0.3f)
+        val anillos = listOf(Triple(0.21f, 0.15f, 0.02f), Triple(0.19f, 0.14f, 0.17f), Triple(0.09f, 0.07f, 0.3f))
+        val puntos = anillos.flatMap { (a, b, y) -> (0 until 12).map { i -> val t = i / 12f * 6.2832f; Triple(w.x + a * kotlin.math.cos(t), w.y + b * kotlin.math.sin(t), y) } }
+        return sombraDe(puntos, sol, SitioColonos.suelo(w.x, w.y))
+    }
+
     /** La sombra de la silla coja: cuatro patas, el asiento y el respaldo con la manta, cada uno con su forma. */
-    private fun DrawScope.silla(sol: LuzColonos.Sol, c: Color) {
+    private fun silla(sol: LuzColonos.Sol, hora: LuzColonos.Sol, largo: Float): List<List<Offset>> = buildList {
         val w = CasaColonos.mundo(2.0f, 0.9f); val g = SitioColonos.suelo(w.x, w.y)
         val u = CasaColonos.U; val o = Offset(u.y, -u.x)
         fun en(a: Float, b: Float) = w + u * a + o * b
-        for ((a, b) in listOf(-0.2f to -0.17f, 0.2f to -0.17f, -0.2f to 0.17f, 0.2f to 0.17f)) { val q = en(a, b); blanda(LuzColonos.sombraDePalo(q.x, q.y, 0.45f, 0.02f, sol), c) }
-        val asiento = listOf(-0.22f to -0.19f, 0.22f to -0.19f, 0.22f to 0.19f, -0.22f to 0.19f).map { (a, b) -> val q = en(a, b); Triple(q.x, q.y, 0.45f) }
-        blanda(sombraDe(asiento, sol, g), c)
-        val respaldo = listOf(-0.2f to 0.62f, 0.2f to 0.62f, 0.2f to 0.95f, -0.2f to 0.95f).map { (a, y) -> val q = en(a, -0.18f); Triple(q.x, q.y, y) }
-        blanda(sombraDe(respaldo, sol, g), c)
-        for (a in listOf(-0.19f, 0.19f)) { val q = en(a, -0.18f); blanda(LuzColonos.sombraDePalo(q.x, q.y, 0.95f, 0.022f, sol), c) }
+        for ((a, b) in listOf(-0.2f to -0.17f, 0.2f to -0.17f, -0.2f to 0.17f, 0.2f to 0.17f)) { val q = en(a, b); add(SombrasColonos.puntosDePalo(q.x, q.y, 0.45f * largo, 0.02f, hora)) }
+        add(sombraDe(listOf(-0.22f to -0.19f, 0.22f to -0.19f, 0.22f to 0.19f, -0.22f to 0.19f).map { (a, b) -> val q = en(a, b); Triple(q.x, q.y, 0.45f) }, sol, g))
+        add(sombraDe(listOf(-0.2f to 0.62f, 0.2f to 0.62f, 0.2f to 0.95f, -0.2f to 0.95f).map { (a, y) -> val q = en(a, -0.18f); Triple(q.x, q.y, y) }, sol, g))
+        for (a in listOf(-0.19f, 0.19f)) { val q = en(a, -0.18f); add(SombrasColonos.puntosDePalo(q.x, q.y, 0.95f * largo, 0.022f, hora)) }
     }
 
     /** El martillo de enderezar clavos, echado en la piedra: el mango de madera y la cabeza de hierro. */

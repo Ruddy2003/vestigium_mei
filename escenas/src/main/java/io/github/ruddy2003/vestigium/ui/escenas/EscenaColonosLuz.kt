@@ -290,12 +290,6 @@ internal object LuzColonos {
 
     // ---------------------------------------------------------------- Los dibujos
 
-    /** La sombra de una caja en el suelo: la envolvente de su pie y de sus esquinas de arriba empujadas por el sol; [margen], lo que vuela el alero. */
-    fun sombraDeCaja(caja: Caja, sol: Sol, margen: Float = 0.2f): Path = poligono(SombrasColonos.puntosDeCaja(caja, sol, margen))
-
-    /** La sombra de un palo de [alto] metros en (e, n), de [grueso] metros. */
-    fun sombraDePalo(e: Float, n: Float, alto: Float, grueso: Float, sol: Sol): Path = poligono(SombrasColonos.puntosDePalo(e, n, alto, grueso, sol))
-
     /**
      * Las nubes del día sobre el llano, el muro y los techos: sus sombras (manchas blandas que corren con la hora), en una
      * capa; con nubes, rotos de sol que caminan por el llano.
