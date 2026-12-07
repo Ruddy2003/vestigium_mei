@@ -229,7 +229,7 @@ fun escenaDe(tema: TemaId): EscenaVida? = when (tema) {
     TemaId.CUEVA -> EscenaCueva
     TemaId.BASICO -> null           // Básico: sin cuadro
     TemaId.FRENTE -> null           // lote 10: su cuadro va después de S19
-    TemaId.ARCONTES -> null         // lote 10: su cuadro va después de S19
+    TemaId.ARCONTES -> EscenaArcontes
     TemaId.GALIA -> null            // lote 10: su cuadro va después de S19
     TemaId.NOUVEAU -> null          // lote 10: su cuadro va después de S19
     TemaId.PSICODELIA -> null       // lote 10: su cuadro va después de S19

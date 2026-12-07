@@ -122,8 +122,8 @@ class CoberturaTemas {
         /** El único tema que todavía no tiene su cuadro de Hoy: Helénico lo tiene desde la tanda P4a; Gótico y Ciudad neón, desde la P4b; Romano y Al-Ándalus, desde la S1; Pirata, desde la S2; Espacio y Distopía, desde la S3; Horror cósmico y Ciudad verde, desde la S4; Roma, desde la S5; Scriptorium, desde la S6; Renacimiento, desde la S6; Ruta de la Seda, desde la S7; Revolución francesa, desde la S8; Vapor victoriano, desde la S8; Mesoamérica, desde la S9; Egipto, desde la S9; Prehistoria, desde la S10; Templario y Japón Edo, desde la S11; Mongol, desde la S12; Botánico, desde la S13 (sus dos cuadros siguen en revisión, pero ya tiene escena, banderita y gato); Napoleónico, desde la S14 (la retirada y el vivac); Art déco y Soviético, desde la S15 (el club y la cocina); Abismo, desde la S16 (el barco y el muelle); Refugio, desde la S17 (la sala de bombas); Laboratorio, desde la S17 (el laboratorio y el centro del Claustro); Orden, desde la S18 (Peñaseca); Tierras Antiguas, desde la S18 (la posada del Cuerno); queda Colonos (S19); los cinco temas nuevos del lote 10 van aparte, en [SIN_CUADRO_LOTE10]. */
         private val SIN_CUADRO = setOf("colonos")
 
-        /** Los temas nuevos del lote 10 (`docs/diseno/PLAN_TEMAS.md`): sus cuadros van después de la tanda S19. */
-        private val SIN_CUADRO_LOTE10 = setOf("frente", "arcontes", "galia", "nouveau", "psicodelia")
+        /** Los temas nuevos del lote 10 (`docs/diseno/PLAN_TEMAS.md`): sus cuadros van después de la tanda S19; Arcontes, desde la S20. */
+        private val SIN_CUADRO_LOTE10 = setOf("frente", "galia", "nouveau", "psicodelia")
 
         /**
          * Lo que falta hoy, por superficie. Del plan de diseño no falta nada desde el lote 9. Lo que queda es del plan de
