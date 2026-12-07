@@ -377,9 +377,11 @@ internal object PuebloColonos {
         drawPath(PiezasColonos.linea(izq), metal, style = Stroke(0.6f))
         drawPath(PiezasColonos.linea(der), luz, style = Stroke(0.5f))
         for (i in 0 until 12) drawLine(metal.copy(alpha = 0.8f), izq[i], der[i + 1], 0.3f)
-        // Los brazos de arriba (dos, de distinto largo) y la punta.
-        for ((y, ancho) in listOf(alto - 0.3f to 1.4f, alto - 1.6f to 0.9f)) drawLine(metal, q(y, -ancho), q(y, ancho), 0.55f)
-        drawLine(metal, q(alto - 0.3f), q(alto + 0.5f), 0.4f)
+        // Arriba, lo que es de radio y no puede leerse como otra cosa: el dipolo en V abierto y, más abajo, la antena de
+        // peine, de un solo lado (el brazo con sus cuatro varillas), nunca dos brazos parejos que crucen el mástil.
+        for (lado in listOf(-1f, 1f)) drawLine(metal, q(alto - 0.35f), q(alto + 0.7f, lado * 1.05f), 0.45f)
+        drawLine(metal, q(alto - 1.4f, -0.15f), q(alto - 1.4f, 1.7f), 0.5f)
+        for (d in listOf(0.3f, 0.75f, 1.2f, 1.62f)) drawLine(metal, q(alto - 1.4f - 0.28f, d), q(alto - 1.4f + 0.28f, d), 0.4f)
     }
 
     /** El tubo del generador: un caño de escape que sube del cuarto de atrás y se dobla arriba. */

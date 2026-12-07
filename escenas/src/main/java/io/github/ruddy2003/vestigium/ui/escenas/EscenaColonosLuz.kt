@@ -371,8 +371,12 @@ internal object LuzColonos {
     }
 
     private fun DrawScope.manchaDeNube(s: Mancha, az: Azar, c: Color) {
-        drawPath(TrazosValle.blando(s.c, s.rx, s.ry, az, 12, 0.22f), c)
-        drawPath(TrazosValle.blando(s.c + Offset(s.rx * 0.45f, -s.ry * 0.2f), s.rx * 0.5f, s.ry * 0.7f, az, 9, 0.22f), c)
+        // Blanda de verdad: sin filo (un filo duro en el suelo se lee como un charco o un hoyo).
+        for ((centro, rx, ry) in listOf(Triple(s.c, s.rx, s.ry), Triple(s.c + Offset(s.rx * az.entre(0.3f, 0.55f), -s.ry * 0.2f), s.rx * 0.55f, s.ry * 0.75f))) {
+            withTransform({ scale(1f, ry / rx, centro) }) {
+                drawCircle(Brush.radialGradient(0f to c, 0.55f to c, 1f to c.copy(alpha = 0f), center = centro, radius = rx), rx, centro)
+            }
+        }
     }
 
     /** Una mancha blanda con su color (para la luz que se suma). */

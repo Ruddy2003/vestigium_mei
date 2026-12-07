@@ -57,7 +57,8 @@ internal object LlanoColonos {
      */
     private fun DrawScope.tornado(v: VistaColonos) {
         val h = v.m.hora
-        drawRect(Brush.horizontalGradient(0f to Color(0xFF5A7056).copy(alpha = 0.55f), 0.45f to Color(0xFF6A5A78).copy(alpha = 0.3f), 1f to Color.Transparent, startX = 60f, endX = 260f), Offset(60f, 0f), Size(200f, H))
+        // El moretón del cielo del norte: una mancha ancha y blanda, sin bordes.
+        drawRect(Brush.radialGradient(0f to Color(0xFF5A7056).copy(alpha = 0.5f), 0.5f to Color(0xFF6A5A78).copy(alpha = 0.26f), 1f to Color.Transparent, center = Offset(105f, 45f), radius = 170f), Offset(0f, 0f), Size(ANCHO, H))
         if (h < 11.0 || h > 17.0) return
         val c = v.l.tono(Color(0xFF2E2A2E))
         val embudo = Path().apply {
@@ -66,15 +67,21 @@ internal object LlanoColonos {
         }
         drawPath(embudo, c.copy(alpha = 0.85f))
         mancha(Offset(112f, H), 10f, 2.5f, v.l.tono(C.TIERRA), 0.7f)               // el polvo que levanta al tocar
-        drawRect(c.copy(alpha = 0.5f), Offset(50f, 30f), Size(120f, 10f))
+        // La base de la nube de donde cuelga: oscura y blanda.
+        drawOval(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c.copy(alpha = 0.2f), Color.Transparent), center = Offset(108f, 36f), radius = 70f), Offset(38f, 22f), Size(140f, 28f))
     }
 
     /** Las cortinas de lluvia que cuelgan de la tormenta sobre el llano, lejos («los rayos bajan al llano lejos, de tres en tres»). */
     private fun DrawScope.cortinas(v: VistaColonos) {
         val az = v.m.azar("cortinas"); val c = v.l.tono(Color(0xFF6A6E7C))
+        // Cada cortina, de rayas inclinadas que empiezan a distinta altura: sin bordes duros.
         repeat(3) {
-            val x = az.entre(100f, 360f); val w = az.entre(20f, 50f)
-            drawRect(Brush.verticalGradient(listOf(c.copy(alpha = 0f), c.copy(alpha = 0.35f), c.copy(alpha = 0.1f)), 50f, H + 2f), Offset(x, 50f), Size(w, H - 48f))
+            val x = az.entre(100f, 360f); val w = az.entre(20f, 50f); val inclina = az.entre(-6f, 6f)
+            repeat(22) {
+                val u = az.real(); val cx = x + w * u; val borde = 1f - kotlin.math.abs(u - 0.5f) * 2f
+                val arriba = Offset(cx, az.entre(48f, 70f)); val abajo = Offset(cx + inclina, H + 1f)
+                drawLine(Brush.verticalGradient(listOf(c.copy(alpha = 0f), c.copy(alpha = 0.16f * borde), c.copy(alpha = 0.06f * borde)), arriba.y, abajo.y), arriba, abajo, az.entre(1.2f, 2.6f))
+            }
         }
     }
 
