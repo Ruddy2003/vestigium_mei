@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,6 +47,7 @@ internal object PlazaColonos {
         fogata(v)
         if (Senal.SILLAS_EN_CORRO in v.senales) sillas(v)
         if (Senal.CANASTAS_DE_ELOTES in v.senales) canastas(v)
+        if (Senal.COSTALES_DE_MAIZ in v.senales) costales(v)
         with(AnimalesColonos) { animales(v) }
         poste(v)
         if (Senal.MANTAS_DE_COLORES in v.senales) mantas(v)
@@ -241,6 +243,33 @@ internal object PlazaColonos {
             for (i in 0 until 3) drawLine(pinta(lerp(C.ESPIGA, C.TABLA, 0.7f)), pie + Offset(-w * 0.45f, -h * (0.25f + 0.25f * i)), pie + Offset(w * 0.45f, -h * (0.25f + 0.25f * i)), 0.3f)
             for (i in 0 until 4) { val x = -w * 0.35f + w * 0.23f * i; drawOval(pinta(if (i % 2 == 0) C.MAIZ else lerp(C.MAIZ, C.ESPIGA, 0.5f)), pie + Offset(x, -h - 0.12f * kk), Size(0.2f * kk, 0.14f * kk)) }
         }
+    }
+
+    /** Los costales de la cosecha, de pie en fila a la puerta de la troje abierta (los días de la cosecha). */
+    private fun DrawScope.costales(v: VistaColonos) {
+        val az = v.m.azar("costales")
+        for (i in 0 until 5) {
+            val sitio = SitioColonos.mundo(2.6f + 0.42f * i + az.entre(-0.08f, 0.08f), 6.1f - 0.14f * (i % 2))
+            val pie = s(sitio.x, sitio.y); val kk = k(sitio.x, sitio.y) * az.entre(0.75f, 0.9f)
+            val izq = v.pintaLejos(V3(-0.7f, 0.3f, -0.6f), pie, 0.07f); val der = v.pintaLejos(V3(0.7f, 0.3f, -0.6f), pie, 0.07f)
+            saco(pie, kk, lerp(C.GACETA, C.TABLA, az.entre(0.3f, 0.55f)), izq, der)
+        }
+    }
+
+    /** Un costal de pie: ancho abajo, los hombros redondos y la boca atada; cada mitad con su luz. */
+    private fun DrawScope.saco(c: Offset, kk: Float, tela: Color, izq: (Color) -> Color, der: (Color) -> Color) {
+        val w = 0.24f * kk; val h = 0.52f * kk
+        drawOval(Color.Black.copy(alpha = 0.25f), Offset(c.x - w * 1.25f, c.y - 0.04f * kk), Size(w * 2.5f, 0.09f * kk))
+        fun mitad(lado: Float) = Path().apply {
+            moveTo(c.x, c.y); lineTo(c.x + lado * w, c.y)
+            cubicTo(c.x + lado * w * 1.15f, c.y - h * 0.5f, c.x + lado * w * 0.85f, c.y - h * 0.9f, c.x + lado * w * 0.3f, c.y - h)
+            lineTo(c.x, c.y - h * 1.02f); close()
+        }
+        drawPath(mitad(-1f), izq(tela)); drawPath(mitad(1f), der(tela))
+        // La boca atada, el pliegue de la tela y el polvo del maíz abajo.
+        drawLine(izq(lerp(tela, C.NEGRA, 0.45f)), Offset(c.x - w * 0.32f, c.y - h * 0.96f), Offset(c.x + w * 0.32f, c.y - h * 0.97f), (0.04f * kk).coerceAtLeast(0.5f))
+        drawLine(izq(lerp(tela, C.NEGRA, 0.3f)).copy(alpha = 0.6f), Offset(c.x - w * 0.15f, c.y - h * 0.9f), Offset(c.x - w * 0.4f, c.y - h * 0.35f), 0.5f)
+        drawLine(der(lerp(tela, C.ESPIGA, 0.5f)).copy(alpha = 0.5f), Offset(c.x - w * 0.9f, c.y - 0.03f * kk), Offset(c.x + w * 0.9f, c.y - 0.03f * kk), (0.05f * kk).coerceAtLeast(0.5f))
     }
 
     /** El montón de la noche larga: tablas viejas, ramas y, encima, un sillón destripado. */

@@ -160,7 +160,6 @@ internal object MilpaColonos {
         for (i in 0 until 4) { val a0 = DESDE + i * (LARGO - DESDE) / 4f; val a1 = DESDE + (i + 1) * (LARGO - DESDE) / 4f; val q = w((a0 + a1) / 2f, 0f); cosas += SitioColonos.hondo(q.x, q.y) to { cerca(v, a0, a1) } }
         w(DESDE, 0f).let { q -> cosas += SitioColonos.hondo(q.x, q.y) - 0.01f to { entrada(v) } }
         if (Senal.CUBETAS_EN_FILA in v.senales) cosas += 7.5f to { cubetas(v) }
-        if (Senal.COSTALES_DE_MAIZ in v.senales) cosas += 8.2f to { costales(v) }
         for ((_, pinta) in cosas.sortedByDescending { it.first }) pinta()
         if (!v.encierro) calabazas(v)
     }
@@ -581,17 +580,6 @@ internal object MilpaColonos {
             val w = 0.3f * k; val h = 0.32f * k
             drawPath(poligono(pie + Offset(-w / 2f, -h), pie + Offset(w / 2f, -h), pie + Offset(w * 0.4f, 0f), pie + Offset(-w * 0.4f, 0f)), pinta(if (i % 2 == 0) C.LAMINA else lerp(C.AZUL, C.LAMINA, 0.4f)))
             drawOval(pinta(C.ESPIGA), Offset(pie.x - w / 2f, pie.y - h - 0.05f * k), Size(w, 0.1f * k))
-        }
-    }
-
-    /** Los costales de la cosecha, apilados junto a la puerta de la milpa. */
-    private fun DrawScope.costales(v: VistaColonos) {
-        val az = v.m.azar("costales")
-        for (i in 0 until 6) {
-            val q = Offset(8.0f + (i % 3) * 0.55f, 2.3f + (i / 3) * 0.35f); val pie = s(q, if (i >= 3) 0.45f else 0f); val k = SitioColonos.k(q.x, q.y)
-            val pinta = v.pintaCerca(V3(-0.5f, 0.4f, -0.8f), pie)
-            drawRoundRect(pinta(lerp(C.GACETA, C.TABLA, az.entre(0f, 0.3f))), pie + Offset(-0.28f * k, -0.5f * k), Size(0.56f * k, 0.52f * k), androidx.compose.ui.geometry.CornerRadius(0.15f * k, 0.15f * k))
-            drawLine(pinta(lerp(C.GACETA, C.NEGRA, 0.3f)), pie + Offset(-0.15f * k, -0.45f * k), pie + Offset(0.15f * k, -0.45f * k), 0.4f)
         }
     }
 }

@@ -138,7 +138,8 @@ internal object PuebloColonos {
     /** El color de la tierra de hoy: pisada y parda; con lluvia, barro rojo; en invierno, más gris; con polvo, más clara. */
     private fun tierra(v: VistaColonos): Color {
         val mes = v.m.ficha.dia.substring(5, 7).toInt()
-        val base = if (mes in listOf(12, 1, 2)) lerp(C.TIERRA, C.PIEDRA, 0.25f) else C.TIERRA
+        // Roja, contra el llano verde amarillo (en invierno, gris de helada).
+        val base = if (mes in listOf(12, 1, 2)) lerp(C.TIERRA, C.PIEDRA, 0.25f) else lerp(C.TIERRA, C.LADRILLO, 0.2f)
         return when (v.clima) {
             Clima.LLUVIA, Clima.TORMENTA -> lerp(lerp(base, C.BARRO, 0.55f), C.NEGRA, 0.2f)
             Clima.POLVO -> lerp(base, C.ESPIGA, 0.2f)
@@ -198,6 +199,13 @@ internal object PuebloColonos {
         drawPath(banda(CAMINO_RUTH, 1.3f), clara.copy(alpha = 0.4f))
         drawPath(banda(CAMINO_MILPA, 0.9f), clara.copy(alpha = 0.3f))
         drawPath(banda(PORTON_CAMINO, 2.4f), clara.copy(alpha = 0.35f))
+        // El claro de la plaza, el centro del cuadro de día: la tierra más lisa y clara, que devuelve la luz; en capas que se
+        // abren desde la fogata, para que no tenga borde. Nublado, menos; de noche lo alumbra la fogata.
+        val dia = ((0.35f + 0.65f * v.r.fuerza) * (1f - v.noche)).coerceIn(0f, 1f)
+        if (dia > 0.05f && v.nieve < 0.5f) {
+            val luz = v.p.por(lerp(c, C.CAL, 0.5f), arriba, 0.12f)
+            for (i in 0 until 4) { val r = 1.6f - 0.3f * i; drawPath(ovalo(f.x + 0.7f, f.z + 0.5f, 3.4f * r, 2.3f * r, az), luz.copy(alpha = 0.18f * dia)) }
+        }
         // La ceniza de la fogata, que el viento esparce.
         drawPath(ovalo(SitioColonos.FOGATA.x, SitioColonos.FOGATA.z, 1.6f, 1.2f, az), v.p.por(lerp(C.PIEDRA, C.NEGRA, 0.4f), arriba, 0.05f).copy(alpha = 0.3f))
     }

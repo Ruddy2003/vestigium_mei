@@ -38,9 +38,10 @@ internal object CasaColonos {
     private val N = Offset(0.3907f, -0.9205f)
     /** La normal de la pared, en el mundo. */
     val NORMAL = V3(0.3907f, 0f, -0.9205f)
-    const val ESQUINA = 1.5f
+    /** Hasta dónde llega la pared (la esquina): estrecha, para que la casa no pase de una cuarta parte del cuadro. */
+    const val ESQUINA = 1.1f
     const val ALERO = 2.15f
-    const val VUELO = 0.5f
+    const val VUELO = 0.3f
     const val PUERTA0 = 0.08f
     const val PUERTA1 = 0.78f
 
@@ -56,10 +57,10 @@ internal object CasaColonos {
     /** El soporte del objeto chico: el extremo derecho del tablón del escalón. */
     val SOPORTE_CHICO: Offset get() = q(0.68f, 0.24f, 0.24f)
     /** Donde pisa el objeto grande, recostado en la lámina entre la puerta y la esquina, y donde se apoya. */
-    val APOYO_GRANDE: Offset get() = q(1.02f, 0f, 0.2f)
-    private val APOYO_ARRIBA: Offset get() = q(1.08f, 0.95f, 0.02f)
+    val APOYO_GRANDE: Offset get() = q(0.94f, 0f, 0.2f)
+    private val APOYO_ARRIBA: Offset get() = q(1.0f, 0.95f, 0.02f)
     /** El abrigo del gato: al pie de la pared, bajo el canal, junto a la esquina. */
-    val ABRIGO: Offset get() = q(1.32f, 0f, 0.18f)
+    val ABRIGO: Offset get() = q(ESQUINA - 0.03f, 0f, 0.18f)
     /** Donde va el bulto del día (el saco de sal, la caja del cereal), en el suelo del gato. */
     val BULTO_DEL_DIA = Offset(236f, EscenaColonos.PISO_GATO)
 
@@ -92,7 +93,7 @@ internal object CasaColonos {
     private fun DrawScope.tierraPisada(v: VistaColonos) {
         val az = SitioColonos.fijo("tierra pisada")
         val arriba = v.luzDe(V3(0f, 1f, 0f)); val p = v.pincelEn(Offset(200f, 250f))
-        val tierra = lerp(C.TIERRA, C.NEGRA, 0.06f)
+        val tierra = lerp(lerp(C.TIERRA, C.LADRILLO, 0.2f), C.NEGRA, 0.06f)
         // Las manchas del barro seco: pinceladas anchas y bajas, más grandes cuanto más cerca.
         repeat(26) {
             val x = az.entre(30f, 350f); val y = az.entre(196f, 292f); val w = alSuelo(x, y); val kk = SitioColonos.k(w.x, w.y)
@@ -111,14 +112,14 @@ internal object CasaColonos {
             drawOval(q.por(lerp(C.PIEDRA, C.CAL, 0.15f), 0.4f + 0.5f * arriba, 0f), Offset(x - r * 0.75f, y - r * 0.72f), Size(r * 1.3f, r * 0.5f))
         }
         // Lo más cercano, más oscuro: el suelo a los pies de quien mira, fuera de la luz.
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, p.por(lerp(tierra, C.NEGRA, 0.55f), -0.4f, 0f).copy(alpha = 0.34f)), startY = 238f, endY = ALTO), Offset(0f, 238f), Size(ANCHO, ALTO - 238f))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, p.por(lerp(tierra, C.NEGRA, 0.6f), -0.4f, 0f).copy(alpha = 0.5f)), startY = 224f, endY = ALTO), Offset(0f, 224f), Size(ANCHO, ALTO - 224f))
         // La raya de goteras: hoyitos bajo el borde del alero.
         val pinta = v.pintaCerca(V3(0f, 1f, 0f), q(0.6f, 0f, VUELO))
         for (i in 0 until 26) { val t = -0.4f + i * 0.075f; if (t > ESQUINA + 0.05f) break; val c = q(t, 0f, VUELO + 0.03f); val r = 0.03f * k(t, VUELO); drawOval(pinta(lerp(C.TIERRA, C.NEGRA, 0.45f)), c + Offset(-r, -r * 0.3f), Size(r * 2f, r * 0.7f)) }
         // Matitas al pie de la pared y del escalón.
         val mes = v.m.ficha.dia.substring(5, 7).toInt()
         if (mes in 4..10 && v.nieve < 0.4f) for (i in 0 until 12) {
-            val t = az.entre(0.85f, 1.45f); val c = q(t, 0f, az.entre(0.02f, 0.12f)); val h = az.entre(0.08f, 0.2f) * k(t)
+            val t = az.entre(0.85f, ESQUINA - 0.03f); val c = q(t, 0f, az.entre(0.02f, 0.12f)); val h = az.entre(0.08f, 0.2f) * k(t)
             for (j in -1..1) drawLine(pinta(lerp(C.HIERBA, C.MAIZ, 0.3f)), c, c + Offset(j * h * 0.4f, -h), 0.7f)
         }
     }
@@ -180,12 +181,12 @@ internal object CasaColonos {
         val bajo = listOf(q(-1.8f, ALERO, 0f), q(ESQUINA + 0.1f, ALERO, 0f), q(ESQUINA + 0.1f, ALERO + 0.1f, VUELO), q(-1.8f, ALERO + 0.1f, VUELO))
         drawPath(poligono(bajo), pinta(lerp(C.LAMINA_OSC, C.NEGRA, 0.25f)))
         // Las vigas que asoman por debajo.
-        for (i in 0 until 7) { val t = -1.6f + i * 0.5f; drawLine(pinta(C.TABLA_OSC), q(t, ALERO, 0f), q(t, ALERO + 0.08f, VUELO - 0.05f), 2.6f) }
+        for (i in 0 until 7) { val t = -1.6f + i * 0.5f; if (t > ESQUINA) break; drawLine(pinta(C.TABLA_OSC), q(t, ALERO, 0f), q(t, ALERO + 0.08f, VUELO - 0.05f), 2.6f) }
         // El filo de la lámina, ondulado, y lo que se ve de encima: las piedras y el alambre.
         val filo = (0..40).map { i -> val t = -1.8f + (ESQUINA + 1.9f) * i / 40f; q(t, ALERO + 0.1f + (if (i % 2 == 0) 0.025f else 0f), VUELO) }
         drawPath(PiezasColonos.linea(filo), pinta(lerp(C.LAMINA, Color.White, 0.2f)), style = Stroke(1.6f))
         val arriba = v.pintaCerca(V3(0f, 1f, -0.2f), q(0.5f, ALERO + 0.2f, 0.3f))
-        for ((t, r) in listOf(-0.9f to 7f, 0.35f to 9f, 1.25f to 6f)) { val c = q(t, ALERO + 0.18f, VUELO - 0.08f); drawOval(arriba(C.PIEDRA), c + Offset(-r, -r * 0.6f), Size(r * 2f, r * 0.9f)) }
+        for ((t, r) in listOf(-0.9f to 7f, 0.3f to 9f, 0.95f to 6f)) { val c = q(t, ALERO + 0.18f, VUELO - 0.08f); drawOval(arriba(C.PIEDRA), c + Offset(-r, -r * 0.6f), Size(r * 2f, r * 0.9f)) }
         drawPath(PiezasColonos.alambre(q(-1.8f, ALERO + 0.2f, VUELO - 0.1f), q(ESQUINA, ALERO + 0.2f, VUELO - 0.1f), 6f), pinta(C.NEGRA).copy(alpha = 0.7f), style = Stroke(0.6f))
         // El canal: media caña de lámina bajo el filo, y el bajante por la esquina hasta la cubeta.
         val canal = listOf(q(-1.8f, ALERO - 0.02f, VUELO + 0.05f), q(ESQUINA + 0.05f, ALERO - 0.12f, VUELO + 0.05f))
@@ -260,13 +261,13 @@ internal object CasaColonos {
     }
 
     private fun DrawScope.lenaDeSauce(v: VistaColonos) {
-        val pinta = v.pintaCerca(V3(-0.3f, 0.6f, -0.7f), q(1.95f, 0.2f, 0.3f)); val az = SitioColonos.fijo("leña")
+        val pinta = v.pintaCerca(V3(-0.3f, 0.6f, -0.7f), q(ESQUINA + 0.45f, 0.2f, 0.3f)); val az = SitioColonos.fijo("leña")
         val corteza = lerp(C.TABLA_OSC, C.SAUCE, 0.25f)
         // De atrás (contra la pared) a delante, de abajo arriba: cuatro hiladas, la de arriba incompleta.
         for (i in 0 until 11) {
             val fila = i / 3; if (fila == 3 && i % 3 == 0) continue
             val col = 2 - i % 3; val o = 0.1f + 0.13f * col + az.entre(-0.02f, 0.02f); val y = 0.06f + 0.1f * fila
-            val t0 = 1.6f + az.entre(-0.06f, 0.06f); val t1 = t0 + az.entre(0.56f, 0.72f)
+            val t0 = ESQUINA + 0.1f + az.entre(-0.06f, 0.06f); val t1 = t0 + az.entre(0.56f, 0.72f)
             val g = az.entre(0.075f, 0.11f); val kk = k(t1, o)
             val a = q(t0, y, o); val b = q(t1, y + az.entre(-0.015f, 0.02f), o)
             drawLine(pinta(lerp(corteza, C.NEGRA, 0.25f)), a, b, g * kk, StrokeCap.Butt)
@@ -305,7 +306,7 @@ internal object CasaColonos {
 
     /** La cubeta bajo el bajante (con lluvia, rebosando). */
     private fun DrawScope.cubeta(v: VistaColonos) {
-        val pie = q(1.45f, 0f, 0.38f); val kk = k(1.45f, 0.38f); val pinta = v.pintaCerca(V3(-0.3f, 0f, -0.95f), pie)
+        val pie = q(ESQUINA - 0.05f, 0f, 0.38f); val kk = k(ESQUINA - 0.05f, 0.38f); val pinta = v.pintaCerca(V3(-0.3f, 0f, -0.95f), pie)
         val w = 0.34f * kk; val h = 0.32f * kk
         drawPath(poligono(pie + Offset(-w / 2f, -h), pie + Offset(w / 2f, -h), pie + Offset(w * 0.4f, 0f), pie + Offset(-w * 0.4f, 0f)), Brush.horizontalGradient(listOf(pinta(C.LAMINA_OSC), pinta(lerp(C.LAMINA, Color.White, 0.2f)), pinta(C.LAMINA)), pie.x - w / 2f, pie.x + w / 2f))
         val llueve = v.clima == io.github.ruddy2003.vestigium.vidas.Clima.LLUVIA || v.clima == io.github.ruddy2003.vestigium.vidas.Clima.TORMENTA
@@ -377,7 +378,7 @@ internal object CasaColonos {
         val lumbre = HorasColonos.luzDeDentro(v.m) * v.noche * 0.6f
         val sobre = SOPORTE_CHICO
         with(ObjetosColonos) { sobreElSoporte(v.m, v.pincelEn(sobre, lumbre), sobre, k(0.68f, 0.24f) / 48f) }
-        ObjetosColonos.grande(v.m, v.pincelEn(APOYO_GRANDE, lumbre * 0.6f), APOYO_GRANDE, APOYO_ARRIBA, k(1.02f, 0.2f) / 48f)?.let { it.pintar(this) }
+        ObjetosColonos.grande(v.m, v.pincelEn(APOYO_GRANDE, lumbre * 0.6f), APOYO_GRANDE, APOYO_ARRIBA, k(0.94f, 0.2f) / 48f)?.let { it.pintar(this) }
     }
 
     /** Lo que dejan los días en la puerta: el saco de sal o la caja del cereal en la tierra, la revista y las dos tazas en el escalón. */

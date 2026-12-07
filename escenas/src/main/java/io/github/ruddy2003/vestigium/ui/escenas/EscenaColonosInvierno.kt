@@ -417,11 +417,11 @@ internal object InviernoColonos {
     /** La nieve contra la pared de la casa: a la izquierda de la puerta, y de la puerta a la esquina, con el hueco del bajante. */
     private fun DrawScope.contraLaPared(v: VistaColonos) {
         val pinta = v.pintaCerca(V3(0.39f, 0.6f, -0.7f), CasaColonos.q(1.1f, 0.2f, 0.2f))
-        for ((desde, hasta) in listOf(-0.3f to 0.05f, 0.86f to 1.5f)) {
+        for ((desde, hasta) in listOf(-0.3f to 0.05f, 0.86f to CasaColonos.ESQUINA)) {
             val arriba = ArrayList<Offset>(); val pie = ArrayList<Offset>()
             for (i in 0..8) {
                 val u = desde + (hasta - desde) * i / 8f
-                val bajante = ((u - 1.18f) / 0.12f).coerceIn(0f, 1f)                              // el bajante gotea: ahí no hay nieve
+                val bajante = ((u - (CasaColonos.ESQUINA - 0.12f)) / 0.08f).coerceIn(0f, 1f)                              // el bajante gotea: ahí no hay nieve
                 val h = (0.42f * sin(PI.toFloat() * ((u - desde) / (hasta - desde)).coerceIn(0f, 1f)) + 0.08f) * (1f - 0.85f * bajante)
                 arriba += CasaColonos.q(u, h, 0.03f); pie += CasaColonos.q(u, 0f, 0.12f + 0.8f * h)
             }

@@ -35,6 +35,8 @@ import kotlin.math.sin
 internal object PuertaColonos {
     private val C = ColorColonos
     private const val ESQUINA = CasaColonos.ESQUINA
+    /** El verde lavado de la lámina de encima de la puerta (y del remiendo). */
+    private val VERDE = Color(0xFF718A6C)
     private const val ALERO = CasaColonos.ALERO
     private const val VUELO = CasaColonos.VUELO
     private const val PUERTA0 = CasaColonos.PUERTA0
@@ -56,10 +58,9 @@ internal object PuertaColonos {
 
     private val PANOS = listOf(
         Pano(-1.8f, PUERTA0 - 0.07f, 0f, ALERO, lerp(C.LAMINA, C.OXIDO, 0.2f)),
-        Pano(PUERTA0 - 0.07f, PUERTA1 + 0.07f, DINTEL + 0.07f, ALERO, lerp(C.LAMINA, C.CAL, 0.08f)),
-        Pano(PUERTA1 + 0.07f, 1.14f, 0f, ALERO, lerp(C.LAMINA, C.CAL, 0.1f)),
-        Pano(1.12f, ESQUINA, 0f, 1.6f, lerp(C.LAMINA, C.OXIDO, 0.5f)),
-        Pano(1.12f, ESQUINA, 1.52f, ALERO, lerp(C.AZUL, C.LAMINA, 0.4f)),
+        Pano(PUERTA0 - 0.07f, PUERTA1 + 0.07f, DINTEL + 0.07f, ALERO, lerp(VERDE, C.LAMINA, 0.3f)),
+        Pano(PUERTA1 + 0.07f, ESQUINA, 0f, 1.6f, lerp(C.OXIDO, C.LAMINA, 0.3f)),
+        Pano(PUERTA1 + 0.07f, ESQUINA, 1.52f, ALERO, lerp(C.AZUL, C.LAMINA, 0.25f)),
     )
 
     // ---------------------------------------------------------------- La pared
@@ -120,17 +121,17 @@ internal object PuertaColonos {
         }
     }
 
-    /** El remiendo: un trozo de lámina lisa, más oxidada, clavado sobre la costura de los paños, un poco torcido. */
+    /** El remiendo: un trozo de lámina lisa, verde lavada, clavado sobre la lámina oxidada, un poco torcido. */
     private fun DrawScope.remiendo(pinta: (Color) -> Color) {
-        val cuatro = listOf(q(0.93f, 0.98f, 0.006f), q(1.29f, 1.02f, 0.006f), q(1.3f, 0.37f, 0.006f), q(0.94f, 0.33f, 0.006f))
-        val color = lerp(C.OXIDO, C.TABLA, 0.3f)
+        val cuatro = listOf(q(0.89f, 0.98f, 0.006f), q(1.05f, 1.02f, 0.006f), q(1.06f, 0.37f, 0.006f), q(0.9f, 0.33f, 0.006f))
+        val color = lerp(VERDE, C.LAMINA, 0.2f)
         drawPath(poligono(cuatro.map { it + Offset(1.2f, 1.4f) }), Color.Black.copy(alpha = 0.18f))
         drawPath(poligono(cuatro), Brush.linearGradient(listOf(pinta(lerp(color, C.LAMINA, 0.3f)), pinta(color), pinta(lerp(color, C.NEGRA, 0.2f))), cuatro[0], cuatro[2]))
         drawLine(pinta(lerp(color, Color.White, 0.3f)), cuatro[0], cuatro[1], 0.8f)
         // Una mancha más clara donde se le cayó la pintura, y el óxido corrido desde abajo.
         drawPath(poligono(lerpO(cuatro[0], cuatro[2], 0.2f), lerpO(cuatro[0], cuatro[2], 0.35f), lerpO(cuatro[1], cuatro[3], 0.55f), lerpO(cuatro[1], cuatro[3], 0.4f)), pinta(lerp(color, C.LAMINA, 0.55f)).copy(alpha = 0.6f))
         for (i in 0 until 4) drawCircle(pinta(C.NEGRA), 1f, lerpO(cuatro[i], lerpO(cuatro[0], cuatro[2], 0.5f), 0.1f))
-        drawLine(pinta(C.OXIDO).copy(alpha = 0.5f), lerpO(cuatro[3], cuatro[2], 0.3f), q(1.04f, 0.14f), 1.2f)
+        drawLine(pinta(C.OXIDO).copy(alpha = 0.5f), lerpO(cuatro[3], cuatro[2], 0.3f), q(0.95f, 0.14f), 1.2f)
     }
 
     /** La sombra del alero en la pared y en la puerta: con el sol de frente baja mucho; su filo, quebrado por las ondas. */

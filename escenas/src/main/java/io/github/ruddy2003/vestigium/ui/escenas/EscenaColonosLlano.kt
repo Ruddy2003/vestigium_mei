@@ -90,7 +90,7 @@ internal object LlanoColonos {
     fun colorDelLlano(v: VistaColonos): Color {
         val base = when (v.m.ficha.estacion) {
             Estacion.PRIMAVERA -> lerp(C.HIERBA, C.MAIZ, 0.25f)
-            Estacion.VERANO -> lerp(C.HIERBA, C.ESPIGA, 0.3f)
+            Estacion.VERANO -> lerp(lerp(C.HIERBA, C.MAIZ, 0.3f), C.ESPIGA, 0.3f)
             Estacion.OTONO -> lerp(C.HIERBA, C.TIERRA, 0.5f)
             Estacion.INVIERNO, Estacion.SECAS, Estacion.LLUVIAS, Estacion.INUNDACION, Estacion.SIEMBRA, Estacion.COSECHA, Estacion.NINGUNA -> lerp(C.TIERRA, C.LAMINA, 0.45f)
         }
