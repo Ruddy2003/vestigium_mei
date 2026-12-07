@@ -117,6 +117,7 @@ object Exportar {
             r["sueno_rareza"] = Catalogo.rarezaDe(d); r["sueno_pesadilla"] = Catalogo.pesadillaDe(d)
             r["sueno_calidad"] = d.sueno_calidad; r["sueno_categorias"] = Catalogo.categoriasSuenoDe(d); r["sueno_texto"] = d.sueno_texto
             // Esquema 30: el diario de sueño (como lo viviste) y la escala breve de afecto del día, palabra por palabra y sus sumas.
+            r["sueno_recordado_dicho"] = d.sueno_recordado_dicho; r["noche_basica"] = d.noche_basica
             r["hora_acostarse"] = d.hora_acostarse; r["latencia_sueno_min"] = d.latencia_sueno_min; r["despertares"] = d.despertares
             r["despierto_noche_min"] = d.despierto_noche_min; r["hora_levantarse"] = d.hora_levantarse; r["descanso"] = d.descanso
             Catalogo.AFECTO.forEach { o -> r["afecto_${o.id}"] = d.afecto[o.id] }

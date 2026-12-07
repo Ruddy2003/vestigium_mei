@@ -2252,6 +2252,7 @@ private fun Raiz(pedida: String?, apilar: Boolean, consumir: () -> Unit) {
         if ((apilar || pila.isNotEmpty()) && !esPestana) {
             val ruta = when (p) {
                 "diario", "basico" -> { S.noche = hoyL; S.seccion = "Ánimo y cuerpo"; S.basico = p == "basico"; "noche" }
+                "noche_pasada", "noche_pasada_basico" -> { S.sueno = null; S.suenoBasico = p == "noche_pasada_basico"; "noche_pasada" }
                 "diarios" -> "biblioteca_diario"
                 "idea" -> "idea"
                 "idea_nueva" -> { io.github.ruddy2003.vestigium.ui.pantallas.EdicionIdea.idea = null; io.github.ruddy2003.vestigium.ui.pantallas.EdicionIdea.contexto = null; "idea" }
@@ -2263,6 +2264,8 @@ private fun Raiz(pedida: String?, apilar: Boolean, consumir: () -> Unit) {
         }
         // «diario» (atajo del ícono y avisos de la noche) abre la hoja de la noche de hoy.
         if (p == "diario" || p == "basico") { S.pedida = hoyL; S.noche = hoyL; S.seccion = "Ánimo y cuerpo"; S.basico = p == "basico"; pestana = "dia"; pila = listOf("noche") }
+        // La noche pasada (tanda 3): desde el aviso de la mañana, con o sin «Solo lo básico».
+        else if (p == "noche_pasada" || p == "noche_pasada_basico") { S.pedida = hoyL; S.sueno = null; S.suenoBasico = p == "noche_pasada_basico"; pestana = "dia"; pila = listOf("noche_pasada") }
         else if (p.startsWith("dia:")) { S.pedida = p.drop(4); pestana = "dia"; pila = emptyList() }
         else if (p == "momentos") { pestana = "diario"; pila = emptyList() }
         else if (p == "diarios") { pestana = "diario"; pila = listOf("biblioteca_diario") }
@@ -2440,6 +2443,7 @@ private fun Raiz(pedida: String?, apilar: Boolean, consumir: () -> Unit) {
                     "semana" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaSemana(nav)
                     "frases" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaFrasesGuardadas(nav)
                     "noche" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaNoche(nav)
+                    "noche_pasada" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaNochePasada(nav)
                     "entrada" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaEntrada(nav)
                     "biblioteca_diario" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaBibliotecas(nav, "diario")
                     "biblioteca_momentos" -> io.github.ruddy2003.vestigium.ui.pantallas.PantallaBibliotecas(nav, "momentos")

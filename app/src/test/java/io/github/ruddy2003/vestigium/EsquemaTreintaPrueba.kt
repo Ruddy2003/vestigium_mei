@@ -9,6 +9,9 @@ import io.github.ruddy2003.vestigium.data.Fechas
 import io.github.ruddy2003.vestigium.data.JSON
 import io.github.ruddy2003.vestigium.data.Momento
 import io.github.ruddy2003.vestigium.data.Spotify
+import io.github.ruddy2003.vestigium.data.esDespertar
+import io.github.ruddy2003.vestigium.data.nocheSellada
+import io.github.ruddy2003.vestigium.data.recuerdoContestado
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -79,5 +82,29 @@ class EsquemaTreintaPrueba {
         assertNull(m.malestar); assertNull(m.eyaculacion); assertNull(m.placer_otra)
         val n = d.copy(basico = true, afecto = mapOf("alerta" to 4), latencia_sueno_min = 15, despertares = 2)
         assertEquals(n, JSON.decodeFromString(Dia.serializer(), JSON.encodeToString(Dia.serializer(), n)))
+    }
+
+    // ---- La noche pasada (tanda 3, D.211).
+    @Test fun cuandoSeSellaLaNoche() {
+        val base = Dia(fecha = "2026-12-08", sueno_calidad = 4)
+        // Sin contestar si recordaste un sueño, no.
+        assertFalse(base.recuerdoContestado); assertFalse(base.nocheSellada)
+        // «No» contesta: sellada.
+        assertTrue(base.copy(sueno_recordado_dicho = true).nocheSellada)
+        // «Sí» sin el sueño escrito, no; escrito, sí; en «Solo lo básico», sí.
+        val si = base.copy(sueno_recordado = true, sueno_recordado_dicho = true)
+        assertFalse(si.nocheSellada)
+        assertTrue(si.copy(sueno_texto = "un tren").nocheSellada)
+        assertTrue(si.copy(noche_basica = true).nocheSellada)
+        // Sin calidad, nunca; el diario de sueño no cuenta.
+        assertFalse(si.copy(sueno_calidad = null, sueno_texto = "un tren").nocheSellada)
+        // Un día de antes con el interruptor en «sí» ya contestó.
+        assertTrue(Dia(fecha = "2026-11-20", sueno_recordado = true).recuerdoContestado)
+    }
+
+    @Test fun elDespertarEsUnRegistroDeAnimo() {
+        val m = Momento("d", "2026-12-08T07:30:00-06:00", "2026-12-08", "animo", origen = "despertar")
+        assertTrue(m.esDespertar)
+        assertFalse(m.copy(origen = "cierre").esDespertar)
     }
 }

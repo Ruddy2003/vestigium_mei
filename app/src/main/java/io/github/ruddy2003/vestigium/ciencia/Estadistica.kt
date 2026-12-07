@@ -8,6 +8,7 @@ import io.github.ruddy2003.vestigium.data.Personas
 import io.github.ruddy2003.vestigium.data.Sustancias
 import io.github.ruddy2003.vestigium.data.esAnimo
 import io.github.ruddy2003.vestigium.data.esCierre
+import io.github.ruddy2003.vestigium.data.esDespertar
 import io.github.ruddy2003.vestigium.data.Repo
 import io.github.ruddy2003.vestigium.data.Texto
 import kotlin.math.abs
@@ -379,6 +380,9 @@ object Estadistica {
         if (Repo.momentos.any { it.esCierre }) {
             v += Variable("animo_cierre_valencia", "Valencia al cerrar el día", "Ánimo"); v += Variable("animo_cierre_activacion", "Activación al cerrar el día", "Ánimo")
         }
+        if (Repo.momentos.any { it.esDespertar }) {
+            v += Variable("animo_despertar_valencia", "Valencia al despertar", "Ánimo"); v += Variable("animo_despertar_activacion", "Activación al despertar", "Ánimo")
+        }
         // El barómetro del teléfono.
         if (Repo.conexiones.values.any { it.presion_n > 0 }) {
             v += Variable("presion_local_hpa", "Presión del barómetro del teléfono (hPa)", "Entorno"); v += Variable("cambio_presion_3h", "Mayor cambio de presión en 3 horas (hPa)", "Entorno")
@@ -492,7 +496,7 @@ object Estadistica {
             // Solo en los días guardados desde el esquema 30: antes no existía y un 0 diría algo que no se sabe.
             r["basico"] = if (d.schema_v >= 30) b(d.basico) else null
             // «No recordé un sueño» solo si ese día dijiste algo del sueño; si no, no se sabe.
-            r["sueno_recordado"] = if (d.sueno_recordado) 1.0 else if (d.sueno_calidad != null || d.sueno_texto.isNotBlank()) 0.0 else null
+            r["sueno_recordado"] = if (d.sueno_recordado) 1.0 else if (d.sueno_recordado_dicho || d.sueno_calidad != null || d.sueno_texto.isNotBlank()) 0.0 else null
             r["sueno_valencia"] = if (d.sueno_recordado) d.sueno_valencia?.toDouble() else null
             r["palabras"] = Texto.palabras(d.nota).toDouble()
             r["hitos_n"] = io.github.ruddy2003.vestigium.data.Senaladas.de(d).size.toDouble()
@@ -646,6 +650,10 @@ object Estadistica {
         }
         Repo.momentos.filter { it.esCierre && !cierreFuera(it) }.groupBy { it.fecha }.forEach { (f, l) ->
             val m = l.maxBy { it.ts }; val r = fila(f); r["animo_cierre_valencia"] = m.valencia?.toDouble(); r["animo_cierre_activacion"] = m.activacion?.toDouble()
+        }
+        // Esquema 30: el «cómo estás al despertar» de la noche pasada, uno por mañana (en el día lógico en que lo anotaste).
+        Repo.momentos.filter { it.esDespertar }.groupBy { it.fecha }.forEach { (f, l) ->
+            val m = l.maxBy { it.ts }; val r = fila(f); r["animo_despertar_valencia"] = m.valencia?.toDouble(); r["animo_despertar_activacion"] = m.activacion?.toDouble()
         }
         val ajusteBar = io.github.ruddy2003.vestigium.data.Barometro.ajuste()
         Repo.conexiones.forEach { (f, c) -> if (c.presion_n > 0) { val r = fila(f); r["presion_local_hpa"] = io.github.ruddy2003.vestigium.data.Barometro.local(c, ajusteBar); r["cambio_presion_3h"] = c.cambio_presion_3h } }

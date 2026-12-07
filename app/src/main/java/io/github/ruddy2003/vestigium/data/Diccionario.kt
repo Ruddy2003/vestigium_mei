@@ -113,7 +113,7 @@ object Diccionario {
         "eyaculacion" to "Intimidad: eyaculación propia (si, no, no_se; desde el esquema 30)", "eyaculacion_otra" to "Intimidad: eyaculación de la otra persona (si, no, no_se; desde el esquema 30)",
         "placer_otra" to "Intimidad: el placer que percibiste en la otra persona (1 nada a 5 muchísimo; desde el esquema 30)",
         "valencia_muestreo" to "Promedio de la valencia en los avisos del día", "n_muestreos" to "Avisos de ánimo respondidos (registros «muestreo», con o sin valencia)", "n_momentos" to "Momentos registrados (sin contar avisos; incluye los privados: impulsos, recaídas y libido)",
-        "gasto_total" to "Gasto del día (tu moneda); 0 desde tu primer gasto, en días con diario; antes, vacío", "vm_panel_extendido.csv:personas" to "Personas distintas nombradas con @ ese día, en el diario y en los momentos no privados; vale 0 los días con diario escrito o con un momento que nombra a alguien, y si no, vacío", "gasto_imprevisto_monto" to "Suma de los gastos imprevistos del día (tu moneda); gasto_imprevisto solo dice si hubo alguno (0/1)", "error_prediccion_signo" to "Valencia del día menos la predicción de la noche anterior (−6 a +6): positivo, el día salió mejor de lo predicho; error_prediccion es su valor absoluto", "ingreso_total" to "Ingresos del día (tu moneda); 0 desde tu primer ingreso, en días con diario; antes, vacío", "fijo" to "Ingreso que se repite, como sueldo o beca (0/1)", "schema_v" to "Versión del esquema de datos (0 = importado de Obsidian o de la versión web sin versión propia)", "origen" to "De dónde vino el registro (app, web, obsidian, widget…)",
+        "gasto_total" to "Gasto del día (tu moneda); 0 desde tu primer gasto, en días con diario; antes, vacío", "vm_panel_extendido.csv:personas" to "Personas distintas nombradas con @ ese día, en el diario y en los momentos no privados; vale 0 los días con diario escrito o con un momento que nombra a alguien, y si no, vacío", "gasto_imprevisto_monto" to "Suma de los gastos imprevistos del día (tu moneda); gasto_imprevisto solo dice si hubo alguno (0/1)", "error_prediccion_signo" to "Valencia del día menos la predicción de la noche anterior (−6 a +6): positivo, el día salió mejor de lo predicho; error_prediccion es su valor absoluto", "ingreso_total" to "Ingresos del día (tu moneda); 0 desde tu primer ingreso, en días con diario; antes, vacío", "fijo" to "Ingreso que se repite, como sueldo o beca (0/1)", "schema_v" to "Versión del esquema de datos (0 = importado de Obsidian o de la versión web sin versión propia)", "origen" to "De dónde vino el registro (app, web, obsidian, widget…); en los registros de ánimo, también cierre (el de la hoja del día) y despertar (el de la noche pasada, desde el esquema 30)",
         "retroactivo" to "La valencia se llenó otro día, después (0/1). Desde el esquema 13 se decide con ts_valencia; los días de antes, por si el registro del día se creó después",
         "ts_valencia" to "Cuándo se llenó o se cambió por última vez la valencia del día (desde el esquema 13)", "dia_dificil" to "Registro mínimo (0/1): la valencia se anotó desde el botón corto del aviso; no dice cómo fue el día (el nombre es de antes)",
         "dificil" to "Día difícil, marcado por ti en la hoja del día (0/1); en el panel, solo en días guardados desde el esquema 23",
@@ -270,6 +270,9 @@ object Diccionario {
         "penso_en_amistades" to "Pensaste en una amistad sin verla (0/1)",
         // Lote 2: lugares, cierre, barómetro, libido, notas y metas.
         "animo_cierre_valencia" to "Valencia del «Cómo estás ahora» al cerrar el día (1 a 7)", "animo_cierre_activacion" to "Activación al cerrar el día (1 a 7)",
+        "animo_despertar_valencia" to "Valencia del «Cómo estás al despertar» de la noche pasada (1 a 7; desde el esquema 30)", "animo_despertar_activacion" to "Activación al despertar (1 a 7; desde el esquema 30)",
+        "sueno_recordado_dicho" to "Contestaste si recordaste un sueño (0/1): con sueno_recordado = 0, distingue un «no» de no haber contestado (desde el esquema 30)",
+        "noche_basica" to "La noche pasada se llenó con «Solo lo básico»: solo la calidad y si recordaste un sueño (0/1; desde el esquema 30)",
         "presion_local_hpa" to "Presión del barómetro del teléfono, media del día y calibrada con Open-Meteo (hPa)",
         "cambio_presion_3h" to "Mayor cambio de presión en unas tres horas, con su signo (hPa; negativo = bajó)",
         "presion_media" to "Presión media del barómetro sin calibrar (hPa)", "presion_min" to "Presión mínima del barómetro (hPa)", "presion_max" to "Presión máxima del barómetro (hPa)",
@@ -783,6 +786,11 @@ object Diccionario {
         "malestar" to (VERSION_ESQUEMA_30 to "nueva: malestar o dolor en cada registro de ánimo (D.210)"),
         "eyaculacion" to (VERSION_ESQUEMA_30 to "nueva (D.210)"), "eyaculacion_otra" to (VERSION_ESQUEMA_30 to "nueva (D.210)"),
         "placer_otra" to (VERSION_ESQUEMA_30 to "nueva (D.210)"),
+        "animo_despertar_valencia" to (VERSION_ESQUEMA_30 to "nueva: el «Cómo estás al despertar» de la noche pasada (D.211)"),
+        "animo_despertar_activacion" to (VERSION_ESQUEMA_30 to "nueva: el «Cómo estás al despertar» de la noche pasada (D.211)"),
+        "sueno_recordado_dicho" to (VERSION_ESQUEMA_30 to "nueva: la pregunta pasó de interruptor a sí o no (D.211)"),
+        "noche_basica" to (VERSION_ESQUEMA_30 to "nueva (D.211)"),
+        "sueno_recordado" to (VERSION_ESQUEMA_30 to "en el panel, 0 también si contestaste que no aunque no haya calidad ni texto (D.211)"),
     )
 
     // Las claves con «*», como patrones; la más larga primero, para que «app_min_*» gane a «app_*».

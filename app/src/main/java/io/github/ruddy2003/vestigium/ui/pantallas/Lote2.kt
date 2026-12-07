@@ -565,26 +565,52 @@ private fun EditorMeta(previa: Meta?, cerrar: () -> Unit) {
 // =====================================================================
 
 /**
- * Al final de la hoja de la noche: un registro de ánimo con la hora real. Es la misma medición a la misma hora todos
- * los días, comparable entre días (animo_cierre_valencia y animo_cierre_activacion).
+ * Al principio de la hoja del día: un registro de ánimo con la hora real. Es la misma medición en el mismo punto del día
+ * todos los días, comparable entre días (animo_cierre_valencia y animo_cierre_activacion). Desde el esquema 30, con las
+ * emociones y «con quién», como el del despertar ([BloqueAnimoDelMomento]).
  */
 @Composable
 fun BloqueCierre(fecha: String) {
     if (!io.github.ruddy2003.vestigium.data.cierrePermitido(fecha)) return
-    val previo = Repo.momentos.lastOrNull { it.fecha == fecha && it.esCierre }
+    BloqueAnimoDelMomento(fecha, "cierre", "Un toque: qué tan agradable y cuánta energía, ahora, antes de repasar el día.")
+}
+
+/**
+ * Un «cómo estás ahora» atado a un momento del día (esquema 30): el del cierre (origen «cierre», en la hoja del día) y el del
+ * despertar (origen «despertar», en la noche pasada). Un solo registro por día lógico [fecha] y [origen]: cada cambio corrige
+ * el mismo y le pone la hora de ahora (hasta el esquema 22 cada toque del cierre guardaba uno nuevo, D.177). Además de la
+ * cuadrícula, las emociones (con su intensidad) y con quién estás; como en el registro rápido, «con quién» solo no lo crea.
+ */
+@Composable
+fun BloqueAnimoDelMomento(fecha: String, origen: String, ayuda: String) {
+    fun actual() = Repo.momentos.lastOrNull { it.fecha == fecha && it.tipo == "animo" && it.origen == origen }
+    val previo = actual()
     var v by remember(fecha, previo?.id) { mutableStateOf(previo?.valencia) }
     var a by remember(fecha, previo?.id) { mutableStateOf(previo?.activacion) }
+    var emo by remember(fecha, previo?.id) {
+        mutableStateOf(io.github.ruddy2003.vestigium.ui.EleccionEmociones(previo?.emociones.orEmpty(), previo?.emocion_otra.orEmpty(), previo?.intensidades.orEmpty()))
+    }
+    var con by remember(fecha, previo?.id) { mutableStateOf(previo?.con_quien.orEmpty()) }
+    // El registro se busca al tocar, no al dibujar: así cada toque corrige el mismo.
+    fun guardar(crear: Boolean, f: (Momento) -> Momento) {
+        val base = actual() ?: if (!crear) return else
+            Momento(Repo.nuevoId(), Fechas.ahoraIso(), fecha, "animo", origen = origen, ts_creado = Fechas.ahoraIso(), con_quien = con)
+        Repo.guardarMomento(f(base).copy(ts = Fechas.ahoraIso()))
+    }
     Tarjeta {
-        // El título ya lo pone la sección de la hoja de la noche.
-        Ayuda(previo?.let { "Anotado a las ${Fechas.horaDe(it.ts)}. Si lo cambias, se guarda con la hora de ahora." } ?: "Un toque: qué tan agradable y cuánta energía, ahora, antes de repasar el día.")
-        CuadriculaAfecto(v, a, Modifier.padding(top = 8.dp)) { nv, na ->
+        // El título ya lo pone la sección.
+        Ayuda(previo?.let { "Anotado a las ${Fechas.horaDe(it.ts)}. Si lo cambias, se guarda con la hora de ahora." } ?: ayuda)
+        io.github.ruddy2003.vestigium.ui.CuadriculaAfecto(v, a, Modifier.padding(top = 8.dp)) { nv, na ->
             v = nv; a = na
-            // El registro de esta noche se busca al tocar, no al dibujar: así cada toque corrige el mismo registro en vez de
-            // crear otro (hasta el esquema 22 cada toque guardaba uno nuevo, D.177).
-            val base = Repo.momentos.lastOrNull { it.fecha == fecha && it.esCierre }
-                ?: Momento(Repo.nuevoId(), Fechas.ahoraIso(), fecha, "animo", origen = "cierre", ts_creado = Fechas.ahoraIso())
-            Repo.guardarMomento(base.copy(ts = Fechas.ahoraIso(), valencia = nv, activacion = na))
+            guardar(true) { it.copy(valencia = nv, activacion = na) }
         }
+        Etiqueta("¿Qué sientes? (opcional, varios)")
+        io.github.ruddy2003.vestigium.ui.SelectorEmociones(emo, Repo.config.discreto) { e ->
+            emo = e
+            guardar(true) { it.copy(emociones = e.emociones, emocion_otra = if (Catalogo.OTRO in e.emociones) e.otra.trim().ifBlank { null } else null, intensidades = e.intensidades) }
+        }
+        Etiqueta("¿Con quién estás? (opcional)")
+        io.github.ruddy2003.vestigium.ui.SelectorConQuien(con) { c -> con = c; guardar(false) { it.copy(con_quien = c) } }
     }
 }
 

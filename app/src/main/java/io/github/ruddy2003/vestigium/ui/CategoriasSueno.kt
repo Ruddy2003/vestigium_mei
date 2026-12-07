@@ -75,12 +75,12 @@ private fun migrado(d: Dia): Dia = if (d.sueno_tipo == null) d else d.copy(
  * el libro va arriba: es lo que se olvida primero.
  */
 @Composable
-fun FormularioSueno(fecha: String, d: Dia, narracionPrimero: Boolean = false, guardar: (Dia) -> Unit) {
+fun FormularioSueno(fecha: String, d: Dia, narracionPrimero: Boolean = false, basico: Boolean = false, guardar: (Dia) -> Unit) {
     val actual by rememberUpdatedState(d)
     var escribiendo by remember(fecha) { mutableStateOf(false) }
     /** Cada cambio parte del día ya migrado al esquema 17. */
     fun cambiar(f: (Dia) -> Dia) = guardar(f(migrado(actual)))
-    fun ponerTexto(t: String) = cambiar { it.copy(sueno_texto = t, sueno_recordado = it.sueno_recordado || t.isNotBlank()) }
+    fun ponerTexto(t: String) = cambiar { it.copy(sueno_texto = t, sueno_recordado = it.sueno_recordado || t.isNotBlank(), sueno_recordado_dicho = it.sueno_recordado_dicho || t.isNotBlank()) }
 
     val libro: @Composable () -> Unit = {
         Etiqueta("Qué soñaste")
@@ -91,12 +91,17 @@ fun FormularioSueno(fecha: String, d: Dia, narracionPrimero: Boolean = false, gu
     }
 
     Column {
-        if (narracionPrimero) libro()
+        // «Solo lo básico» (esquema 30): la calidad y si recordaste un sueño; nada más.
+        if (narracionPrimero && !basico) libro()
         Etiqueta("Calidad del sueño, como la sentiste")
         Escala(d.sueno_calidad, 1, 5, Catalogo.ANCLAS["sueno_calidad"]) { v -> cambiar { it.copy(sueno_calidad = v) } }
-        DiarioDeSueno(d) { f -> cambiar(f) }
-        Interruptor("¿Recordaste un sueño?", d.sueno_recordado) { v -> cambiar { it.copy(sueno_recordado = v) } }
-        AnimatedVisibility(d.sueno_recordado || narracionPrimero && d.sueno_texto.isNotBlank()) {
+        if (!basico) DiarioDeSueno(d) { f -> cambiar(f) }
+        // Sí o no (esquema 30): hasta el 29 era un interruptor y un «no» no se distinguía de no haber contestado.
+        Etiqueta("¿Recordaste un sueño?")
+        FilaFichas(SI_NO, if (d.sueno_recordado) "si" else if (d.sueno_recordado_dicho) "no" else null) { v ->
+            cambiar { it.copy(sueno_recordado = v == "si", sueno_recordado_dicho = v != null) }
+        }
+        AnimatedVisibility(!basico && (d.sueno_recordado || narracionPrimero && d.sueno_texto.isNotBlank())) {
             Column {
                 if (!narracionPrimero) libro()
                 Etiqueta("Qué tan agradable fue")

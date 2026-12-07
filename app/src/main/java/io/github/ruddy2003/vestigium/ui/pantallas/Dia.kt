@@ -8,6 +8,8 @@ import io.github.ruddy2003.vestigium.data.porNumero
 
 import io.github.ruddy2003.vestigium.data.privado
 import io.github.ruddy2003.vestigium.data.esAnimo
+import io.github.ruddy2003.vestigium.data.nocheSellada
+import io.github.ruddy2003.vestigium.data.recuerdoContestado
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -260,18 +262,8 @@ fun PantallaDia(nav: Nav, apilado: Boolean = false, nivel: Int = 0) {
         // «Tus últimos días» (N-28) iba aquí; desde el 17 nov 2026 es la barra de la semana, arriba, debajo de la fecha.
         if (esHoy) SugerirSemanaCorta(hoy)
 
-        val bloqueSueno: @Composable () -> Unit = {
-        Seccion("Sueño", "Mejor apenas despiertes.", numero = n(), modifier = Modifier.bringIntoViewRequester(reqSueno), plegable = true) {
-                Tarjeta {
-                    io.github.ruddy2003.vestigium.ui.FormularioSueno(fecha, d) { cambiar(it) }
-                    val sr = Repo.salud[fecha]
-                    sr?.sueno_min?.let { m -> ClaveDia("horologium", "${m / 60} h ${m % 60} min dormido " + if (sr.sueno_manual) "(corregido a mano)" else "según tu reloj") }
-                    BotonTexto(onClick = { editarSueno = true }) {
-                        Text(if (sr?.sueno_min != null) "corregir las horas de sueño" else "anotar a qué hora dormí y desperté", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
+        // La noche pasada (tanda 3, esquema 30): el sueño ya no es una sección de Día; se llena en su propia pantalla.
+        fun abrirNochePasada() { Seleccion.sueno = fecha; nav.ir("noche_pasada") }
         // «Te falta hoy» y lo que se contesta ahí mismo: lo de anoche, el experimento, los datos que faltan y «¿quién es?» (N-16).
         val pendientes: @Composable () -> Unit = {
             if (esHoy) {
@@ -280,7 +272,7 @@ fun PantallaDia(nav: Nav, apilado: Boolean = false, nivel: Int = 0) {
                     when (a) {
                         "ayer" -> irA(Fechas.sumar(hoy, -1))
                         "ponerse" -> ponerte()
-                        "sueno" -> mostrar("Sueño", reqSueno)
+                        "sueno" -> abrirNochePasada()
                         "diario" -> abrirNoche("Ánimo y cuerpo")
                         "prediccion" -> abrirNoche("Predicción")
                         "aviso" -> abrirAviso(ctx)
@@ -307,7 +299,8 @@ fun PantallaDia(nav: Nav, apilado: Boolean = false, nivel: Int = 0) {
         // Lo diario en el primer alto, siempre en el mismo orden (N-16):
         // 1. Lo que falta hoy.
         pendientes()
-        // 2. Llenar el día.
+        // 2. Los dos botones grandes (tanda 3): arriba la noche pasada (se llena al despertar), debajo el día (en la noche).
+        TarjetaNochePasada(d) { abrirNochePasada() }
         TarjetaNoche(d, fecha, c) { abrirNoche() }
         // 3. El tablero, compacto: las primeras cuatro cifras y «ver todo».
         Seccion("Tablero", "Contra tu promedio de 4 semanas.",
@@ -323,13 +316,9 @@ fun PantallaDia(nav: Nav, apilado: Boolean = false, nivel: Int = 0) {
                 }
             }
         }
-        // 4. En la mañana, si falta, la calidad del sueño.
-        val suenoArriba = manana && d.sueno_calidad == null
-        if (suenoArriba) bloqueSueno()
 
         // Debajo: lo que va pasando (N-17), el sueño, los días especiales y este día hace un año.
         TuDia(fecha, nav, numero = n(), guardarAntes = { if (sucio) { Repo.guardarDia(d); sucio = false } }) { abierto = it }
-        if (!suenoArriba) bloqueSueno()
         io.github.ruddy2003.vestigium.data.Especiales.de(fecha).takeIf { it.isNotEmpty() }?.let { l ->
             Aviso((if (esHoy) "Hoy: " else "Este día: ") + l.joinToString(" · ") { io.github.ruddy2003.vestigium.data.Especiales.frase(it) } + ".")
         }
@@ -355,7 +344,34 @@ fun PantallaDia(nav: Nav, apilado: Boolean = false, nivel: Int = 0) {
     }
 }
 
-/** Resumen de la noche en Día: qué falta y el botón para abrir la hoja. */
+/**
+ * El botón grande de la noche pasada (tanda 3, esquema 30), arriba del del día y del mismo tamaño: qué falta y el botón
+ * para abrir su pantalla. Sellada con la calidad y si recordaste un sueño (y, si sí, el sueño escrito).
+ */
+@Composable
+private fun TarjetaNochePasada(d: Dia, abrir: () -> Unit) {
+    val partes = listOf("calidad" to (d.sueno_calidad != null),
+        (if (d.sueno_recordado) "sueño escrito" else "¿recordaste un sueño?") to (if (d.sueno_recordado) d.sueno_texto.isNotBlank() || d.noche_basica else d.recuerdoContestado))
+    val listo = d.nocheSellada
+    val dc = io.github.ruddy2003.vestigium.ui.comun.disenoComun(io.github.ruddy2003.vestigium.ui.Estilo.tema)
+    val osc = io.github.ruddy2003.vestigium.ui.esOscuro()
+    val tipo = io.github.ruddy2003.vestigium.ui.comun.TipoTarjeta.NOCHE
+    io.github.ruddy2003.vestigium.ui.comun.TarjetaTema(tipo, Modifier.fillMaxWidth().padding(top = 18.dp), destacado = listo) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                val (nombre, comentario) = io.github.ruddy2003.vestigium.ui.Estilo.seccion("La noche pasada", Romano.latin("La noche pasada"))
+                Text(nombre, style = MaterialTheme.typography.titleLarge)
+                if (comentario != null) Text(comentario, style = MaterialTheme.typography.labelMedium, color = dc.rotuloTarjeta(tipo, osc))
+                Text(partes.joinToString("  ") { (t, ok) -> (if (ok) "✓ " else "○ ") + t }, style = MaterialTheme.typography.labelMedium,
+                    color = dc.rotuloTarjeta(tipo, osc), modifier = Modifier.padding(top = 4.dp))
+                if (listo) Text("noche sellada", style = MaterialTheme.typography.labelMedium, color = dc.acentoTarjeta(tipo, osc))
+            }
+            io.github.ruddy2003.vestigium.ui.BotonPrincipal(if (listo) "abrir" else "llenar") { abrir() }
+        }
+    }
+}
+
+/** El botón grande del día (resumen de la hoja del día): qué falta y el botón para abrirla. */
 @Composable
 private fun TarjetaNoche(d: Dia, fecha: String, c: io.github.ruddy2003.vestigium.data.Config, abrir: () -> Unit) {
     val activos = io.github.ruddy2003.vestigium.data.Privado.habitosVisibles(c).filter { it.activo }

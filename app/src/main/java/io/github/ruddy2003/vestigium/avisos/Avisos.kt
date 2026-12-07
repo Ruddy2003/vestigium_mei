@@ -939,7 +939,9 @@ object Avisos {
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(voz().sueno)
             .setContentText(voz().suenoTexto)
-            .setContentIntent(quick(ctx, 2001, QuickActivity.M_SUENO))
+            // La pantalla de la noche pasada (tanda 3, esquema 30), no la hoja rápida: la noche se llena en un solo lugar.
+            .setContentIntent(abrirApp(ctx, 2001, "noche_pasada"))
+            .addAction(0, "Solo lo básico", abrirApp(ctx, 2004, "noche_pasada_basico"))
             .setAutoCancel(true)
             .setTimeoutAfter(3 * 60 * 60 * 1000L)
         mostrar(ctx, 2001, b)

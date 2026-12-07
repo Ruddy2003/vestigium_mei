@@ -18,6 +18,8 @@ _Se generó a partir del código de la v81 (commit `fa527df`) y está al día co
 | `muestreo_activacion` | Activación promedio en avisos | numérica | — | Si hay datos de la fuente |
 | `dia_dificil` | Registro mínimo: la valencia se anotó desde el botón corto del aviso (0/1); ya no se escribe desde el esquema 30 (D.207) | binaria (0/1) | — | Si hay datos de la fuente |
 | `basico` | El día se llenó con «Solo lo básico» (0/1; esquema 30, D.207) | binaria (0/1) | — | Días guardados desde el esquema 30 |
+| `animo_despertar_valencia` | Valencia del «Cómo estás al despertar» (1 a 7; esquema 30, D.211) | numérica | — | Si hay alguno |
+| `animo_despertar_activacion` | Activación del «Cómo estás al despertar» (1 a 7; esquema 30, D.211) | numérica | — | Si hay alguno |
 | `afecto_positivo` | Afecto positivo del día: suma de las 5 palabras positivas del I-PANAS-SF, 5 a 25 (esquema 30, D.208) | numérica | — | Si están las cinco palabras |
 | `afecto_negativo` | Afecto negativo del día: suma de las 5 palabras negativas del I-PANAS-SF, 5 a 25 (esquema 30, D.208) | numérica | — | Si están las cinco palabras |
 | `prediccion` | Predicción para mañana (1 a 7) | numérica | — | Si hay datos de la fuente |

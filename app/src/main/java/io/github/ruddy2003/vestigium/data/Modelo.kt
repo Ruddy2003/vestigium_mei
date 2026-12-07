@@ -54,6 +54,13 @@ data class Dia(
     val sdt_necesidad: String? = null,
     val apreciacion: String? = null,
     val sueno_recordado: Boolean = false,
+    /**
+     * Esquema 30: contestaste «¿recordaste un sueño?» (sí o no). Hasta el esquema 29 era un interruptor y un «no» no se
+     * distinguía de no haber contestado. Un día con [sueno_recordado] verdadero ya lo contestó (ver [recuerdoContestado]).
+     */
+    val sueno_recordado_dicho: Boolean = false,
+    /** Esquema 30: la noche pasada se llenó con «Solo lo básico» (la calidad y si recordaste un sueño). */
+    val noche_basica: Boolean = false,
     val sueno_valencia: Int? = null,
     val sueno_lucidez: String? = null,
     val sueno_vividez: String? = null,
@@ -317,6 +324,18 @@ val Momento.privado: Boolean get() = tipo in Privado.TIPOS
 
 /** El «Cómo estás ahora» al cerrar el día: un registro de ánimo con la hora real, comparable de un día a otro. */
 val Momento.esCierre: Boolean get() = tipo == "animo" && origen == "cierre"
+
+/** Esquema 30: el «cómo estás al despertar», en la pantalla de la noche pasada; uno por mañana. */
+val Momento.esDespertar: Boolean get() = tipo == "animo" && origen == "despertar"
+
+/** Si contestaste «¿recordaste un sueño?» ese día (sí o no). */
+val Dia.recuerdoContestado: Boolean get() = sueno_recordado || sueno_recordado_dicho
+
+/**
+ * La noche pasada está sellada (esquema 30): tiene la calidad del sueño y contestaste si recordaste un sueño; si dijiste que
+ * sí, además está escrito (salvo en «Solo lo básico», que no lo pide). El diario de sueño es opcional y no cuenta.
+ */
+val Dia.nocheSellada: Boolean get() = sueno_calidad != null && recuerdoContestado && (!sueno_recordado || sueno_texto.isNotBlank() || noche_basica)
 
 /**
  * Un tramo de tiempo medido con el cronómetro: un bloque de enfoque (estudio, lectura, idiomas, tesis…) o una siesta.
