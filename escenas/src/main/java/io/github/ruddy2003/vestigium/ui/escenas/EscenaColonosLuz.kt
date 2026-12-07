@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.PiezasColonos.lerpO
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.H
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
@@ -465,10 +466,14 @@ internal object LuzColonos {
                 val (arriba, abajo, ancho) = rendija
                 val dir = (abajo - sol).let { it / it.getDistance().coerceAtLeast(1f) }
                 val fin = abajo + dir * (60f + 40f * ancho)
-                val haz = poligono(arriba + Offset(-ancho * 0.5f, 0f), arriba + Offset(ancho * 0.5f, 0f), fin + Offset(ancho * 2.4f, 0f), fin + Offset(-ancho * 2.4f, 0f))
-                // El haz ancho del hueco, más tenue; los de las rendijas, finos y vivos.
-                val fino = (10f / (10f + ancho)).coerceIn(0.5f, 1f)
-                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.42f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = (0.16f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
+                // El haz es la rendija entera barrida por el sol: una hoja de luz en el aire, ancha, que se abre y se apaga
+                // lejos (la parte de abajo da antes en el suelo); no una raya, que se leía como un palo.
+                val lado = Offset(-dir.y, dir.x) * ancho
+                val lejosArriba = arriba + dir * (70f + 30f * ancho); val lejosAbajo = abajo + dir * (25f + 10f * ancho)
+                val haz = poligono(arriba - lado * 0.5f, lejosArriba - lado * 1.6f, lejosAbajo + lado * 1.6f, abajo + lado * 0.5f)
+                val fino = (14f / (14f + ancho)).coerceIn(0.6f, 1f)
+                val inicio = lerpO(arriba, abajo, 0.5f); val final = lerpO(lejosArriba, lejosAbajo, 0.5f)
+                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.36f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = (0.14f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = 0f)), inicio, final), blendMode = BlendMode.Plus)
                 val az = SitioColonos.fijo("motas", arriba.x.toInt())
                 repeat(14) {
                     val t = az.real(); val q = arriba + (fin - arriba) * t + Offset(az.entre(-1f, 1f) * ancho * (0.5f + 2f * t), 0f)
