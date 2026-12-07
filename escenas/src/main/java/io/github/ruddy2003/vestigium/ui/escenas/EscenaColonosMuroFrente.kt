@@ -12,9 +12,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraColonos.enMuro
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Muro
-import io.github.ruddy2003.vestigium.ui.escenas.MuroColonos.Hecho
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.llama
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
@@ -29,7 +27,7 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  * tablas, tablas de anchos y edades distintas, el portón con sus travesaños, la puerta azul, lámina ondulada con óxido;
  * por dentro, el andador de los guardias con su escalera.
  *
- * La mecánica por fechas es la de siempre ([EscenaColonos.muro], [EscenaColonos.piedraHecha], [MuroColonos.Hecho]): el
+ * La mecánica por fechas es la de siempre ([EscenaColonos.muro], [EscenaColonos.piedraHecha], [Hecho]): el
  * hueco hasta el 15 nov 2027, que luego se cierra con tablas nuevas de pino; el incendio del 2 ago 2029 y lo quemado, en
  * los dos tramos de la izquierda del centro; y la piedra del arroyo, que empieza por lo quemado y crece hacia los lados
  * hasta el 24 ago 2031. Cada tramo tiene su [s] (metros desde la punta izquierda del muro, [CamaraColonos.muro]).
@@ -71,6 +69,9 @@ internal object MuroFrenteColonos {
     /** Lo alto de los postes del portón, que asoman sobre el muro. */
     private const val POSTES_PORTON = 3.2f
 
+    /** De qué está hecho hoy un tramo. */
+    internal enum class Hecho { TABLAS, ARDIENDO, QUEMADO, PIEDRA, NADA }
+
     fun hecho(m: Momento, t: Tramo): Hecho {
         val epoca = EscenaColonos.muro(m)
         if (t.enHueco && epoca == Muro.HUECO) return Hecho.NADA
@@ -102,6 +103,7 @@ internal object MuroFrenteColonos {
         porton(v)
         andador(v)
         lumbreEnElMuro(v)
+        if (v.muro == Muro.ARDE) with(FuegoColonos) { incendio(v, TRAMOS.filter { it.quemable }.maxOf { it.alto }) }
     }
 
     /** Dónde le da de frente la fogata al muro (la [s] más cercana al fuego). */
@@ -151,6 +153,7 @@ internal object MuroFrenteColonos {
 
     private fun DrawScope.tramo(v: MiradaColonos, t: Tramo) {
         val hecho = hecho(v.m, t); if (hecho == Hecho.NADA) { hueco(v, t); return }
+        if (t.tipo == Tipo.PORTON && SenalesColonos.abierto(v)) { with(SenalesColonos) { portonAbierto(v, t) }; return }
         val alto = alto(v.m, t)
         val az = Azar(Semilla.de("colonos", "frente", (t.s0 * 10f).toInt()))
         val lumbre = lumbreEn(v, t.medio)
@@ -164,7 +167,6 @@ internal object MuroFrenteColonos {
             pie(v, t, alto)
         }
         canto(v, t, hecho, alto)
-        if (hecho == Hecho.ARDIENDO) fuego(v, t, alto, az)
     }
 
     /** La silueta del tramo: el canto de cada cosa (las tablas desparejas, la lámina ondulada, la caja recta, lo quemado roto). */
@@ -409,17 +411,5 @@ internal object MuroFrenteColonos {
         val foco = enMuro(t.medio, POSTES_PORTON - 0.35f, 0.15f)
         resplandor(foco + Offset(0f, 0.5f * k), 1.5f * k, 0.75f * v.noche, C.BOMBILLA)
         drawCircle(C.BOMBILLA, 0.09f * k, foco)
-    }
-
-    /** El fuego del 2 de agosto de 2029: lenguas separadas e inclinadas por el viento, el humo alumbrado y el resplandor. */
-    private fun DrawScope.fuego(v: MiradaColonos, t: Tramo, alto: Float, az: Azar) {
-        val k = CamaraColonos.k(CamaraColonos.muro(t.medio).y)
-        var s = t.s0 + 0.3f; var i = 0
-        while (s < t.s1) {
-            val pie = enMuro(s, alto * az.entre(0.6f, 0.95f))
-            llama(pie, az.entre(1.2f, 2.4f) * k, 0f, i + t.orden * 7)
-            s += az.entre(0.5f, 0.9f); i++
-        }
-        resplandor(enMuro(t.medio, alto), 3.5f * k, 0.5f + 0.5f * v.noche, C.LUMBRE)
     }
 }

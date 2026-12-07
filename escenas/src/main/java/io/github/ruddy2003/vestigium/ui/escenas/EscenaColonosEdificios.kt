@@ -160,21 +160,26 @@ internal object EdificiosColonos {
     private fun DrawScope.ventisquero(v: MiradaColonos, b: Volumen) = ventisquero(v, b.x0 - 0.25f, b.x1 + 0.25f, b.z0 - 0.25f, b.z1 + 0.25f)
 
     /**
-     * En el encierro, la nieve amontonada contra un edificio: tapa hasta un poco más que el piso de nieve (los ventisqueros
-     * suben contra las paredes) por las caras que se ven, con su lomo al sol y su falda del color de la plaza.
+     * En el encierro, la nieve que el viento amontona contra un edificio, **lisa y con volumen**: sube medio metro contra la
+     * pared de delante (la que se ve) y baja en rampa hasta el piso de nieve, un metro más acá, donde se funde con la plaza.
+     * La rampa toma la luz de su cara (al sol o en sombra azul) y, contra la pared, la nieve queda en la sombra del rincón.
      */
     private fun DrawScope.ventisquero(v: MiradaColonos, x0: Float, x1: Float, z0: Float, z1: Float) {
         if (!v.encierro) return
-        val nieve = v.cara(C.NIEVE, V3(0f, 1f, 0f), lejos(z0)); val falda = v.cara(C.NIEVE, V3(0f, 0.5f, -0.8f), lejos(z0))
-        // Las aristas que se ven: la de delante y la del lado que da a quien mira.
-        val xLado = if (x1 < 0f) x1 else if (x0 > 0f) x0 else null
-        val borde = ArrayList<V3>()
-        if (xLado != null && xLado == x0) { var z = z1; while (z > z0) { borde += V3(x0, 0f, z); z -= 0.5f } }
-        var x = x0; while (x <= x1 + 0.01f) { borde += V3(x, 0f, z0); x += 0.5f }
-        if (xLado != null && xLado == x1) { var z = z0 + 0.5f; while (z <= z1 + 0.01f) { borde += V3(x1, 0f, z); z += 0.5f } }
-        val arriba = borde.mapIndexed { i, q -> p(q.x, v.piso(q.z) + 0.3f + 0.16f * kotlin.math.sin(i * 1.7f), q.z) }
-        val abajo = borde.reversed().map { q -> p(q.x, v.piso(q.z - 0.5f) - 0.05f, q.z - 0.5f) }
-        drawPath(poligono(arriba + abajo), Brush.verticalGradient(listOf(lerp(nieve, Color.White, 0.06f), falda), arriba.minOf { it.y }, abajo.maxOf { it.y }))
+        val suelo = ClaroColonos.luzDelSuelo(v)
+        val rampa = lerp(suelo, v.cara(C.NIEVE, V3(0f, 0.55f, -0.85f), lejos(z0)), 0.3f)
+        val rincon = lerp(rampa, lerp(C.NIEVE_SOMBRA, CamaraColonos.SOMBRA, 0.3f), 0.5f)
+        val n = ((x1 - x0) / 0.25f).toInt().coerceAtLeast(2)
+        val arriba = (0..n).map { i -> val x = x0 + (x1 - x0) * i / n; val f = i / n.toFloat(); p(x, v.piso(z0) + 0.22f + 0.12f * kotlin.math.sin(f * 3.1416f) + 0.04f * kotlin.math.sin(x * 1.1f), z0) }
+        val abajo = (n downTo 0).map { i -> val x = x0 - 0.25f + (x1 - x0 + 0.5f) * i / n; p(x, v.piso(z0 - 0.75f), z0 - 0.75f) }
+        val forma = Path().apply {
+            moveTo(abajo.last().x, abajo.last().y)
+            for (q in arriba) lineTo(q.x, q.y)
+            for (q in abajo) lineTo(q.x, q.y)
+            close()
+        }
+        val y0 = arriba.minOf { it.y }; val y1 = abajo.maxOf { it.y }
+        drawPath(forma, Brush.verticalGradient(0f to rincon, 0.16f to lerp(rampa, Color.White, 0.05f), 0.55f to rampa, 1f to suelo.copy(alpha = 0f), startY = y0, endY = y1))
     }
 
     /** Si el punto (x, y, z) está en la sombra de la casa de Ruth. */
@@ -256,7 +261,7 @@ internal object EdificiosColonos {
     // ---------------------------------------------------------------- Lo de cada uno
 
     /** Un hueco (puerta o ventana) en la pared de delante: oscuro por dentro, con su jamba con luz del lado del sol. */
-    private fun DrawScope.hueco(v: MiradaColonos, b: Volumen, x0: Float, x1: Float, y0: Float, y1: Float, dentro: Color, lado: Boolean = false) {
+    private fun DrawScope.hueco(v: MiradaColonos, b: Volumen, x0: Float, x1: Float, y0: Float, y1: Float, dentro: Color, lado: Boolean = false, ventana: Boolean = false) {
         val g = b.base
         // Lo que la nieve del encierro deja ver del hueco (si deja algo).
         val ya = maxOf(g + y0, b.pie + v.nieveAlta); val yb = g + y1
@@ -267,6 +272,8 @@ internal object EdificiosColonos {
         val jamba = v.cara(b.pared, if (lado) V3(0f, 0f, -1f) else V3(1f, 0f, 0f), lejos(b.z0))
         drawLine(lerp(jamba, Color.White, 0.1f), p(q[0]), p(q[3]), 1f)
         drawLine(lerp(jamba, C.NEGRA, 0.35f), p(q[3]), p(q[2]), 1.1f)
+        // En el asedio, las ventanas cegadas con tablas.
+        if (ventana && v.asedio) with(SenalesColonos) { tapiada(v, q, if (lado) V3(1f, 0f, 0f) else V3(0f, 0f, -1f)) }
     }
 
     private fun adentro(v: MiradaColonos, b: Volumen): Color = lerp(v.cara(b.pared, V3(0f, 0f, -1f), lejos(b.z0)), Color(0xFF1A1416), 0.62f)
@@ -275,8 +282,8 @@ internal object EdificiosColonos {
     private fun DrawScope.casaComun(v: MiradaColonos) {
         val b = CASA_COMUN
         hueco(v, b, 8.5f, 9.3f, 0f, 1.95f, adentro(v, b), lado = true)
-        hueco(v, b, 9.6f, 10.0f, 1.0f, 1.7f, adentro(v, b), lado = true)
-        hueco(v, b, -4.7f, -3.95f, 1.05f, 1.75f, adentro(v, b))
+        hueco(v, b, 9.6f, 10.0f, 1.0f, 1.7f, adentro(v, b), lado = true, ventana = true)
+        hueco(v, b, -4.7f, -3.95f, 1.05f, 1.75f, adentro(v, b), ventana = true)
         if (HorasColonos.Bombilla.PLAZA in v.bombillas || HorasColonos.Bombilla.COMUN in v.bombillas) {
             val foco = p(b.x1 + 0.15f, b.arriba - 0.2f, b.z0 + 0.15f); val k = CamaraColonos.k(b.z0)
             resplandor(foco + Offset(0f, 0.6f * k), 3f * k, 0.9f * v.noche, C.BOMBILLA)
@@ -290,7 +297,7 @@ internal object EdificiosColonos {
         hueco(v, b, b.x0 + 0.2f, b.x0 + 0.75f, 0f, 1.9f, adentro(v, b))
         val encendida = HorasColonos.Bombilla.RADIO in v.bombillas && !v.asedio
         val cristal = if (encendida) lerp(C.BOMBILLA, Color.White, 0.2f) else lerp(v.cara(lerp(C.AZUL, C.LUNA, 0.5f), V3(0f, 0f, -1f), lejos(b.z0)), v.l.alto, 0.25f)
-        hueco(v, b, b.x0 + 0.95f, b.x0 + 1.55f, 1.0f, 1.75f, cristal)
+        hueco(v, b, b.x0 + 0.95f, b.x0 + 1.55f, 1.0f, 1.75f, cristal, ventana = true)
         if (encendida) {
             resplandor(p(b.x0 + 1.25f, b.base + 1.4f, b.z0), 2.2f * k, 0.8f * v.noche, C.BOMBILLA)
             val foco = p(b.x0 - 0.1f, b.base + 2.15f, b.z0 - 0.1f)
@@ -442,7 +449,8 @@ internal object EdificiosColonos {
      */
     fun lumbreEnCara(v: MiradaColonos, x: Float, z: Float, n: V3): Float {
         val l = v.lumbreEn(x, z); if (l <= 0.01f) return 0f
-        val dx = ClaroColonos.FOGATA.x - x; val dz = ClaroColonos.FOGATA.y - z; val d = sqrt(dx * dx + dz * dz).coerceAtLeast(0.1f)
+        val f = v.fuenteDeLumbre(x, z)
+        val dx = f.x - x; val dz = f.y - z; val d = sqrt(dx * dx + dz * dz).coerceAtLeast(0.1f)
         return (l * (0.45f + 0.85f * ((n.x * dx + n.z * dz) / d).coerceAtLeast(0f))).coerceAtMost(1f)
     }
 

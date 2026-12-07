@@ -24,9 +24,10 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 /**
  * El primer plano (S21): **oscuro y cálido, con pocas cosas grandes**. El patio de tierra pisada de Ruth, en lo alto del
  * altillo, con su borde contra la plaza; a la izquierda, su casa: la pared en sombra, **el poste del alero**, que enmarca,
- * y **el alero** arriba (de donde cuelga la banderita); abajo a la izquierda, **el escalón** de tablón y **el bidón del
- * agua**; a la derecha, **la leña** de sauce. En medio, despejado, el suelo del gato. En el encierro, el patio es el
- * pasillo abierto a pala, con sus bancos de nieve.
+ * y **el alero** arriba (de donde cuelga la banderita); abajo a la izquierda, **el escalón** de tablón (con el objeto del
+ * día, entre el poste y el bidón, y el mirador del gato en su punta: [CasaColonos]) y **el bidón del agua**; a la
+ * derecha, **la leña** de sauce. En medio, despejado, el suelo del gato. En el encierro, el patio es el pasillo abierto a
+ * pala, con sus bancos de nieve.
  */
 internal object DelanteColonos {
     private val C = ColorColonos
@@ -54,6 +55,26 @@ internal object DelanteColonos {
         lena(v)
         escalon(v)
         casa(v)
+        with(SenalesPlazaColonos) { puerta(v); enLaPuerta(v) }
+        objeto(v)
+    }
+
+    /** El objeto del día: el chico, en el tablón; el grande, de pie en él y recostado en el poste ([CasaColonos]). */
+    private fun DrawScope.objeto(v: MiradaColonos) {
+        if (!ObjetosColonos.sale(v.m)) return
+        val chico = CasaColonos.SOPORTE_CHICO; val grande = CasaColonos.APOYO_GRANDE
+        with(ObjetosColonos) { sobreElSoporte(v.m, pincelDelTablon(v, chico), chico, ESCALA_CHICO) }
+        ObjetosColonos.grande(v.m, pincelDelTablon(v, grande), grande, CasaColonos.APOYO_ARRIBA, ObjetosColonos.ESCALA_GRANDE)?.let { it.pintar(this) }
+    }
+
+    /** La luz en el tablón: la del sol (o, en la sombra de la casa, sin él) y, de noche, la lumbre que llega de la fogata. */
+    internal fun pincelDelTablon(v: MiradaColonos, en: Offset): io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel {
+        val w = CasaColonos.enElTablon(en)
+        val sombra = v.tarde && w.y < CamaraColonos.sombraDeLaCasa(w.x, w.z, v.sol)
+        val r = v.r
+        val base = if (!sombra) v.p else io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel(v.l, io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo(r.dia, r.lat, r.cot, r.tan, r.ax, r.ay, r.fuerza * 0.1f, r.color, r.contraste * 0.45f), 0f, v.p.lumbre)
+        val lumbre = (v.lumbreEn(w.x, w.z) * 0.6f).coerceIn(0f, 1f)
+        return if (lumbre > 0.01f) base.con(lumbre) else base
     }
 
     // ---------------------------------------------------------------- El patio
@@ -82,15 +103,16 @@ internal object DelanteColonos {
 
     /** Los bancos de nieve del pasillo del encierro: a la derecha, alto, y un lomo bajo en el canto del altillo. */
     private fun DrawScope.bancos(v: MiradaColonos) {
-        val lomo = lerp(v.cara(C.NIEVE, V3(0f, 1f, 0f)), v.caraEnSombra(C.NIEVE, V3(0f, 1f, 0f)), 0.35f); val cara = v.caraEnSombra(C.NIEVE, V3(0f, 0.3f, -1f))
+        val lomo = lerp(ClaroColonos.luzDelSuelo(v), v.caraEnSombra(C.NIEVE, V3(0f, 1f, 0f)), 0.2f); val cara = v.caraEnSombra(C.NIEVE, V3(0f, 0.3f, -1f))
+        // El lomo del canto del altillo: liso, con la luz arriba y su cara hacia quien mira en la sombra del alero.
         val canto = Path().apply {
             moveTo(-4f, borde(-4f) + 3f); var x = -4f
-            while (x <= ANCHO + 4f) { lineTo(x, borde(x) - 4f - 2f * kotlin.math.sin(x * 0.05f)); x += 8f }
+            while (x <= ANCHO + 4f) { lineTo(x, borde(x) - 3.5f - 2.5f * kotlin.math.sin(x * 0.03f + 0.6f)); x += 6f }
             lineTo(ANCHO + 4f, borde(ANCHO) + 6f); x = ANCHO + 4f
-            while (x >= -4f) { lineTo(x, borde(x) + 5f); x -= 8f }
+            while (x >= -4f) { lineTo(x, borde(x) + 5f); x -= 6f }
             close()
         }
-        drawPath(canto, Brush.verticalGradient(listOf(lomo, cara), 218f, 236f))
+        drawPath(canto, Brush.verticalGradient(0f to lerp(lomo, Color.White, 0.06f), 0.45f to lomo, 1f to lerp(lomo, cara, 0.7f), startY = 222f, endY = 240f))
         val banco = Path().apply {
             moveTo(296f, ALTO + 4f); cubicTo(299f, 258f, 312f, 242f, 340f, 239f); cubicTo(360f, 238f, 376f, 240f, ANCHO + 4f, 242f)
             lineTo(ANCHO + 4f, ALTO + 4f); close()
@@ -116,7 +138,7 @@ internal object DelanteColonos {
             val pie = Offset(BIDON_X, BIDON_BASE)
             drawPath(poligono(pie + Offset(-BIDON_R, 0f), pie + Offset(BIDON_R, 0f), pie + Offset(BIDON_R, 0f) + corre(BIDON_ALTO), pie + Offset(-BIDON_R, 0f) + corre(BIDON_ALTO)), c)
             drawOval(c, Rect(pie.x - BIDON_R - 2f, pie.y - 5f, pie.x + BIDON_R + 2f, pie.y + 5f))
-            drawPath(poligono(Offset(-4f, 262f), Offset(132f, 264f), Offset(132f, 266f) + corre(16f), Offset(-4f, 264f) + corre(16f)), c)
+            drawPath(poligono(Offset(-4f, 262f), Offset(170f, 265f), Offset(170f, 267f) + corre(16f), Offset(-4f, 264f) + corre(16f)), c)
             drawPath(poligono(Offset(18f, 256f), Offset(33f, 256f), Offset(33f, 256f) + corre(150f), Offset(18f, 256f) + corre(150f)), c)
             drawPath(poligono(Offset(296f, 279f), Offset(ANCHO + 4f, 279f), Offset(ANCHO + 4f, 279f) + corre(46f), Offset(296f, 279f) + corre(46f)), c)
         }
@@ -131,7 +153,7 @@ internal object DelanteColonos {
     // ---------------------------------------------------------------- Lo grande
 
     /** El bidón: dónde pisa (el centro de su base), su radio y su alto en el lienzo. */
-    private const val BIDON_X = 60f
+    private const val BIDON_X = 108f
     private const val BIDON_BASE = 248f
     private const val BIDON_R = 23f
     private const val BIDON_ALTO = 58f
@@ -144,7 +166,7 @@ internal object DelanteColonos {
     private fun DrawScope.bidon(v: MiradaColonos) {
         val x0 = BIDON_X - BIDON_R; val x1 = BIDON_X + BIDON_R; val base = BIDON_BASE; val alto = BIDON_ALTO; val elipse = 6f
         val tinte = lerp(lerp(C.AZUL, C.LAMINA, 0.45f), C.NEGRA, 0.2f)
-        val lumbre = v.lumbreEn(-1.3f, 2.6f) * 0.6f
+        val lumbre = v.lumbreEn(-0.9f, 2.6f) * 0.6f
         val lado = if (v.sol.luna || v.sol.fuerza < 0.05f) 1f else if (v.sol.dir.x >= 0f) 1f else -1f
         val claro = v.cara(tinte, V3(0.75f * lado, 0.2f, -0.65f), calida = lumbre); val medio = v.cara(tinte, V3(0f, 0f, -1f), calida = lumbre)
         val oscuro = lerp(v.cara(tinte, V3(-0.85f * lado, 0f, -0.5f), calida = lumbre), C.NEGRA, 0.15f)
@@ -199,19 +221,19 @@ internal object DelanteColonos {
         drawPath(poligono(Offset(x0 + 8f, base - 5.6f * r), Offset(ANCHO + 4f, base - 5.9f * r), Offset(ANCHO + 4f, base - 5.2f * r), Offset(x0 + 6f, base - 5.0f * r)), lamina)
     }
 
-    /** El escalón: un tablón grueso sobre dos piedras, delante de la puerta, abajo a la izquierda. */
+    /** El escalón: un tablón largo y grueso sobre dos piedras, delante de la puerta, abajo a la izquierda. */
     private fun DrawScope.escalon(v: MiradaColonos) {
         val tabla = lerp(MADERA, C.PINO, 0.25f)
         val arriba = v.cara(tabla, V3(0f, 1f, 0f)); val frente = v.cara(tabla, V3(0f, 0f, -1f)); val lado = v.cara(tabla, V3(1f, 0f, 0f))
         val piedra = v.cara(C.PIEDRA, V3(0f, 0f, -1f))
         // Las dos piedras planas de debajo, anchas y bajas, con el hueco en sombra entre ellas.
-        drawPath(poligono(Offset(-4f, 259f), Offset(132f, 261f), Offset(132f, 266f), Offset(-4f, 265f)), lerp(v.caraEnSombra(PATIO, V3(0f, 0f, -1f)), C.NEGRA, 0.45f))
-        for (x in listOf(4f, 92f)) drawPath(poligono(listOf(Offset(x, 259f), Offset(x + 34f, 260f), Offset(x + 36f, 266f), Offset(x + 30f, 268f), Offset(x - 2f, 267f), Offset(x - 3f, 262f))), lerp(piedra, C.NEGRA, 0.25f))
-        drawPath(poligono(Offset(-4f, 240f), Offset(124f, 246f), Offset(132f, 252f), Offset(-4f, 249f)), arriba)
-        drawPath(poligono(Offset(-4f, 249f), Offset(132f, 252f), Offset(132f, 262f), Offset(-4f, 260f)), frente)
-        drawPath(poligono(Offset(124f, 246f), Offset(132f, 252f), Offset(132f, 262f), Offset(124f, 255f)), lado)
-        drawLine(lerp(arriba, Color.White, 0.12f), Offset(-4f, 249f), Offset(132f, 252f), 0.9f)
-        drawLine(lerp(frente, C.NEGRA, 0.3f), Offset(-4f, 255f), Offset(132f, 257.5f), 0.6f)
+        drawPath(poligono(Offset(-4f, 259f), Offset(170f, 262f), Offset(170f, 267f), Offset(-4f, 265f)), lerp(v.caraEnSombra(PATIO, V3(0f, 0f, -1f)), C.NEGRA, 0.45f))
+        for (x in listOf(4f, 126f)) drawPath(poligono(listOf(Offset(x, 259f + x * 0.02f), Offset(x + 34f, 260f + x * 0.02f), Offset(x + 36f, 266f + x * 0.02f), Offset(x + 30f, 268f + x * 0.02f), Offset(x - 2f, 267f + x * 0.02f), Offset(x - 3f, 262f + x * 0.02f))), lerp(piedra, C.NEGRA, 0.25f))
+        drawPath(poligono(Offset(-4f, 240f), Offset(162f, 247.5f), Offset(170f, 253.5f), Offset(-4f, 249f)), arriba)
+        drawPath(poligono(Offset(-4f, 249f), Offset(170f, 253.5f), Offset(170f, 263.5f), Offset(-4f, 260f)), frente)
+        drawPath(poligono(Offset(162f, 247.5f), Offset(170f, 253.5f), Offset(170f, 263.5f), Offset(162f, 257f)), lado)
+        drawLine(lerp(arriba, Color.White, 0.12f), Offset(-4f, 249f), Offset(170f, 253.5f), 0.9f)
+        drawLine(lerp(frente, C.NEGRA, 0.3f), Offset(-4f, 255f), Offset(170f, 258.5f), 0.6f)
     }
 
     /**

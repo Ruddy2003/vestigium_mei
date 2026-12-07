@@ -76,17 +76,17 @@ internal object GrandesColonos {
         drawPath(Path().apply { moveTo(q[0].x, q[0].y); for (p in q.drop(1)) lineTo(p.x, p.y) }, v.p.r.color.a(0.55f * f / 0.72f), style = Stroke((2.2f * r * v.k).coerceAtLeast(0.8f), cap = StrokeCap.Round), blendMode = BlendMode.Multiply)
     }
 
-    /** La sombra de una cara (sus [puntos]) en la tierra o en la lámina. */
+    /** La sombra de una cara (sus [puntos]) en la tierra o en la lámina (nada si la cara se hundió entera en la nieve). */
     internal fun DrawScope.sombraDeCara(v: VistaObjColonos, puntos: List<V3>, alfa: Float = 0.8f) {
         val f = v.fuerza
-        if (f < 0.03f) return
+        if (f < 0.03f || puntos.size < 3) return
         drawPath(poligono(envolvente(puntos.map { v.q(v.sombraDe(it, PARED)) })), v.p.r.color.a(alfa * f / 0.72f), blendMode = BlendMode.Multiply)
     }
 
     // ---------------------------------------------------------------- El filtro
 
-    /** Dónde está el filtro: hacia fuera y hacia la esquina, delante de la leña, para que no choque con la cubeta. */
-    private val SITIO_FILTRO = V3(0.5f, 0f, 0.3f)
+    /** Dónde está el filtro: junto al pie, entre el poste y el bidón del agua ([CasaColonos]). */
+    private val SITIO_FILTRO = V3(0.12f, 0f, 0.05f)
 
     /**
      * El filtro: un barril de plástico de antes, sobre dos piedras, con la grava, la arena y el carbón de leña que se

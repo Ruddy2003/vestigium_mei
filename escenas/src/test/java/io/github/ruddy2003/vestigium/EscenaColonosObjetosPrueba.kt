@@ -9,12 +9,13 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.ruddy2003.vestigium.ui.escenas.CasaColonos
+import io.github.ruddy2003.vestigium.ui.escenas.DelanteColonos
 import io.github.ruddy2003.vestigium.ui.escenas.EntornoObjeto
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Lugar
+import io.github.ruddy2003.vestigium.ui.escenas.MiradaColonos
 import io.github.ruddy2003.vestigium.ui.escenas.Momento
 import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos
-import io.github.ruddy2003.vestigium.ui.escenas.VistaColonos
 import io.github.ruddy2003.vestigium.ui.escenas.lienzo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
@@ -32,8 +33,8 @@ import java.time.LocalDate
 import kotlin.math.abs
 
 /**
- * Los doce objetos del día de Ruth (`ObjetosColonos`, tanda S19): cuáles son grandes (de pie en la tierra, junto a la
- * lámina) y cuáles chicos (en el escalón), que ninguno sale dos veces (el cuadro quita su radio, su ristra, su farol, su
+ * Los doce objetos del día de Ruth (`ObjetosColonos`; S21: bajo el alero de su casa): cuáles son grandes (de pie en el
+ * tablón, recostados en el poste) y cuáles chicos (en el tablón), que ninguno sale dos veces (el cuadro quita su radio, su ristra, su farol, su
  * lata, su martillo y su manta el día que tocan), que en el auxilio no sale ninguno, que los grandes devuelven su `Cosa`
  * con el pie en el lienzo, que el farol solo arde de noche (y nunca en el asedio), y que se dibujan sueltos y en el cuadro
  * en cada estado, a cada hora y con cada tiempo.
@@ -43,14 +44,14 @@ class EscenaColonosObjetosPrueba {
     private fun conObjeto(dia: String, hora: Double, o: String?, clima: Clima? = null) = momento(dia, hora).let { Momento(it.ficha.copy(objeto = o, clima = clima ?: it.ficha.clima), hora) }
     private fun cadaDia(hacer: (LocalDate, String) -> Unit) { var d = LocalDate.of(2026, 1, 1); while (d.year <= 2032) { hacer(d, d.toString()); d = d.plusDays(1) } }
 
-    /** Los mismos puntos y escalas con que los llama el cuadro (`CasaColonos.objeto`). */
+    /** Los mismos puntos, escalas y pinceles con que los llama el cuadro (`DelanteColonos.objeto`). */
     private val sobre = CasaColonos.SOPORTE_CHICO
-    private val escalaChico = CasaColonos.k(0.68f, 0.24f) / 48f
+    private val escalaChico = ObjetosColonos.ESCALA_CHICO
     private val pie = CasaColonos.APOYO_GRANDE
-    private val apoyo = CasaColonos.q(1.0f, 0.95f, 0.02f)
-    private val escalaGrande = CasaColonos.k(0.94f, 0.2f) / 48f
-    private fun pincelChico(m: Momento): Pincel = VistaColonos(m).pincelEn(sobre)
-    private fun pincelGrande(m: Momento): Pincel = VistaColonos(m).pincelEn(pie)
+    private val apoyo = CasaColonos.APOYO_ARRIBA
+    private val escalaGrande = ObjetosColonos.ESCALA_GRANDE
+    private fun pincelChico(m: Momento): Pincel = DelanteColonos.pincelDelTablon(MiradaColonos(m), sobre)
+    private fun pincelGrande(m: Momento): Pincel = DelanteColonos.pincelDelTablon(MiradaColonos(m), pie)
 
     /** Un día de cada estado, del calendario: el pueblo (un día de verano), el auxilio, el asedio y el encierro. */
     private val ESTADOS: Map<Lugar, String> by lazy {
@@ -123,7 +124,7 @@ class EscenaColonosObjetosPrueba {
 
     /** El farol arde de noche (al caer la noche y hasta medianoche) y no de día, ni de madrugada, ni en el asedio, ni en el auxilio. */
     @Test fun elFarolSoloArdeDeNoche() {
-        fun arde(dia: String, h: Double, o: String? = "farol"): Float { val m = conObjeto(dia, h, o, Clima.DESPEJADO); return ObjetosColonos.farolEncendido(m, VistaColonos(m).noche) }
+        fun arde(dia: String, h: Double, o: String? = "farol"): Float { val m = conObjeto(dia, h, o, Clima.DESPEJADO); return ObjetosColonos.farolEncendido(m, MiradaColonos(m).noche) }
         val pueblo = ESTADOS.getValue(Lugar.PUEBLO)
         assertTrue("a las 23:00 arde (${arde(pueblo, 23.0)})", arde(pueblo, 23.0) > 0.9f)
         assertTrue(arde("2027-01-15", 21.0) > 0.9f)
@@ -149,7 +150,7 @@ class EscenaColonosObjetosPrueba {
 
     /**
      * El escalón solo lleva lo que toca: un chico se pinta junto a su sitio y de un tamaño que se lee; un grande, ningún
-     * objeto o el auxilio, nada. En el encierro baja al piso de nieve, más abajo que en el escalón.
+     * objeto o el auxilio, nada. En el encierro sigue en el tablón (barrido: el patio es el pasillo abierto a pala).
      */
     @Test fun elEscalonSoloLlevaLoQueToca() {
         Assume.assumeTrue("esta JVM no tiene con qué dibujar (se dibuja en el arnés)", sePuedeDibujar)
@@ -160,8 +161,8 @@ class EscenaColonosObjetosPrueba {
             val ancho = caja[2] - caja[0]; val alto = caja[3] - caja[1]
             assertTrue("$o $h: es muy chico para leerse ($ancho × $alto)", ancho >= 14 && alto >= 12 && ancho * alto >= 350)
             assertTrue("$lugar $o $h: no está junto a su sitio (${caja.toList()} / $sobre)", abs((caja[0] + caja[2]) / 2f - sobre.x) < 40f)
-            if (lugar == Lugar.ENCIERRO) assertTrue("$o: en el encierro va en el piso de nieve (${caja.toList()})", caja[3] > sobre.y + 4f)
-            else assertTrue("$lugar $o $h: no está en el escalón (${caja.toList()})", caja[1] < sobre.y - 10f && caja[3] > sobre.y - 8f)
+            val queda = if (lugar == Lugar.ENCIERRO) "en el encierro sigue en el tablón barrido" else "no está en el escalón"
+            assertTrue("$lugar $o $h: $queda (${caja.toList()})", caja[1] < sobre.y - 10f && caja[3] > sobre.y - 8f)
         }
     }
 

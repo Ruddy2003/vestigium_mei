@@ -55,11 +55,10 @@ internal object HerramientasColonos {
     private const val LARGO = 1.37f
 
     /**
-     * Dónde queda el fin del mango antes de asentar la hoja: a 0,9 m de la lámina, delante de la cubeta y sin tocarla ni
-     * tocar la escoba; en el encierro, delante del montón de nieve que hay contra la pared. La punta toca la lámina entre la
-     * puerta y la esquina, por encima del montón.
+     * Dónde queda el fin del mango antes de asentar la hoja: a medio metro del poste del alero, en el tablón y delante del
+     * bidón, sin tocarlo (S21). La punta toca el poste.
      */
-    private val FIN = V3(0.7f, 0.08f, -0.1f)
+    private val FIN = V3(0.38f, 0.08f, -0.1f)
 
     /** Cuánto se hunde la hoja en la nieve pisada del hoyo, en el encierro (algo más de la tercera parte de lo que levanta). */
     private const val HUNDIDA = 0.055f

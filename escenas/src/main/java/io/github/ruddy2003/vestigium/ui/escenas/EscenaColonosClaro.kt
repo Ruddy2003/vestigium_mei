@@ -67,18 +67,29 @@ internal object ClaroColonos {
 
     // ---------------------------------------------------------------- El suelo
 
-    fun DrawScope.plaza(v: MiradaColonos) {
-        val l = v.l; val forma = suelo(v.nieveAlta)
-        val tierra = lerp(ROJA, C.NIEVE, if (v.encierro) 1f else v.nieve)
-        val arriba = V3(0f, 1f, 0f)
-        // La plaza es el claro a toda hora **[Diseño propio]**: la tierra se pinta como si se inclinara un poco hacia el sol,
-        // para que con el sol bajo (la mañana, la tarde) siga siendo lo más luminoso del cuadro.
+    /** La tierra de la plaza hoy: la roja o, con nieve, la nieve. */
+    private fun tierraDeHoy(v: MiradaColonos): Color = lerp(ROJA, C.NIEVE, if (v.encierro) 1f else v.nieve)
+
+    /**
+     * El color del suelo de la plaza a la luz de hoy (la tierra roja o la nieve). La plaza es el claro a toda hora **[Diseño
+     * propio]**: la tierra se pinta como si se inclinara un poco hacia el sol, para que con el sol bajo siga siendo lo más
+     * luminoso del cuadro; lo más claro sigue siendo **tierra roja al sol** (no se va a crema). Lo usan también los
+     * ventisqueros del encierro, para fundirse con la nieve de la plaza.
+     */
+    fun luzDelSuelo(v: MiradaColonos): Color {
+        val tierra = tierraDeHoy(v); val arriba = V3(0f, 1f, 0f)
         val d = v.sol.dir
         val haciaElSol = if (v.sol.luna) arriba else { val x = d.x * 0.75f; val z = d.z * 0.75f; val n = kotlin.math.sqrt(x * x + 1f + z * z); V3(x / n, 1f / n, z / n) }
         val claro = if (v.sol.luna) 0f else (0.12f + 0.5f * (1f - d.y).coerceIn(0f, 1f)) * v.dia * v.sol.fuerza.coerceAtLeast(0.5f)
-        // Lo más claro sigue siendo **tierra roja al sol**: se aclara sin perder su color (no se va a crema).
         val alSol = Color((tierra.red * 1.55f).coerceAtMost(1f), (tierra.green * 1.4f).coerceAtMost(1f), (tierra.blue * 1.25f).coerceAtMost(1f))
-        val luz = lerp(v.cara(tierra, haciaElSol, 0.05f), lerp(alSol, v.l.solColor, 0.1f), claro)
+        return lerp(v.cara(tierra, haciaElSol, 0.05f), lerp(alSol, v.l.solColor, 0.1f), claro)
+    }
+
+    fun DrawScope.plaza(v: MiradaColonos) {
+        val l = v.l; val forma = suelo(v.nieveAlta)
+        val tierra = tierraDeHoy(v)
+        val arriba = V3(0f, 1f, 0f)
+        val luz = luzDelSuelo(v)
         val honda = lerp(v.cara(lerp(tierra, C.NEGRA, 0.25f), arriba, 0.02f), luz, 0.2f)
         val fogata = p(FOGATA.x, plaza(FOGATA.y), FOGATA.y)
         clipPath(forma) {
@@ -94,7 +105,7 @@ internal object ClaroColonos {
                 val y = az.entre(192f, 236f); val k = (y - 168f) / 40f
                 mancha(Offset(az.entre(0f, ANCHO), y), az.entre(6f, 16f) * k, az.entre(1f, 2.4f) * k, if (az.real() > 0.55f) lerp(luz, Color.White, 0.12f) else honda, 0.35f)
             }
-            if (v.encierro) pasillos(v)
+            if (v.encierro) { lomas(v, luz); pasillos(v, luz) }
             if (!v.encierro) {
                 // El ruedo de la fogata: ceniza y piedras.
                 drawOval(lerp(luz, C.LAMINA, 0.45f), Offset(fogata.x - 15f, fogata.y - 3.5f), Size(30f, 8f))
@@ -105,19 +116,43 @@ internal object ClaroColonos {
     }
 
     /**
-     * Los pasillos del encierro, abiertos a pala en la nieve: del altillo de Ruth a la puerta de la casa común y al portón.
-     * Cada uno es una zanja: el fondo en sombra y la pared de enfrente, la que mira a quien mira, con luz en su canto.
+     * Las lomas del encierro: lo que la nieve enterró en la plaza (la fogata, la pila, el pozo, la leña de la casa común)
+     * son **lomas redondas**, con su lado al sol, su lado en sombra azul y su sombra tendida en la nieve.
      */
-    private fun DrawScope.pasillos(v: MiradaColonos) {
-        val fondo = lerp(v.cara(C.NIEVE, V3(0f, 1f, 0f)), v.caraEnSombra(C.NIEVE, V3(0f, 0.3f, -1f)), 0.55f)
-        val canto = v.cara(C.NIEVE, V3(0f, 0.4f, -1f))
+    private fun DrawScope.lomas(v: MiradaColonos, luz: Color) {
+        val sombra = lerp(luz, lerp(C.NIEVE_SOMBRA, CamaraColonos.SOMBRA, 0.35f), 0.55f)
+        val lado = if (v.sol.luna || v.sol.dir.x >= 0f) 1f else -1f
+        for ((x, z, r) in listOf(Triple(-0.9f, 9.3f, 0.8f), Triple(1.2f, 7.9f, 0.7f), Triple(-2.6f, 7.6f, 0.8f), Triple(4.6f, 7.4f, 1.1f), Triple(6.4f, 8.0f, 0.9f), Triple(-4.8f, 7.2f, 0.9f))) {
+            val c = p(x, v.piso(z), z); val k = CamaraColonos.k(z); val w = r * k; val h = 0.45f * r * k
+            drawOval(sombra.copy(alpha = 0.45f), Offset(c.x - w + lado * 0.25f * w * -1f, c.y - h * 0.2f), Size(2f * w * 1.1f, h * 0.7f))
+            drawOval(Brush.radialGradient(listOf(lerp(luz, Color.White, 0.1f), luz, sombra), c + Offset(-lado * 0.35f * w, -0.7f * h), w * 1.15f), Offset(c.x - w, c.y - h), Size(2f * w, 1.4f * h))
+        }
+    }
+
+    /**
+     * Los pasillos del encierro, abiertos a pala en la nieve: del altillo de Ruth a la puerta de la casa común y al portón.
+     * Cada uno es **una zanja honda y angosta**: desde lo alto se ve su pared de enfrente (la que mira a quien mira), al sol o
+     * en sombra azul, el fondo en sombra (nieve a la sombra, no un tajo negro), el rincón más hondo entre los dos y el labio
+     * blanco de cada orilla.
+     */
+    private fun DrawScope.pasillos(v: MiradaColonos, luz: Color) {
+        val hondo = lerp(luz, lerp(C.NIEVE_SOMBRA, CamaraColonos.SOMBRA, 0.5f).let { v.caraEnSombra(it, V3(0f, 1f, 0f)) }, 0.6f)
+        val rincon = lerp(hondo, lerp(CamaraColonos.SOMBRA, C.NEGRA, 0.3f), 0.35f)
+        val labio = lerp(luz, Color.White, 0.18f).copy(alpha = 0.85f)
         val porton = CamaraColonos.muro(MuroFrenteColonos.PORTON.medio, 1.2f)
         val tramos = listOf(listOf(Offset(0.2f, 6.2f), Offset(-1.0f, 7.8f), Offset(-3.2f, 8.9f)), listOf(Offset(-1.0f, 7.8f), Offset(0.6f, 9.2f), porton))
         for (camino in tramos) for ((a, b) in camino.zipWithNext()) {
-            val dx = b.x - a.x; val dz = b.y - a.y; val n = kotlin.math.sqrt(dx * dx + dz * dz); val ox = -dz / n * 0.35f; val oz = dx / n * 0.35f
+            val dx = b.x - a.x; val dz = b.y - a.y; val n = kotlin.math.sqrt(dx * dx + dz * dz); val ox = -dz / n * 0.32f; val oz = dx / n * 0.32f
             val q = listOf(Offset(a.x - ox, a.y - oz), Offset(b.x - ox, b.y - oz), Offset(b.x + ox, b.y + oz), Offset(a.x + ox, a.y + oz)).map { p(it.x, v.piso(it.y), it.y) }
-            drawPath(poligono(q), fondo)
-            drawLine(canto, q[2], q[3], 1.2f)
+            drawPath(poligono(q), hondo)
+            // La pared que se ve: la del lado contrario a quien mira (su normal apunta hacia el ojo).
+            val pared = V3(if ((a.x + b.x) / 2f < 0f) 1f else -1f, 0.2f, -0.3f)
+            val muro = lerp(v.cara(C.NIEVE, pared), luz, 0.5f)
+            val lejos0 = if (pared.x > 0f) q[0] else q[3]; val lejos1 = if (pared.x > 0f) q[1] else q[2]
+            val cerca0 = if (pared.x > 0f) q[3] else q[0]; val cerca1 = if (pared.x > 0f) q[2] else q[1]
+            drawPath(poligono(lejos0, lejos1, lerp(lejos1, cerca1, 0.45f), lerp(lejos0, cerca0, 0.45f)), muro)
+            drawLine(rincon, lerp(lejos0, cerca0, 0.47f), lerp(lejos1, cerca1, 0.47f), 1f)
+            drawLine(labio, lejos0, lejos1, 0.8f); drawLine(labio, cerca0, cerca1, 1.1f)
         }
     }
 

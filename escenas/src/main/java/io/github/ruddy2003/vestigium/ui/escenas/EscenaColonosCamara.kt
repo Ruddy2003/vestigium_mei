@@ -14,6 +14,7 @@ import io.github.ruddy2003.vestigium.vidas.Clima
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -67,6 +68,9 @@ internal object CamaraColonos {
 
     /** La x del mundo que cae en la columna [x] del lienzo a la profundidad [z]. */
     fun xEn(x: Float, z: Float): Float = (x - CX) * z / F
+
+    /** El punto del patio de Ruth (y = 0) que se ve en [en] del lienzo. */
+    fun enElPatio(en: Offset): V3 { val z = F * OJO / (en.y - H).coerceAtLeast(1f); return V3(xEn(en.x, z), 0f, z) }
 
     // ---------------------------------------------------------------- El muro
 
@@ -127,10 +131,19 @@ internal object CamaraColonos {
     fun rumbo(h: Float): Float = 84f + 13.3f * (h - 7f)
 
     /**
-     * La altura del sol aquí, en grados **[Aproximación]**: la de siempre ([LuzColonos.altura]), algo más alta por la
-     * mañana (hasta 7° a las 7), para que la sombra del muro entre en la plaza sin taparla entera.
+     * La altura del sol aquí, en grados **[Aproximación]**: la de siempre ([alturaDelDia]), algo más alta por la mañana
+     * (hasta 7° a las 7), para que la sombra del muro entre en la plaza sin taparla entera.
      */
-    fun altura(h: Float): Float = LuzColonos.altura(h) + 7f * ((12f - h) / 5f).coerceIn(0f, 1f)
+    fun altura(h: Float): Float = alturaDelDia(h) + 7f * ((12f - h) / 5f).coerceIn(0f, 1f)
+
+    /** La altura del sol a la hora [h] (de 5.6 a 20.4), en grados: baja por la mañana y por la tarde, 62° a mediodía. */
+    fun alturaDelDia(h: Float): Float = maxOf(1.5f, 62f * sin(Math.PI.toFloat() * ((h - 5.6f) / 14.8f).coerceIn(0f, 1f)).pow(1.6f))
+
+    /** La hora del sol (de 5.6 a 20.4) por dónde va en el cielo. */
+    fun horaDelSol(l: Luces): Float = 5.6f + 14.8f * ((0.86f - l.solX) / 0.52f)
+
+    /** Cuánto alumbra la luna, de 0 (de día, sin luna o cubierto) a 1. */
+    fun luna(l: Luces): Float = if (l.lunaAltura <= 0.05f) 0f else ((l.noche - 0.45f) / 0.3f).coerceIn(0f, 1f) * ((0.62f - l.nublado) / 0.3f).coerceIn(0f, 1f)
 
     /** El color de las sombras de El Remanso: azul pizarra, no lila (la tierra roja rebota en ellas). */
     val SOMBRA = Color(0xFF7D88AA)
@@ -138,14 +151,14 @@ internal object CamaraColonos {
     fun sol(l: Luces): Sol {
         val base = Rayo(l)
         if (base.fuerza > 0.05f || l.noche < 0.55f) {
-            val h = LuzColonos.horaDelSol(l)
+            val h = horaDelSol(l)
             val az = Math.toRadians(rumbo(h).toDouble()); val el = Math.toRadians(altura(h).toDouble())
             val dir = V3((sin(az) * cos(el)).toFloat(), sin(el).toFloat(), (cos(az) * cos(el)).toFloat())
             val color = lerp(SOMBRA, base.color, 0.25f)
             return Sol(dir, rayoDe(dir, base.fuerza, color, base.contraste, base.dia), false, (base.fuerza / 0.72f).coerceIn(0f, 1f) * ((0.6f - l.nublado) / 0.3f).coerceIn(0f, 1f))
         }
         // La luna: desde su sitio en el cielo, delante y alta; corta y azul.
-        val k = LuzColonos.luna(l); val q = l.luna(H)
+        val k = luna(l); val q = l.luna(H)
         val crudo = V3((q.x - CX) / F, (H - q.y) / F + 0.25f, 1f)
         val n = sqrt(crudo.x * crudo.x + crudo.y * crudo.y + 1f); val dir = V3(crudo.x / n, crudo.y / n, crudo.z / n)
         return Sol(dir, rayoDe(dir, 0.4f * k, Color(0xFF5E66AC), 0.3f + 0.4f * k, 0f), true, 0.45f * k)
@@ -165,7 +178,7 @@ internal object CamaraColonos {
      */
     fun solEnElCielo(l: Luces): Offset? {
         if (l.solAltura < -0.2f) return null
-        val h = LuzColonos.horaDelSol(l); val az = rumbo(h)
+        val h = horaDelSol(l); val az = rumbo(h)
         if (az < -58f || az > 95f) return null
         val el = Math.toRadians(altura(h).toDouble())
         if (az > 52f) return Offset(ANCHO + 24f + 2.2f * (az - 52f), H - F * tan(el).toFloat() * 0.8f)
@@ -194,8 +207,9 @@ internal object CamaraColonos {
      * La casa de Ruth (S21b) **[Diseño propio]**: el cuerpo, a la izquierda de quien mira y un poco por delante (de x = −12
      * a −1.7, con el frente en z = 1.2, el alero a 2.6 m y la cumbrera a 3.6 m en z = −2.4), y el tejadillo del escalón
      * sobre quien mira (de x = −1.7 a 3.2, hasta z = 1.3, a 2.35 m). Al mediodía el tejadillo deja en sombra la franja de
-     * abajo del patio; por la tarde, con el sol detrás y a la izquierda, la casa tapa el patio entero y muerde el borde de
-     * la plaza, y la fogata sigue al sol.
+     * abajo del patio; por la tarde, con el sol detrás y a la izquierda, la casa tapa el patio entero y entra en la
+     * plaza (hacia las seis pasa de la mitad y cruza la fogata); con el sol ya rasante, a la izquierda, se retira hacia la
+     * derecha y la plaza se dora. La punta de la antena se queda con la última luz.
      */
     private val CANTOS = listOf(
         Canto(false, 1.2f, -12f, -1.7f, 2.6f), Canto(true, -1.7f, -6f, 1.2f, 2.6f),
@@ -282,11 +296,25 @@ internal class MiradaColonos(val m: Momento, ligera: Boolean = false) {
     /** Cuánto es «la hora dorada», de 0 a 1: el sol bajo a la espalda, que dora el muro mientras el llano se apaga. */
     val ocaso: Float = if (!tarde || sol.dir.z > -0.1f) 0f else ((0.85f - sol.dir.y) / 0.3f).coerceIn(0f, 1f) * (sol.fuerza * 1.6f).coerceAtMost(1f)
 
-    /** Cuánto le llega la fogata al punto (x, z) del mundo, de 0 a 1: se apaga de los 2 a los 9 m. */
+    /** El incendio del muro (el 2 ago 2029) como luz, de 0 a 1: alumbra algo de día y mucho de noche ([FuegoColonos]). */
+    val incendio: Float = if (muro == EscenaColonos.Muro.ARDE) 0.3f + 0.7f * noche else 0f
+
+    /**
+     * Cuánta lumbre le llega al punto (x, z) del mundo, de 0 a 1: la de la fogata, que se apaga de los 2 a los 9 m, o la
+     * del incendio, que llega más lejos (de los 4 a los 18 m), la que más.
+     */
     fun lumbreEn(x: Float, z: Float): Float {
-        if (lumbre <= 0.01f) return 0f
-        val d = hypot(x - ClaroColonos.FOGATA.x, z - ClaroColonos.FOGATA.y)
-        return lumbre * (1f - ((d - 2f) / 7f).coerceIn(0f, 1f))
+        val f = if (lumbre <= 0.01f) 0f else lumbre * (1f - ((hypot(x - ClaroColonos.FOGATA.x, z - ClaroColonos.FOGATA.y) - 2f) / 7f).coerceIn(0f, 1f))
+        val i = if (incendio <= 0.01f) 0f else incendio * (1f - ((hypot(x - FuegoColonos.EN.x, z - FuegoColonos.EN.y) - 4f) / 14f).coerceIn(0f, 1f))
+        return maxOf(f, i)
+    }
+
+    /** De dónde le llega la lumbre al punto (x, z): de la fogata o del incendio, el que más le dé. */
+    fun fuenteDeLumbre(x: Float, z: Float): Offset {
+        if (incendio <= 0.01f) return ClaroColonos.FOGATA
+        val f = if (lumbre <= 0.01f) 0f else lumbre * (1f - ((hypot(x - ClaroColonos.FOGATA.x, z - ClaroColonos.FOGATA.y) - 2f) / 7f).coerceIn(0f, 1f))
+        val i = incendio * (1f - ((hypot(x - FuegoColonos.EN.x, z - FuegoColonos.EN.y) - 4f) / 14f).coerceIn(0f, 1f))
+        return if (i > f) FuegoColonos.EN else ClaroColonos.FOGATA
     }
 
     /** El rebote cálido de la tierra roja en lo que da la espalda al sol: así las sombras no se van a lila. */

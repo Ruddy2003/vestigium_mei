@@ -22,6 +22,13 @@ import io.github.ruddy2003.vestigium.vidas.Clima
  * **A escala**: su alto en metros por lo que mide un metro donde pisan (una gallina, 0.4 m; la mula, 1.45 m a la cruz).
  */
 internal object BestiasColonos {
+    /** Si las gallinas están fuera: de día, sin lluvia ni nieve, y no en el encierro. */
+    internal fun gallinasFuera(m: Momento): Boolean {
+        val h = m.hora; val clima = m.ficha.clima
+        return h >= 6.5 && h < 19.5 && EscenaColonos.lugar(m) != EscenaColonos.Lugar.ENCIERRO &&
+            clima != Clima.LLUVIA && clima != Clima.TORMENTA && clima != Clima.NIEVE
+    }
+
     private val C = ColorColonos
     private val GALLINAS = listOf(Color(0xFF8E5A34), Color(0xFFE6DFD0))
     private val PERRO = lerp(C.ESPIGA, C.OXIDO, 0.45f)
@@ -49,7 +56,7 @@ internal object BestiasColonos {
         val lista = ArrayList<Bestia>()
         val mula = EscenaColonos.mula(v.m)
         if (mula) lista += Bestia(1.0f, 8.3f, 1f, MULA_, 2.0f, 1.45f)
-        if (AnimalesColonos.gallinasFuera(v.m) && !v.asedio) {
+        if (gallinasFuera(v.m) && !v.asedio) {
             lista += Bestia(-2.35f, 7.9f, 1f, GALLINA, 0.42f, 0.4f)
             lista += Bestia(-1.75f, 8.25f, -1f, GALLINA + 10, 0.42f, 0.4f)
         }
@@ -116,7 +123,7 @@ internal object BestiasColonos {
         val lumbre = v.lumbreEn(b.x, b.z)
         val lejos = CamaraColonos.lejos(b.z)
         val enSombra = v.tarde && plaza(b.z) + b.alto * 0.6f < CamaraColonos.sombraDeLaCasa(b.x, b.z, v.sol)
-        val luzX = if (lumbre > 0.15f) (if (ClaroColonos.FOGATA.x < b.x) -1f else 1f) else (v.sol.dir.x * 2f).coerceIn(-1f, 1f)
+        val luzX = if (lumbre > 0.15f) (if (v.fuenteDeLumbre(b.x, b.z).x < b.x) -1f else 1f) else (v.sol.dir.x * 2f).coerceIn(-1f, 1f)
         // La lumbre, del lado del fuego: toda en el lado de la luz, menos en el costado y casi nada en el vientre.
         fun cara(n: V3, f: Float) = if (enSombra) v.caraEnSombra(c, n, lejos, lumbre * f) else v.cara(c, n, lejos, lumbre * f)
         val luz = cara(V3(0.6f * luzX, 0.8f, -0.4f), 1.1f); val costado = cara(V3(0.2f * luzX, 0.1f, -1f), 0.7f); val vientre = cara(V3(-0.3f * luzX, -1f, -0.4f), 0.25f)
