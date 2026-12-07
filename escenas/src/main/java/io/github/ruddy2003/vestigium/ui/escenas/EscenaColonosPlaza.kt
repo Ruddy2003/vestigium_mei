@@ -15,7 +15,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.BARRIL
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.FOGATA
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.POSTE
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.POSTE_ALTO
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.brasas
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.humo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.llama
@@ -78,7 +77,7 @@ internal object PlazaColonos {
             drawOval(v.pintaLejos(V3(cos(a), 0.6f, sin(a)), q, 0.07f)(C.PIEDRA), q + Offset(-r, -r * 0.75f), Size(r * 2f, r))
         }
         // La luz del fuego en la tierra de la plaza (de día casi no se nota).
-        val fuerza = when (f) { Fogata.GRANDE -> 1f; Fogata.LLAMAS -> 0.7f; Fogata.BRASAS -> 0.35f; Fogata.HUMEA -> 0.08f; Fogata.APAGADA -> 0f }
+        val fuerza = when (f) { Fogata.GRANDE -> 1f; Fogata.LLAMAS -> 0.75f; Fogata.BRASAS -> 0.55f; Fogata.HUMEA -> 0.08f; Fogata.APAGADA -> 0f }
         if (fuerza > 0f) {
             resplandor(c, 4.5f * kk * (0.6f + 0.4f * fuerza), fuerza * (0.2f + 0.8f * v.noche), C.LUMBRE)
             if (v.noche > 0.3f) resplandor(c + Offset(0f, -0.8f * kk), 1.8f * kk, fuerza * v.noche, Color(0xFFFFD08A))
@@ -281,12 +280,45 @@ internal object PlazaColonos {
     fun DrawScope.vivo(v: VistaColonos, reloj: Float) {
         val f = HorasColonos.fogata(v.m); val c = SitioColonos.FOGATA_EN + Offset(0f, -1f); val kk = k(FOGATA.x, FOGATA.z)
         when (f) {
-            Fogata.GRANDE -> { for (i in 0 until 3) llama(c + Offset((i - 1) * 0.35f * kk, 0f), (1.3f - 0.25f * (i % 2)) * kk, reloj, i); humo(v.l, c + Offset(0f, -1.6f * kk), 50f, 7f, reloj, 0.3f, 0.25f, 0.1f, 61, 7, 0.5f) }
-            Fogata.LLAMAS -> { llama(c, 0.7f * kk, reloj, 1); llama(c + Offset(0.25f * kk, 0f), 0.5f * kk, reloj, 2); humo(v.l, c + Offset(0f, -0.8f * kk), 34f, 5f, reloj, 0.3f, 0.2f, 0.1f, 62, 6, 0.4f) }
-            Fogata.BRASAS -> brasas(v.l, c + Offset(0f, 0.6f), 0.8f * kk, reloj)
+            Fogata.GRANDE -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 1f); for (i in 0 until 3) llama(c + Offset((i - 1) * 0.35f * kk, 0f), (1.3f - 0.25f * (i % 2)) * kk, reloj, i); chispas(v, c, kk, reloj, 9); humo(v.l, c + Offset(0f, -1.6f * kk), 50f, 7f, reloj, 0.3f, 0.25f, 0.1f, 61, 7, 0.5f) }
+            Fogata.LLAMAS -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 0.8f); llama(c, 0.7f * kk, reloj, 1); llama(c + Offset(0.25f * kk, 0f), 0.5f * kk, reloj, 2); chispas(v, c, kk, reloj, 5); humo(v.l, c + Offset(0f, -0.8f * kk), 34f, 5f, reloj, 0.3f, 0.2f, 0.1f, 62, 6, 0.4f) }
+            Fogata.BRASAS -> { rescoldo(v, c + Offset(0f, 0.6f), kk, reloj, 0.65f); chispas(v, c, kk, reloj, 2) }
             Fogata.HUMEA -> humo(v.l, c, 28f, 4f, reloj, 0.35f, 0.18f, 0.1f, 63, 5, 0.35f)
             Fogata.APAGADA -> Unit
         }
         if (EscenaColonos.hoyEs(v.m, "jabon")) humo(v.l, c + Offset(0f, -0.9f * kk), 24f, 6f, reloj, 0.2f, 0f, 0.1f, 64, 6, 0.5f)
+    }
+
+    /**
+     * El rescoldo: una cama de brasas que respira, del amarillo del centro al rojo y a la costra negra del borde, con los
+     * dos tizones cruzados encendidos por debajo y su luz en el aire. [vivo], de 0 a 1, lo encendido que está.
+     */
+    private fun DrawScope.rescoldo(v: VistaColonos, c: Offset, kk: Float, reloj: Float, vivo: Float) {
+        val w = 0.95f * kk; val h = 0.3f * kk; val respira = 0.85f + 0.15f * sin(reloj * 1.7f)
+        resplandor(c + Offset(0f, -0.2f * kk), 2.4f * kk, (0.35f + 0.35f * v.noche) * vivo * respira, C.LUMBRE)
+        drawOval(Brush.radialGradient(0f to Color(0xFFFFC560), 0.35f to Color(0xFFF07A2A), 0.75f to Color(0xFF9A2A12), 1f to Color(0xFF2A1A16), center = c, radius = w * 0.5f),
+            Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h), alpha = (0.55f + 0.45f * vivo).coerceIn(0f, 1f))
+        val az = SitioColonos.fijo("rescoldo")
+        repeat(14) { i ->
+            val q = c + Offset(az.entre(-0.4f, 0.4f) * w, az.entre(-0.35f, 0.3f) * h); val r = az.entre(0.03f, 0.07f) * kk
+            val brillo = (0.5f + 0.5f * sin(reloj * (1.1f + 0.3f * (i % 4)) + i * 2.3f)) * vivo
+            drawOval(Color(0xFF2E1E18).copy(alpha = 0.7f), Offset(q.x - r, q.y - r * 0.55f), Size(r * 2f, r * 1.1f))
+            drawOval(lerp(Color(0xFFB8361A), Color(0xFFFFD27A), brillo), Offset(q.x - r * 0.6f, q.y - r * 0.45f), Size(r * 1.2f, r * 0.7f))
+        }
+        // Los tizones: negros arriba, con la panza encendida.
+        for ((a, b) in listOf(Offset(-0.42f, -0.02f) to Offset(0.3f, 0.07f), Offset(-0.2f, 0.09f) to Offset(0.45f, -0.06f))) {
+            val p0 = c + Offset(a.x * kk, a.y * kk); val p1 = c + Offset(b.x * kk, b.y * kk)
+            drawLine(Color(0xFF241A16), p0, p1, 0.11f * kk, StrokeCap.Round)
+            drawLine(Color(0xFFFF8A3A).copy(alpha = 0.8f * vivo * respira), p0 + Offset(0f, 0.035f * kk), p1 + Offset(0f, 0.035f * kk), 0.035f * kk, StrokeCap.Round)
+        }
+    }
+
+    /** Las chispas que suben del fuego y se apagan: [cuantas], en su sitio por el [reloj]. */
+    private fun DrawScope.chispas(v: VistaColonos, c: Offset, kk: Float, reloj: Float, cuantas: Int) {
+        for (i in 0 until cuantas) {
+            val t = ((reloj * (0.33f + 0.05f * (i % 3)) + i * 0.618f) % 1f + 1f) % 1f
+            val q = c + Offset(sin(i * 2.4f + t * 5f) * 0.35f * kk + t * 0.4f * kk, -t * 2.6f * kk)
+            drawCircle(Color(0xFFFFC870).copy(alpha = ((1f - t) * (0.5f + 0.5f * v.noche)).coerceIn(0f, 1f)), (0.035f * kk).coerceIn(0.4f, 1.2f), q, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+        }
     }
 }

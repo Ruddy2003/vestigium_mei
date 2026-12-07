@@ -85,6 +85,50 @@ internal object MilpaColonos {
         lista.sortedByDescending { it.hondo }
     }
 
+    /** Una tira de la masa del maíz de atrás: sus pies en el mundo, a lo largo de una fila, y lo hondo que está. */
+    private class Tira(val pies: List<Offset>, val hondo: Float, val semilla: Int)
+
+    /** La masa de las filas de atrás, partida donde están las trojes y su claro (para que nada las tape). */
+    private val MASA: List<Tira> by lazy {
+        val lista = ArrayList<Tira>()
+        for (fila in 3 until 12) {
+            val d = 1.0f + 0.9f * fila; var tira = ArrayList<Offset>(); var a = 0.3f
+            fun cierra() { if (tira.size >= 3) lista += Tira(tira, tira.map { SitioColonos.hondo(it.x, it.y) }.average().toFloat() + 0.3f, fila * 100 + lista.size); tira = ArrayList() }
+            while (a < LARGO) {
+                val q = w(a, d)
+                val sirve = SitioColonos.dentro(q.x, q.y, 0.5f) && SitioColonos.enElBajo(q.x, q.y) > 0.95f && lejosDeLasTrojes(q, 1.75f) &&
+                    hypot(q.x - CLARO.x, q.y - CLARO.y) > 1.3f && s(q).x > 300f && SitioColonos.hondo(q.x, q.y) > 6f
+                if (sirve) tira += q else cierra()
+                a += 0.3f
+            }
+            cierra()
+        }
+        lista
+    }
+
+    /**
+     * La masa oscura de las filas de atrás (lo que se ve entre las cañas): una pared de hojas, más oscura abajo, con el
+     * borde de arriba roto en puntas y hojas sueltas, y las espigas cuando ya echó.
+     */
+    private fun DrawScope.masa(v: VistaColonos, t: Tira, maiz: Maiz, alto: Float) {
+        val az = SitioColonos.fijo("masa", t.semilla); val seca = maiz == Maiz.SECO
+        val verde = if (seca) lerp(C.ESPIGA, C.TABLA, 0.5f) else lerp(C.MAIZ, Color(0xFF2E4A26), 0.45f)
+        val pies = t.pies.map { s(it) }; val topes = t.pies.map { s(it, alto * az.entre(0.72f, 0.98f)) }
+        val p = v.pincelEn(pies[pies.size / 2] + Offset(0f, -4f)); val lejos = (t.hondo / 60f).coerceIn(0f, 0.4f)
+        val borde = ArrayList<Offset>()
+        for (i in topes.indices) {
+            borde += topes[i]
+            if (i < topes.size - 1) borde += lerpO(topes[i], topes[i + 1], 0.5f) + Offset(0f, (pies[i].y - topes[i].y) * az.entre(0.08f, 0.2f))
+        }
+        drawPath(poligono(borde + pies.reversed()), Brush.verticalGradient(listOf(p.por(verde, -0.15f, lejos), p.por(lerp(verde, C.NEGRA, 0.4f), -0.7f, lejos)), startY = topes.minOf { it.y }, endY = pies.maxOf { it.y }))
+        val espigas = v.m.arco("maiz") > 0.75f || seca
+        for (i in topes.indices) {
+            val q = topes[i]; val h = pies[i].y - q.y; val lado = if (az.real() < 0.5f) -1f else 1f
+            drawLine(p.por(verde, 0.45f, lejos), q + Offset(0f, h * 0.1f), q + Offset(lado * h * 0.28f, h * 0.16f), (h * 0.035f).coerceIn(0.4f, 1.4f), StrokeCap.Round)
+            if (espigas) drawLine(p.por(if (seca) lerp(C.ESPIGA, C.TABLA, 0.4f) else C.ESPIGA, 0.5f, lejos), q, q + Offset(az.entre(-0.05f, 0.05f) * h, -h * 0.13f), (h * 0.02f).coerceIn(0.35f, 0.9f))
+        }
+    }
+
     /** Si [q] (en el mundo) queda a más de [r] metros de las dos trojes. */
     private fun lejosDeLasTrojes(q: Offset, r: Float): Boolean = listOf(TROJE1, TROJE2).all { hypot(q.x - it.e, q.y - it.n) > r }
 
@@ -104,6 +148,7 @@ internal object MilpaColonos {
                 cosas += m.hondo to { mata(v, m, if (cortada) Maiz.RASTROJO else maiz, if (cortada) 0.35f else alto) }
             }
         }
+        if (!v.encierro && alto > 1f && (maiz == Maiz.ALTO || maiz == Maiz.SECO)) for (tira in MASA) cosas += tira.hondo to { masa(v, tira, maiz, alto) }
         for (i in 0 until 11) { val a0 = i * LARGO / 11f; val a1 = (i + 1) * LARGO / 11f; val q = w((a0 + a1) / 2f, 0f); cosas += SitioColonos.hondo(q.x, q.y) to { cerca(v, a0, a1) } }
         for (c in listOf(TROJE1, TROJE2)) cosas += c.hondo to { troje(v, c) }
         if (EscenaColonos.carro(v.m)) cosas += SitioColonos.hondo(CARRO.x, CARRO.y) to { carro(v) }
@@ -135,17 +180,22 @@ internal object MilpaColonos {
         val abajo = (0..12).map { i -> s(w(LARGO * i / 12f, 0.7f)) }
         val pinta = v.pintaCerca(V3(HACIA.x, 0.5f, HACIA.y), Offset(310f, 200f))
         drawPath(poligono(arriba + abajo.reversed()), pinta(lerp(C.TIERRA, C.NEGRA, 0.35f)))
+        // La caída al bajo, del lado de la milpa: una franja de sombra blanda, más honda en el pie de las piedras.
+        val pie = (0..12).map { i -> s(w(LARGO * i / 12f, 0.95f)) }
+        drawPath(poligono(abajo + pie.reversed()), pinta(lerp(C.NEGRA, C.TIERRA, 0.2f)).copy(alpha = 0.55f))
         val az = SitioColonos.fijo("bancal")
+        // Piedra de arroyo a hueso, apretada y desigual: grandes y chicas, unas metidas en la tierra, sin hilera de cuentas.
         for (hilada in 0 until 3) {
-            val d = 0.12f + 0.2f * hilada
             var a = az.entre(0f, 0.3f)
             while (a < LARGO) {
-                val q = w(a, d); val c = s(q, 0f); val kk = SitioColonos.k(q.x, q.y); val r = az.entre(0.1f, 0.16f) * kk
-                if (c.y < ALTO + r) {
-                    drawOval(pinta(lerp(C.PIEDRA, C.NEGRA, 0.3f)), c + Offset(-r, -r * 0.5f), Size(r * 2f, r * 1.1f))
-                    drawOval(pinta(lerp(C.PIEDRA, C.CAL, az.entre(0f, 0.2f))), c + Offset(-r * 0.85f, -r * 0.55f), Size(r * 1.6f, r * 0.8f))
+                val q = w(a, 0.14f + 0.2f * hilada + az.entre(-0.07f, 0.07f)); val c = s(q, 0f); val kk = SitioColonos.k(q.x, q.y)
+                val r = az.entre(0.07f, 0.2f) * kk; val ancho = az.entre(0.75f, 1.35f); val alto = az.entre(0.4f, 0.65f)
+                if (c.y < ALTO + r && az.real() < 0.85f) {
+                    val tono = lerp(lerp(C.PIEDRA, C.TIERRA, az.entre(0.15f, 0.55f)), C.CAL, az.entre(0f, 0.12f))
+                    drawOval(pinta(lerp(tono, C.NEGRA, 0.35f)), c + Offset(-r * ancho, -r * alto * 0.85f), Size(r * ancho * 2f, r * alto * 2f))
+                    drawOval(pinta(tono), c + Offset(-r * ancho * 0.85f, -r * alto), Size(r * ancho * 1.6f, r * alto * 1.5f))
                 }
-                a += az.entre(0.26f, 0.4f)
+                a += az.entre(0.18f, 0.36f)
             }
         }
     }
@@ -162,6 +212,39 @@ internal object MilpaColonos {
             val ancho = (0.18f * SitioColonos.k(w(4f, d).x, w(4f, d).y)).coerceIn(0.6f, 6f)
             drawPath(PiezasColonos.linea(lomo.map { it + Offset(0f, ancho * 0.35f) }), hondo.copy(alpha = if (frescos) 0.7f else 0.45f), style = Stroke(ancho))
             drawPath(PiezasColonos.linea(lomo), luz.copy(alpha = if (frescos) 0.75f else 0.4f), style = Stroke(ancho * 0.6f))
+        }
+        if (v.maiz == Maiz.TIERRA || v.maiz == Maiz.SURCOS || v.maiz == Maiz.RASTROJO) terrones(v)
+    }
+
+    /**
+     * La tierra de invierno y de antes de sembrar: los terrones del arado sobre cada lomo, irregulares, con su cara de luz;
+     * con algo de nieve, la nieve se queda en lo hondo de los surcos, a tramos, y no en los lomos.
+     */
+    private fun DrawScope.terrones(v: VistaColonos) {
+        if (v.nieve > 0.6f) return
+        val az = SitioColonos.fijo("terrones")
+        val claro = v.caraCerca(lerp(C.NEGRA, C.TIERRA, 0.6f), V3(-0.3f, 0.8f, -0.5f), Offset(320f, 200f))
+        val oscuro = v.caraCerca(lerp(C.NEGRA, Color.Black, 0.2f), V3(0.3f, 0.6f, 0.5f), Offset(320f, 200f))
+        val nieve = v.nieve in 0.08f..0.75f
+        for (fila in 0 until 13) {
+            var a = az.entre(0f, 0.3f)
+            while (a < LARGO) {
+                // Sueltos, no en fila: cada terrón a su lado del lomo, y algunos huecos.
+                val d = 0.1f + 0.9f * fila + az.entre(-0.4f, 0.4f); val q = w(a, d)
+                if (SitioColonos.dentro(q.x, q.y, 0.2f) && az.real() < 0.75f) {
+                    val c = s(q); val kk = SitioColonos.k(q.x, q.y); val r = az.entre(0.05f, 0.11f) * kk
+                    if (r > 0.5f && c.y < ALTO + r) {
+                        drawOval(oscuro.copy(alpha = 0.7f), Offset(c.x - r, c.y - r * 0.35f), Size(r * 2f, r * 0.8f))
+                        drawOval(claro.copy(alpha = 0.8f), Offset(c.x - r * az.entre(0.6f, 0.9f), c.y - r * 0.6f), Size(r * az.entre(1.1f, 1.5f), r * 0.6f))
+                    }
+                    if (nieve && az.real() < 0.6f) {
+                        // La nieve que se queda en lo hondo: manchones desiguales, no rayas.
+                        val m = s(w(a, 0.55f + 0.9f * fila)); val rx = az.entre(0.12f, 0.4f) * kk; val ry = rx * az.entre(0.12f, 0.25f)
+                        drawOval(v.caraCerca(C.NIEVE, V3(0f, 1f, 0f), m).copy(alpha = az.entre(0.5f, 0.85f)), Offset(m.x - rx, m.y - ry), Size(rx * 2f, ry * 2f))
+                    }
+                }
+                a += az.entre(0.12f, 0.42f) * (if (SitioColonos.hondo(q.x, q.y) > 9f) 1.6f else 1f)
+            }
         }
     }
 

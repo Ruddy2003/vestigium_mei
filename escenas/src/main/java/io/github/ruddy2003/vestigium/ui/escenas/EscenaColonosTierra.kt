@@ -114,11 +114,11 @@ internal object TierraColonos {
     private fun DrawScope.zanja(v: VistaColonos, tierra: Color, arriba: Float) {
         val izq = ArrayList<Offset>(); val der = ArrayList<Offset>(); val medio = ArrayList<Offset>()
         for (i in 0..16) {
-            val (q, d) = sobre(ZANJA, i / 16f); val nrm = Offset(-d.y, d.x) * 0.2f
+            val (q, d) = sobre(ZANJA, i / 16f); val nrm = Offset(-d.y, d.x) * (0.12f + 0.03f * kotlin.math.sin(i * 1.7f))
             izq += g(q + nrm); der += g(q - nrm); medio += g(q)
         }
         val k = SitioColonos.k(ZANJA[2].x, ZANJA[2].y)
-        drawPath(poligono(izq + der.reversed()), v.p.por(lerp(tierra, C.NEGRA, 0.5f), -0.5f, 0.04f).copy(alpha = 0.75f))
+        drawPath(poligono(izq + der.reversed()), v.p.por(lerp(tierra, C.NEGRA, 0.3f), -0.4f, 0.04f).copy(alpha = 0.6f))
         val agua = v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA
         if (agua) drawPath(PiezasColonos.linea(medio), lerp(v.l.medio, Color.White, 0.25f).copy(alpha = 0.8f), style = Stroke((0.12f * k).coerceIn(0.8f, 3f)))
         else if (v.nieve > 0.3f) drawPath(PiezasColonos.linea(medio), v.p.por(C.NIEVE_SOMBRA, -0.2f, 0.04f), style = Stroke((0.14f * k).coerceIn(0.8f, 3f)))

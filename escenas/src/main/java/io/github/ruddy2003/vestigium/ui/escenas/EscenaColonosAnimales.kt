@@ -55,9 +55,9 @@ internal object AnimalesColonos {
             val juntas = v.asedio
             for (i in 0..5) {
                 // Sueltas por la plaza, a distancias distintas (alguna cerca del escalón), nunca en la milpa.
-                // La segunda, siempre cerca del escalón: grande en el cuadro.
-                val e = if (juntas) 12.2f + i * 0.35f else if (i == 1) az.entre(3.3f, 4.1f) else az.entre(3.6f, 11.0f)
-                val n0 = if (juntas) 11.4f - (i % 2) * 0.3f else if (i == 1) az.entre(0.6f, 1.1f) else az.entre(0.9f, 5.6f)
+                // La segunda, siempre a unos pasos del escalón: la más grande del cuadro, sin taparle la plaza.
+                val e = if (juntas) 12.2f + i * 0.35f else if (i == 1) az.entre(5.0f, 5.8f) else az.entre(5.4f, 11.0f)
+                val n0 = if (juntas) 11.4f - (i % 2) * 0.3f else if (i == 1) az.entre(0.7f, 1.2f) else az.entre(0.9f, 5.6f)
                 val n = if (!juntas && SitioColonos.alaCerca(e, n0) > -0.4f) n0 + 1.6f else n0
                 val gesto = if (juntas) 2 else az.entero(3)
                 val mira = if (az.real() < 0.5f) -1f else 1f
@@ -178,6 +178,12 @@ internal object AnimalesColonos {
         drawPath(Path().apply { moveTo(q(-40f, -46f + baja)); cubicTo(q(-54f, -44f + baja), q(-60f, -30f + baja), q(-56f, -20f + baja * 0.8f)) }, sombra, style = Stroke(5f * u, cap = StrokeCap.Round))
         drawPath(cuerpo, medio)
         clipPath(cuerpo) { drawRect(Brush.verticalGradient(listOf(sombra, luz.copy(alpha = 0.4f), medio, sombra), q(0f, -58f + baja).y, q(0f, -28f + baja).y), q(-60f, -60f + baja), Size(120f * u, 34f * u)) }
+        if (echado) {
+            // El anca recogida, con la pata de atrás doblada debajo, y la mano de atrás asomando: así se lee perro echado.
+            drawOval(medio, q(-34f, -26f), Size(34f * u, 24f * u))
+            drawPath(Path().apply { moveTo(q(-30f, -20f)); cubicTo(q(-22f, -28f), q(-10f, -24f), q(-8f, -12f)) }, sombra, style = Stroke(2f * u, cap = StrokeCap.Round))
+            drawLine(medio, q(-14f, -6f), q(4f, -3f), 6f * u, StrokeCap.Round)
+        }
         // El cuello y la cabeza alta, el hocico y la oreja.
         val c = q(44f, -70f + baja * 0.8f)
         drawLine(medio, q(32f, -48f + baja), c, 13f * u, StrokeCap.Round)
@@ -185,7 +191,8 @@ internal object AnimalesColonos {
         drawPath(Path().apply { moveTo(c + Offset(4f * u * mira, -2f * u)); lineTo(c + Offset(20f * u * mira, 3f * u)); lineTo(c + Offset(18f * u * mira, 8f * u)); lineTo(c + Offset(3f * u * mira, 7f * u)); close() }, luz)
         drawCircle(p.medio(C.NEGRA, 0.08f), 2f * u, c + Offset(19f * u * mira, 4f * u))
         drawPath(Path().apply { moveTo(c + Offset(-4f * u * mira, -6f * u)); lineTo(c + Offset(-8f * u * mira, -16f * u)); lineTo(c + Offset(2f * u * mira, -9f * u)); close() }, sombra)
-        if (v.noche > 0.3f) drawPath(cuerpo, C.LUNA.copy(alpha = 0.3f * v.noche), style = Stroke(2f * u))
+        // De noche, la luna solo en el lomo (un filo arriba, no un contorno).
+        if (v.noche > 0.3f) drawPath(Path().apply { moveTo(q(-38f, -50f + baja)); cubicTo(q(-20f, -58f + baja), q(20f, -58f + baja), q(36f, -52f + baja)) }, C.LUNA.copy(alpha = 0.35f * v.noche), style = Stroke(2f * u, cap = StrokeCap.Round))
     }
 
     // ---------------------------------------------------------------- La mula

@@ -55,10 +55,12 @@ internal object EscalonColonos {
             clipPath(Path().apply { addRect(Rect(0f, 195f, 400f, ALTO + 5f)) }) {
                 blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(0.4f, 0.24f, 0.95f, 0.48f, 0.24f), sol, 0.02f), c)     // el tablón del escalón
                 blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(1.95f, 0.3f, 0.7f, 0.42f, 0.42f), sol, 0.02f), c)      // la leña
-                blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(1.45f, 0.38f, 0.28f, 0.28f, 0.32f), sol, 0f), c)       // la cubeta
-                silla(sol, c)
-                val costal = CasaColonos.alSuelo(304f, 263f)
-                blanda(LuzColonos.sombraDeCaja(Caja(costal.x, costal.y, 0.3f, 0.26f, 0.3f, 20f, 0f), sol, 0f), c)
+                if (!CasaColonos.fuera(v)) {
+                    blanda(LuzColonos.sombraDeCaja(CasaColonos.caja(1.45f, 0.38f, 0.28f, 0.28f, 0.32f), sol, 0f), c)   // la cubeta
+                    silla(sol, c)
+                    val costal = CasaColonos.alSuelo(304f, 263f)
+                    blanda(LuzColonos.sombraDeCaja(Caja(costal.x, costal.y, 0.3f, 0.26f, 0.3f, 20f, 0f), sol, 0f), c)
+                }
                 val esc = CasaColonos.mundo(0.9f, 0.3f); blanda(LuzColonos.sombraDePalo(esc.x, esc.y, 1.3f, 0.025f, sol), c)
                 if (Senal.SACO_DE_SAL in v.senales || Senal.CAJA_EN_EL_ESCALON in v.senales) {
                     val b = CasaColonos.alSuelo(CasaColonos.BULTO_DEL_DIA.x, CasaColonos.BULTO_DEL_DIA.y)
@@ -99,9 +101,9 @@ internal object EscalonColonos {
      */
     fun DrawScope.canasta(v: VistaColonos) {
         if (v.nieve > 0.5f) return
-        val c = Offset(84f, 300f); val w = CasaColonos.alSuelo(c.x, 292f); val kk = SitioColonos.k(w.x, w.y); val p = v.pincelEn(Offset(c.x, 270f))
-        val r = 0.3f * kk; val boca = c + Offset(0f, -0.36f * kk)
-        val mimbre = lerp(C.ESPIGA, C.TABLA, 0.45f)
+        val c = Offset(80f, 298f); val w = CasaColonos.alSuelo(c.x, 292f); val kk = SitioColonos.k(w.x, w.y); val p = v.pincelEn(Offset(c.x, 270f))
+        val r = 0.22f * kk; val boca = c + Offset(0f, -0.3f * kk)
+        val mimbre = lerp(C.TABLA, C.ESPIGA, 0.3f)
         val cuerpo = Path().apply {
             moveTo(boca.x - r, boca.y); cubicTo(boca.x - r * 1.02f, boca.y + 0.2f * kk, c.x - r * 0.85f, c.y, c.x - r * 0.8f, c.y + 10f)
             lineTo(c.x + r * 0.8f, c.y + 10f); cubicTo(c.x + r * 0.85f, c.y, boca.x + r * 1.02f, boca.y + 0.2f * kk, boca.x + r, boca.y); close()
@@ -129,7 +131,7 @@ internal object EscalonColonos {
     /** Si hoy hay ropa tendida: de día, sin agua ni nieve en el aire y fuera del encierro. */
     private fun hayRopa(v: VistaColonos): Boolean {
         val h = v.m.hora
-        return !v.encierro && h >= 7.5 && h < 18.5 && v.clima != Clima.LLUVIA && v.clima != Clima.TORMENTA && v.clima != Clima.NIEVE && v.nieve < 0.3f && !v.asedio
+        return !v.encierro && h >= 7.5 && h < 18.5 && v.clima != Clima.LLUVIA && v.clima != Clima.TORMENTA && v.clima != Clima.NIEVE && v.nieve < 0.3f && !v.asedio && !CasaColonos.fuera(v)
     }
 
     /**

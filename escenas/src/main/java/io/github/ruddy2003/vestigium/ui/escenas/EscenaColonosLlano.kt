@@ -15,7 +15,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.cielo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.humo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.nubes
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
@@ -45,7 +44,7 @@ internal object LlanoColonos {
 
     fun DrawScope.cielo(v: VistaColonos) {
         val l = v.l; val semilla = v.m.semilla("cielo")
-        cielo(l, H, semilla); astros(LuzColonos.lucesDelCielo(l), H, semilla); nubes(l, H, v.clima, semilla)
+        cielo(l, H, semilla); astros(LuzColonos.lucesDelCielo(l), H, semilla); with(NubesColonos) { nubesDelLlano(v, semilla) }
         if (Senal.EMBUDO in v.senales) tornado(v)
         if (v.clima == Clima.POLVO) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color(0xFFB08A5C).copy(alpha = 0.45f), 1f to Color(0xFFA88456).copy(alpha = 0.7f), startY = 30f, endY = H + 4f), Offset(0f, 30f), Size(ANCHO, H - 26f))
         if (v.clima == Clima.TORMENTA) cortinas(v)
@@ -159,11 +158,12 @@ internal object LlanoColonos {
         drawPath(franja, l.tono(lerp(C.LAMINA_OSC, C.TIERRA, 0.4f), 0.6f))
         var x = 96f + az.entre(0f, 8f)
         while (x < 380f) {
-            val y = carretera(x) + az.entre(-0.4f, 0.5f); val k = 0.55f + (y - 110f) * 0.11f   // el tamaño, por lo cerca
+            // El tamaño, por lo cerca, algo crecido para que se lean (son cascos de coche, no puntos).
+            val y = carretera(x) + az.entre(-0.4f, 0.5f); val k = (0.55f + (y - 110f) * 0.11f) * 1.35f
             val largo = az.entre(3.6f, 5.2f) * k; val alto = az.entre(0.9f, 1.4f) * k
             val oxido = lerp(lerp(C.OXIDO, C.LAMINA_OSC, az.entre(0.35f, 0.8f)), C.TIERRA, 0.2f)
             // La sombra en el asfalto, hacia el lado contrario del sol.
-            if (v.r.fuerza > 0.05f) drawOval(Color(0xFF2A2630).copy(alpha = 0.3f * v.r.fuerza), Offset(x - largo * 0.05f + v.r.ax * 1.2f, y - alto * 0.15f), Size(largo * 1.15f, alto * 0.5f))
+            if (v.r.fuerza > 0.05f) drawOval(Color(0xFF2A2630).copy(alpha = 0.45f * v.r.fuerza), Offset(x - largo * 0.05f + v.r.ax * 1.2f, y - alto * 0.15f), Size(largo * 1.2f, alto * 0.55f))
             // El casco: una caja baja y torcida, con el techo hundido y la cabina corrida, cada uno distinto; a veces volcado.
             val volcado = az.real() < 0.18f; val hundido = az.entre(0.15f, 0.45f); val cabina = az.entre(0.2f, 0.45f)
             val casco = Path().apply {
@@ -176,11 +176,13 @@ internal object LlanoColonos {
                 }
                 lineTo(x + largo, y); close()
             }
-            drawPath(casco, l.tono(oxido, 0.55f))
+            drawPath(casco, l.tono(oxido, 0.4f))
             drawLine(l.tono(lerp(oxido, C.NEGRA, 0.5f), 0.55f), Offset(x + largo * 0.05f, y - alto * 0.12f), Offset(x + largo * 0.95f, y - alto * 0.1f), (0.3f * k).coerceAtLeast(0.3f))
             // El techo, que recoge la luz (y la luna).
             val filo = if (v.sol.luna) C.LUNA else lerp(C.LAMINA, C.CAL, 0.3f)
-            if (!volcado) drawLine(l.tono(filo, 0.5f).copy(alpha = 0.4f + 0.3f * v.r.fuerza), Offset(x + largo * (cabina + 0.08f), y - alto), Offset(x + largo * (cabina + 0.34f), y - alto * 0.96f), 0.4f)
+            if (!volcado) drawLine(l.tono(filo, 0.4f).copy(alpha = 0.5f + 0.35f * v.r.fuerza), Offset(x + largo * (cabina + 0.08f), y - alto), Offset(x + largo * (cabina + 0.34f), y - alto * 0.96f), 0.55f)
+            // Los huecos de las ventanillas, oscuros: por ellos se lee que es un coche y no una piedra.
+            if (!volcado) drawLine(l.tono(C.NEGRA, 0.4f).copy(alpha = 0.7f), Offset(x + largo * (cabina + 0.1f), y - alto * 0.82f), Offset(x + largo * (cabina + 0.33f), y - alto * 0.8f), (0.25f * k).coerceAtLeast(0.35f))
             if (v.nieve > 0.3f) drawLine(l.tono(C.NIEVE, 0.4f), Offset(x + largo * 0.1f, y - alto * 0.85f), Offset(x + largo * 0.8f, y - alto * 0.8f), 0.7f)
             x += largo + az.entre(6f, 16f) + (if (az.real() < 0.35f) az.entre(12f, 34f) else 0f)
         }
@@ -188,11 +190,15 @@ internal object LlanoColonos {
 
     /** La gasolinera sin techo: los postes y la viga donde estuvo el techo, la caseta, el surtidor sin forma. */
     private fun DrawScope.gasolinera(v: VistaColonos) {
-        val c = v.l.tono(C.LAMINA_OSC, 0.65f); val y = carretera(205f) - 1.5f
-        for (x in listOf(198f, 212f)) drawLine(c, Offset(x, y), Offset(x, y - 6.5f), 0.7f)
-        drawLine(c, Offset(196f, y - 6.5f), Offset(205f, y - 6.8f), 0.8f)                      // la viga rota
-        drawRect(v.l.tono(lerp(C.CAL, C.LAMINA, 0.5f), 0.6f), Offset(214f, y - 4.5f), Size(6f, 4.5f))
-        drawRect(c, Offset(204f, y - 2.4f), Size(1.2f, 2.4f))
+        val c = v.l.tono(C.LAMINA_OSC, 0.5f); val y = carretera(205f) - 1.5f
+        // Su sombra, tendida en la tierra.
+        if (v.r.fuerza > 0.05f) drawOval(Color(0xFF2A2630).copy(alpha = 0.35f * v.r.fuerza), Offset(194f + v.r.ax * 3f, y - 1f), Size(32f, 2.6f))
+        for (x in listOf(196f, 207f, 218f)) drawLine(c, Offset(x, y), Offset(x, y - 8.5f), 0.9f)
+        drawLine(c, Offset(194f, y - 8.5f), Offset(208f, y - 8.9f), 1f)                         // la viga rota
+        drawLine(c, Offset(208f, y - 8.9f), Offset(214f, y - 6.6f), 0.8f)                       // el trozo que cuelga
+        drawRect(v.l.tono(lerp(C.CAL, C.LAMINA, 0.5f), 0.45f), Offset(220f, y - 6f), Size(9f, 6f))  // la caseta
+        drawRect(v.l.tono(C.NEGRA, 0.45f), Offset(222f, y - 4.2f), Size(2.4f, 2.6f))             // su ventana sin vidrio
+        drawRect(c, Offset(201f, y - 3.2f), Size(1.6f, 3.2f)); drawRect(c, Offset(211f, y - 2.8f), Size(1.4f, 2.8f))
     }
 
     /** La loma, «cada piedra con su sombra»: un lomo pardo con su lado de sombra, sus piedras y el resplandor de la raya de noche. */

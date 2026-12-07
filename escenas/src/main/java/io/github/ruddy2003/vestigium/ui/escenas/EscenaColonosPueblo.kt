@@ -304,6 +304,15 @@ internal object PuebloColonos {
         val cuatro = listOf(t[3], t[2], t[1], t[0])
         // El cielo se refleja en la lámina del techo (gris azulado de día, plata con la luna).
         lamina(cuatro, { col -> lerp(pinta(col), v.l.alto, 0.12f * (1f - v.l.noche * 0.5f)) }, q.k * 0.6f, az, c.paneles + 1, lerp(c.propio, C.LAMINA, if (c.cual == Cual.AZUL) 0.55f else 0f))
+        // Con luna, la lámina brilla: un velo de plata y el lomo de cada onda encendido, del caballete al alero.
+        if (v.luna > 0.1f && v.nieve < 0.15f) {
+            drawPath(poligono(cuatro), C.LUNA.copy(alpha = 0.1f * v.luna), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+            val ondas = (q.ancho / 0.3f).toInt().coerceIn(4, 22)
+            for (i in 1 until ondas) if (i % 2 == 0 || q.k > 14f) {
+                val u = i / ondas.toFloat()
+                drawLine(C.LUNA.copy(alpha = (if (i % 2 == 0) 0.3f else 0.16f) * v.luna), lerpO(t[3], t[2], u), lerpO(t[0], t[1], u), (0.03f * q.k).coerceIn(0.3f, 0.9f), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+            }
+        }
         // Las piedras que sujetan la lámina contra el viento.
         val cuantas = if (c.cual == Cual.COMUN) 7 else 3 + az.entero(3)
         repeat(cuantas) {
@@ -443,8 +452,10 @@ internal object PuebloColonos {
     fun DrawScope.humos(v: VistaColonos, reloj: Float) {
         val cuanto = HorasColonos.humoDeCocinas(v.m); val viento = 0.25f + 0.6f * v.m.viento
         // En el encierro, «un hilo de humo» por loma: delgado y alto.
-        val ancho = if (v.encierro) 1.6f else 4f; val alto = if (v.encierro) 34f else 26f
-        if (cuanto > 0.05f) for ((i, b) in chimeneas(v).withIndex()) humo(v.l, b, alto + 4f * i, ancho, reloj, viento, 0.18f, 0.25f, 40 + i, 6, cuanto * 0.6f)
+        // Se tiene que ver: un gris de leña, algo oscuro, que se abre y se tumba con el viento.
+        val ancho = if (v.encierro) 2.2f else 5.5f; val alto = if (v.encierro) 38f else 32f
+        val fuerza = (0.4f + 0.65f * cuanto).coerceAtMost(1f) * (1f - 0.5f * v.noche)
+        if (cuanto > 0.05f) for ((i, b) in chimeneas(v).withIndex()) humo(v.l, b, alto + 5f * i, ancho, reloj, viento, 0.4f, 0.15f, 40 + i, 7, fuerza)
         if (v.bombillas.isNotEmpty()) humo(v.l, TUBO + Offset(1.6f, 0f), 18f, 3f, reloj, viento, 0.65f, 0.2f, 51, 5, 0.45f)
     }
 }

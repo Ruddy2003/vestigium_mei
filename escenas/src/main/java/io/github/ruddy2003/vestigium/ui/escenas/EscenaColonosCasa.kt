@@ -235,19 +235,26 @@ internal object CasaColonos {
         if (v.nieve > 0.15f) drawPath(poligono(tapa.map { it + Offset(0f, -2f * v.nieve) }), arriba(C.NIEVE).copy(alpha = (0.4f + 0.6f * v.nieve).coerceAtMost(1f)))
     }
 
-    /** Lo de la puerta: botas, escoba, cubeta, leña, silla, piedra de clavos, costal, lata; y las señales de hoy. */
+    /** Si Ruth está fuera (en el auxilio de Piedra Blanca): la puerta atrancada y lo suyo del escalón, guardado. */
+    fun fuera(v: VistaColonos): Boolean = v.lugar == EscenaColonos.Lugar.AUXILIO
+
+    /**
+     * Lo de la puerta: botas, escoba, cubeta, leña, silla, piedra de clavos, costal, lata; y las señales de hoy. Cuando
+     * Ruth está fuera, se queda lo que no es de nadie (la leña, la escoba, la piedra) y falta lo suyo.
+     */
     private fun DrawScope.cosas(v: VistaColonos) {
         if (!v.encierro) {
             lenaDeSauce(v)
-            silla(v)
-            cubeta(v)
+            if (!fuera(v)) { silla(v); cubeta(v) }
             escoba(v)
-            if (HorasColonos.botas(v.m)) botas(v)
+            if (HorasColonos.botas(v.m) && !fuera(v)) botas(v)
             if (ObjetosColonos.elCuadroPinta(v.m, "lata")) lata(v)
             piedraDeClavos(v)
-            with(EscalonColonos) { martillo(v) }
-            costal(v)
-            with(EscalonColonos) { canasta(v) }
+            if (!fuera(v)) {
+                with(EscalonColonos) { martillo(v) }
+                costal(v)
+                with(EscalonColonos) { canasta(v) }
+            }
         }
         senalesDeLaPuerta(v)
     }

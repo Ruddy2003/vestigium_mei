@@ -400,6 +400,7 @@ internal object EscenaColonos : EscenaVida {
     override fun DrawScope.quieta(m: Momento) {
         val v = VistaColonos(m)
         with(LlanoColonos) { cielo(v); llano(v); arroyo(v) }
+        with(LuzColonos) { alba(v) }
         with(InviernoColonos) { nieblaEntre(v, 0) }
         with(MuroColonos) { muro(v) }
         with(LuzColonos) { filoDelMuro(v) }
@@ -412,6 +413,7 @@ internal object EscenaColonos : EscenaVida {
         with(LuzColonos) { ultimaLuz(v) }
         with(CasaColonos) { primerPlano(v) }
         with(LuzColonos) { bombillas(v); luzEnElAire(v) }
+        with(MuroCosasColonos) { luzDelIncendio(v) }
         with(InviernoColonos) { tiempo(v); grano(v) }
     }
 
@@ -429,6 +431,7 @@ internal object EscenaColonos : EscenaVida {
     override fun DrawScope.viva(m: Momento, reloj: Float) {
         val v = VistaColonos(m, ligera = true)
         with(LlanoColonos) { rueda(v, reloj) }
+        with(MuroCosasColonos) { chispas(v, reloj) }
         with(PuebloColonos) { humos(v, reloj) }
         if (!v.encierro) with(PlazaColonos) { vivo(v, reloj) }
         with(LuzColonos) { vivo(v, reloj) }

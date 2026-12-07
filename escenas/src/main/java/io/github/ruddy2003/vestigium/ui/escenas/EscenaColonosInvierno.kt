@@ -20,6 +20,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
 import io.github.ruddy2003.vestigium.vidas.Azar
@@ -348,36 +349,68 @@ internal object InviernoColonos {
                 val c = Offset(az.entre(60f, 300f), az.entre(215f, 285f)); val r = az.entre(14f, 30f)
                 drawArc(raspa, 200f, 110f, false, c - Offset(r, r * 0.35f), Size(r * 2f, r * 0.7f), style = Stroke(az.entre(0.8f, 1.6f)))
             }
-            for (i in 0 until 7) {
-                val q = lerpO(Offset(120f, 262f), Offset(200f, 205f), i / 7f) + Offset(if (i % 2 == 0) -5f else 5f, 0f); val r = 3.2f - 0.25f * i
-                drawOval(pinta(C.NIEVE_SOMBRA).copy(alpha = 0.45f), q - Offset(r, r * 0.45f), Size(r * 2f, r * 0.9f))
+            // Las pisadas: de la puerta a la boca del pasillo, y las que van y vienen a la pala y a la pared.
+            for ((desde, hasta) in listOf(Offset(120f, 262f) to Offset(200f, 205f), Offset(90f, 280f) to Offset(150f, 214f), Offset(160f, 250f) to Offset(255f, 236f))) {
+                val pasos = ((hasta - desde).getDistance() / 9f).toInt().coerceAtLeast(3)
+                for (i in 0 until pasos) {
+                    val f = i / pasos.toFloat(); val q = lerpO(desde, hasta, f) + Offset(if (i % 2 == 0) -4f else 4f, 0f); val r = 3.4f - 1.6f * f
+                    drawOval(pinta(C.NIEVE_SOMBRA).copy(alpha = 0.42f), q - Offset(r, r * 0.42f), Size(r * 2f, r * 0.84f))
+                    drawLine(pinta(lerp(C.NIEVE, Color.White, 0.5f)).copy(alpha = 0.6f), q + Offset(-r, r * 0.4f), q + Offset(r, r * 0.4f), 0.5f)
+                }
             }
         }
     }
 
-    /** Una pared del hoyo, cortada a pala: la cara que mira a quien mira, con las facetas de la pala y el labio de arriba. */
+    /**
+     * Una pared del hoyo, cortada a pala: la cara que mira a quien mira, palada a palada (cada bloque a su altura y con su
+     * tono, el corte de la pala entre uno y otro), las capas de cada nevada, la sombra fría bajo el labio de arriba, el
+     * labio redondo con su filo de luz y, al pie, la sombra azul que echa en el piso del hoyo.
+     */
     private fun DrawScope.paredCortada(v: VistaColonos, puntos: List<Offset>) {
         val az = SitioColonos.fijo("pared cortada", puntos.size)
         for (i in 0 until puntos.size - 1) {
             val a = puntos[i]; val b = puntos[i + 1]; val d = b - a; val l = d.getDistance().coerceAtLeast(0.01f)
             var n = Offset(-d.y / l, d.x / l); if (n.x * -a.x + n.y * -a.y < 0f) n = -n
-            val altoA = hondura(a.x, a.y) + 0.04f; val altoB = hondura(b.x, b.y) + 0.04f
-            val cara = listOf(SitioColonos.s(a.x, a.y, altoA), SitioColonos.s(b.x, b.y, altoB), SitioColonos.s(b.x, b.y), SitioColonos.s(a.x, a.y))
-            val pinta = v.pintaCerca(V3(n.x, 0.05f, n.y), lerpO(cara[0], cara[2], 0.5f))
-            val forma = poligono(cara)
-            drawPath(forma, Brush.verticalGradient(listOf(pinta(C.NIEVE), lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.35f)), startY = minOf(cara[0].y, cara[1].y), endY = maxOf(cara[2].y, cara[3].y)))
-            // Las facetas de la pala: tiras verticales, una más clara y una más azul.
-            clipPath(forma) {
-                val tiras = (l / 0.32f).toInt().coerceIn(1, 12)
-                for (j in 0 until tiras) {
-                    val u0 = j / tiras.toFloat(); val u1 = (j + 0.5f) / tiras
-                    val tono = if ((j + az.entero(2)) % 2 == 0) lerp(pinta(C.NIEVE), Color.White, 0.25f) else lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.3f)
-                    drawPath(poligono(lerpO(cara[0], cara[1], u0), lerpO(cara[0], cara[1], u1), lerpO(cara[3], cara[2], u1 - 0.04f), lerpO(cara[3], cara[2], u0 - 0.04f)), tono.copy(alpha = 0.22f))
-                }
+            val pasos = (l / 0.12f).toInt().coerceIn(3, 40)
+            val arriba = ArrayList<Offset>(); val abajo = ArrayList<Offset>()
+            var palada = az.entre(-0.04f, 0.04f)
+            for (j in 0..pasos) {
+                val w = lerpO(a, b, j / pasos.toFloat())
+                if (j % 3 == 0) palada = az.entre(-0.11f, 0.07f)                                     // cada palada, a su altura
+                arriba += SitioColonos.s(w.x, w.y, hondura(w.x, w.y) + 0.04f + palada + az.entre(-0.012f, 0.012f)); abajo += SitioColonos.s(w.x, w.y)
             }
-            // El labio de arriba: la nieve redonda que se asoma, con su sombra azul debajo.
-            drawLine(lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.5f).copy(alpha = 0.5f), cara[0] + Offset(0f, 2.2f), cara[1] + Offset(0f, 2.2f), 2.4f)
-            drawLine(lerp(pinta(C.NIEVE), Color.White, 0.35f), cara[0], cara[1], 1.6f, StrokeCap.Round)
+            val pinta = v.pintaCerca(V3(n.x, 0.05f, n.y), lerpO(arriba[pasos / 2], abajo[pasos / 2], 0.5f))
+            val nieve = pinta(C.NIEVE); val fria = lerp(nieve, C.NIEVE_SOMBRA, 0.55f)
+            val forma = poligono(arriba + abajo.reversed())
+            drawPath(forma, Brush.verticalGradient(listOf(nieve, lerp(nieve, C.NIEVE_SOMBRA, 0.4f)), startY = arriba.minOf { it.y }, endY = abajo.maxOf { it.y }))
+            clipPath(forma) {
+                // Los bloques de la pala: cada uno con su tono y el corte, un poco tendido, entre uno y otro.
+                for (j in 0 until pasos step 3) {
+                    val j1 = (j + 3).coerceAtMost(pasos)
+                    val tono = if (az.real() < 0.5f) lerp(nieve, Color.White, 0.3f) else lerp(nieve, C.NIEVE_SOMBRA, 0.25f)
+                    drawPath(poligono(arriba[j], arriba[j1], abajo[j1], abajo[j]), tono.copy(alpha = 0.3f))
+                    drawLine(fria.copy(alpha = 0.45f), arriba[j1] + Offset(0f, 1.5f), lerpO(arriba[j1], abajo[j1], 0.95f) + Offset(-1.2f, 0f), 0.6f)
+                }
+                // Las capas de cada nevada, onduladas.
+                for (f in listOf(0.3f, 0.48f, 0.64f, 0.82f)) {
+                    val capa = (0..pasos).map { j -> lerpO(arriba[j], abajo[j], f + 0.03f * sin(j * 0.9f + f * 7f)) }
+                    drawPath(PiezasColonos.linea(capa), fria.copy(alpha = 0.3f), style = Stroke(0.55f))
+                }
+                // La sombra fría bajo el labio.
+                drawPath(poligono(arriba + (pasos downTo 0).map { lerpO(arriba[it], abajo[it], 0.14f) }), fria.copy(alpha = 0.4f))
+            }
+            // El labio: la nieve redonda que se asoma, su sombra azul debajo y su filo de luz.
+            drawPath(PiezasColonos.linea(arriba.map { it + Offset(0f, 2f) }), fria.copy(alpha = 0.5f), style = Stroke(2.4f))
+            drawPath(PiezasColonos.linea(arriba), lerp(nieve, Color.White, 0.45f), style = Stroke(1.9f, cap = StrokeCap.Round))
+            // Los terrones que se quedan en el labio, redondos, con su lado azul.
+            for (j in 1 until pasos step 2) if (az.real() < 0.45f) {
+                val q = arriba[j]; val r = az.entre(1.2f, 2.6f)
+                drawOval(fria.copy(alpha = 0.6f), Offset(q.x - r, q.y - r * 0.5f), Size(r * 2f, r * 1.1f))
+                drawOval(lerp(nieve, Color.White, 0.4f), Offset(q.x - r * 0.9f, q.y - r * 0.8f), Size(r * 1.7f, r * 1f))
+            }
+            // La sombra azul que echa la pared en el piso del hoyo: ancha al pie y deshecha hacia fuera.
+            drawPath(PiezasColonos.linea(abajo.map { it + Offset(0f, 3.5f) }), C.NIEVE_SOMBRA.copy(alpha = 0.18f), style = Stroke(9f))
+            drawPath(PiezasColonos.linea(abajo.map { it + Offset(0f, 1.8f) }), C.NIEVE_SOMBRA.copy(alpha = 0.3f), style = Stroke(3.5f))
         }
     }
 

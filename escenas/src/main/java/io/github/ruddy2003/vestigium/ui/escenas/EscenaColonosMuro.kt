@@ -359,6 +359,12 @@ internal object MuroColonos {
     /** Una tira de luz (la que el sol de la mañana pinta en el filo). */
     fun DrawScope.filo(a: Offset, b: Offset, c: Color, w: Float) = drawLine(c, a, b, w, blendMode = BlendMode.Plus)
 
+    /** Las caras de los tramos que hay hoy (sin el hueco ni los huecos de lo quemado), juntas: para oscurecerlas a contraluz. */
+    fun caras(m: Momento): Path = union(TRAMOS.filter { hecho(m, it) != Hecho.NADA }.map { t ->
+        val alto = alto(m, t) + if (t.tipo == Tipo.PORTON) 0.3f else 0.1f
+        poligono(p(t.s0 - 0.03f, alto), p(t.s1 + 0.03f, alto), p(t.s1 + 0.03f, 0f), p(t.s0 - 0.03f, 0f))
+    })
+
     /** La forma del muro en el lienzo, del pie a lo alto (para recortar lo que va detrás). */
     fun silueta(m: Momento): Path {
         val arriba = TRAMOS.filter { hecho(m, it) != Hecho.NADA }.sortedBy { p(it.s0, 0f).x }.flatMap { listOf(p(it.s0, alto(m, it)), p(it.s1, alto(m, it))) }

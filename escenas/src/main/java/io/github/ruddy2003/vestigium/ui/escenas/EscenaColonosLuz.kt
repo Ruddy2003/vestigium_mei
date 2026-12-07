@@ -375,7 +375,11 @@ internal object LuzColonos {
 
     private fun DrawScope.manchaDeNube(s: Mancha, az: Azar, c: Color) {
         // Blanda de verdad: sin filo (un filo duro en el suelo se lee como un charco o un hoyo).
-        for ((centro, rx, ry) in listOf(Triple(s.c, s.rx, s.ry), Triple(s.c + Offset(s.rx * az.entre(0.3f, 0.55f), -s.ry * 0.2f), s.rx * 0.55f, s.ry * 0.75f))) {
+        // Irregular: el cuerpo y tres lóbulos de distinto tamaño a los lados, como la nube que la echa.
+        val lobulos = listOf(Triple(s.c, s.rx, s.ry), Triple(s.c + Offset(s.rx * az.entre(0.3f, 0.6f), -s.ry * az.entre(0.1f, 0.4f)), s.rx * az.entre(0.45f, 0.65f), s.ry * 0.75f),
+            Triple(s.c + Offset(-s.rx * az.entre(0.35f, 0.6f), s.ry * az.entre(0f, 0.3f)), s.rx * az.entre(0.35f, 0.55f), s.ry * 0.7f),
+            Triple(s.c + Offset(s.rx * az.entre(-0.2f, 0.3f), s.ry * az.entre(0.3f, 0.55f)), s.rx * az.entre(0.3f, 0.45f), s.ry * 0.6f))
+        for ((centro, rx, ry) in lobulos) {
             withTransform({ scale(1f, ry / rx, centro) }) {
                 drawCircle(Brush.radialGradient(0f to c, 0.55f to c, 1f to c.copy(alpha = 0f), center = centro, radius = rx), rx, centro)
             }
@@ -454,7 +458,9 @@ internal object LuzColonos {
                 val dir = (abajo - sol).let { it / it.getDistance().coerceAtLeast(1f) }
                 val fin = abajo + dir * (60f + 40f * ancho)
                 val haz = poligono(arriba + Offset(-ancho * 0.5f, 0f), arriba + Offset(ancho * 0.5f, 0f), fin + Offset(ancho * 2.4f, 0f), fin + Offset(-ancho * 2.4f, 0f))
-                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.16f * k * polvo).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
+                // El haz ancho del hueco, más tenue; los de las rendijas, finos y vivos.
+                val fino = (6f / (6f + ancho)).coerceIn(0.35f, 1f)
+                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.34f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = (0.1f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = 0f)), arriba, fin), blendMode = BlendMode.Plus)
                 val az = SitioColonos.fijo("motas", arriba.x.toInt())
                 repeat(14) {
                     val t = az.real(); val q = arriba + (fin - arriba) * t + Offset(az.entre(-1f, 1f) * ancho * (0.5f + 2f * t), 0f)
@@ -474,11 +480,24 @@ internal object LuzColonos {
         val k = contraluz(v); val filo = MuroColonos.cumbre(v.m); if (k <= 0f || filo.size < 2) return
         val calido = lerp(v.l.solColor, Color(0xFFFFD49A), 0.4f)
         val sol = solEnElCielo(v.l) ?: Offset(ANCHO + 120f, H - 60f)
+        // A contraluz, la cara de dentro del muro se va a la sombra: una masa oscura y fría contra el cielo encendido.
+        drawPath(MuroColonos.caras(v.m), lerp(Color.White, Color(0xFF4A4868), 0.62f * k), blendMode = BlendMode.Multiply)
         for (i in 0 until filo.size - 1) {
             val a = filo[i]; val b = filo[i + 1]
             val cerca = (1f - abs((a.x + b.x) / 2f - sol.x) / 240f).coerceIn(0.2f, 1f)
-            drawLine(calido.copy(alpha = (0.55f * k * cerca).coerceIn(0f, 1f)), a, b, 0.8f, blendMode = BlendMode.Plus)
+            drawLine(calido.copy(alpha = (0.85f * k * cerca).coerceIn(0f, 1f)), a, b, 1.3f, blendMode = BlendMode.Plus)
+            drawLine(calido.copy(alpha = (0.3f * k * cerca).coerceIn(0f, 1f)), a, b, 3.2f, blendMode = BlendMode.Plus)
         }
+    }
+
+    /** El cielo encendido detrás del muro por la mañana: el resplandor del sol bajo (aunque el disco quede fuera del cuadro). */
+    fun DrawScope.alba(v: VistaColonos) {
+        val k = contraluz(v); if (k <= 0f) return
+        val sol = solEnElCielo(v.l) ?: Offset(ANCHO + 60f, H - 50f)
+        val calido = lerp(v.l.solColor, Color(0xFFFFE2B0), 0.35f)
+        mancha(sol, 210f, 110f, calido, 0.32f * k)
+        mancha(sol, 90f, 60f, Color(0xFFFFF0D0), 0.3f * k)
+        mancha(Offset(sol.x - 40f, H - 2f), 260f, 22f, calido, 0.22f * k)
     }
 
     /** Cuánto se ve el sol de la mañana a contraluz, detrás del muro (de 0 a 1): de 5:54 a 9:36, solo con sol. */
