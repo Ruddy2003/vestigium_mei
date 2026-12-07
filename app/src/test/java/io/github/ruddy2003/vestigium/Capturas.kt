@@ -3300,4 +3300,23 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("lluvia", "2027-07-20", listOf(13.0)),                     // la compañía de verano con lluvia
         Triple("objeto_grande", "2027-06-22", listOf(13.0, 21.0)),        // un objeto grande (la montura en el banco), de día y de noche
     ),
+    // Eleazar (Arcontes, tanda S20): la orilla de Magdala, con el secadero, y, de 19:00 a 21:00 en las noches de reunión (hasta el 3 nov 2030), el cuarto del círculo.
+    "iniciado" to listOf(
+        Triple("orilla", "2027-04-20", HORAS_CUADRO),                     // un día normal, despejado y con nubes: el camino del sol, la sombra a rayas de los cañizos y, de noche, el pueblo encendido con su doble y la luna
+        Triple("circulo", "2027-04-20", listOf(19.0, 20.0, 20.67)),       // el cuarto del círculo a sus horas: el trapo de cobre, el azul y la plata de la luna en el suelo
+        Triple("figura_alba", "2029-04-28", listOf(7.0)),                 // la figura de luz al pie de la torre, con el fuego pequeño y la barca que vuelve (`orilla_30`)
+        Triple("figura_agua", "2028-04-12", listOf(5.67)),                // la figura de luz sobre el agua, de madrugada (`agua_29`)
+        Triple("figura_lo_ve", "2027-12-29", listOf(13.0)),               // la figura de luz a media mañana (`lo_ve_28`) y las primeras barcas de fuera
+        Triple("grieta", "2027-04-14", listOf(20.0)),                     // la noche del sello (`sello_28`): la rendija del trapo es un hilo de luz blanca con borde violeta
+        Triple("hojas", "2028-11-28", listOf(20.0)),                      // la noche de las hojas (`hojas_29`): las hojas extendidas junto a la lámpara
+        Triple("januca", "2027-12-03", listOf(20.0, 21.0)),               // Janucá: las lucecitas de enfrente detrás del trapo y, a las 21:00, el pueblo encendido en la orilla
+        Triple("sucot", "2029-10-03", listOf(13.0, 20.0, 21.0)),          // Sucot en Magdala: las cabañas de las azoteas, la de la higuera detrás del trapo y el bosque encendido
+        Triple("cueva_luz", "2030-11-10", listOf(20.0, 21.0)),            // ya en la cueva (sin cuarto): el punto de luz en la pared del Arbel, del 4 nov al 20 dic de 2030
+        Triple("sin_el", "2027-09-20", listOf(13.0)),                     // Jerusalén, provisional: el secadero sin él (sin objeto, la tina tapada)
+        Triple("huida", "2031-07-15", listOf(13.0)),                      // la huida, provisional: el secadero sin él, con el lago bajo del verano
+        Triple("tormenta", "2027-01-27", listOf(13.0)),                   // la tormenta de 2027: el lago levantado y las barcas volcadas
+        Triple("luz_monte", "2028-07-17", listOf(21.0)),                  // la luz blanca y quieta en lo alto del monte del norte (`luz_monte_29`)
+        Triple("barcas_fuera", "2028-03-01", listOf(13.0, 21.0)),         // el arco barcas: las barcas de fuera en fila y, de noche, sus fuegos
+        Triple("objeto_grande", "2027-05-06", listOf(13.0, 20.0)),        // un objeto grande (el ánfora) en cada cuadro: junto a la piedra de abrir y junto al poyo del cuarto
+    ),
 )

@@ -47,7 +47,8 @@ Lo que quedó sin hacer cuando se juntaron en `main` las escenas (tandas S9 a S1
 
 ### Escenas
 - **S19, Colonos:** el único de los 34 temas de antes sin cuadro.
-- **Los cuadros de los cinco temas nuevos:** ninguno tiene todavía (Frente exterior, Arcontes, Galia, Art nouveau y Psicodelia). Lo que necesita quien dibuje Psicodelia y Frente exterior está en `docs/diseno/PLAN_MEJORAS.md`.
+- **Los cuadros de los cinco temas nuevos:** Arcontes ya tiene los suyos (S20, 7 dic 2026: la orilla de Magdala y el cuarto del círculo; falta que el autor los vea junto a Helénico, `docs/historia/informes/S20.md`); quedan Frente exterior, Galia, Art nouveau y Psicodelia. Lo que necesita quien dibuje Psicodelia y Frente exterior está en `docs/diseno/PLAN_MEJORAS.md`.
+- **Tandas que pide el calendario de Arcontes:** el cuadro de Jerusalén, antes del 12 sep 2027 (mientras, «el secadero sin él»); la cueva del Arbel, antes del 4 nov 2030 (mientras, las noches de reunión siguen en la orilla); y Samaria, antes del 7 jun 2031 (mientras, también «el secadero sin él»).
 - **El sonido de ambiente** de los cuentos de las tandas S9 a S18 (`herramientas/ambientes.py`): sin archivo, no suena nada.
 - **El peso de noche de Tierras Antiguas:** 1.69 a 1.77 a tamaño grande, por encima del límite; Orden y la noche de Laboratorio, en 1.49. Mirarlo en el teléfono y decidir si se aligera.
 - **Cuadros aparte que pide el calendario y hoy son una variante del cuadro principal:** el cañón del sur (la expedición de Orden), Torremuda (la travesía de Tierras Antiguas), las ruinas de arriba (Laboratorio), el cuarto de 2030 (Abismo), el hospital de Prusia y el pueblo de Borgoña (Napoleónico), la gira y la época sin club (Art déco), el sanatorio (Soviético) y los lugares en tierra de Botánico.

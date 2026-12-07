@@ -82,7 +82,7 @@ internal object ColorArcontes {
  */
 internal object EscenaArcontes : EscenaVida {
     override val vidas = listOf("iniciado")
-    /** La franja del fondo del teléfono: el pueblo y el lago. */
+    /** La franja del fondo del teléfono ([franjaFondo]): en la orilla, el pueblo con la torre, la playa de las barcas y el lago; en el cuarto, la lámpara y el ruedo. */
     override val franjaFondo: Float get() = 0.55f
 
     // ---------------------------------------------------------------- Dónde está
