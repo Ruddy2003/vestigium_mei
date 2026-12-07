@@ -50,7 +50,7 @@ internal object DelanteArcontes {
     private val ABIERTO = floatArrayOf(-0.95f, 3.6f, 0.23f, 0.4f)
     private val MOLER = floatArrayOf(-0.45f, 3.25f)
 
-    private val PLASTE = Color(0xFFA2957E)                                       // el revoque de cal, sucio y tibio: la sal es lo blanco
+    private val PLASTE = Color(0xFF8C7E66)                                       // el revoque de cal, sucio y tibio: la sal es lo blanco
     private val ARPILLERA = Color(0xFFAA9268)                                    // la arpillera de cáñamo, parda clara
 
     // ---------------------------------------------------------------- El orden
@@ -114,7 +114,7 @@ internal object DelanteArcontes {
             }
         }
         // El brocal: la corona entera, del color del revoque al sol, con la sal pegada en costras.
-        drawPath(elipse(x, d, r, BROCAL), p.arriba(lerp(PLASTE, ColorArcontes.SAL, 0.25f)))
+        drawPath(elipse(x, d, r, BROCAL), p.arriba(lerp(PLASTE, ColorArcontes.SAL, 0.1f)))
         drawPath(cerrado(arriba), p.luz(PLASTE).a(0.55f), style = Stroke(0.7f))
         repeat(7) {
             val a = az.entre(0f, 2f * pi); val largo = az.entre(0.3f, 0.8f)

@@ -59,8 +59,8 @@ internal object CobertizoArcontes {
         anforasFuera(p, lejos)
         manto(v, p, lejos)
         if (v.r.dia > 0.4f && v.clima != Clima.TORMENTA) gaviotas(v, p, lejos)
+        with(AnimalesArcontes) { burros(v) }
         anforasAlSol(v)
-        burros(v)
     }
 
     /** Un muro: el zócalo de basalto (piedras a hueso, con su luz arriba) y el adobe encima, con grietas y desconchones. */
@@ -236,18 +236,13 @@ internal object CobertizoArcontes {
         if (v.noche > 0.4f) { drawPath(forma, ColorArcontes.CIELO_ANTIGUO.a(0.35f * v.noche)); drawPath(tejado, ColorArcontes.CIELO_ANTIGUO.a(0.3f * v.noche)) }
     }
 
-    /** Las gaviotas posadas en el caballete, de día: el cuerpo blanco, el ala gris, la cabeza al viento. */
+    /** Las gaviotas posadas en el caballete, de día: dos o tres, a escala (medio metro de pico a cola), con la cabeza al viento. */
     private fun DrawScope.gaviotas(v: VistaArcontes, p: Pincel, lejos: Float) {
-        val cuantas = if (EscenaArcontes.secadero(v.m) > 0.6f) 4 else 2
+        val cuantas = if (EscenaArcontes.secadero(v.m) > 0.6f) 3 else 2
         val d = en(FI - U * 0.25f + W * 1.3f, CUMBRE + 0.06f); val c = en(FD + U * 0.25f + W * 1.3f, CUMBRE + 0.06f)
-        for (i in 0 until cuantas) {
-            val q = entre(d, c, 0.15f + 0.22f * i) + Offset(0f, -2.2f)
-            val m = if (i % 2 == 0) 1f else -1f
-            drawOval(p.luz(ColorArcontes.SAL, lejos), Offset(q.x - 2.4f, q.y - 1.3f), Size(4.8f, 2.6f))
-            drawCircle(p.luz(ColorArcontes.SAL, lejos), 1f, q + Offset(2.1f * m, -1.6f))
-            drawLine(p.medio(ColorArcontes.PLOMO, lejos), q + Offset(-0.6f * m, -0.6f), q + Offset(-3.2f * m, -0.1f), 1.1f, StrokeCap.Round)
-            drawLine(ColorArcontes.LLAMA.a(0.8f), q + Offset(2.9f * m, -1.5f), q + Offset(3.6f * m, -1.3f), 0.5f)
-        }
+        val largo = 0.48f * SitioArcontes.porMetro(18.5f)
+        val m = if (v.m.ficha.semilla % 2L == 0L) 1f else -1f
+        for (i in 0 until cuantas) with(AnimalesArcontes) { gaviota(p, lejos, entre(d, c, 0.2f + 0.26f * i) + Offset(0f, -0.3f), largo * (1f - 0.06f * i), m, gacha = i == 1) }
     }
 
     /**
@@ -274,31 +269,6 @@ internal object CobertizoArcontes {
         }
     }
 
-    /** Los burros cargados de ánforas en sus serones, camino del pueblo (de 13 a 17 h). Sin nadie que los lleve. */
-    private fun DrawScope.burros(v: VistaArcontes) {
-        val n = EscenaArcontes.burros(v.m)
-        for (i in 0 until n) {
-            val pie = listOf(Offset(151f, 160f), Offset(157f, 151.5f), Offset(163f, 144f))[i]
-            val p = v.pincel(pie.x, pie.y); val lejos = v.lejos(pie.y); val k = (pie.y - SitioArcontes.HORIZONTE) / 30f
-            val pelo = lerp(ColorArcontes.TIERRA, ColorArcontes.PLOMO, 0.3f); val claro = lerp(pelo, ColorArcontes.LINO, 0.45f)
-            // De perfil, hacia la derecha (hacia el pueblo): el lomo largo, la cabeza gacha con sus orejas, la cola.
-            val cuerpo = Offset(pie.x, pie.y - 5.2f * k)
-            for ((dx, atras) in listOf(-3.4f to true, -2.6f to false, 2.6f to true, 3.4f to false)) drawLine(if (atras) p.sombra(pelo, lejos) else p.medio(pelo, lejos), cuerpo + Offset(dx * k, 1f * k), Offset(pie.x + dx * k + (if (atras) 0.3f else -0.3f) * k, pie.y), 0.75f * k, StrokeCap.Round)
-            drawOval(p.lado(pelo, lejos), Offset(cuerpo.x - 4.6f * k, cuerpo.y - 2f * k), Size(9.2f * k, 3.8f * k))
-            drawOval(p.luz(claro, lejos).a(0.6f), Offset(cuerpo.x - 3.6f * k, cuerpo.y + 0.6f * k), Size(7.2f * k, 1.1f * k))                      // la panza
-            drawLine(p.medio(pelo, lejos), cuerpo + Offset(3.8f * k, -0.8f * k), cuerpo + Offset(5.6f * k, -2.6f * k), 2.2f * k, StrokeCap.Round)      // el cuello
-            val cabeza = cuerpo + Offset(6.6f * k, -1.6f * k)
-            drawLine(p.medio(pelo, lejos), cuerpo + Offset(5.4f * k, -2.7f * k), cabeza, 1.6f * k, StrokeCap.Round)
-            drawCircle(p.luz(claro, lejos), 0.65f * k, cabeza)                                                                                       // el hocico
-            for (o in listOf(-0.5f, 0.4f)) drawLine(p.sombra(pelo, lejos), cuerpo + Offset((5.2f + o) * k, -3f * k), cuerpo + Offset((4.7f + o) * k, -5f * k), 0.55f * k, StrokeCap.Round)
-            drawLine(p.sombra(pelo, lejos), cuerpo + Offset(-4.4f * k, -0.6f * k), cuerpo + Offset(-5.4f * k, 2.2f * k), 0.4f * k, StrokeCap.Round)  // la cola
-            // El serón a este lado y las ánforas tumbadas encima, de través.
-            drawPath(cerrado(listOf(cuerpo + Offset(-2.6f * k, -1.6f * k), cuerpo + Offset(1.8f * k, -1.6f * k), cuerpo + Offset(1.5f * k, 1.6f * k), cuerpo + Offset(-2.3f * k, 1.6f * k))), p.lado(ColorArcontes.CANA, lejos))
-            drawLine(p.sombra(ColorArcontes.CANA, lejos).a(0.6f), cuerpo + Offset(-2.5f * k, 0f), cuerpo + Offset(1.7f * k, 0f), 0.3f * k)
-            drawLine(p.luz(ColorArcontes.BARRO, lejos), cuerpo + Offset(-3f * k, -2.6f * k), cuerpo + Offset(2.4f * k, -2.2f * k), 1.3f * k, StrokeCap.Round)
-        }
-    }
-
     // ---------------------------------------------------------------- Sombra y lumbre
 
     /** La sombra del cobertizo en la arena (la fachada y el hastial, tumbados). */
@@ -307,6 +277,7 @@ internal object CobertizoArcontes {
         val s = 1f - v.sombra.en(pie.x, pie.y); if (s < 0.05f) return
         val forma = cerrado(listOf(en(FI, 0f), en(FD, 0f), en(BD, 0f), en(BD, ALERO), en(entre(FD, BD, 0.5f), CUMBRE), en(FD, ALERO), en(FI, ALERO)))
         sombraArrojada(r, forma, pie, c.a(s), pie.y - 6f, pie.y - 6f)
+        with(AnimalesArcontes) { sombras(v, c) }
         if (EscenaArcontes.provisional(v.m)) return
         for (q in alSol(v.m)) {
             val a = SitioArcontes.en(q.x, q.y); val h = a.y - SitioArcontes.en(q.x, q.y, 0.78f).y; val b = h * 0.2f

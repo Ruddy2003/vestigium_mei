@@ -64,6 +64,17 @@ internal object ColorArcontes {
     val JUNCO = Color(0xFFD8AE52)
     val LINO_CURTIDO = Color(0xFF8A6440)
     val SOMBRA_VIOLETA = Color(0xFF6F6CB4)
+    // El pueblo y el monte (S21): los enlucidos de barro de cada casa, la piedra de la torre, la caliza rosa y ocre del
+    // cantil y los dos verdes oscuros (la higuera y el tamarisco).
+    val ENLUCIDO_CREMA = Color(0xFFEADCBE)
+    val ENLUCIDO_OCRE = Color(0xFFDDAF74)
+    val ENLUCIDO_ROSA = Color(0xFFE3B6A0)
+    val PIEDRA_TORRE = Color(0xFFCDC9BC)
+    val CALIZA_ROSA = Color(0xFFD8B19C)
+    val CALIZA_OCRE = Color(0xFFD3AE78)
+    val HIGUERA = Color(0xFF3E5B30)
+    val TAMARISCO = Color(0xFF66806A)
+    val BURRO = Color(0xFF7B7064)
     // Las luces.
     val LLAMA = Color(0xFFF0B24A)
     val HALO = Color(0xFFFFD98A)

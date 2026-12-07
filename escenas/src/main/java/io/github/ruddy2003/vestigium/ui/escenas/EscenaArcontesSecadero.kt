@@ -33,9 +33,13 @@ internal object SecaderoArcontes {
      */
     class Canizo(val x0: Float, val x1: Float, val d0: Float, val d1: Float, val patas: List<Float>, val patasFondo: List<Float>, val z0: Float = 1.12f, val z1: Float = 1.32f)
 
-    /** El de cerca: su palo de delante a la derecha y el de atrás a la izquierda son los de la red (los pinta [red]). */
-    val CERCA = Canizo(-3.9f, -1.7307f, 4.4f, 5.4f, listOf(-3.3f, -2.5f), listOf(-2.5f, -1.75f))
-    val LEJOS = listOf(Canizo(-5.6f, -3.1f, 7.3f, 8.3f, listOf(-4.9f, -4.0f, -3.1f), listOf(-5.0f, -3.15f)))
+    /**
+     * El de cerca: su palo de delante a la derecha y el de atrás a la izquierda son los de la red (los pinta [red]); además,
+     * uno delante y uno atrás, nada más (los palos se leen de uno en uno). El cañizo de lejos ya no está: el de cerca, con su
+     * pescado, se lee solo.
+     */
+    val CERCA = Canizo(-3.9f, -1.7307f, 4.4f, 5.4f, listOf(-2.5f), listOf(-1.75f))
+    val LEJOS = emptyList<Canizo>()
 
     /** El punto de la estera a [s] de largo (0 izquierda, 1 derecha) y [t] de fondo (0 delante, 1 al fondo). */
     private fun Canizo.sobre(s: Float, t: Float, mas: Float = 0f): Offset = SitioArcontes.en(x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z0 + (z1 - z0) * t + mas)
@@ -166,8 +170,8 @@ internal object SecaderoArcontes {
 
     /**
      * La red de lino curtido (parda) colgada a secar entre los dos palos de la izquierda: la relinga de arriba con sus corchos, que se comba;
-     * el borde de abajo en festones, con sus plomos; la malla en rombos algo desiguales, que deja ver la ladera del Arbel (la pared y sus
-     * cuevas quedan libres); unos pliegues; un remiendo y un roto. Enmarca el cuadro por la izquierda.
+     * el borde de abajo en festones, con sus plomos, que cuelga poco (deja ver la loma y el cañizo); la malla en rombos algo desiguales;
+     * unos pliegues; un remiendo y un roto. Enmarca el cuadro por la esquina de arriba a la izquierda.
      */
     fun DrawScope.red(v: VistaArcontes) {
         val p = v.pincel(40f, 230f); val lejos = 0f
@@ -176,10 +180,10 @@ internal object SecaderoArcontes {
         drawLine(p.lado(madera, lejos, alReves = true), p2, SitioArcontes.PIE_RED_2, 2.6f, StrokeCap.Round)
         // Del palo alto al bajo, la relinga se comba (lo más bajo, cerca del palo bajo) y pasa bajo la banderita.
         val arriba = listOf(p2 + Offset(0f, 4f), Offset(18f, 70f), Offset(34f, 63f), Offset(50f, 51f), Offset(62f, 38.5f), p1 + Offset(0f, 4f))
-        val abajo = listOf(Offset(71f, 112f), Offset(62f, 121f), Offset(52f, 118f), Offset(40f, 130f), Offset(28f, 124f), Offset(16f, 133f), Offset(4f, 126f))
+        val abajo = BORDE
         val forma = Path().apply { moveTo(arriba[0].x, arriba[0].y); porPuntos(arriba); lineTo(abajo[0].x, abajo[0].y); porPuntos(abajo); close() }
         val hilo = lerp(p.medio(ColorArcontes.LINO_CURTIDO), ColorArcontes.LUNA, 0.4f * v.noche * v.frio)
-        val roto = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(22f, 86f), 5f)) }
+        val roto = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(30f, 73.5f), 3.6f)) }
         val remiendo = suave(listOf(Offset(47f, 64f), Offset(52f, 62.6f), Offset(57.5f, 65.5f), Offset(56f, 70f), Offset(57f, 74f), Offset(51f, 72.6f), Offset(46.5f, 73f), Offset(48f, 68.5f)), cerrar = true, tension = 0.3f)
         clipPath(forma) {
             clipPath(roto, androidx.compose.ui.graphics.ClipOp.Difference) {
@@ -193,7 +197,7 @@ internal object SecaderoArcontes {
             for (q in listOf(19f, 38f, 55f)) drawLine(p.luz(ColorArcontes.LINO_CURTIDO).a(0.14f), Offset(q, 36f), Offset(q + 1f, 134f), 4f)
             // El remiendo, de hilo nuevo y tostado, más tupido; y los cabos sueltos del roto.
             clipPath(remiendo) { drawPath(malla(1.2f, 2f), p.medio(lerp(ColorArcontes.CEDRO, ColorArcontes.LINO, 0.3f)).a(0.6f), style = Stroke(0.45f)) }
-            for (k in 0 until 7) { val a = k * 0.9f; val q = Offset(22f + 5f * kotlin.math.cos(a), 86f + 5f * sin(a)); drawLine(hilo.a(0.5f), q, q + Offset(0.6f * kotlin.math.cos(a + 1.8f), 1.6f + 0.5f * sin(a)), 0.35f) }
+            for (k in 0 until 7) { val a = k * 0.9f; val q = Offset(30f + 3.6f * kotlin.math.cos(a), 73.5f + 3.6f * sin(a)); drawLine(hilo.a(0.5f), q, q + Offset(0.6f * kotlin.math.cos(a + 1.8f), 1.6f + 0.5f * sin(a)), 0.35f) }
         }
         drawPath(suave(arriba), p.medio(lerp(ColorArcontes.LINO_CURTIDO, ColorArcontes.BREA, 0.15f)), style = Stroke(1.1f))
         drawPath(suave(abajo), p.medio(ColorArcontes.LINO_CURTIDO).a(0.85f), style = Stroke(0.8f))
@@ -233,7 +237,7 @@ internal object SecaderoArcontes {
     fun DrawScope.vivo(v: VistaArcontes, reloj: Float) {
         if (v.viento < 0.15f) return
         val p = v.pincel(40f, 230f)
-        val abajo = listOf(Offset(71f, 112f), Offset(62f, 121f), Offset(52f, 118f), Offset(40f, 130f), Offset(28f, 124f), Offset(16f, 133f), Offset(4f, 126f))
+        val abajo = BORDE
         for ((i, s) in listOf(0.22f, 0.5f, 0.79f).withIndex()) {
             val q = puntoEn(abajo, s); val largo = 4f + 1.5f * i
             val ang = v.viento * (0.35f + 0.25f * sin(reloj * (1.7f + 0.3f * i) + i * 2f))
@@ -242,6 +246,9 @@ internal object SecaderoArcontes {
             drawOval(p.medio(ColorArcontes.PLOMO), Offset(fin.x - 0.8f, fin.y - 0.3f), Size(1.6f, 2.1f))
         }
     }
+
+    /** El borde de abajo de la red, en festones: cuelga unas 35 unidades del palo alto y unas 25 del bajo. */
+    private val BORDE = listOf(Offset(71f, 58f), Offset(62f, 69f), Offset(52f, 67f), Offset(40f, 81f), Offset(28f, 79f), Offset(16f, 94f), Offset(4f, 92f))
 
     /** El punto a [s] (de 0 a 1) a lo largo de una línea de puntos. */
     private fun puntoEn(ps: List<Offset>, s: Float): Offset {
