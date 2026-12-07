@@ -500,9 +500,9 @@ internal object EscenaArcontes : EscenaVida {
 
     // ---------------------------------------------------------------- El gato
 
-    /** El suelo del gato: el patio de tierra con sal, delante de las tinas y de la piedra de abrir. */
+    /** El suelo del gato: el patio de tierra con sal, a tres metros, delante de los sacos y de la piedra de abrir (la tina del rincón queda a su izquierda). */
     const val PISO_GATO = 277f
-    const val GATO_DESDE = 44f
+    const val GATO_DESDE = 70f
     const val GATO_HASTA = 222f
 
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
@@ -521,8 +521,8 @@ internal object EscenaArcontes : EscenaVida {
 
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        add(Ancla(TipoAncla.MIRADOR, 268f, 258f))                                  // en la piedra plana del muelle, mirando el lago
+        add(Ancla(TipoAncla.MIRADOR, 326f, 258f))                                  // en las losas del espigón, a la derecha del noray, mirando el lago
         add(Ancla(TipoAncla.OBJETO, if (ObjetosArcontes.esGrande(m)) 188f else 132f, PISO_GATO))
-        add(Ancla(TipoAncla.ABRIGO, 70f, PISO_GATO))                               // al pie de la tina grande, bajo el cañizo
+        add(Ancla(TipoAncla.ABRIGO, 80f, PISO_GATO))                               // junto al brocal de la tina del rincón y los sacos
     }
 }

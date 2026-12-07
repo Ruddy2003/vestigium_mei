@@ -23,8 +23,8 @@ import kotlin.math.sin
 
 /**
  * Magdala: casas de piedra negra y de adobe en tres cuartos y en fuga (cada una con su cara de luz y su cara de sombra),
- * azoteas con ropa y redes, una escalera de fuera, higueras, el humo de las cocinas y la torre: un cubo ancho y bajo de
- * piedra negra junto al agua, con las hiladas de arriba más claras, sin luz arriba (no es faro ni atalaya); de noche, una
+ * azoteas con ropa y redes, una escalera de fuera, higueras, el humo de las cocinas y la torre: un cubo ancho de sillares
+ * negros junto al agua, algo más alto que las casas, con las hiladas de arriba más claras, sin luz arriba (no es faro ni atalaya); de noche, una
  * silueta con una lámpara en su puerta, abajo. Las lámparas se encienden una a una ([EscenaArcontes.lamparas]).
  */
 internal object PuebloArcontes {
@@ -44,12 +44,12 @@ internal object PuebloArcontes {
         Casa(208f, 130.8f, 10f, 6.6f, 5f, true, 0),
     )
 
-    /** La torre: pie de su esquina de delante, ancho, alto y fondo. */
-    val TORRE = Casa(229f, 131.2f, 11.5f, 15f, 7f, true, 0)
+    /** La torre: pie de su esquina de delante, ancho, alto y fondo (más ancha y más alta que cualquier casa). */
+    val TORRE = Casa(226.5f, 132f, 15f, 21f, 8f, true, 0)
 
     /** Las lámparas, en el orden en que se encienden: la primera, la de la puerta de la torre. */
     val LAMPARAS = listOf(
-        Offset(233.5f, 130.2f), Offset(172f, 128.6f), Offset(186f, 127.6f), Offset(200f, 127.4f), Offset(213.5f, 128.6f), Offset(164f, 122.8f),
+        Offset(231.6f, 130.4f), Offset(172f, 128.6f), Offset(186f, 127.6f), Offset(200f, 127.4f), Offset(213.5f, 128.6f), Offset(164f, 122.8f),
         Offset(180.5f, 122.2f), Offset(195f, 121.8f), Offset(207f, 121.9f), Offset(169f, 118.6f), Offset(194f, 117.6f), Offset(219f, 118.6f),
     )
 
@@ -87,6 +87,15 @@ internal object PuebloArcontes {
         val propio = if (c.piedra) ColorArcontes.BASALTO else ColorArcontes.ADOBE
         drawPath(cerrado(listOf(a, b, b + up, a + up)), p.frente(propio, lejos))
         drawPath(cerrado(listOf(b, d, d + up, b + up)), p.lado(propio, lejos))
+        // Piedra negra y adobe: las de adobe, sobre un zócalo de basalto; las de piedra, negras enteras con las juntas claras.
+        if (c.piedra) {
+            val junta = lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.4f)
+            for (i in 1..3) { val z = Offset(0f, -alto * i / 4f); drawLine(p.frente(junta, lejos).a(0.5f), a + z, b + z, 0.35f); drawLine(p.lado(junta, lejos).a(0.5f), b + z, d + z, 0.35f) }
+        } else {
+            val zocalo = Offset(0f, -alto * 0.38f)
+            drawPath(cerrado(listOf(a, b, b + zocalo, a + zocalo)), p.frente(ColorArcontes.BASALTO, lejos))
+            drawPath(cerrado(listOf(b, d, d + zocalo, b + zocalo)), p.lado(ColorArcontes.BASALTO, lejos))
+        }
         val pretil = if (c.piedra) lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.35f) else lerp(ColorArcontes.ADOBE, ColorArcontes.SAL, 0.3f)
         drawPath(cerrado(listOf(a + up, b + up, d + up, Offset(a.x + c.fondo, a.y - c.fondo * SUBE) + up)), p.arriba(pretil, lejos))
         // Los huecos: una puerta baja, un ventanuco.
@@ -119,22 +128,32 @@ internal object PuebloArcontes {
         drawLine(p.luz(ColorArcontes.CEBADA, 0.35f).a(0.7f), Offset(pie.x - w * 0.4f, pie.y - h), Offset(pie.x + w * 0.45f, pie.y - h * 1.05f), 0.8f * escala)
     }
 
-    /** La torre: ancha y baja, de piedra negra, con las hiladas de arriba más claras; la puerta abajo. */
+    /** La torre: ancha y algo más alta que las casas, de sillares negros, con las tres hiladas de arriba claras; la puerta abajo. */
     private fun DrawScope.torre(v: VistaArcontes) {
         val c = TORRE; val (a, b, d) = esquinas(c)
         val up = Offset(0f, -c.alto)
-        val p = v.pincel(c.x + 4f, c.y); val lejos = 0.38f
-        drawPath(cerrado(listOf(a, b, b + up, a + up)), p.frente(ColorArcontes.BASALTO, lejos))
-        drawPath(cerrado(listOf(b, d, d + up, b + up)), p.lado(ColorArcontes.BASALTO, lejos))
-        drawPath(cerrado(listOf(a + up, b + up, d + up, Offset(a.x + c.fondo, a.y - c.fondo * SUBE) + up)), p.arriba(ColorArcontes.CALIZA, lejos))
-        // Las hiladas claras de arriba.
-        val clara = lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.55f)
-        for (i in 0..1) {
-            val y0 = 1.2f + 1.6f * i
-            drawLine(p.frente(clara, lejos), a + up + Offset(0f, y0), b + up + Offset(0f, y0), 1.1f)
-            drawLine(p.lado(clara, lejos), b + up + Offset(0f, y0), d + up + Offset(0f, y0), 1.1f)
+        val p = v.pincel(c.x + 4f, c.y); val lejos = 0.24f
+        val frente = cerrado(listOf(a, b, b + up, a + up)); val lado = cerrado(listOf(b, d, d + up, b + up))
+        drawPath(frente, p.frente(ColorArcontes.BASALTO, lejos))
+        drawPath(lado, p.lado(ColorArcontes.BASALTO, lejos))
+        drawPath(cerrado(listOf(a + up, b + up, d + up, Offset(a.x + c.fondo, a.y - c.fondo * SUBE) + up)), p.arriba(lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.5f), lejos))
+        // Los sillares: hiladas con las juntas a tresbolillo; las tres de arriba, de caliza clara.
+        val clara = lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.62f)
+        val hilada = 1.75f; val n = (c.alto / hilada).toInt()
+        for (i in 0 until n) {
+            val y0 = -i * hilada; val arriba = i >= n - 3
+            if (arriba) {
+                drawPath(cerrado(listOf(a + Offset(0f, y0), b + Offset(0f, y0), b + Offset(0f, y0 - hilada), a + Offset(0f, y0 - hilada))), p.frente(clara, lejos))
+                drawPath(cerrado(listOf(b + Offset(0f, y0), d + Offset(0f, y0), d + Offset(0f, y0 - hilada), b + Offset(0f, y0 - hilada))), p.lado(clara, lejos))
+            }
+            val junta = if (arriba) p.sombra(clara, lejos).a(0.6f) else p.luz(ColorArcontes.BASALTO, lejos).a(0.32f)
+            drawLine(junta, a + Offset(0f, y0 - hilada), b + Offset(0f, y0 - hilada), 0.3f)
+            drawLine(junta, b + Offset(0f, y0 - hilada), d + Offset(0f, y0 - hilada), 0.3f)
+            var s = if (i % 2 == 0) 0.18f else 0.36f
+            while (s < 1f) { val q = Offset(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s + y0); drawLine(junta, q, q + Offset(0f, -hilada), 0.3f); s += 0.36f }
         }
-        drawRect(lerp(ColorArcontes.BREA, Color.Black, 0.3f), Offset(a.x + 3.4f, a.y - 4.6f), Size(2.2f, 4.4f))
+        drawRect(lerp(ColorArcontes.BREA, Color.Black, 0.3f), Offset(a.x + c.ancho * 0.3f, a.y - 5.2f), Size(2.4f, 5f))
+        drawRect(lerp(ColorArcontes.BREA, Color.Black, 0.3f), Offset(b.x + c.fondo * 0.5f, b.y - c.fondo * 0.5f * SUBE - c.alto * 0.6f), Size(1f, 1.6f))
     }
 
     /** El reflejo de la torre en el agua de su pie, vuelto y roto por el viento ([k], la calma). */

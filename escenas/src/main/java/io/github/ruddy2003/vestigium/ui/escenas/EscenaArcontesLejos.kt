@@ -243,7 +243,9 @@ internal object LejosArcontes {
         val p = v.p; val lejos = 0.3f
         val cara = cerrado(SitioArcontes.ARBEL.filter { it.x >= 128f } + SitioArcontes.CANTO_PARED.reversed())
         val manana = v.sombra.hora < 12f
-        val base = if (manana) p.lado(ColorArcontes.CALIZA, lejos) else p.sombra(ColorArcontes.CALIZA, lejos)
+        // Hasta media tarde la caliza es clara y cálida (contra la piedra negra del pueblo); después, en su sombra, violeta.
+        val tarde = ((v.sombra.hora - 14.5f) / 1.5f).coerceIn(0f, 1f)
+        val base = if (manana) p.lado(ColorArcontes.CALIZA, lejos) else lerp(lerp(p.medio(ColorArcontes.CALIZA, lejos), p.luz(ColorArcontes.CALIZA, lejos), 0.45f), p.sombra(ColorArcontes.CALIZA, lejos), tarde)
         drawPath(cara, Brush.horizontalGradient(0f to p.medio(ColorArcontes.CALIZA_SOMBRA, lejos), 0.3f to base, 1f to lerp(base, p.medio(ColorArcontes.CALIZA, lejos), 0.3f), startX = 108f, endX = 168f))
         val alba = (1f - kotlin.math.abs(v.sombra.hora - 6.3f) / 1.2f).coerceIn(0f, 1f) * LuzArcontes.sol(v.l)
         val az = Azar(734L)

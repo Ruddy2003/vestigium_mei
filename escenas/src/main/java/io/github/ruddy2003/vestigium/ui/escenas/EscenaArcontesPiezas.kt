@@ -12,14 +12,25 @@ import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Clima
 
 /**
- * Los sitios fijos de la orilla de Magdala, en unidades del lienzo (380 × 285). La cámara mira al nordeste desde el
- * secadero, en un bancal sobre la playa (los ojos, a unos cuatro metros sobre el agua): a la izquierda el Arbel, al
- * centro el pueblo con la torre junto al agua y, a la derecha, el lago y los montes de la otra orilla. **[Diseño propio]**:
- * la escala de pintor de [VistaArcontes.k] (lo de delante, grande y con uso; lo de la playa, más chico de lo que daría la
- * cuenta exacta, para que quepan el pueblo y las barcas).
+ * Los sitios fijos de la orilla de Magdala, en unidades del lienzo (380 × 285). Quien mira está de pie en el secadero, al
+ * nivel del agua (los ojos a 1,6 m, [OJO]), mirando al nordeste: a la izquierda el Arbel, al centro el pueblo con la torre
+ * junto al agua y, a la derecha, el lago y los montes de la otra orilla. Lo de delante (las tinas, los cañizos, la piedra
+ * de abrir, los sacos) se pone en metros y se proyecta con [en], a la altura de los ojos: lo que llega al pecho queda
+ * justo por debajo del horizonte y lo más alto que una persona lo cruza. **[Diseño propio]**: la playa y el pueblo van a
+ * escala de pintor (más chicos de lo que daría la cuenta exacta, para que quepan el pueblo y las barcas).
  */
 internal object SitioArcontes {
     const val HORIZONTE = 118.5f
+
+    /** La altura de los ojos (m) y el foco de la cámara (unidades del lienzo). */
+    const val OJO = 1.6f
+    const val FOCO = 300f
+
+    /** El punto del lienzo de lo que está a [x] m a la derecha del eje de la mirada, a [d] m de frente y a [z] m del suelo. */
+    fun en(x: Float, d: Float, z: Float = 0f): Offset = Offset(190f + FOCO * x / d, HORIZONTE + FOCO * (OJO - z) / d)
+
+    /** Unidades del lienzo por metro a [d] m. */
+    fun porMetro(d: Float): Float = FOCO / d
 
     /** La orilla, de abajo (a los pies, junto al muelle) a la playa del norte: la tierra queda a la izquierda. */
     val ORILLA = listOf(
@@ -74,14 +85,20 @@ internal object SitioArcontes {
     val MONTES = listOf(Offset(252f, 119.4f), Offset(262f, 115.5f), Offset(274f, 111f), Offset(288f, 109.4f), Offset(302f, 108.6f), Offset(316f, 109.8f),
         Offset(330f, 108.4f), Offset(342f, 104.6f), Offset(356f, 101.8f), Offset(370f, 100.6f), Offset(382f, 101.4f))
 
-    /** Los palos de la red: la x, lo alto y el pie. */
-    val PALO_RED_1 = Offset(72f, 18f); val PIE_RED_1 = Offset(72f, 228f)
-    val PALO_RED_2 = Offset(4f, 66f); val PIE_RED_2 = Offset(4f, 196f)                // el bajo: deja el cielo de la banderita (x 14–40, y 14–54) libre
+    /**
+     * Los palos de la red: la x, lo alto y el pie. Son dos palos del cañizo de cerca, más altos que los otros: el de delante
+     * a la derecha (a 4,4 m) y el de atrás a la izquierda (a 5,4 m).
+     */
+    val PALO_RED_1 = Offset(72f, 18f); val PIE_RED_1 = en(-1.7307f, 4.4f)
+    val PALO_RED_2 = Offset(4f, 66f); val PIE_RED_2 = en(-3.348f, 5.4f)             // el bajo: deja el cielo de la banderita (x 14–40, y 14–54) libre
 
-    /** El soporte del objeto chico: el centro de la cara de arriba de la piedra de abrir. Y el sitio del grande, junto a los sacos. */
-    val SOPORTE = Offset(155f, 234f)
-    val PIE_GRANDE = Offset(190f, 266f)
-    val APOYO_GRANDE = Offset(206f, 244f)
+    /**
+     * El soporte del objeto chico: el centro de la cara de arriba de la piedra de abrir (a 0,7 m del suelo, a 3,8 m). Y el
+     * sitio del grande: de pie a la derecha de la piedra, arrimado a su punta.
+     */
+    val SOPORTE = en(-0.415f, 3.875f, 0.58f)
+    val PIE_GRANDE = en(0.27f, 3.45f)
+    val APOYO_GRANDE = en(0.14f, 3.6f, 0.5f)
 }
 
 /**
@@ -103,13 +120,16 @@ internal class VistaArcontes(val m: Momento, val ligera: Boolean = false) {
     val semilla: Long = m.semilla("arcontes")
     val hora: Float = m.hora.toFloat()
 
+    /** Cuánto es mediodía con sol (0 a 1): «la luz pega en las piedras hasta hacer daño»; el lago, más hondo de azul. */
+    val mediodia: Float = r.dia * LuzArcontes.sol(l) * (1f - kotlin.math.abs(hora - 13f) / 3.2f).coerceIn(0f, 1f)
+
     fun azar(vararg partes: Any): Azar = m.azar("arcontes", *partes)
 
     /** Cuánto está de lejos lo que pisa en [y]: 0 a los pies, 1 en el horizonte. */
     fun lejos(y: Float): Float = (1f - (y - SitioArcontes.HORIZONTE) / 60f).coerceIn(0f, 1f).let { 0.7f * it * it }
 
-    /** Unidades por metro de lo que pisa en [y] (escala de pintor, con los ojos a unos cuatro metros). */
-    fun k(y: Float): Float = ((y - SitioArcontes.HORIZONTE) / 4f).coerceAtLeast(0.3f)
+    /** Unidades por metro de lo que pisa en [y], con los ojos a 1,6 m (lo de delante). */
+    fun k(y: Float): Float = ((y - SitioArcontes.HORIZONTE) / SitioArcontes.OJO).coerceAtLeast(0.3f)
 
     /** El pincel de lo que está en ([x], [y]): sin sol donde llega la sombra del Arbel. */
     fun pincel(x: Float, y: Float, calida: Float = 0f): Pincel {
@@ -172,10 +192,12 @@ internal object OrillaArcontes {
         with(PuebloArcontes) { pueblo(v) }
         with(LuzArcontes) { sombrasArrojadas(v) }
         with(BarcasArcontes) { barcas(v) }
-        with(SecaderoArcontes) { cobertizo(v); canizosLejos(v) }
+        with(CobertizoArcontes) { cobertizo(v) }
+        with(SecaderoArcontes) { canizosLejos(v) }
+        with(DelanteArcontes) { tinasDelFondo(v) }
         with(PatioArcontes) { muelle(v) }
         with(SecaderoArcontes) { canizoCerca(v) }
-        with(PatioArcontes) { cosas(v) }
+        with(DelanteArcontes) { cosas(v) }
         with(SecaderoArcontes) { red(v) }
         with(LuzArcontes) { sombraDelArbel(v) }                                 // encima de todo lo de abajo: lo alto sigue al sol
         with(FiguraArcontes) { figura(v) }
@@ -186,6 +208,7 @@ internal object OrillaArcontes {
 
     fun DrawScope.orillaViva(v: VistaArcontes, reloj: Float) {
         with(LagoArcontes) { vivo(v, reloj) }
+        with(CobertizoArcontes) { vivo(v, reloj) }
         with(LuzArcontes) { vivo(v, reloj) }
         with(TiempoArcontes) { vivo(v, reloj) }
     }

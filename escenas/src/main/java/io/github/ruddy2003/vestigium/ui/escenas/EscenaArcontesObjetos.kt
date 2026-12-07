@@ -11,10 +11,10 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
  *
  * - Los **chicos** van sobre el soporte: el centro de la cara de arriba de la piedra de abrir ([SitioArcontes.SOPORTE]),
  *   entre el cesto (a la izquierda) y el cuchillo (a la derecha). [escala] 1 son 30 unidades por metro (el cuadro pasa la
- *   suya: unas 0,98 en la piedra).
- * - Los **grandes** ([GRANDES]) van de pie en el patio, junto a los sacos de sal: pisan en [SitioArcontes.PIE_GRANDE] y se
- *   arriman a [SitioArcontes.APOYO_GRANDE]. Devuelven una [Cosa] que trae su silueta (el cuadro le tumba la sombra con la
- *   del sol o la luna) y su pintura.
+ *   suya: unas 2,65 en la piedra, que está a 3,8 m y se ve a la altura de los ojos).
+ * - Los **grandes** ([GRANDES]) van de pie en el patio, a la derecha de la piedra de abrir: pisan en
+ *   [SitioArcontes.PIE_GRANDE] y se arriman a [SitioArcontes.APOYO_GRANDE] (la punta de la piedra). Devuelven una [Cosa]
+ *   que trae su silueta (el cuadro le tumba la sombra con la del sol o la luna) y su pintura.
  * - **Lo que ya está en el cuadro** ([YA_EN_EL_CUADRO]): el cuchillo de media luna, las ánforas, la red, las barcas, la
  *   sal, los cestos, los plomos y la lámpara del secadero. Mientras el objeto no se dibuje aparte ([DIBUJADOS] vacío), ese
  *   día no se pinta otro y el del cuadro se queda; cuando se dibuje, el cuadro quita el suyo ([elCuadroPinta]: lo hace ya con

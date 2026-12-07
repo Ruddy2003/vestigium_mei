@@ -119,10 +119,11 @@ internal object LuzArcontes {
 
     /** Las sombras arrojadas por el sol o la luna sobre la tierra y la playa (una sola capa para todo). */
     fun DrawScope.sombrasArrojadas(v: VistaArcontes) {
-        capaSombra(v.r) { c ->
+        capaSombra(v.r, 1f + 0.3f * v.mediodia) { c ->
             with(BarcasArcontes) { sombras(v, c) }
+            with(CobertizoArcontes) { sombra(v, c) }
             with(SecaderoArcontes) { sombras(v, c) }
-            with(PatioArcontes) { sombras(v, c) }
+            with(DelanteArcontes) { sombras(v, c) }
         }
     }
 
@@ -202,7 +203,7 @@ internal object LuzArcontes {
         if (v.noche < 0.05f && EscenaArcontes.oscuridad(v.m) < 0.3f) return
         with(PuebloArcontes) { lumbres(v) }
         with(BarcasArcontes) { lumbres(v) }
-        with(SecaderoArcontes) { lumbre(v) }
+        with(CobertizoArcontes) { lumbre(v) }
         with(LejosArcontes) { lucesDelMonte(v) }
     }
 
