@@ -67,10 +67,14 @@ internal object LuzCirculo {
     fun DrawScope.charco(v: VistaCirculo, propio: Color, cuanto: Float = 1f) {
         if (v.fuerza <= 0.5f) return
         val pie = V3(v.llama.x, 0f, v.llama.z)
-        val luz = mult(propio, ColorCirculo.LUZ)
-        manchaEnPlano(pie, V3(2.1f, 0f, 0f), V3(0f, 0f, 2.1f), luz, 0.46f * v.fuerza * cuanto, 0.3f)
-        manchaEnPlano(pie, V3(0.9f, 0f, 0f), V3(0f, 0f, 0.9f), lerp(luz, Color(0xFFFFE2A8), 0.3f), 0.45f * v.fuerza * cuanto, 0.4f)
-        manchaEnPlano(pie, V3(0.22f, 0f, 0f), V3(0f, 0f, 0.22f), Color(0xFFFFE6B4), 0.45f * v.fuerza * cuanto, 0.5f)
+        // Del color de la cosa, no naranja: la llama aclara la tierra más de lo que la tiñe.
+        val luz = lerp(mult(propio, ColorCirculo.LUZ), propio, 0.35f)
+        manchaEnPlano(pie, V3(1.7f, 0f, 0f), V3(0f, 0f, 1.7f), luz, 0.32f * v.fuerza * cuanto, 0.4f)
+        manchaEnPlano(pie, V3(0.75f, 0f, 0f), V3(0f, 0f, 0.75f), lerp(luz, Color(0xFFFFE6B8), 0.3f), 0.28f * v.fuerza * cuanto, 0.4f)
+        manchaEnPlano(pie, V3(0.22f, 0f, 0f), V3(0f, 0f, 0.22f), Color(0xFFFFE6B4), 0.4f * v.fuerza * cuanto, 0.5f)
+        // La mitad de acá, que la perspectiva estira: otra mancha corrida hacia quien mira, para que la luz llegue al borde.
+        val hacia = CamCirculo.HACIA_QUIEN
+        manchaEnPlano(pie + hacia * 0.45f, hacia * 0.5f, V3(-hacia.z, 0f, hacia.x) * 0.75f, luz, 0.15f * v.fuerza * cuanto, 0.45f)
     }
 
     // ---------------------------------------------------------------- Las sombras
@@ -84,8 +88,8 @@ internal object LuzCirculo {
     fun DrawScope.sombras(v: VistaCirculo) {
         if (v.lampara != CirculoArcontes.Lampara.ENCENDIDA) return
         val contornos = vigas() + CosasCirculo.contornos(v) + RuedoCirculo.contornos(v) + deLaLampara(v)
-        val l = v.llama
-        val centro = CamCirculo.p(l)
+        val l = v.luzDeLasSombras
+        val centro = CamCirculo.p(v.llama)
         capaSombra(rayoFijo(0.5f, 30f, 0.85f, ColorCirculo.SOMBRA)) { c ->
             val brocha = Brush.radialGradient(0f to c, 0.35f to c, 0.7f to c.copy(alpha = 0.7f), 1f to c.copy(alpha = 0.4f), center = centro, radius = 300f)
             for (k in contornos) {
@@ -93,7 +97,7 @@ internal object LuzCirculo {
                 val pie = k.minBy { it.y }; val cima = k.maxBy { it.y }
                 val suelo = Brush.radialGradient(0f to c, 0.25f to c, 1f to c.copy(alpha = 0.15f), center = CamCirculo.p(V3(pie.x, 0f, pie.z)), radius = CamCirculo.k(pie) * 0.6f)
                 val techo = Brush.radialGradient(0f to c, 0.3f to c, 1f to c.copy(alpha = 0.1f), center = CamCirculo.p(V3(cima.x, CuartoCirculo.ALTO, cima.z)), radius = CamCirculo.k(cima) * 0.9f)
-                sombraEnElCuarto(l, k) { pl ->
+                sombraEnElCuarto(l, k, estira = v.estira) { pl ->
                     when (pl) {
                         PiezasCirculo.Plano.SUELO -> suelo
                         PiezasCirculo.Plano.TECHO -> techo
@@ -131,7 +135,10 @@ internal object LuzCirculo {
         }
         if (niebla) drawRect(lerp(v.penumbra(V3(2f, 1.2f, 1.5f)), Color.White, 0.25f).copy(alpha = 0.12f))
         val centro = if (v.fuerza > 0.5f) Offset((f.x + 200f) / 2f, (f.y + 150f) / 2f) else Offset(200f, 140f)
-        drawRect(Brush.radialGradient(0f to Color.White, 0.55f to Color(0xFFF2ECEE), 1f to Color(0xFF8C8098), center = centro, radius = 290f), blendMode = BlendMode.Multiply)
+        // Las orillas, más hondas cuanto menos luz entra de fuera (sin luna, la lámpara sola: lo de lejos se pierde).
+        val noche = (1f - v.fuerzaFuera * v.pesoFuera / 0.9f).coerceIn(0f, 1f)
+        val orilla = lerp(Color(0xFF8E8298), Color(0xFF4A4060), 0.85f * noche)
+        drawRect(Brush.radialGradient(0f to Color.White, 0.45f to lerp(Color(0xFFF0E8EC), Color(0xFFD8CCD8), noche), 1f to orilla, center = centro, radius = 300f), blendMode = BlendMode.Multiply)
         grano(v.azar("grano"), 0.4f)
     }
 

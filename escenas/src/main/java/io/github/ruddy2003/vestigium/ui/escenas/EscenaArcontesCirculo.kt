@@ -137,7 +137,7 @@ internal object CirculoArcontes {
     }
 
     val LAMPARA = V3(2.45f, 0f, 1.9f)
-    val LAMPARA_DELANTE = V3(2.85f, 0f, 2.35f)
+    val LAMPARA_DELANTE = V3(2.72f, 0f, 2.18f)
     val LAMPARA_SOBRE_LAS_HOJAS = V3(2.3f, 0f, 2.05f)
     val LAMPARA_A_LA_TABLA = V3(2.66f, 0f, 2.16f)
 
@@ -194,13 +194,20 @@ internal object CirculoArcontes {
      */
     fun elevacion(m: Momento): Float = 6f + 36f * ((m.hora.toFloat() - DESDE) / 1.67f).coerceIn(0f, 1.2f)
 
-    /** Hacia dónde va la luz de la rendija (unitaria): hacia la pared de la puerta y hacia dentro, bajando. */
+    /**
+     * Hacia dónde va la luz de la rendija (unitaria): hacia la pared de la puerta y hacia dentro, bajando. Gira con la hora
+     * **[Diseño propio]**: el ocaso entra de lado ([ACIMUT_OCASO]) y cae en la pared de la puerta; la luna, más de frente
+     * ([ACIMUT_LUNA]), tiende la ventana en el suelo del ruedo.
+     */
     fun direccionFria(m: Momento): V3 {
-        val e = Math.toRadians(elevacion(m).toDouble()); val a = Math.toRadians(ACIMUT.toDouble())
+        val e = Math.toRadians(elevacion(m).toDouble()); val a = Math.toRadians(acimut(m).toDouble())
         return V3((-Math.sin(a) * Math.cos(e)).toFloat(), (-Math.sin(e)).toFloat(), (Math.cos(a) * Math.cos(e)).toFloat())
     }
 
-    const val ACIMUT = 60f
+    fun acimut(m: Momento): Float = ACIMUT_OCASO + (ACIMUT_LUNA - ACIMUT_OCASO) * ((m.hora.toFloat() - DESDE) / 1.67f).coerceIn(0f, 1f)
+
+    const val ACIMUT_OCASO = 58f
+    const val ACIMUT_LUNA = 20f
 
     enum class Cae { PARED, SUELO }
 
@@ -347,10 +354,13 @@ internal object CirculoArcontes {
 
     // ---------------------------------------------------------------- El gato
 
-    /** El suelo del gato: delante de las esteras de acá, sobre la tierra y nuestra estera (lo plano no estorba). */
+    /**
+     * El suelo del gato: el de delante, entre nuestro sitio y la lámpara, del zurrón al canto del pellejo del sitio 7 (lo
+     * plano no estorba; lo de pie de ahí queda más lejos que él).
+     */
     const val PISO_GATO = 268f
-    const val GATO_DESDE = 186f
-    const val GATO_HASTA = 330f
+    const val GATO_DESDE = 214f
+    const val GATO_HASTA = 345f
 
     fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val v = VistaCirculo(m, ligera = true)
@@ -366,6 +376,6 @@ internal object CirculoArcontes {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
         add(Ancla(TipoAncla.MIRADOR, CosasCirculo.MIRADOR.x, CosasCirculo.MIRADOR.y))       // en el poyo de adobe de la pared de la ventana
         add(Ancla(TipoAncla.OBJETO, if (ObjetosCirculo.esGrande(m)) 322f else ObjetosCirculo.xChico(m), PISO_GATO))
-        add(Ancla(TipoAncla.ABRIGO, 296f, PISO_GATO))                                    // al pie del pellejo del sitio 7
+        add(Ancla(TipoAncla.ABRIGO, 300f, PISO_GATO))                                    // al pie del sitio 7
     }
 }

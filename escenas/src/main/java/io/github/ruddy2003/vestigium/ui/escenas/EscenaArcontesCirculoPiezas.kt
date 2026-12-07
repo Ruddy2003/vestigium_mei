@@ -22,10 +22,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * La cámara del cuarto del círculo: de agujero, en metros, como la de Laboratorio y la de Art déco. Quien mira está sentado
- * en el suelo, en su sitio del ruedo, de espaldas al rincón de atrás (los ojos a un metro), y mira en diagonal hacia el
- * rincón de enfrente: la pared de la ventana queda al fondo a la derecha, la de la puerta a la izquierda, en fuga, y el
- * rincón entre las dos hacia x 136.
+ * La cámara del cuarto del círculo: de agujero, en metros, como la de Laboratorio y la de Art déco. Quien mira está
+ * **sentado en el ruedo**, en su sitio, con los ojos a 0,95 m y la lámpara a metro y medio delante; mira hacia el rincón de
+ * enfrente, un poco a la derecha: la pared de la ventana sube a la derecha, la de la puerta a la izquierda, el techo es una
+ * franja de vigas arriba y el rincón cae hacia x 167. Lo que está a menos de un metro (nuestra estera) queda bajo el borde.
  *
  * Los ejes del cuarto ([V3]): x (aquí, «u») a lo largo de la pared de la ventana, desde el rincón; y hacia arriba; z («v») a lo
  * largo de la pared de la puerta, desde el rincón. El cuarto mide 4,8 × 4,2 m y 2,15 de alto (un cuarto de atrás, bajo).
@@ -33,13 +33,19 @@ import kotlin.math.sin
 internal object CamCirculo {
     const val F = 215f
     const val CX = 190f
-    const val CY = 128f
-    const val OJO = 1f
-    const val CU = 4f
-    const val CV = 3.7f
-    private val ANGULO = atan2(-CV, -CU) + Math.toRadians(14.0).toFloat()
+    const val CY = 82f
+    const val OJO = 0.95f
+    const val CU = 3.5f
+    const val CV = 2.95f
+    private val ANGULO = atan2(-CV, -CU) + Math.toRadians(6.0).toFloat()
+
+    /** Hacia la derecha de quien mira, en el suelo (para lo que se estira de lado, como las sombras con viento). */
+    val DERECHA: V3 get() = V3(-sin(ANGULO), 0f, cos(ANGULO))
     private val FX = cos(ANGULO); private val FZ = sin(ANGULO)
     private val RX = -FZ; private val RZ = FX
+
+    /** Hacia quien mira, en el suelo (lo que da la cara). */
+    val HACIA_QUIEN: V3 get() = V3(-FX, 0f, -FZ)
 
     /** Lo hondo que está [w] delante de quien mira (metros). */
     fun hondo(w: V3): Float = (w.x - CU) * FX + (w.z - CV) * FZ
@@ -84,11 +90,16 @@ internal object ColorCirculo {
     val TRAPO = Color(0xFFD9C9A4)
     val JUNCO = Color(0xFFC0A266)
     val JUNCO_OSCURO = Color(0xFF8E7444)
-    val PELLEJO = Color(0xFFE2D6BC)
+    val PELLEJO = Color(0xFFCCBC9C)
     val PELLEJO_PARDO = Color(0xFF8A6A4C)
     val MANTO_ROJO = Color(0xFFA0442E)
     val MANTO_PARDO = Color(0xFF7A6248)
     val MANTO_AZUL = Color(0xFF3E5494)
+    /** Los mantos de los sitios, cada uno de su tinte: granate, ocre de granada, añil, lana cruda. */
+    val GRANATE = Color(0xFF8C2C2E)
+    val OCRE = Color(0xFFC08A3A)
+    val ANIL = Color(0xFF2E4A86)
+    val LANA_CRUDA = Color(0xFFE0D2B2)
     val LINO = ColorArcontes.LINO
     val BARRO_COCIDO = Color(0xFFB0683E)
     val CEBOLLA = Color(0xFFCF9A58)
@@ -121,6 +132,15 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
     /** Donde arde la mecha: en el pico de la lámpara, a unos once centímetros del suelo (la piedra, el cuerpo y la llama). */
     val llama: V3 = base + V3(0.07f + 0.03f * acuesta, 0.115f, -0.02f)
 
+    /**
+     * De dónde salen las sombras: de la llama; con la llama acostada por el aire, de más abajo y de un lado (la punta se va
+     * hacia la izquierda de quien mira), así que **todas las sombras se estiran hacia el otro lado** y se alargan.
+     */
+    val luzDeLasSombras: V3 = llama + CamCirculo.DERECHA * (0.2f * acuesta) + V3(0f, -0.045f * kotlin.math.abs(acuesta), 0f)
+
+    /** Cuánto se estiran de lado las sombras por metro de largo (con la llama acostada; si no, nada). */
+    val estira: V3? = if (acuesta == 0f) null else CamCirculo.DERECHA * (-0.5f * acuesta)
+
     /** Cuánta luz da: entera, un aro por debajo del cuenco, o nada. */
     val fuerza: Float = when (lampara) {
         CirculoArcontes.Lampara.ENCENDIDA -> 1f
@@ -142,33 +162,52 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
     fun azar(vararg partes: Any): Azar = m.azar("circulo", *partes)
 
     /** El trapo de la ventana, que da la luz fría (su centro, del lado de dentro). */
-    private val trapo = V3(3.22f, 1.55f, -0.05f)
+    private val trapo = CuartoCirculo.TRAPO_CENTRO
 
-    /** La penumbra de [w]: la luz de fondo, con color (no es negra ni gris). */
+    /**
+     * Cuánto pesa la luz de fuera en el cuarto, por la hora **[Diseño propio]**: a las 19:00 el trapo arde de cobre y tiñe
+     * media pared; en la hora azul, menos; de noche, la luna lo platea y sin luna casi no da.
+     */
+    val pesoFuera: Float = when (CirculoArcontes.fuera(m)) {
+        CirculoArcontes.Fuera.COBRE -> 1.55f
+        CirculoArcontes.Fuera.AZUL -> 0.95f
+        CirculoArcontes.Fuera.PLATA -> 1.05f
+        CirculoArcontes.Fuera.ESTRELLAS -> 0.45f
+        CirculoArcontes.Fuera.GRIS -> 0.8f
+    }
+
+    /**
+     * La penumbra de [w]: la luz de fondo, con color (no es negra ni gris). Cerca de la lámpara, el pardo cálido del rebote
+     * llega lejos (la cal y el adobe se lo devuelven); hacia los rincones y arriba, violeta; hacia la ventana, azul.
+     */
     fun penumbra(w: V3): Color {
         val dv = (w - trapo).largo(); val dl = (w - llama).largo()
-        val azul = (fuerzaFuera * 1.1f / (1f + (dv / 1.7f) * (dv / 1.7f))).coerceIn(0f, 0.85f)
-        val calido = ((fuerza + (if (brasero) 0.25f else 0f)) / (1f + (dl / 1.5f) * (dl / 1.5f))).coerceIn(0f, 1f)
-        val rincon = 1f - 0.22f * (1f - minOf(w.x, w.z) / 0.9f).coerceIn(0f, 1f) - 0.12f * (w.y / CuartoCirculo.ALTO).coerceIn(0f, 1f)
-        val claro = 1.12f + 0.22f * fuerzaFuera
-        val c = lerp(lerp(VIOLETA, AZUL, azul), PARDO, 0.8f * calido)
+        val azul = (fuerzaFuera * pesoFuera * 0.9f / (1f + (dv / 1.8f) * (dv / 1.8f))).coerceIn(0f, 0.9f)
+        val calido = ((fuerza + (if (brasero) 0.25f else 0f)) / (1f + (dl / 2.3f) * (dl / 2.3f))).coerceIn(0f, 1f)
+        val rincon = 1f - 0.26f * (1f - minOf(w.x, w.z) / 1.1f).coerceIn(0f, 1f) - 0.1f * (w.y / CuartoCirculo.ALTO).coerceIn(0f, 1f)
+        // Sin luz de fuera (la noche sin luna) la penumbra baja mucho: queda la lámpara sola.
+        val claro = 0.45f + 0.52f * (fuerzaFuera * pesoFuera).coerceAtMost(1.5f)
+        val c = lerp(lerp(VIOLETA, AZUL, azul), PARDO, 0.85f * calido)
         val k = rincon * claro
         return Color((c.red * k).coerceIn(0f, 1f), (c.green * k).coerceIn(0f, 1f), (c.blue * k).coerceIn(0f, 1f))
     }
 
-    /** Cuánta luz de la lámpara le llega a [w] en una cara que mira a [n] (sin el color). */
+    /**
+     * Cuánta luz de la lámpara le llega a [w] en una cara que mira a [n] (sin el color): cae con la distancia, pero sin
+     * prisa (a dos metros aún enciende la cal), y envuelve un poco las caras de lado, como el gouache.
+     */
     fun cuanto(w: V3, n: V3): Float {
         if (fuerza <= 0.001f) return 0f
         val d = llama - w; val dist = d.largo().coerceAtLeast(0.04f)
-        val lam = ((n.unidad().punto(d * (1f / dist)) + 0.12f) / 1.12f).coerceAtLeast(0f)
-        return 1.4f * fuerza * lam / (1f + (dist / 0.95f) * (dist / 0.95f))
+        val lam = ((n.unidad().punto(d * (1f / dist)) + 0.3f) / 1.3f).coerceAtLeast(0f)
+        return 1.75f * fuerza * lam / (1f + (dist / 1.3f) * (dist / 1.3f))
     }
 
     /** Cuánta luz fría del trapo le llega a [w] en una cara que mira a [n]. */
     fun cuantoFrio(w: V3, n: V3): Float {
         val d = trapo - w; val dist = d.largo().coerceAtLeast(0.05f)
-        val lam = ((n.unidad().punto(d * (1f / dist)) + 0.1f) / 1.1f).coerceAtLeast(0f)
-        return 0.62f * fuerzaFuera * lam / (1f + (dist / 0.95f) * (dist / 0.95f))
+        val lam = ((n.unidad().punto(d * (1f / dist)) + 0.15f) / 1.15f).coerceAtLeast(0f)
+        return 0.6f * fuerzaFuera * pesoFuera * lam / (1f + (dist / 1.2f) * (dist / 1.2f))
     }
 
     /** El color [propio] de algo que está en [w] con la cara mirando a [n]. */
@@ -215,7 +254,7 @@ internal object PiezasCirculo {
     /** Lo que mira hacia dentro desde la pared de la ventana (z+), desde la de la puerta (x+), y a quien mira. */
     val DE_LA_VENTANA = V3(0f, 0f, 1f)
     val DE_LA_PUERTA = V3(1f, 0f, 0f)
-    val A_QUIEN_MIRA = V3(0.73f, 0f, 0.68f)
+    val A_QUIEN_MIRA = CamCirculo.HACIA_QUIEN
 
     /** Una cara plana con el color de luz de su centro. */
     fun DrawScope.cara(v: VistaCirculo, puntos: List<V3>, propio: Color, n: V3) {
@@ -264,9 +303,11 @@ internal object PiezasCirculo {
     /**
      * La sombra que la luz en [luz] echa de un contorno ([contorno], en metros) sobre el [plano]: cada punto se lleva por el
      * rayo desde la luz hasta el plano. Lo que no llegaría nunca al plano (el rayo se aleja) se recorta antes; lo que se
-     * acerca demasiado a quien mira se para. Devuelve null si no cae nada.
+     * acerca demasiado a quien mira se para. Con [estira] (la llama acostada por el aire), cada punto de la sombra se corre
+     * además de lado, tanto más cuanto más lejos queda de lo que la tumba: la sombra se estira hacia ese lado. Devuelve null
+     * si no cae nada.
      */
-    fun sombraEn(plano: Plano, luz: V3, contorno: List<V3>): Path? {
+    fun sombraEn(plano: Plano, luz: V3, contorno: List<V3>, estira: V3? = null): Path? {
         val la = eje(luz, plano); val hacia = valor(plano) - la
         if (kotlin.math.abs(hacia) < 0.01f) return null
         val signo = if (hacia > 0f) 1f else -1f
@@ -285,9 +326,17 @@ internal object PiezasCirculo {
             var t = (hacia / (eje(q, plano) - la)).coerceIn(0f, 14f)
             val hq = CamCirculo.hondo(q)
             if (hq < hl) t = minOf(t, (hl - 0.45f) / (hl - hq))
-            CamCirculo.p(luz + (q - luz) * t)
+            val s = luz + (q - luz) * t
+            CamCirculo.p(if (estira == null) s else s + enPlano(estira, plano) * (s - q).largo())
         }
         return poligono(puntos)
+    }
+
+    /** [w] sin lo que se sale del [plano] (lo que queda tendido en él). */
+    private fun enPlano(w: V3, plano: Plano): V3 = when (plano) {
+        Plano.SUELO, Plano.TECHO -> V3(w.x, 0f, w.z)
+        Plano.VENTANA -> V3(w.x, w.y, 0f)
+        Plano.PUERTA -> V3(0f, w.y, w.z)
     }
 
     /**
@@ -296,9 +345,9 @@ internal object PiezasCirculo {
      */
     private val PENUMBRA = listOf(3.2f to 0.16f, 2f to 0.22f, 1f to 0.3f)
 
-    fun DrawScope.sombraEnElCuarto(luz: V3, contorno: List<V3>, planos: List<Plano> = Plano.entries, blanda: Float = 1.6f, c: (Plano) -> Brush) {
+    fun DrawScope.sombraEnElCuarto(luz: V3, contorno: List<V3>, planos: List<Plano> = Plano.entries, blanda: Float = 1.6f, estira: V3? = null, c: (Plano) -> Brush) {
         for (pl in planos) {
-            val s = sombraEn(pl, luz, contorno) ?: continue
+            val s = sombraEn(pl, luz, contorno, estira) ?: continue
             val brocha = c(pl)
             clipPath(CuartoCirculo.formaDe(pl)) {
                 // La penumbra en tres pasos (la llama no es un punto): de fuera a dentro, cada vez más.
