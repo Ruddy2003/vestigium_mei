@@ -38,14 +38,9 @@ internal object LuzCirculo {
     /** El charco de luz en el suelo, el aro de la lámpara tapada y el rojo del brasero. */
     fun DrawScope.luzEnElCuarto(v: VistaCirculo) {
         val suelo = CuartoCirculo.formaDe(PiezasCirculo.Plano.SUELO)
-        val pie = V3(v.llama.x, 0f, v.llama.z)
         val tierra = mult(ColorCirculo.TIERRA_GASTADA, ColorCirculo.LUZ)
         clipPath(suelo) {
-            if (v.fuerza > 0.5f) {
-                manchaEnPlano(pie, V3(1.7f, 0f, 0f), V3(0f, 0f, 1.7f), tierra, 0.42f * v.fuerza, 0.3f)
-                manchaEnPlano(pie, V3(0.6f, 0f, 0f), V3(0f, 0f, 0.6f), lerp(tierra, Color(0xFFFFE2A8), 0.3f), 0.5f * v.fuerza, 0.4f)
-                manchaEnPlano(pie, V3(0.2f, 0f, 0f), V3(0f, 0f, 0.2f), Color(0xFFFFE6B4), 0.45f * v.fuerza, 0.5f)
-            }
+            charco(v, ColorCirculo.TIERRA_GASTADA)
             if (v.lampara == CirculoArcontes.Lampara.TAPADA) {
                 // Por debajo del cuenco sale un aro de luz a ras de suelo, y nada más.
                 manchaEnPlano(v.base, V3(0.26f, 0f, 0f), V3(0f, 0f, 0.26f), tierra, 0.55f, 0.5f)
@@ -64,6 +59,20 @@ internal object LuzCirculo {
         }
     }
 
+    /**
+     * El charco de luz de la lámpara sobre lo que esté tendido en el suelo, del [propio] color de eso (la tierra, el junco,
+     * la lana): lo mismo en el suelo que encima de las esteras, para que el ruedo reciba la luz y no quede un aro oscuro.
+     * Quien llama ya recortó a su forma.
+     */
+    fun DrawScope.charco(v: VistaCirculo, propio: Color, cuanto: Float = 1f) {
+        if (v.fuerza <= 0.5f) return
+        val pie = V3(v.llama.x, 0f, v.llama.z)
+        val luz = mult(propio, ColorCirculo.LUZ)
+        manchaEnPlano(pie, V3(2.1f, 0f, 0f), V3(0f, 0f, 2.1f), luz, 0.46f * v.fuerza * cuanto, 0.3f)
+        manchaEnPlano(pie, V3(0.9f, 0f, 0f), V3(0f, 0f, 0.9f), lerp(luz, Color(0xFFFFE2A8), 0.3f), 0.45f * v.fuerza * cuanto, 0.4f)
+        manchaEnPlano(pie, V3(0.22f, 0f, 0f), V3(0f, 0f, 0.22f), Color(0xFFFFE6B4), 0.45f * v.fuerza * cuanto, 0.5f)
+    }
+
     // ---------------------------------------------------------------- Las sombras
 
     /**
@@ -80,10 +89,17 @@ internal object LuzCirculo {
         capaSombra(rayoFijo(0.5f, 30f, 0.85f, ColorCirculo.SOMBRA)) { c ->
             val brocha = Brush.radialGradient(0f to c, 0.35f to c, 0.7f to c.copy(alpha = 0.7f), 1f to c.copy(alpha = 0.4f), center = centro, radius = 300f)
             for (k in contornos) {
-                // En el suelo, la sombra se va aclarando lejos de lo que la tumba (la llena la luz del cuarto).
-                val pie = k.minBy { it.y }
-                val suelo = Brush.radialGradient(0f to c, 0.25f to c, 1f to c.copy(alpha = 0.15f), center = CamCirculo.p(V3(pie.x, 0f, pie.z)), radius = CamCirculo.k(pie) * 1.1f)
-                sombraEnElCuarto(l, k) { pl -> if (pl == PiezasCirculo.Plano.SUELO) suelo else brocha }
+                // En el suelo y en el techo, la sombra se va aclarando lejos de lo que la tumba (la llena la luz rebotada).
+                val pie = k.minBy { it.y }; val cima = k.maxBy { it.y }
+                val suelo = Brush.radialGradient(0f to c, 0.25f to c, 1f to c.copy(alpha = 0.15f), center = CamCirculo.p(V3(pie.x, 0f, pie.z)), radius = CamCirculo.k(pie) * 0.6f)
+                val techo = Brush.radialGradient(0f to c, 0.3f to c, 1f to c.copy(alpha = 0.1f), center = CamCirculo.p(V3(cima.x, CuartoCirculo.ALTO, cima.z)), radius = CamCirculo.k(cima) * 0.9f)
+                sombraEnElCuarto(l, k) { pl ->
+                    when (pl) {
+                        PiezasCirculo.Plano.SUELO -> suelo
+                        PiezasCirculo.Plano.TECHO -> techo
+                        else -> brocha
+                    }
+                }
             }
         }
     }

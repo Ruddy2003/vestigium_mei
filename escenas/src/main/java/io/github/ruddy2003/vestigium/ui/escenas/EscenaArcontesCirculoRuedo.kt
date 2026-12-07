@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CosasCirculo.vasija
+import io.github.ruddy2003.vestigium.ui.escenas.LuzCirculo.charco
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasCirculo.ARRIBA
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasCirculo.manchaEnPlano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
@@ -64,7 +65,7 @@ internal object RuedoCirculo {
         s(4, 225f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Triple(Cosa.CUENCO, 0.25f, 0.12f)),
         s(5, 270f, true, ColorCirculo.PELLEJO, 0.95f, Triple(Cosa.COJIN, -0.42f, 0f), Triple(Cosa.PALO, 0.24f, -0.3f)),
         s(6, 315f, true, null, 0.92f, Triple(Cosa.MADEJAS, 0.02f, 0.34f), Triple(Cosa.CUENCO, 0.25f, -0.12f)),
-        s(7, 0f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Triple(Cosa.MANTO, -0.2f, 0.05f)),
+        s(7, 0f, false, ColorCirculo.PELLEJO_PARDO, 0.8f, Triple(Cosa.CUENCO, 0.2f, 0.08f)),
     )
 
     /** La tabla de las hojas: delante de Ismael mientras lee él; desde `ojos_30`, delante de nuestro sitio. */
@@ -74,7 +75,7 @@ internal object RuedoCirculo {
     val ACEITERA = V3(2.47f, 0f, 1.68f)
     val PERFIL_ACEITERA = listOf(0f to 0.05f, 0.02f to 0.065f, 0.045f to 0.075f, 0.075f to 0.076f, 0.1f to 0.068f, 0.125f to 0.052f, 0.15f to 0.036f,
         0.17f to 0.026f, 0.19f to 0.023f, 0.21f to 0.025f, 0.222f to 0.028f)
-    val CUENCO_DE_TAPAR = V3(2.74f, 0f, 2.02f)
+    val CUENCO_DE_TAPAR = V3(2.72f, 0f, 1.76f)
     val ZURRON = V3(2.77f, 0f, 2.64f)
     val CUENCO_DE_LA_ENTRADA = V3(0.55f, 0f, 2.1f)
     val SUELO_ALISADO = V3(1.9f, 0f, 1.55f)
@@ -221,6 +222,7 @@ internal object RuedoCirculo {
         val dentro = c + bb * (ancho / 2f); val fuera = c - bb * (ancho / 2f)
         val propio = lerp(ColorCirculo.JUNCO, ColorCirculo.JUNCO_OSCURO, az.entre(0f, 0.35f))
         drawPath(forma, Brush.linearGradient(0f to v.c(fuera, propio, ARRIBA), 1f to v.c(dentro, propio, ARRIBA), start = CamCirculo.p(fuera), end = CamCirculo.p(dentro)))
+        clipPath(forma) { charco(v, propio, 0.85f) }
         // Los haces de junco, a lo largo.
         val haces = 9
         for (i in 1 until haces) {
@@ -255,8 +257,9 @@ internal object RuedoCirculo {
         val lado = (v.llama - c).let { it * (1f / it.largo()) }
         val cerca = c + lado * 0.28f; val lejos = c - lado * 0.28f
         drawPath(forma, Brush.linearGradient(0f to v.c(lejos, propio, V3(0f, 1f, 0f)), 1f to v.c(cerca, lerp(propio, Color.White, 0.08f), V3(lado.x, 0.8f, lado.z)), start = CamCirculo.p(lejos), end = CamCirculo.p(cerca)))
+        clipPath(forma) { charco(v, propio, 0.85f) }
         // La lana gruesa del borde hace sombra en el suelo; dentro, los rizos (arcos cortos, el lado de la lámpara claro).
-        drawPath(forma, v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.45f), ARRIBA).copy(alpha = 0.55f), style = Stroke(1.4f))
+        drawPath(forma, v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.45f), ARRIBA).copy(alpha = 0.35f), style = Stroke(1f))
         clipPath(forma) {
             val claro = v.c(c, lerp(propio, Color.White, 0.2f), V3(lado.x, 0.9f, lado.z)).copy(alpha = 0.6f)
             val oscuro = v.c(c, lerp(propio, ColorCirculo.HOLLIN, 0.35f), V3(-lado.x, 0.6f, -lado.z)).copy(alpha = 0.45f)
@@ -289,7 +292,11 @@ internal object RuedoCirculo {
         }
     }
 
-    /** Un manto doblado (o el cojín de Ismael): un bulto blando con su pliegue. */
+    /**
+     * Un manto doblado (o el cojín de Ismael): un bulto blando, no una caja. Las esquinas, redondas; la cara de arriba,
+     * abombada (más clara en medio, donde la tela se hincha, y oscura en el filo que cae); el doblez, un surco curvo con su
+     * lomo claro al lado; y las dos rayas del tejido, que siguen la curva.
+     */
     private fun DrawScope.mantoDoblado(v: VistaCirculo, w: V3, propio: Color, grande: Boolean = false) {
         val largo = if (grande) 0.46f else 0.34f; val ancho = if (grande) 0.3f else 0.24f; val alto = if (grande) 0.15f else 0.08f
         // De lado al ruedo, como queda doblado junto a quien se sienta.
@@ -297,24 +304,31 @@ internal object RuedoCirculo {
         val a = V3(cos(g), 0f, sin(g)); val b = V3(-sin(g), 0f, cos(g))
         val e = listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f)
         val abajo = e.map { (i, j) -> w + a * (i * largo / 2f) + b * (j * ancho / 2f) }
-        val arriba = e.map { (i, j) -> w + a * (i * largo / 2f * 0.93f) + b * (j * ancho / 2f * 0.9f) + V3(0f, alto, 0f) }
-        // Los costados que se ven (los que miran a quien mira) y la cara de arriba, blandos.
+        val arriba = e.map { (i, j) -> w + a * (i * largo / 2f * 0.86f) + b * (j * ancho / 2f * 0.8f) + V3(0f, alto, 0f) }
+        // Los costados que se ven (los que miran a quien mira), blandos.
         for (i in 0 until 4) {
             val j = (i + 1) % 4
             val cara = listOf(abajo[i], abajo[j], arriba[j], arriba[i])
             val centro = PiezasCirculo.centro(cara)
-            val n = ((abajo[i] + abajo[j]) * 0.5f - w).let { V3(it.x, 0f, it.z) }.unidad()
+            val n = ((abajo[i] + abajo[j]) * 0.5f - w).let { V3(it.x, 0.5f, it.z) }.unidad()
             if ((OJO - centro).punto(n) <= 0f) continue
-            drawPath(TrazoArcontes.suave(cara.map { CamCirculo.p(it) }, cerrar = true, tension = 0.15f), v.c(centro, lerp(propio, ColorCirculo.HOLLIN, 0.12f), n))
+            drawPath(TrazoArcontes.suave(cara.map { CamCirculo.p(it) }, cerrar = true, tension = 0.4f), v.c(centro, lerp(propio, ColorCirculo.HOLLIN, 0.18f), n))
         }
-        val tapa = TrazoArcontes.suave(arriba.map { CamCirculo.p(it) }, cerrar = true, tension = 0.2f)
-        drawPath(tapa, v.c(w + V3(0f, alto, 0f), propio, ARRIBA))
-        // El doblez, de través, y dos rayas del tejido a lo largo (las de los mantos de lana de entonces).
-        val d0 = w + V3(0f, alto + 0.004f, 0f) + a * (largo * 0.12f)
-        drawLine(lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.4f), CamCirculo.p(d0 - b * (ancho * 0.44f)), CamCirculo.p(d0 + b * (ancho * 0.44f)), 0.8f)
+        // La cara de arriba, abombada: del filo hacia el centro, más luz.
+        val tapa = TrazoArcontes.suave(arriba.map { CamCirculo.p(it) }, cerrar = true, tension = 0.45f)
+        val cima = w + V3(0f, alto, 0f)
+        val hacia = (v.llama - cima).let { V3(it.x, 0f, it.z) }.unidad()
+        drawPath(tapa, Brush.radialGradient(0f to v.c(cima, lerp(propio, Color.White, 0.06f), V3(hacia.x * 0.4f, 1f, hacia.z * 0.4f)), 1f to v.c(cima, propio, V3(-hacia.x * 0.5f, 0.8f, -hacia.z * 0.5f)),
+            center = CamCirculo.p(cima + hacia * (ancho * 0.15f)), radius = CamCirculo.k(cima) * largo * 0.55f))
+        // El doblez: un surco curvo de través y, al lado, el lomo claro de la tela que dobla.
+        val surco = (-2..2).map { q -> val s = q / 2f; cima + a * (largo * 0.12f + 0.012f * (1f - s * s)) + b * (ancho * 0.4f * s) + V3(0f, -0.006f * (1f - s * s), 0f) }
+        val lomo = surco.map { it + a * 0.018f + V3(0f, 0.003f, 0f) }
+        drawPath(TrazoArcontes.suave(surco.map { CamCirculo.p(it) }), lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.45f), style = Stroke(0.8f, cap = StrokeCap.Round))
+        drawPath(TrazoArcontes.suave(lomo.map { CamCirculo.p(it) }), v.c(cima, lerp(propio, Color.White, 0.15f), V3(hacia.x, 0.8f, hacia.z)).copy(alpha = 0.7f), style = Stroke(0.6f, cap = StrokeCap.Round))
+        // Las dos rayas del tejido, a lo largo, siguiendo el bombeo.
         for (s in listOf(-0.3f, 0.3f)) {
-            val r0 = w + V3(0f, alto + 0.004f, 0f) + b * (ancho * s)
-            drawLine(lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.3f).copy(alpha = 0.7f), CamCirculo.p(r0 - a * (largo * 0.44f)), CamCirculo.p(r0 + a * (largo * 0.44f)), 0.7f)
+            val raya = (-2..2).map { q -> val r = q / 2f; cima + b * (ancho * s * 0.8f) + a * (largo * 0.42f * r) + V3(0f, -0.008f * r * r, 0f) }
+            drawPath(TrazoArcontes.suave(raya.map { CamCirculo.p(it) }), lerp(v.c(w, propio, ARRIBA), ColorCirculo.HOLLIN, 0.3f).copy(alpha = 0.6f), style = Stroke(0.6f))
         }
     }
 

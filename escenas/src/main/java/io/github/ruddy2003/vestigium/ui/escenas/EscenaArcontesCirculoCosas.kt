@@ -53,9 +53,11 @@ internal object CosasCirculo {
     val PERFIL_CESTO = listOf(0f to 0.13f, 0.2f to 0.17f, 0.24f to 0.175f)
     val BRASERO = V3(0.8f, 0f, 1.25f)
     val GOTERA = V3(3.4f, 0f, 0.34f)
-    val ESTERA_ROLLO = V3(1.35f, 0f, 0.13f)
-    val ROLLO_PIE = V3(1.38f, 0.04f, 0.28f)
-    val ROLLO_ARRIBA = V3(1.31f, 1.1f, 0.07f)
+    /** La estera enrollada, tendida al pie de la pared de la ventana: de su punta de atrás a la boca, que da a quien mira. */
+    val ESTERA_ROLLO = V3(1.44f, 0f, 0.14f)
+    const val ROLLO_R = 0.075f
+    val ROLLO_PIE = V3(1.16f, ROLLO_R, 0.15f)
+    val ROLLO_ARRIBA = V3(1.72f, ROLLO_R, 0.13f)
     val BASTON_PIE = V3(0.14f, 0f, 0.3f)
     val BASTON_ARRIBA = V3(0.02f, 1.42f, 0.22f)
     val LENA = V3(0.13f, 0f, 0.82f)
@@ -83,7 +85,7 @@ internal object CosasCirculo {
         val l = v.llama
         for (c in COLGADAS) add(PiezasCirculo.perfil(l, V3(c.x, c.abajo, c.z), perfilColgado(c)))
         add(PiezasCirculo.perfil(l, TINAJA_1, PERFIL_TINAJA_1)); add(PiezasCirculo.perfil(l, TINAJA_2, PERFIL_TINAJA_2))
-        add(rollo(l))
+        add(rollo())
         add(PiezasCirculo.perfil(l, LENA, listOf(0f to 0.12f, 0.9f to 0.1f)))
         add(PiezasCirculo.perfil(l, MOLINO, listOf(0f to 0.2f, 0.15f to 0.19f, 0.15f to 0.03f, 0.3f to 0.02f)))
         add(PiezasCirculo.perfil(l, CESTO, PERFIL_CESTO))
@@ -106,10 +108,10 @@ internal object CosasCirculo {
         }
     }
 
-    /** El contorno de la estera enrollada, recostada: de cara a la luz, de su pie a su boca. */
-    private fun rollo(l: V3): List<V3> {
-        val d = (ROLLO_PIE - l).let { V3(it.x, 0f, it.z) }.unidad(); val lado = V3(-d.z, 0f, d.x) * 0.09f
-        return listOf(ROLLO_PIE + lado, ROLLO_ARRIBA + lado, ROLLO_ARRIBA - lado, ROLLO_PIE - lado)
+    /** El contorno de la estera enrollada, tendida: de punta a punta, del suelo a su lomo. */
+    private fun rollo(): List<V3> {
+        val alto = V3(0f, ROLLO_R, 0f)
+        return listOf(ROLLO_PIE - alto, ROLLO_PIE + alto, ROLLO_ARRIBA + alto, ROLLO_ARRIBA - alto)
     }
 
     private fun contornoDeManto(z: Float, pie: Float): List<V3> =
@@ -284,19 +286,24 @@ internal object CosasCirculo {
         drawArc(v.c(BASTON_ARRIBA, ColorCirculo.VIGA, DE_LA_PUERTA), 180f, 200f, false, b - Offset(4f, 2.2f), Size(4.6f, 4.4f), style = Stroke(1.6f, cap = StrokeCap.Round))
     }
 
-    /** La estera enrollada, recostada en la pared de la ventana (el pie hacia fuera), atada con dos cuerdas. */
+    /**
+     * La estera enrollada, tendida al pie de la pared de la ventana, atada con dos cuerdas: el lomo lo toca la lámpara
+     * (de abajo, de lado), el vientre se hunde en su sombra, y la boca da a quien mira, con la espiral del junco.
+     */
     private fun DrawScope.esteraEnrollada(v: VistaCirculo) {
         val a = CamCirculo.p(ROLLO_PIE); val b = CamCirculo.p(ROLLO_ARRIBA); val k = CamCirculo.k(ESTERA_ROLLO)
-        val dir = b - a; val l = dir.getDistance().coerceAtLeast(1f); val n = Offset(-dir.y / l, dir.x / l)
-        val r = 0.085f * k
+        val dir = b - a; val l = dir.getDistance().coerceAtLeast(1f); val n = Offset(dir.y / l, -dir.x / l)
+        val r = ROLLO_R * k
         val medio = (ROLLO_PIE + ROLLO_ARRIBA) * 0.5f
-        drawLine(Brush.linearGradient(0f to v.c(medio, ColorCirculo.JUNCO, V3(-0.84f, 0f, 0.55f)), 0.55f to v.c(medio, ColorCirculo.JUNCO, A_QUIEN_MIRA),
-            1f to v.c(medio, ColorCirculo.JUNCO, V3(0.84f, 0f, -0.55f)), start = a - n * r, end = a + n * r), a, b, r * 2f)
-        // Los haces de junco, a lo largo, y la boca del rollo arriba, con la espiral.
+        drawLine(Brush.linearGradient(0f to v.c(medio, ColorCirculo.JUNCO, ARRIBA), 0.45f to v.c(medio, ColorCirculo.JUNCO, V3(0.2f, 0.4f, 1f)),
+            1f to v.c(medio, ColorCirculo.JUNCO_OSCURO, V3(0f, -0.7f, 0.7f)), start = a + n * r, end = a - n * r), a, b, r * 2f)
+        // Los haces de junco, a lo largo, y la boca del rollo, con la espiral.
         for (s in listOf(-0.5f, 0f, 0.5f)) drawLine(v.c(medio, ColorCirculo.JUNCO_OSCURO, A_QUIEN_MIRA).copy(alpha = 0.45f), a + n * (r * s), b + n * (r * s), 0.45f)
-        drawCircle(v.c(ROLLO_ARRIBA, ColorCirculo.JUNCO_OSCURO, ARRIBA), r * 0.95f, b)
-        drawArc(v.c(ROLLO_ARRIBA, ColorCirculo.JUNCO, ARRIBA), 0f, 300f, false, b - Offset(r * 0.6f, r * 0.6f), Size(r * 1.2f, r * 1.2f), style = Stroke(0.5f))
-        for (t in listOf(0.25f, 0.72f)) {
+        val boca = Size(r * 1.1f, r * 2f)
+        drawOval(v.c(ROLLO_ARRIBA, lerp(ColorCirculo.JUNCO, ColorCirculo.JUNCO_OSCURO, 0.4f), V3(1f, 0.2f, 0.3f)), b - Offset(boca.width / 2f, boca.height / 2f), boca)
+        drawArc(v.c(ROLLO_ARRIBA, ColorCirculo.JUNCO_OSCURO, A_QUIEN_MIRA), 0f, 300f, false, b - Offset(r * 0.3f, r * 0.6f), Size(r * 0.6f, r * 1.2f), style = Stroke(0.5f))
+        drawCircle(ColorCirculo.HOLLIN.copy(alpha = 0.7f), r * 0.12f, b)
+        for (t in listOf(0.22f, 0.74f)) {
             val c = a + dir * t; val cuerda = v.c(medio, ColorCirculo.CUERO, A_QUIEN_MIRA)
             drawLine(cuerda, c - n * r, c + n * r, 1f)
         }

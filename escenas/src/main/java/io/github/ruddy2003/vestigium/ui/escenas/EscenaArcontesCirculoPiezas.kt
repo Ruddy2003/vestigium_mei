@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -160,7 +161,7 @@ internal class VistaCirculo(val m: Momento, val ligera: Boolean = false) {
         if (fuerza <= 0.001f) return 0f
         val d = llama - w; val dist = d.largo().coerceAtLeast(0.04f)
         val lam = ((n.unidad().punto(d * (1f / dist)) + 0.12f) / 1.12f).coerceAtLeast(0f)
-        return 1.45f * fuerza * lam / (1f + (dist / 0.78f) * (dist / 0.78f))
+        return 1.4f * fuerza * lam / (1f + (dist / 0.95f) * (dist / 0.95f))
     }
 
     /** Cuánta luz fría del trapo le llega a [w] en una cara que mira a [n]. */
@@ -293,12 +294,15 @@ internal object PiezasCirculo {
      * La sombra del contorno sobre los cuatro planos, cada una recortada a su plano, con su penumbra. [c] es la brocha de la
      * capa de sombras: más fuerte cerca de la lámpara, donde lo que quita es mucha luz, y más floja lejos.
      */
+    private val PENUMBRA = listOf(3.2f to 0.16f, 2f to 0.22f, 1f to 0.3f)
+
     fun DrawScope.sombraEnElCuarto(luz: V3, contorno: List<V3>, planos: List<Plano> = Plano.entries, blanda: Float = 1.6f, c: (Plano) -> Brush) {
         for (pl in planos) {
             val s = sombraEn(pl, luz, contorno) ?: continue
             val brocha = c(pl)
             clipPath(CuartoCirculo.formaDe(pl)) {
-                drawPath(s, brocha, alpha = 0.45f, style = Stroke(blanda * 2f))
+                // La penumbra en tres pasos (la llama no es un punto): de fuera a dentro, cada vez más.
+                for ((ancho, alfa) in PENUMBRA) drawPath(s, brocha, alpha = alfa, style = Stroke(blanda * ancho, join = StrokeJoin.Round))
                 drawPath(s, brocha)
             }
         }
