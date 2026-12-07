@@ -121,8 +121,15 @@ internal object EscalonColonos {
         repeat(cuantas) {
             val q = boca + Offset(az.entre(-0.8f, 0.8f) * r, -az.entre(0f, 0.08f) * kk); val l = 0.11f * kk; val giro = az.entre(-0.5f, 0.5f)
             val d = Offset(kotlin.math.cos(giro), kotlin.math.sin(giro)) * l
-            drawLine(p.por(lerp(C.ESPIGA, C.OXIDO, az.entre(0f, 0.5f)), 0.3f, 0f), q - d, q + d, 0.075f * kk, StrokeCap.Round)
-            drawLine(p.por(lerp(C.ESPIGA, Color.White, 0.25f), 0.9f, 0f), q - d * 0.8f + Offset(0f, -0.02f * kk), q + d * 0.6f + Offset(0f, -0.02f * kk), 0.02f * kk, StrokeCap.Round)
+            val n = Offset(-d.y, d.x) / l
+            // La hoja (totomoxtle) abierta en el pie, pálida, en dos gajos.
+            val totomoxtle = p.por(lerp(C.ESPIGA, Color(0xFFC8C29A), 0.6f), 0f, 0f)
+            for (lado in listOf(-1f, 1f)) drawPath(poligono(q - d * 0.7f, q - d * 0.7f + n * (0.04f * kk * lado), q - d * 1.35f + n * (0.075f * kk * lado), q - d * 1.15f + n * (0.02f * kk * lado)), totomoxtle)
+            drawLine(p.por(lerp(C.ESPIGA, C.OXIDO, az.entre(0f, 0.5f)), 0.3f, 0f), q - d, q + d * 0.9f, 0.075f * kk, StrokeCap.Round)
+            // Los granos: hileras de puntos más oscuros a lo largo, y el brillo arriba.
+            val grano = p.por(lerp(C.ESPIGA, C.OXIDO, 0.65f), -0.2f, 0f).copy(alpha = 0.55f)
+            for (j in 0 until 7) for (f in listOf(-0.018f, 0.012f)) drawCircle(grano, (0.011f * kk).coerceAtLeast(0.35f), q - d * 0.85f + d * (1.6f * j / 6f) + n * (f * kk))
+            drawLine(p.por(lerp(C.ESPIGA, Color.White, 0.25f), 0.9f, 0f), q - d * 0.8f + Offset(0f, -0.02f * kk), q + d * 0.6f + Offset(0f, -0.02f * kk), 0.015f * kk, StrokeCap.Round)
         }
         drawOval(p.por(mimbre, 0.6f, 0f), Offset(boca.x - r, boca.y - 0.07f * kk), Size(2f * r, 0.14f * kk), style = Stroke(0.045f * kk))
         for (i in 0 until 12) { val a = i / 12f * 6.2832f; val q = boca + Offset(kotlin.math.cos(a) * r, kotlin.math.sin(a) * 0.07f * kk); drawLine(p.por(lerp(mimbre, C.NEGRA, 0.4f), 0f, 0f).copy(alpha = 0.5f), q + Offset(-1f, -1f), q + Offset(1f, 1f), 0.5f) }
