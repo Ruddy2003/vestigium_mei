@@ -190,6 +190,7 @@ internal object MuroColonos {
         for (t in orden) tramo(v, t)
         andador(v)
         with(MuroCosasColonos) { cosas(v) }
+        with(IncendioColonos) { columnaDeHumo(v) }
     }
 
     /** Un tramo: su cara de dentro con su materia, su canto de arriba (encendido) y, con nieve, su copete. */
@@ -217,7 +218,7 @@ internal object MuroColonos {
             // El poste de la junta, por dentro: un tronco de sauce más alto que lo clavado, con su lado de luz.
             PiezasColonos.run { poste(p(t.s0, alto + 0.12f, 0.07f), p(t.s0, 0f, 0.07f), (0.13f * k).coerceIn(0.7f, 4f), pinta(lerp(C.TABLA, C.PINO, 0.3f)), pinta(C.TABLA_OSC)) }
         }
-        if (hecho == Hecho.ARDIENDO) with(MuroCosasColonos) { fuego(v, t, alto) }
+        if (hecho == Hecho.ARDIENDO) with(IncendioColonos) { fuego(v, t, alto) }
         // El canto de arriba (el muro tiene grueso), encendido por la luz de arriba, y la nieve que se queda en él.
         val grueso = if (hecho == Hecho.PIEDRA) 0.45f else 0.08f
         val canto = poligono(p(t.s0, alto), p(t.s1, alto), p(t.s1, alto, -grueso), p(t.s0, alto, -grueso))
@@ -298,12 +299,14 @@ internal object MuroColonos {
      * franja de un palmo, oscura en el pie y que se deshace hacia dentro. También de noche y nublado.
      */
     fun DrawScope.pieOscuro(v: VistaColonos) {
-        val c = lerp(C.NEGRA, Color(0xFF2A2440), 0.3f).copy(alpha = 0.42f * (1f - 0.4f * v.noche))
+        // A mediodía, la sombra corta del muro a su pie: más ancha y honda.
+        val c = lerp(C.NEGRA, Color(0xFF2A2440), 0.3f).copy(alpha = (0.42f + 0.3f * v.mediodia) * (1f - 0.4f * v.noche))
+        val ancho = 0.32f + 0.22f * v.mediodia
         for (t in TRAMOS) {
             if (hecho(v.m, t) == Hecho.NADA) continue
             val s = (t.s0 + t.s1) / 2f
-            val banda = poligono(p(t.s0, 0f), p(t.s1, 0f), p(t.s1, 0f, 0.32f), p(t.s0, 0f, 0.32f))
-            drawPath(banda, androidx.compose.ui.graphics.Brush.linearGradient(listOf(c, c.copy(alpha = 0f)), start = p(s, 0f), end = p(s, 0f, 0.32f)))
+            val banda = poligono(p(t.s0, 0f), p(t.s1, 0f), p(t.s1, 0f, ancho), p(t.s0, 0f, ancho))
+            drawPath(banda, androidx.compose.ui.graphics.Brush.linearGradient(0f to c, 0.5f to c.copy(alpha = c.alpha * 0.75f), 1f to c.copy(alpha = 0f), start = p(s, 0f), end = p(s, 0f, ancho)))
         }
     }
 

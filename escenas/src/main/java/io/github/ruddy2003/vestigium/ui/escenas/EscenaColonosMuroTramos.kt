@@ -74,6 +74,8 @@ internal object MuroTramosColonos {
      */
     fun DrawScope.tablas(v: VistaColonos, t: Tramo, alto: Float, pinta: (Color) -> Color, az: Azar, k: Float) {
         val cerca = k > 8f
+        // Las que cerraron el hueco (de noviembre de 2027 al fuego): pino sin curar, claras, distintas de todo lo demás.
+        val recien = t.enHueco && EscenaColonos.muro(v.m) == Muro.TABLAS
         val nuevas = when {
             t.enHueco && EscenaColonos.muro(v.m) == Muro.TABLAS -> 0.85f           // las que cerraron el hueco, aún claras
             Senal.TABLAS_NUEVAS in v.senales -> 0.25f
@@ -83,6 +85,7 @@ internal object MuroTramosColonos {
         while (a < t.s1 - 0.04f) {
             val b = (a + if (cerca) az.entre(0.13f, 0.34f) else az.entre(0.35f, 0.6f)).coerceAtMost(t.s1)
             val tono = when {
+                recien -> lerp(Color(0xFFEABF6C), Color(0xFFF5DA98), az.entre(0f, 0.7f))   // pino crudo, amarillo pálido
                 // Las nuevas, de pino recién cortado: amarillas, que se ven aun en la sombra.
                 az.real() < nuevas -> lerp(lerp(C.PINO, C.ESPIGA, 0.4f), C.CAL, az.entre(0.05f, 0.25f))
                 az.real() < 0.16f -> lerp(C.TABLA, C.LADRILLO, 0.38f)                // la que traía pintura roja
@@ -99,12 +102,12 @@ internal object MuroTramosColonos {
                 drawLine(pinta(lerp(tono, C.CAL, 0.22f)).copy(alpha = 0.55f), q(a + 0.022f, tope - 0.04f), q(a + 0.022f, 0.04f), g(k, 0.012f, 0.3f, 1f))
                 if (az.real() < 0.3f) { val n = q((a + b) / 2f, alto * az.entre(0.25f, 0.8f)); val r = 0.022f * k; drawOval(oscuro, Offset(n.x - r, n.y - r * 1.5f), Size(r * 2f, r * 3f)) }
             }
-            drawLine(pinta(C.NEGRA).copy(alpha = 0.6f), q(b, tope), q(b, 0f), g(k, 0.018f, 0.3f, 1.1f))
+            drawLine(pinta(C.NEGRA).copy(alpha = if (recien) 0.35f else 0.6f), q(b, tope), q(b, 0f), g(k, 0.018f, 0.3f, 1.1f))
             a = b
         }
         // Los travesaños por dentro, con su canto de luz y sus clavos.
         for (h in listOf(0.35f, alto - 0.42f)) {
-            drawPath(cuadro(t.s0, t.s1, h - 0.06f, h + 0.06f, 0.03f), pinta(lerp(C.TABLA, C.TABLA_OSC, 0.6f)))
+            drawPath(cuadro(t.s0, t.s1, h - 0.06f, h + 0.06f, 0.03f), pinta(if (recien) Color(0xFFD8B078) else lerp(C.TABLA, C.TABLA_OSC, 0.6f)))
             drawLine(pinta(lerp(C.TABLA, C.CAL, 0.2f)).copy(alpha = 0.6f), q(t.s0, h + 0.06f, 0.03f), q(t.s1, h + 0.06f, 0.03f), g(k, 0.01f, 0.3f, 0.8f))
             clavos(t.s0, t.s1, h, 0.24f, pinta, k)
         }

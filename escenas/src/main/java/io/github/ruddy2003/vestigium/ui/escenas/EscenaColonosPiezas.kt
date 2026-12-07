@@ -54,6 +54,13 @@ internal class VistaColonos(val m: Momento, ligera: Boolean = false) {
 
     /** Las sombras de las nubes de hoy a esta hora. */
     val nubes: List<LuzColonos.Mancha> = if (ligera) emptyList() else LuzColonos.nubes(m, l)
+    /**
+     * Cuánto es mediodía claro, de 0 a 1 (el sol por encima de 40° y sin nubes que lo tapen): con él, las sombras se
+     * acortan y se ahondan, la tierra al sol se pone más roja y el cielo de arriba, más azul (`revision_3_colonos.md`, punto 3).
+     */
+    val mediodia: Float = if (sol.luna) 0f else ((LuzColonos.altura(LuzColonos.horaDelSol(l)) - 40f) / 15f).coerceIn(0f, 1f) * LuzColonos.cuantaDeSol(l)
+    /** El incendio del muro como luz, o nada si no arde ([IncendioColonos.Foco]). */
+    val incendio: IncendioColonos.Foco? = if (ligera) null else IncendioColonos.foco(m, noche)
 
     /** Cuánta sombra grande hay en [punto] (0 al sol, 1 en la sombra): la de la tarde que sube, la larga del muro por la mañana y la de las nubes. */
     fun sombraEn(punto: Offset): Float = maxOf(LuzColonos.sombraEn(tarde, punto), manana?.en(punto) ?: 0f, LuzColonos.enNube(nubes, punto) * 0.8f)
@@ -70,23 +77,32 @@ internal class VistaColonos(val m: Momento, ligera: Boolean = false) {
 
     /**
      * El pincel de lo que está lejos (el muro, las casas, la plaza): solo con la sombra larga del muro de la mañana, porque
-     * la de la tarde y las de las nubes las pone su capa por encima ([LuzColonos.sombraQueSube], [LuzColonos.nubesQuePasan]).
+     * la de la tarde y las de las nubes las pone su capa por encima ([SombrasColonos.sombraQueSube], [LuzColonos.nubesQuePasan]).
      */
     fun pincelLejos(punto: Offset, lumbre: Float = 0f): Pincel {
         val k = manana?.en(punto) ?: 0f
         val base = if (k <= 0.02f) p else Pincel(l, Rayo(r.dia, r.lat, r.cot, r.tan, r.ax, r.ay, r.fuerza * (1f - k), r.color, r.contraste * (1f - 0.55f * k)), 0f, p.lumbre)
+        // El incendio alumbra todo lo que tiene cerca, con su luz naranja (más que la lumbre de la fogata).
+        val fuego = incendio?.cerca(punto) ?: 0f
+        if (fuego > lumbre && fuego > 0.01f) return Pincel(base.l, base.r, fuego, FUEGO)
         return if (lumbre > 0.01f) base.con(lumbre) else base
     }
+
+    /** El color de la luz del incendio en lo que alumbra. */
+    private val FUEGO = Color(0xFFFF9448)
+
+    /** Lo que pone el incendio en una cara con la normal [n] en [punto]: más si lo mira. */
+    private fun conFuego(n: V3, punto: Offset, lumbre: Float): Float = maxOf(lumbre, incendio?.alumbra(n, punto) ?: 0f)
 
     /** Cuánto le da el sol (o la luna) a una cara con la normal [n] del mundo, de −1 a 1. */
     fun luzDe(n: V3): Float = sol.t(SitioColonos.normal(n))
 
     /** El color de una cara lejana con la normal [n] (en el mundo: este, arriba, norte) que está en [punto]. */
-    fun cara(c: Color, n: V3, punto: Offset, lejos: Float = 0f, lumbre: Float = 0f): Color = pincelLejos(punto, lumbre).por(c, luzDe(n), lejos)
+    fun cara(c: Color, n: V3, punto: Offset, lejos: Float = 0f, lumbre: Float = 0f): Color = pincelLejos(punto, conFuego(n, punto, lumbre)).por(c, luzDe(n), lejos)
 
     /** Lo mismo que [cara], para pintar muchas cosas de la misma cara. */
     fun pintaLejos(n: V3, punto: Offset, lejos: Float = 0f, lumbre: Float = 0f): (Color) -> Color {
-        val pin = pincelLejos(punto, lumbre); val luz = luzDe(n)
+        val pin = pincelLejos(punto, conFuego(n, punto, lumbre)); val luz = luzDe(n)
         return { c -> pin.por(c, luz, lejos) }
     }
 

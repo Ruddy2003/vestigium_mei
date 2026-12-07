@@ -44,7 +44,10 @@ internal object LlanoColonos {
 
     fun DrawScope.cielo(v: VistaColonos) {
         val l = v.l; val semilla = v.m.semilla("cielo")
-        cielo(l, H, semilla); astros(LuzColonos.lucesDelCielo(l), H, semilla); with(NubesColonos) { nubesDelLlano(v, semilla) }
+        cielo(l, H, semilla)
+        // A mediodía claro, el cielo de arriba más azul y hondo (el de la raya sigue pálido de calima).
+        if (v.mediodia > 0.02f) drawRect(Brush.verticalGradient(0f to Color(0xFF3A68B4).copy(alpha = 0.42f * v.mediodia), 0.55f to Color(0xFF5A86C4).copy(alpha = 0.12f * v.mediodia), 1f to Color.Transparent, startY = 0f, endY = H * 0.8f), Offset.Zero, Size(ANCHO, H * 0.8f))
+        astros(LuzColonos.lucesDelCielo(l), H, semilla); with(NubesColonos) { nubesDelLlano(v, semilla) }
         if (Senal.EMBUDO in v.senales) tornado(v)
         if (v.clima == Clima.POLVO) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color(0xFFB08A5C).copy(alpha = 0.45f), 1f to Color(0xFFA88456).copy(alpha = 0.7f), startY = 30f, endY = H + 4f), Offset(0f, 30f), Size(ANCHO, H - 26f))
         if (v.clima == Clima.TORMENTA) cortinas(v)
@@ -90,7 +93,7 @@ internal object LlanoColonos {
     fun colorDelLlano(v: VistaColonos): Color {
         val base = when (v.m.ficha.estacion) {
             Estacion.PRIMAVERA -> lerp(C.HIERBA, C.MAIZ, 0.25f)
-            Estacion.VERANO -> lerp(lerp(C.HIERBA, C.MAIZ, 0.3f), C.ESPIGA, 0.3f)
+            Estacion.VERANO -> lerp(lerp(C.HIERBA, C.MAIZ, 0.45f), C.ESPIGA, 0.2f)       // verde amarillo, contra la tierra roja
             Estacion.OTONO -> lerp(C.HIERBA, C.TIERRA, 0.5f)
             Estacion.INVIERNO, Estacion.SECAS, Estacion.LLUVIAS, Estacion.INUNDACION, Estacion.SIEMBRA, Estacion.COSECHA, Estacion.NINGUNA -> lerp(C.TIERRA, C.LAMINA, 0.45f)
         }

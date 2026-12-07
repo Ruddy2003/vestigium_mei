@@ -2,11 +2,14 @@ package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
 import io.github.ruddy2003.vestigium.ui.escenas.MuroColonos.Tramo
@@ -16,7 +19,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.MURO_E
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.PORTON_ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.SitioColonos.PORTON_N
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.humo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
@@ -25,7 +27,7 @@ import io.github.ruddy2003.vestigium.vidas.Azar
 /**
  * Lo que va en el muro además de su materia: el portón con su bombilla (y, según los días, sus cadenas, el carro
  * atravesado, el banco y el sombrero, la lista de guardias), el hueco del este con el carro volcado y el alambre, la tabla
- * de la flecha, el fuego del 2 de agosto de 2029, la carretilla de la piedra y los faroles de la guardia.
+ * de la flecha, la carretilla de la piedra y los faroles de la guardia (el fuego del 2 de agosto de 2029, en [IncendioColonos]).
  */
 internal object MuroCosasColonos {
     private val C = ColorColonos
@@ -74,112 +76,6 @@ internal object MuroCosasColonos {
         drawPath(poligono(b + dir * (0.12f * k), b + nrm, b - nrm), pinta(C.CAL))
     }
 
-    /**
-     * El muro que arde [Diseño propio]: el cuerpo del fuego, una masa baja y redonda a lo largo del canto (clara en la
-     * raíz, naranja y roja arriba, **sin puntas de sierra**), con unas pocas lenguas redondas que el viento tumba; las
-     * tablas ennegrecidas con grietas encendidas, las brasas caídas al pie y el humo, negro arriba y alumbrado por
-     * debajo. El fuego nace en lo alto de las tablas y su pie se deshace en ellas. De día se ve menos vivo y el humo
-     * manda.
-     */
-    fun DrawScope.fuego(v: VistaColonos, t: Tramo, alto: Float) {
-        val az = SitioColonos.fijo("fuego", t.semilla)
-        val (e0, n0) = MuroColonos.punto((t.s0 + t.s1) / 2f); val k = SitioColonos.k(e0, n0)
-        val noche = v.noche.coerceIn(0f, 1f); val viva = 0.6f + 0.4f * noche
-        val brio = az.entre(0.8f, 1.4f)
-        // Las tablas que arden se ennegrecen: carbón arriba, donde nace el fuego, que se aclara hacia el pie. Sobre ese
-        // oscuro se leen las grietas encendidas, y la cara no queda como una pantalla clara.
-        val mitad = (t.s0 + t.s1) / 2f
-        val cara = poligono(MuroColonos.p(t.s0, 0f), MuroColonos.p(t.s1, 0f), MuroColonos.p(t.s1, alto), MuroColonos.p(t.s0, alto))
-        val carbon = Color(0xFF231812)
-        drawPath(cara, Brush.verticalGradient(0f to carbon.copy(alpha = 0.85f), 0.55f to carbon.copy(alpha = 0.6f), 1f to carbon.copy(alpha = 0.3f), startY = MuroColonos.p(mitad, alto).y, endY = MuroColonos.p(mitad, 0f).y))
-        // Las grietas encendidas en las tablas que arden, y las brasas caídas al pie.
-        val cuantas = ((t.s1 - t.s0) / 0.3f).toInt().coerceAtLeast(2)
-        for (i in 0 until cuantas) {
-            val s = t.s0 + (t.s1 - t.s0) * (i + 0.5f) / cuantas
-            drawLine(Color(0xFFFF7A2A).copy(alpha = az.entre(0.35f, 0.8f) * viva), MuroColonos.p(s, alto * az.entre(0.05f, 0.35f)), MuroColonos.p(s + az.entre(-0.06f, 0.06f), alto * az.entre(0.5f, 0.95f)), (0.03f * k).coerceIn(0.4f, 1.3f))
-            val b = MuroColonos.p(s + az.entre(-0.1f, 0.1f), 0f, az.entre(0.1f, 0.7f)); val r = az.entre(0.03f, 0.08f) * k
-            drawOval(Color(0xFFFF8A3A).copy(alpha = 0.85f * viva), Offset(b.x - r, b.y - r * 0.4f), Size(r * 2f, r * 0.8f))
-        }
-        resplandor(MuroColonos.p(mitad, alto), 3f * k * brio, 0.32f * viva, Color(0xFFFF8A2A))
-        // El humo: negro arriba y que el viento tumba; su panza, alumbrada por el fuego.
-        val medio = MuroColonos.p((t.s0 + t.s1) / 2f, alto + brio * 1.3f)
-        humo(v.l, medio, 90f, 36f, 0f, viento = 0.6f, oscuro = 0.85f, lejos = 0.2f, semilla = t.semilla, bocanadas = 8, fuerza = 0.9f)
-        with(LuzColonos) { mancha(medio + Offset(4f, 3f), 1.9f * k * brio, 0.8f * k * brio, C.LUMBRE, 0.28f + 0.17f * noche) }
-        // El cuerpo y las lenguas, en tres capas: de la más ancha y roja a la más chica y clara (el corazón).
-        val capas = listOf(Triple(1f, 0.85f, listOf(0xFFB0301A, 0xFFE0581E, 0xFFF39A3A)), Triple(0.7f, 0.9f, listOf(0xFFE4601E, 0xFFF6A040, 0xFFFFD27A)), Triple(0.38f, 0.95f, listOf(0xFFFFC060, 0xFFFFE6A8, 0xFFFFF6DC)))
-        for ((escala, alfa, colores) in capas) llama(t, alto, k, brio * escala, alfa * viva, colores.map { Color(it) }, az)
-    }
-
-    /**
-     * Una capa del fuego: el lomo de la llama a lo largo del tramo, con el borde de arriba suave (una curva que pasa por
-     * todas las alturas sin quebrarse: sin dientes) y dos o tres lenguas: bultos redondos y anchos (campanas de medio
-     * metro), en el mismo sitio en las tres capas, tumbados hacia donde va el viento (más cuanto más altos: sin picos).
-     */
-    @Suppress("UNUSED_PARAMETER")
-    private fun DrawScope.llama(t: Tramo, alto: Float, k: Float, sube: Float, alfa: Float, colores: List<Color>, az: Azar) {
-        // Cada tramo se mete un poco en los de al lado y baja poco en sus puntas: el fuego de dos tramos seguidos es uno.
-        val s0 = t.s0 - 0.25f; val s1 = t.s1 + 0.25f; val largo = s1 - s0
-        // Lejos, el muro se ve de canto y un metro de muro mide en el lienzo mucho menos que un metro de alto: las lenguas
-        // se ensanchan otro tanto, para que de lejos sigan siendo bultos redondos y no una fila de campanas delgadas.
-        val medio = (t.s0 + t.s1) / 2f
-        val escorzo = (MuroColonos.p(medio + 0.5f, alto) - MuroColonos.p(medio - 0.5f, alto)).getDistance()
-        val ancho = (k / escorzo.coerceAtLeast(0.01f)).coerceIn(1f, 3f)
-        val sitio = SitioColonos.fijo("lenguas", t.semilla)
-        val lenguas = (0 until 1 + (sitio.real() * 3f).toInt()).map { Triple(s0 + largo * sitio.entre(0.15f, 0.85f), sitio.entre(0.22f, 0.6f) * ancho, sitio.entre(0.3f, 1f)) }
-        val lomo = sitio.entre(0.25f, 0.38f)
-        val pasos = (largo / 0.1f).toInt().coerceIn(8, 40)
-        val tope = (0..pasos).map { i ->
-            val u = i / pasos.toFloat(); val s = s0 + largo * u; val orilla = 0.5f + 0.5f * (minOf(u, 1f - u) * 4f).coerceAtMost(1f)
-            val bultos = lenguas.sumOf { (c, a, h) -> val d = (s - c) / a; (h * kotlin.math.exp(-d * d)).toDouble() }.toFloat()
-            val sobre = sube * orilla * (lomo + 0.05f * kotlin.math.sin(u * 11f + lomo * 20f) + bultos)
-            MuroColonos.p(s, alto + sobre) + Offset(0.12f * k * sobre, 0f)
-        }
-        // La raíz, en lo alto de las tablas, y el pie del fuego se deshace en ellas: nada de una pantalla clara con borde.
-        val raiz = (0..pasos).map { i -> MuroColonos.p(s0 + (s1 - s0) * i / pasos.toFloat(), alto * 0.8f) }
-        val forma = Path().apply {
-            moveTo(raiz[0].x, raiz[0].y); lineTo(tope[0].x, tope[0].y)
-            for (i in 0 until pasos) {
-                val a = tope[i]; val b = tope[i + 1]; val antes = tope[maxOf(0, i - 1)]; val luego = tope[minOf(pasos, i + 2)]
-                cubicTo(a.x + (b.x - antes.x) / 6f, a.y + (b.y - antes.y) / 6f, b.x - (luego.x - a.x) / 6f, b.y - (luego.y - a.y) / 6f, b.x, b.y)
-            }
-            for (q in raiz.reversed()) lineTo(q.x, q.y)
-            close()
-        }
-        // El degradado corre de lo más alto a la línea de la raíz (de través a ella, no en vertical): así toda la raíz
-        // queda en cero aunque el muro baje en fuga, y no deja borde.
-        val r0 = raiz.first(); val linea = raiz.last() - r0
-        var arribaDe = Offset(linea.y, -linea.x) / linea.getDistance().coerceAtLeast(0.01f); if (arribaDe.y > 0f) arribaDe = -arribaDe
-        val alzada = tope.maxOf { (it.x - r0.x) * arribaDe.x + (it.y - r0.y) * arribaDe.y }.coerceAtLeast(1f)
-        val pie = (r0 + raiz.last()) / 2f
-        drawPath(forma, Brush.linearGradient(0f to colores[0].copy(alpha = alfa * 0.8f), 0.45f to colores[1].copy(alpha = alfa), 0.8f to colores[2].copy(alpha = alfa * 0.4f), 1f to colores[2].copy(alpha = 0f), start = pie + arribaDe * alzada, end = pie))
-    }
-
-    /** La luz del incendio en lo que tiene delante: las casas, la tierra de la plaza y la panza de las nubes. */
-    fun DrawScope.luzDelIncendio(v: VistaColonos) {
-        val ardiendo = MuroColonos.TRAMOS.filter { MuroColonos.hecho(v.m, it) == MuroColonos.Hecho.ARDIENDO }; if (ardiendo.isEmpty()) return
-        val pies = ardiendo.map { MuroColonos.p((it.s0 + it.s1) / 2f, 0f, 1.5f) }
-        val centro = Offset(pies.map { it.x }.average().toFloat(), pies.map { it.y }.average().toFloat())
-        val fuerza = 0.5f + 0.5f * v.noche
-        with(LuzColonos) {
-            mancha(centro, 170f, 80f, C.LUMBRE, 0.2f * fuerza)                                         // las casas y la plaza
-            for (p in pies) mancha(p + Offset(-20f, 8f), 60f, 16f, Color(0xFFFF8A3A), 0.16f * fuerza)  // la tierra al pie
-            mancha(Offset(centro.x, 46f), 190f, 60f, Color(0xFFFF9A50), 0.22f * fuerza)                // la panza de las nubes
-        }
-    }
-
-    /** Las chispas del incendio, que suben y se apagan (lo vivo). */
-    fun DrawScope.chispas(v: VistaColonos, reloj: Float) {
-        for (t in MuroColonos.TRAMOS) if (MuroColonos.hecho(v.m, t) == MuroColonos.Hecho.ARDIENDO) {
-            val (e0, n0) = MuroColonos.punto((t.s0 + t.s1) / 2f); val k = SitioColonos.k(e0, n0)
-            for (i in 0 until 7) {
-                val f = ((reloj * (0.22f + 0.04f * (i % 3)) + i * 0.618f + t.semilla * 0.13f) % 1f + 1f) % 1f
-                val s = t.s0 + (t.s1 - t.s0) * ((i * 0.37f + t.semilla * 0.11f) % 1f)
-                val q = MuroColonos.p(s, MuroColonos.alto(v.m, t) + 0.5f + 3.5f * f) + Offset(f * f * 0.9f * k + kotlin.math.sin(i * 2.1f + f * 6f) * 0.15f * k, 0f)
-                drawCircle(Color(0xFFFFC870).copy(alpha = ((1f - f) * 0.9f).coerceIn(0f, 1f)), (0.04f * k).coerceIn(0.5f, 1.4f), q, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
-            }
-        }
-    }
-
     /** Todo lo de los días y las épocas, en el muro y a su pie. */
     fun DrawScope.cosas(v: VistaColonos) {
         if (EscenaColonos.carroVolcado(v.m)) hueco(v)
@@ -195,6 +91,7 @@ internal object MuroCosasColonos {
     /** El hueco del este: un carro volcado, con las ruedas al aire, y alambre de púas tendido; con la jauría, estacas afiladas. */
     private fun DrawScope.hueco(v: VistaColonos) {
         val n0 = SitioColonos.HUECO_DESDE; val n1 = SitioColonos.HUECO_HASTA; val k = SitioColonos.kp(SitioColonos.esteEn((n0 + n1) / 2f), (n0 + n1) / 2f)
+        porElHueco(v, n0, n1)
         val pinta = { c: Color -> v.cara(c, cara((n0 + n1) / 2f), e((n0 + n1) / 2f, 0.6f), 0.1f) }
         // El carro volcado, bajo y corto (por encima y a los lados se ve el llano al sol): la caja de tablas de lado, con
         // sus tablas y su canto gastado, y las dos ruedas al aire.
@@ -216,6 +113,33 @@ internal object MuroCosasColonos {
         if (jauria) {
             val az = SitioColonos.fijo("estacas")
             repeat(9) { val n = az.entre(n0, n1); val pie = e(n, 0f, -az.entre(0.2f, 1.2f)); drawLine(pinta(C.PINO), pie, pie + Offset(-0.2f * k, -0.9f * k), (0.06f * k).coerceIn(0.5f, 1.3f)) }
+        }
+    }
+
+    /**
+     * Por el hueco del este (hasta que lo cierran, en noviembre de 2027), el llano al sol y la carretera: la luz de fuera,
+     * más clara y caliente que el muro, para que se lea hueco y no un tramo más (`revision_3_colonos.md`, punto 4).
+     */
+    private fun DrawScope.porElHueco(v: VistaColonos, n0: Float, n1: Float) {
+        val sol = LuzColonos.cuantaDeSol(v.l) * (1f - v.noche); if (sol < 0.05f) return
+        val pies = listOf(e(n0, 0f), e(n1, 0f)); val abajo = pies.maxOf { it.y }
+        val x0 = pies.minOf { it.x } - 2f; val x1 = pies.maxOf { it.x } + 2f
+        // Lo que sería muro (hasta la altura de los tramos de al lado): allí el llano se ve bajar hasta el suelo.
+        val arriba = maxOf(SitioColonos.H, minOf(e(n0, 2.25f).y, e(n1, 2.25f).y))
+        val calido = lerp(v.l.solColor, Color(0xFFFFE8B0), 0.5f)
+        clipPath(poligono(e(n0, 0f), e(n1, 0f), e(n1, 2.25f), e(n0, 2.25f))) {
+            clipRect(top = SitioColonos.H) {
+                // El sol en el llano, que crece hacia abajo (sin orilla arriba) y, al pie, la tierra de fuera, que sigue la de dentro.
+                drawRect(Brush.verticalGradient(0f to calido.copy(alpha = 0f), 0.5f to calido.copy(alpha = 0.14f * sol), 1f to lerp(calido, C.ESPIGA, 0.4f).copy(alpha = 0.24f * sol), startY = arriba, endY = abajo),
+                    Offset(x0, arriba), Size(x1 - x0, abajo - arriba), blendMode = BlendMode.Plus)
+                val tierra = v.p.por(lerp(C.TIERRA, C.ESPIGA, 0.25f), v.luzDe(V3(0f, 1f, 0f)), 0.15f)
+                val pie = abajo - 0.22f * (abajo - arriba)
+                drawRect(Brush.verticalGradient(0f to tierra.copy(alpha = 0f), 1f to tierra.copy(alpha = 0.75f), startY = pie, endY = abajo), Offset(x0, pie), Size(x1 - x0, abajo - pie))
+                // La carretera, que cruza el hueco: el asfalto gris pardo, con su orilla encendida.
+                val a = Offset(x0, LlanoColonos.carretera(x0)); val b = Offset(x1, LlanoColonos.carretera(x1))
+                drawPath(poligono(a + Offset(0f, -0.9f), b + Offset(0f, -0.9f), b + Offset(0f, 1.4f), a + Offset(0f, 1.4f)), v.l.tono(lerp(C.LAMINA_OSC, C.TIERRA, 0.35f), 0.35f))
+                drawLine(calido.copy(alpha = 0.7f * sol), a + Offset(0f, -1f), b + Offset(0f, -1f), 0.5f, blendMode = BlendMode.Plus)
+            }
         }
     }
 

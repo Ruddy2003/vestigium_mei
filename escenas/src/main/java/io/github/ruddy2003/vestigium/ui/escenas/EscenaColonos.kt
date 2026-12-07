@@ -406,23 +406,26 @@ internal object EscenaColonos : EscenaVida {
         with(LuzColonos) { filoDelMuro(v) }
         with(InviernoColonos) { nieblaEntre(v, 1) }
         if (v.encierro) with(InviernoColonos) { encierro(v) } else pueblo(v)
-        with(LuzColonos) { sombraQueSube(v); nubesQuePasan(v) }
+        with(SombrasColonos) { sombraQueSube(v) }
+        with(LuzColonos) { nubesQuePasan(v) }
         with(InviernoColonos) { nieblaEntre(v, 2) }
         if (!v.encierro) with(MilpaColonos) { milpa(v) }
         with(InviernoColonos) { nieblaEntre(v, 3) }
         with(LuzColonos) { ultimaLuz(v) }
         with(CasaColonos) { primerPlano(v) }
         with(LuzColonos) { bombillas(v); luzEnElAire(v) }
-        with(MuroCosasColonos) { luzDelIncendio(v) }
+        with(IncendioColonos) { nocheDelIncendio(v) }
         with(InviernoColonos) { tiempo(v); grano(v) }
     }
 
     /** El pueblo de siempre: el suelo, las sombras largas en él, las casas y la plaza. */
     private fun DrawScope.pueblo(v: VistaColonos) {
         with(PuebloColonos) { suelo(v) }
+        with(CasaColonos) { tierraPisada(v) }
         with(InviernoColonos) { caminoAlArroyo(v) }
         with(MuroColonos) { pieOscuro(v) }
-        with(LuzColonos) { sombrasLargas(v) }
+        with(SombrasColonos) { sombrasLargas(v) }
+        with(IncendioColonos) { sueloAlumbrado(v) }
         with(PuebloColonos) { casas(v) }
         with(MilpaColonos) { trojeCarroYPozo(v) }
         with(PlazaColonos) { plaza(v) }
@@ -433,7 +436,7 @@ internal object EscenaColonos : EscenaVida {
     override fun DrawScope.viva(m: Momento, reloj: Float) {
         val v = VistaColonos(m, ligera = true)
         with(LlanoColonos) { rueda(v, reloj) }
-        with(MuroCosasColonos) { chispas(v, reloj) }
+        with(IncendioColonos) { chispas(v, reloj) }
         with(PuebloColonos) { humos(v, reloj) }
         if (!v.encierro) with(PlazaColonos) { vivo(v, reloj) }
         with(LuzColonos) { vivo(v, reloj) }

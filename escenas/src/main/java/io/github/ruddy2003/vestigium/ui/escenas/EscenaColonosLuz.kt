@@ -290,71 +290,11 @@ internal object LuzColonos {
 
     // ---------------------------------------------------------------- Los dibujos
 
-    /**
-     * Las sombras arrojadas sobre el suelo del pueblo, en una sola capa: la del muro (larga por la mañana, hacia quien
-     * mira), las de las casas, las trojes, el poste y la antena. Con la luna, cortas y azules.
-     */
-    fun DrawScope.sombrasLargas(v: VistaColonos) {
-        if (v.r.fuerza <= 0.03f || v.encierro) return
-        val c = lerp(v.r.color, Color(0xFF5C5AA6), 0.3f)
-        val formas = buildList {
-            v.manana?.let { addAll(it.caminos) }
-            for (caja in PuebloColonos.cajas(v)) add(sombraDeCaja(caja, v.sol))
-            add(sombraDePalo(SitioColonos.POSTE.x, SitioColonos.POSTE.z, SitioColonos.POSTE_ALTO, 0.12f, v.sol))
-            add(sombraDePalo(SitioColonos.ANTENA.x, SitioColonos.ANTENA.z, SitioColonos.ANTENA_ALTO, 0.08f, v.sol))
-        }
-        drawIntoCanvas { tela ->
-            tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.62f * v.r.fuerza / 0.72f + 0.1f).coerceIn(0f, 0.85f) })
-            clipPath(PuebloColonos.sueloDentro()) { for (f in formas) { drawPath(f, c.copy(alpha = 0.45f), style = Stroke(1.4f)); drawPath(f, c) } }
-            tela.restore()
-        }
-    }
-
     /** La sombra de una caja en el suelo: la envolvente de su pie y de sus esquinas de arriba empujadas por el sol; [margen], lo que vuela el alero. */
-    fun sombraDeCaja(caja: Caja, sol: Sol, margen: Float = 0.2f): Path {
-        val c = sol.corre; val w = caja.ancho / 2f + margen; val f = caja.fondo / 2f + margen
-        val puntos = ArrayList<Offset>()
-        for ((x, z) in listOf(-w to -f, w to -f, w to f, -w to f)) {
-            val (e, n) = caja.en(x, z); val alto = caja.techo(z) + caja.pie
-            puntos += Offset(e, n); puntos += Offset(e + c.x * alto, n + c.y * alto)
-        }
-        val g = caja.base - caja.pie
-        return poligono(envolvente(puntos).map { SitioColonos.p(it.x, g, it.y) })
-    }
+    fun sombraDeCaja(caja: Caja, sol: Sol, margen: Float = 0.2f): Path = poligono(SombrasColonos.puntosDeCaja(caja, sol, margen))
 
     /** La sombra de un palo de [alto] metros en (e, n), de [grueso] metros. */
-    fun sombraDePalo(e: Float, n: Float, alto: Float, grueso: Float, sol: Sol): Path {
-        val c = sol.corre; val g = SitioColonos.suelo(e, n)
-        val fin = Offset(e + c.x * alto, n + c.y * alto)
-        val lado = Offset(-c.y, c.x).let { val d = it.getDistance().coerceAtLeast(0.01f); it / d * grueso }
-        return poligono(listOf(Offset(e, n) + lado, fin + lado, fin - lado, Offset(e, n) - lado).map { SitioColonos.p(it.x, g, it.y) })
-    }
-
-    /**
-     * La sombra de la tarde sobre todo lo pintado hasta ahora (el llano, el muro, las casas y la plaza): una capa que
-     * multiplica, azul violeta y honda, con el borde blando. Lo cercano (la milpa, la esquina, las cosas de la puerta) la
-     * recibe con su pincel ([VistaColonos.pincelEn]). Lo que queda al sol, con el sol bajo, se dora.
-     */
-    fun DrawScope.sombraQueSube(v: VistaColonos) {
-        val s = v.tarde; if (s.cuanta <= 0.02f || s.sube <= 0f) return
-        val c = lerp(v.r.color, Color(0xFF5A58A6), 0.35f)
-        val zona = poligono((-10..390 step 6).map { x -> Offset(x.toFloat(), s.y(x.toFloat())) } + listOf(Offset(390f, ALTO + 10f), Offset(-10f, ALTO + 10f)))
-        val tierra = tierra(v)
-        drawIntoCanvas { tela ->
-            tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.85f * s.cuanta).coerceIn(0f, 1f) })
-            clipPath(tierra) {
-                drawPath(zona, c)
-                val linea = Path().apply { moveTo(-10f, s.y(-10f)); for (x in -4..390 step 6) lineTo(x.toFloat(), s.y(x.toFloat())) }
-                for ((w, a) in listOf(8f to 0.18f, 4f to 0.3f)) drawPath(linea, c.copy(alpha = a), style = Stroke(w))
-            }
-            tela.restore()
-        }
-        // Lo que queda al sol se dora: la luz baja enciende lo pintado.
-        val bajo = ((1.1f - v.l.solAltura) / 0.8f).coerceIn(0f, 1f)
-        if (bajo > 0.05f) clipPath(tierra) { clipPath(zona, androidx.compose.ui.graphics.ClipOp.Difference) {
-            drawRect(lerp(v.l.solColor, Color(0xFFFFB070), 0.5f).copy(alpha = 0.2f * bajo * s.cuanta), Offset(0f, 0f), Size(ANCHO, ALTO), blendMode = BlendMode.Plus)
-        } }
-    }
+    fun sombraDePalo(e: Float, n: Float, alto: Float, grueso: Float, sol: Sol): Path = poligono(SombrasColonos.puntosDePalo(e, n, alto, grueso, sol))
 
     /**
      * Las nubes del día sobre el llano, el muro y los techos: sus sombras (manchas blandas que corren con la hora), en una
@@ -466,14 +406,10 @@ internal object LuzColonos {
                 val (arriba, abajo, ancho) = rendija
                 val dir = (abajo - sol).let { it / it.getDistance().coerceAtLeast(1f) }
                 val fin = abajo + dir * (60f + 40f * ancho)
-                // El haz es la rendija entera barrida por el sol: una hoja de luz en el aire, ancha, que se abre y se apaga
-                // lejos (la parte de abajo da antes en el suelo); no una raya, que se leía como un palo.
-                val lado = Offset(-dir.y, dir.x) * ancho
-                val lejosArriba = arriba + dir * (70f + 30f * ancho); val lejosAbajo = abajo + dir * (25f + 10f * ancho)
-                val haz = poligono(arriba - lado * 0.5f, lejosArriba - lado * 1.6f, lejosAbajo + lado * 1.6f, abajo + lado * 0.5f)
-                val fino = (14f / (14f + ancho)).coerceIn(0.6f, 1f)
-                val inicio = lerpO(arriba, abajo, 0.5f); val final = lerpO(lejosArriba, lejosAbajo, 0.5f)
-                drawPath(haz, Brush.linearGradient(listOf(calido.copy(alpha = (0.36f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = (0.14f * k * polvo * fino).coerceAtMost(1f)), calido.copy(alpha = 0f)), inicio, final), blendMode = BlendMode.Plus)
+                // El haz es la rendija barrida por el sol: luz que se ve en el polvo, sin bordes (`revision_3_colonos.md`,
+                // punto 2). De través, un degradado que se apaga a los dos lados; a lo largo, seis tramos cada vez más
+                // cortos que se suman: fuerte junto a la rendija y que se deshace lejos (la parte de abajo da antes en el suelo).
+                haz(arriba, abajo, ancho, dir, calido.copy(alpha = (0.06f * k * polvo * (14f / (14f + ancho)).coerceIn(0.6f, 1f)).coerceAtMost(1f)))
                 val az = SitioColonos.fijo("motas", arriba.x.toInt())
                 repeat(14) {
                     val t = az.real(); val q = arriba + (fin - arriba) * t + Offset(az.entre(-1f, 1f) * ancho * (0.5f + 2f * t), 0f)
@@ -483,6 +419,19 @@ internal object LuzColonos {
         }
         // El humo de las cocinas, encendido donde lo cruza el sol.
         for (q in PuebloColonos.chimeneas(v)) mancha(q + Offset(2f, -10f), 9f, 7f, calido, 0.16f * k * HorasColonos.humoDeCocinas(v.m))
+    }
+
+    /** Un haz de luz en el aire, de la rendija ([arriba], [abajo], [ancho] en el lienzo) hacia [dir]: blando de través y a lo largo. */
+    private fun DrawScope.haz(arriba: Offset, abajo: Offset, ancho: Float, dir: Offset, c: Color) {
+        val n = Offset(-dir.y, dir.x); fun d(q: Offset) = q.x * n.x + q.y * n.y
+        val medio = lerpO(arriba, abajo, 0.5f); val m = d(medio)
+        val (da, db) = d(arriba) to d(abajo)
+        val lo = minOf(da, db) - ancho * 1.2f; val hi = maxOf(da, db) + ancho * 1.2f
+        val a = medio + n * (lo - m); val b = medio + n * (hi - m)
+        // El lado de arriba de la rendija alumbra más lejos que el de abajo (que da antes en el suelo).
+        val (largoA, largoB) = (70f + 30f * ancho to 25f + 10f * ancho).let { if (da < db) it else it.second to it.first }
+        val brocha = Brush.linearGradient(0f to c.copy(alpha = 0f), 0.3f to c.copy(alpha = c.alpha * 0.7f), 0.55f to c, 0.8f to c.copy(alpha = c.alpha * 0.45f), 1f to c.copy(alpha = 0f), start = a, end = b)
+        for (f in listOf(1f, 0.8f, 0.62f, 0.46f, 0.32f, 0.2f)) drawPath(poligono(a, a + dir * (largoA * f), b + dir * (largoB * f), b), brocha, blendMode = BlendMode.Plus)
     }
 
     /**

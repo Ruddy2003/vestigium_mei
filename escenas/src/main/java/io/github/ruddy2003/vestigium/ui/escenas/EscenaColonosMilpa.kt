@@ -419,16 +419,23 @@ internal object MilpaColonos {
     fun DrawScope.cerca(v: VistaColonos, a0: Float, a1: Float) {
         val n = V3(-HACIA.x, 0f, -HACIA.y)
         for (a in listOf(a0, a1)) {
-            val q = w(a, 0f); val pie = s(q); val k = SitioColonos.k(q.x, q.y); val top = s(q, 1.0f)
+            val q = w(a, 0f); val pie = s(q); val k = SitioColonos.k(q.x, q.y); val top = s(q, altoDelPalo(a))
             val pinta = v.pintaCerca(n, pie)
             // Sauce seco, gris claro: un palo que no pesa delante del muro.
             drawLine(pinta(lerp(C.TABLA, C.CAL, 0.2f)), pie, top, (0.06f * k).coerceIn(0.6f, 2.6f), StrokeCap.Butt)
             drawLine(pinta(lerp(C.TABLA, C.CAL, 0.5f)), pie + Offset((-0.015f * k).coerceAtLeast(-0.8f), 0f), top + Offset((-0.015f * k).coerceAtLeast(-0.8f), 0f), (0.025f * k).coerceIn(0.3f, 1f))
+            // El primero, quebrado: la punta astillada, al sesgo.
+            if (a < PRIMERO) drawPath(poligono(top + Offset(-0.035f * k, 0f), top + Offset(0.035f * k, -0.05f * k), top + Offset(0.035f * k, 0.02f * k)), pinta(lerp(C.TABLA, C.CAL, 0.45f)))
             if (v.nieve > 0.2f) drawLine(pinta(C.NIEVE), top, top + Offset(0f, (0.04f * k).coerceAtLeast(0.6f)), (0.09f * k).coerceIn(0.6f, 5f))
         }
         val pinta = v.pintaCerca(n, s(w((a0 + a1) / 2f, 0f)))
-        for (alto in listOf(0.45f, 0.85f)) drawPath(PiezasColonos.alambre(s(w(a0, 0f), alto), s(w(a1, 0f), alto), 0.8f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.4f))
+        // Del palo quebrado, el alambre de arriba sale de su punta (y cuelga más).
+        for (alto in listOf(0.45f, 0.85f)) drawPath(PiezasColonos.alambre(s(w(a0, 0f), minOf(alto, altoDelPalo(a0) - 0.05f)), s(w(a1, 0f), minOf(alto, altoDelPalo(a1) - 0.05f)), 0.8f), pinta(C.NEGRA).copy(alpha = 0.6f), style = Stroke(0.4f))
     }
+
+    /** Hasta aquí (a lo largo de la cerca), el primer palo: el de la entrada, quebrado a 0.52 m, con la punta en el pie del muro. */
+    private const val PRIMERO = DESDE + 0.05f
+    private fun altoDelPalo(a: Float): Float = if (a < PRIMERO) 0.52f else 1.0f        // `revision_3_colonos.md`, punto 4
 
     /**
      * La entrada de la milpa, abajo a la derecha, por donde entra el carro: abierta, sin más que el primer palo de la cerca;
@@ -438,9 +445,9 @@ internal object MilpaColonos {
         if (Senal.ALAMBRE_EN_LA_PUERTA !in v.senales) return
         val q = w(DESDE, 0f); val k = SitioColonos.k(q.x, q.y); val pinta = v.pintaCerca(V3(-HACIA.x, 0f, -HACIA.y), s(q))
         val g = (0.05f * k).coerceIn(0.6f, 2.6f)
-        for (i in 0..1) { val c = s(q, 0.8f + 0.09f * i); drawOval(pinta(lerp(C.LAMINA, Color.White, 0.3f)), c + Offset(-g * 1.1f, -g * 0.35f), Size(g * 2.2f, g * 0.7f), style = Stroke(0.6f)) }
+        for (i in 0..1) { val c = s(q, 0.36f + 0.09f * i); drawOval(pinta(lerp(C.LAMINA, Color.White, 0.3f)), c + Offset(-g * 1.1f, -g * 0.35f), Size(g * 2.2f, g * 0.7f), style = Stroke(0.6f)) }
         // La punta suelta del alambre, que cuelga.
-        val c = s(q, 0.84f); drawLine(pinta(lerp(C.LAMINA, Color.White, 0.2f)), c + Offset(g * 1.1f, 0f), c + Offset(g * 1.6f, g * 2.4f), 0.5f)
+        val c = s(q, 0.4f); drawLine(pinta(lerp(C.LAMINA, Color.White, 0.2f)), c + Offset(g * 1.1f, 0f), c + Offset(g * 1.6f, g * 2.4f), 0.5f)
     }
 
     /**

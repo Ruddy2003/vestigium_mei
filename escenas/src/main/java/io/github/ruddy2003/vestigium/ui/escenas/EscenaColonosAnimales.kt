@@ -80,7 +80,7 @@ internal object AnimalesColonos {
         drawOval(Color.Black.copy(alpha = 0.32f), pie + Offset(-largo * 0.55f, -alto * 0.06f), Size(largo * 1.1f, alto * 0.14f))
         if (v.r.fuerza > 0.1f) {
             val corre = (-v.sol.dir.x * 1.2f).coerceIn(-1.5f, 1.5f) * alto
-            drawOval(lerp(v.r.color, C.SOMBRA, 0.3f).copy(alpha = 0.35f * v.r.fuerza), pie + Offset(-largo * 0.5f + minOf(0f, corre), -alto * 0.05f), Size(largo + kotlin.math.abs(corre), alto * 0.16f))
+            drawOval(lerp(v.r.color, C.SOMBRA, 0.3f + 0.35f * v.mediodia).copy(alpha = ((0.35f + 0.3f * v.mediodia) * v.r.fuerza).coerceAtMost(0.8f)), pie + Offset(-largo * 0.5f + minOf(0f, corre), -alto * 0.05f), Size(largo + kotlin.math.abs(corre), alto * 0.16f))
         }
     }
 

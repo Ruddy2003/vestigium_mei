@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Senal
 import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos.sobreElSoporte
@@ -73,7 +74,7 @@ internal object CasaColonos {
     // ---------------------------------------------------------------- El primer plano
 
     fun DrawScope.primerPlano(v: VistaColonos) {
-        if (!v.encierro) tierraPisada(v)
+        if (!v.encierro) pieDeLaPared(v)
         with(EscalonColonos) { sombras(v) }
         with(PuertaColonos) { pared(v); puerta(v); sombraDelAlero(v) }
         with(EscalonColonos) { ropaTendida(v) }
@@ -88,31 +89,38 @@ internal object CasaColonos {
     /**
      * La tierra pisada de delante de la puerta: las manchas anchas del barro seco, la vereda gastada que baja del escalón a
      * la plaza (la línea que lleva la mirada al centro), pocas piedras y casi todas a la orilla de la vereda, la tabla
-     * echada en el barro, la raya de goteras bajo el alero, matitas al pie de la pared y lo más cercano, más oscuro.
+     * echada en el barro y lo más cercano, más oscuro. Va con el suelo del pueblo, **antes de las sombras**
+     * (`revision_3_colonos.md`, punto 2): así la sombra larga de la mañana, la de la tarde y las de lo cercano le caen
+     * encima de una sola pasada, rotas por las piedras y la vereda, y no queda una vereda alumbrada dentro de la sombra.
      */
-    private fun DrawScope.tierraPisada(v: VistaColonos) {
+    fun DrawScope.tierraPisada(v: VistaColonos) {
         val az = SitioColonos.fijo("tierra pisada")
-        val arriba = v.luzDe(V3(0f, 1f, 0f)); val p = v.pincelEn(Offset(200f, 250f))
-        val tierra = lerp(lerp(C.TIERRA, C.LADRILLO, 0.2f), C.NEGRA, 0.06f)
-        // Las manchas del barro seco: pinceladas anchas y bajas, más grandes cuanto más cerca.
+        val arriba = v.luzDe(V3(0f, 1f, 0f)); val p = v.p
+        val tierra = lerp(lerp(C.TIERRA, C.LADRILLO, 0.2f + 0.25f * v.mediodia), C.NEGRA, 0.06f)
+        // Las manchas del barro seco: pinceladas anchas y bajas, más grandes cuanto más cerca, de borde blando.
         repeat(26) {
             val x = az.entre(30f, 350f); val y = az.entre(196f, 292f); val w = alSuelo(x, y); val kk = SitioColonos.k(w.x, w.y)
             val rx = az.entre(0.3f, 0.8f) * kk; val ry = rx * az.entre(0.14f, 0.24f); val claro = az.real() < 0.45f
-            val c = lerp(tierra, if (claro) C.CAL else C.NEGRA, if (claro) 0.16f else 0.24f)
-            drawOval(p.por(c, arriba, 0f).copy(alpha = az.entre(0.16f, 0.3f)), Offset(x - rx, y - ry), Size(rx * 2f, ry * 2f))
+            val c = p.por(lerp(tierra, if (claro) C.CAL else C.NEGRA, if (claro) 0.16f else 0.24f), arriba, 0f); val a = az.entre(0.2f, 0.36f)
+            withTransform({ scale(1f, ry / rx, Offset(x, y)) }) { drawCircle(Brush.radialGradient(0f to c.copy(alpha = a), 0.6f to c.copy(alpha = a * 0.8f), 1f to c.copy(alpha = 0f), center = Offset(x, y), radius = rx), rx, Offset(x, y)) }
         }
         vereda(v, arriba, tierra)
         // Pocas piedras: la mayoría a la orilla de la vereda, donde las echa el pie; alguna suelta.
         repeat(20) { i ->
             val (x, y) = if (i < 9) { val t = az.entre(0.25f, 1f); val q = lerpO(VEREDA[0], VEREDA[1], t); val lado = if (az.real() < 0.5f) -1f else 1f; Pair(q.x + lado * az.entre(16f, 30f) * (1.4f - 0.5f * t), q.y + az.entre(-4f, 4f)) } else Pair(az.entre(40f, 340f), az.entre(206f, 288f))
             val w = alSuelo(x, y); val kk = SitioColonos.k(w.x, w.y); val r = az.entre(0.015f, 0.05f) * kk * (if (i % 7 == 0) 1.6f else 1f)
-            val q = v.pincelEn(Offset(x, y))
+            val q = v.p
             drawOval(Color.Black.copy(alpha = 0.22f), Offset(x - r, y - r * 0.15f), Size(r * 2.2f, r * 0.75f))
             drawOval(q.por(lerp(C.PIEDRA, C.TIERRA, az.entre(0f, 0.5f)), -0.3f, 0f), Offset(x - r, y - r * 0.7f), Size(r * 2f, r * 0.95f))
             drawOval(q.por(lerp(C.PIEDRA, C.CAL, 0.15f), 0.4f + 0.5f * arriba, 0f), Offset(x - r * 0.75f, y - r * 0.72f), Size(r * 1.3f, r * 0.5f))
         }
         // Lo más cercano, más oscuro: el suelo a los pies de quien mira, fuera de la luz.
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, p.por(lerp(tierra, C.NEGRA, 0.6f), -0.4f, 0f).copy(alpha = 0.5f)), startY = 224f, endY = ALTO), Offset(0f, 224f), Size(ANCHO, ALTO - 224f))
+    }
+
+    /** Al pie de la pared, después de las sombras (lo tapa la pared si se pinta antes): la raya de goteras y las matitas. */
+    private fun DrawScope.pieDeLaPared(v: VistaColonos) {
+        val az = SitioColonos.fijo("pie de la pared")
         // La raya de goteras: hoyitos bajo el borde del alero.
         val pinta = v.pintaCerca(V3(0f, 1f, 0f), q(0.6f, 0f, VUELO))
         for (i in 0 until 26) { val t = -0.4f + i * 0.075f; if (t > ESQUINA + 0.05f) break; val c = q(t, 0f, VUELO + 0.03f); val r = 0.03f * k(t, VUELO); drawOval(pinta(lerp(C.TIERRA, C.NEGRA, 0.45f)), c + Offset(-r, -r * 0.3f), Size(r * 2f, r * 0.7f)) }
@@ -128,30 +136,19 @@ internal object CasaColonos {
     private val VEREDA = listOf(Offset(104f, 262f), Offset(170f, 236f))
 
     /**
-     * La vereda gastada del escalón a la plaza: la tierra más clara y lisa por pisada, con su orilla algo más oscura, las
-     * huellas hundidas y, cerca del escalón, la tabla echada en el barro para no meter el lodo en la casa.
+     * La vereda gastada del escalón a la plaza: la tierra más clara y lisa por pisada, sin orilla, las huellas hundidas y, cerca del escalón, la tabla echada en el barro para no meter el lodo en la casa.
      */
     private fun DrawScope.vereda(v: VistaColonos, arriba: Float, tierra: Color) {
-        val p = v.pincelEn(Offset(150f, 248f)); val az = SitioColonos.fijo("vereda")
+        val p = v.p; val az = SitioColonos.fijo("vereda")
         val eje = listOf(mundo(0.42f, 0.66f), Offset(2.4f, 1.6f), Offset(3.5f, 2.2f))
-        fun borde(ancho: Float): Path {
-            val izq = ArrayList<Offset>(); val der = ArrayList<Offset>()
-            for (i in eje.indices) {
-                val a = eje[maxOf(0, i - 1)]; val b = eje[minOf(eje.size - 1, i + 1)]; val d = b - a; val l = d.getDistance().coerceAtLeast(0.01f)
-                val nrm = Offset(-d.y / l, d.x / l) * (ancho * (1.15f - 0.25f * i / (eje.size - 1)) / 2f)
-                izq += SitioColonos.s(eje[i].x + nrm.x, eje[i].y + nrm.y); der += SitioColonos.s(eje[i].x - nrm.x, eje[i].y - nrm.y)
-            }
-            return Path().apply {
-                moveTo(izq[0].x, izq[0].y)
-                for (i in 1 until izq.size) { val a = izq[i - 1]; val b = izq[i]; cubicTo(lerpO(a, b, 0.4f).x, lerpO(a, b, 0.4f).y, lerpO(a, b, 0.6f).x, lerpO(a, b, 0.6f).y, b.x, b.y) }
-                val r = der.reversed(); lineTo(r[0].x, r[0].y)
-                for (i in 1 until r.size) { val a = r[i - 1]; val b = r[i]; cubicTo(lerpO(a, b, 0.4f).x, lerpO(a, b, 0.4f).y, lerpO(a, b, 0.6f).x, lerpO(a, b, 0.6f).y, b.x, b.y) }
-                close()
-            }
+        // La tierra gastada, más clara y lisa: manchas blandas que se pisan a lo largo del eje (sin orilla de regla).
+        val clara = p.por(lerp(tierra, C.CAL, 0.26f), arriba + 0.25f, 0f)
+        for (i in 0 until 22) {
+            val t = (i + 0.5f) / 22f; val w = if (t < 0.5f) lerpO(eje[0], eje[1], t * 2f) else lerpO(eje[1], eje[2], t * 2f - 1f)
+            val q = SitioColonos.s(w.x, w.y) + Offset(az.entre(-1.5f, 1.5f), 0f); val kk = SitioColonos.k(w.x, w.y)
+            val rx = 0.62f * kk * (1.15f - 0.25f * t) * az.entre(0.85f, 1.1f); val ry = rx * 0.3f
+            withTransform({ scale(1f, ry / rx, q) }) { drawCircle(Brush.radialGradient(0f to clara.copy(alpha = 0.3f), 0.55f to clara.copy(alpha = 0.2f), 1f to clara.copy(alpha = 0f), center = q, radius = rx), rx, q) }
         }
-        drawPath(borde(1.25f), p.por(lerp(tierra, C.NEGRA, 0.2f), arriba, 0f).copy(alpha = 0.28f))
-        drawPath(borde(0.95f), p.por(lerp(tierra, C.CAL, 0.22f), arriba + 0.2f, 0f).copy(alpha = 0.5f))
-        drawPath(borde(0.5f), p.por(lerp(tierra, C.CAL, 0.3f), arriba + 0.3f, 0f).copy(alpha = 0.3f))
         // Las huellas: hoyitos alargados, por pares, a lo largo de la vereda.
         for (i in 0 until 9) {
             val t = (i + 0.5f) / 9f; val w = if (t < 0.5f) lerpO(eje[0], eje[1], t * 2f) else lerpO(eje[1], eje[2], t * 2f - 1f)
@@ -163,7 +160,7 @@ internal object CasaColonos {
         if (v.nieve < 0.6f) {
             val a = mundo(0.05f, 0.72f); val b = mundo(0.85f, 0.86f); val d = (b - a).let { it / it.getDistance() }; val n = Offset(-d.y, d.x) * 0.13f
             val tabla = listOf(SitioColonos.s(a.x + n.x, a.y + n.y), SitioColonos.s(b.x + n.x, b.y + n.y), SitioColonos.s(b.x - n.x, b.y - n.y), SitioColonos.s(a.x - n.x, a.y - n.y))
-            val pinta = v.pintaCerca(V3(0f, 1f, 0f), lerpO(tabla[0], tabla[2], 0.5f))
+            val luz = v.luzDe(V3(0f, 1f, 0f)); val pinta = { c: Color -> p.por(c, luz, 0f) }
             drawPath(poligono(tabla.map { it + Offset(0f, 1.6f) }), Color.Black.copy(alpha = 0.28f))
             drawPath(poligono(tabla), pinta(lerp(C.TABLA, C.TIERRA, 0.3f)))
             drawLine(pinta(lerp(C.TABLA, C.PINO, 0.3f)), tabla[0], tabla[1], 0.8f)

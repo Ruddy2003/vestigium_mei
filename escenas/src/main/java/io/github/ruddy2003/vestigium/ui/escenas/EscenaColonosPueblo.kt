@@ -139,7 +139,7 @@ internal object PuebloColonos {
     private fun tierra(v: VistaColonos): Color {
         val mes = v.m.ficha.dia.substring(5, 7).toInt()
         // Roja, contra el llano verde amarillo (en invierno, gris de helada).
-        val base = if (mes in listOf(12, 1, 2)) lerp(C.TIERRA, C.PIEDRA, 0.25f) else lerp(C.TIERRA, C.LADRILLO, 0.2f)
+        val base = if (mes in listOf(12, 1, 2)) lerp(C.TIERRA, C.PIEDRA, 0.25f) else lerp(C.TIERRA, C.LADRILLO, 0.2f + 0.2f * v.mediodia)
         return when (v.clima) {
             Clima.LLUVIA, Clima.TORMENTA -> lerp(lerp(base, C.BARRO, 0.55f), C.NEGRA, 0.2f)
             Clima.POLVO -> lerp(base, C.ESPIGA, 0.2f)
@@ -157,6 +157,8 @@ internal object PuebloColonos {
         val forma = sueloDentro()
         val arriba = v.luzDe(V3(0f, 1f, 0f)); val c = tierra(v)
         drawPath(forma, Brush.verticalGradient(listOf(v.p.por(c, arriba, 0.14f), v.p.por(c, arriba, 0.05f), v.p.por(lerp(c, C.NEGRA, 0.08f), arriba, 0f)), startY = 135f, endY = ALTO))
+        // A mediodía, la tierra al sol se enciende roja (no se lava): un velo que tiñe, antes del claro de la plaza.
+        if (v.mediodia > 0.02f && v.nieve < 0.3f) drawPath(forma, Color(0xFFE89A6E).copy(alpha = 0.42f * v.mediodia), blendMode = androidx.compose.ui.graphics.BlendMode.Multiply)
         clipPath(forma) {
             plazaGastada(v, c, arriba)
             if (v.nieve < 0.7f) with(TierraColonos) { materia(v, c, arriba) }
@@ -204,7 +206,7 @@ internal object PuebloColonos {
         val dia = ((0.35f + 0.65f * v.r.fuerza) * (1f - v.noche)).coerceIn(0f, 1f)
         if (dia > 0.05f && v.nieve < 0.5f) {
             val luz = v.p.por(lerp(c, C.CAL, 0.5f), arriba, 0.12f)
-            for (i in 0 until 4) { val r = 1.6f - 0.3f * i; drawPath(ovalo(f.x + 0.7f, f.z + 0.5f, 3.4f * r, 2.3f * r, az), luz.copy(alpha = 0.18f * dia)) }
+            for (i in 0 until 4) { val r = 1.6f - 0.3f * i; drawPath(ovalo(f.x + 0.7f, f.z + 0.5f, 3.4f * r, 2.3f * r, az), luz.copy(alpha = (0.18f + 0.06f * v.mediodia) * dia)) }
         }
         // La ceniza de la fogata, que el viento esparce.
         drawPath(ovalo(SitioColonos.FOGATA.x, SitioColonos.FOGATA.z, 1.6f, 1.2f, az), v.p.por(lerp(C.PIEDRA, C.NEGRA, 0.4f), arriba, 0.05f).copy(alpha = 0.3f))
@@ -296,7 +298,8 @@ internal object PuebloColonos {
             // La sombra del alero: una franja bajo el borde de arriba, si a la cara le da el sol.
             if (v.luzDe(n) > 0f && v.r.fuerza > 0.1f) {
                 val franja = (0.12f + 0.25f * (v.l.solAltura).coerceIn(0f, 1f))
-                drawPath(poligono(cuatro[0], cuatro[1], lerpO(cuatro[1], cuatro[2], franja), lerpO(cuatro[0], cuatro[3], franja)), lerp(v.r.color, C.SOMBRA, 0.4f).copy(alpha = 0.35f * v.r.fuerza))
+                // A mediodía, honda: el sol de arriba la hace corta y oscura.
+                drawPath(poligono(cuatro[0], cuatro[1], lerpO(cuatro[1], cuatro[2], franja), lerpO(cuatro[0], cuatro[3], franja)), lerp(v.r.color, C.SOMBRA, 0.4f + 0.3f * v.mediodia).copy(alpha = ((0.35f + 0.3f * v.mediodia) * v.r.fuerza).coerceAtMost(0.75f)))
             }
         }
         puertaYVentana(v, c)
