@@ -53,6 +53,7 @@ internal object PatioArcontes {
             playa(v)
             suelo(v)
         }
+        if (v.noche > 0.05f) drawPath(tierra, ColorArcontes.CIELO_ANTIGUO.a(0.3f * v.noche))           // de noche la tierra se hunde; la sal y lo claro, no
         when (EscenaArcontes.nivel(v.m)) {
             Nivel.CRECIDA -> crecida(v)
             Nivel.SEQUIA -> sequia(v)
@@ -150,31 +151,44 @@ internal object PatioArcontes {
 
     // ---------------------------------------------------------------- El muelle
 
+    /**
+     * Las losas del muelle: bloques de basalto escuadrados a golpe, puestos en fila desde la orilla hacia el agua, cada uno
+     * con su cara de arriba (la cuatro esquinas, de lejos a cerca) y lo que asoma su canto sobre el agua.
+     */
     private val PIEDRAS_MUELLE = listOf(
-        listOf(Offset(236f, 259f), Offset(286f, 253f), Offset(305f, 262f), Offset(298f, 276f), Offset(252f, 280f), Offset(238f, 272f)),
-        listOf(Offset(296f, 283f), Offset(330f, 272f), Offset(370f, 275f), Offset(382f, 288f), Offset(300f, 288f)),
-        listOf(Offset(318f, 250f), Offset(356f, 245f), Offset(382f, 250f), Offset(382f, 266f), Offset(344f, 270f), Offset(322f, 262f)),
-        listOf(Offset(228f, 281f), Offset(258f, 283f), Offset(262f, 288f), Offset(226f, 288f)),
+        listOf(Offset(318f, 249f), Offset(352f, 246.5f), Offset(372f, 252f), Offset(334f, 255.5f)) to 4f,
+        listOf(Offset(276f, 253f), Offset(320f, 250.5f), Offset(340f, 258f), Offset(290f, 262f)) to 5f,
+        listOf(Offset(240f, 258f), Offset(282f, 254.5f), Offset(300f, 266f), Offset(250f, 271f)) to 6f,
+        listOf(Offset(232f, 272f), Offset(296f, 268f), Offset(318f, 286f), Offset(236f, 290f)) to 7f,
+        listOf(Offset(330f, 271f), Offset(372f, 268f), Offset(388f, 282f), Offset(338f, 288f)) to 6f,
     )
     val NORAY = Offset(271f, 262f)
 
-    /** Las piedras planas del muelle, negras y mojadas (o secas en la sequía), con su noray, su argolla y la maroma. */
+    /** Las losas planas del muelle, negras y mojadas (o secas en la sequía), con su noray, su argolla y la maroma. */
     fun DrawScope.muelle(v: VistaArcontes) {
         val seca = EscenaArcontes.nivel(v.m) == Nivel.SEQUIA
-        for (pts in PIEDRAS_MUELLE) {
-            val q = pts.minByOrNull { it.y }!!
-            val p = v.pincel(q.x, q.y + 10f)
-            val forma = suave(pts, cerrar = true, tension = 0.35f)
-            val piedra = if (seca) lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.15f) else ColorArcontes.BASALTO_MOJADO
-            val canto = Path().apply { addPath(forma); translate(Offset(0f, 4f)) }
-            drawPath(canto, p.sombra(piedra))
-            drawPath(forma, Brush.verticalGradient(0f to p.arriba(piedra), 1f to p.frente(piedra), startY = q.y, endY = q.y + 26f))
-            if (!seca) drawPath(forma, Brush.linearGradient(listOf(v.l.medio.a(0.28f), Color.Transparent, v.l.alto.a(0.2f)), q, q + Offset(40f, 22f)))
-            drawPath(forma, p.luz(piedra).a(0.6f), style = Stroke(0.7f))
-            if (!seca) drawPath(canto, v.l.tono(Color.White).a(0.3f * (1f - 0.6f * v.noche)), style = Stroke(0.6f))
-        }
+        val piedra = if (seca) lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.15f) else ColorArcontes.BASALTO_MOJADO
+        for ((pts, canto) in PIEDRAS_MUELLE) losa(v, pts, canto, piedra, seca)
         noray(v)
     }
+
+    /** Una losa: la cara de arriba, que copia un poco el cielo si está mojada; el canto de frente, oscuro; la espuma al pie. */
+    private fun DrawScope.losa(v: VistaArcontes, pts: List<Offset>, canto: Float, piedra: Color, seca: Boolean) {
+        val (a, b, c, d) = pts
+        val p = v.pincel((a.x + c.x) / 2f, d.y)
+        val abajo = Offset(0f, canto)
+        drawPath(cerrado(listOf(d, c, c + abajo, d + abajo)), Brush.verticalGradient(0f to p.frente(piedra), 1f to p.sombra(piedra), startY = d.y, endY = d.y + canto))
+        drawPath(cerrado(listOf(c, b, b + abajo * 0.7f, c + abajo)), p.lado(piedra))
+        val cara = suave(pts, cerrar = true, tension = 0.12f)
+        drawPath(cara, Brush.linearGradient(listOf(p.arriba(lerp(piedra, ColorArcontes.PLOMO, 0.2f)), p.arriba(piedra)), a, c))
+        if (!seca) drawPath(cara, Brush.linearGradient(listOf(v.l.medio.a(0.32f), Color.Transparent, v.l.alto.a(0.22f)), a, c))
+        drawLine(p.luz(piedra).a(0.7f), d, c, 0.8f, StrokeCap.Round)                          // la arista de delante, gastada
+        val az = Azar((a.x * 7f).toLong())
+        repeat(4) { val q = lerpOffset(a, c, az.entre(0.2f, 0.8f)) + Offset(az.entre(-8f, 8f), 0f); drawLine(p.sombra(piedra).a(0.6f), q, q + Offset(az.entre(-3f, 3f), az.entre(1f, 3f)), 0.5f) }
+        if (!seca) drawLine(v.l.tono(Color.White).a(0.45f * (1f - 0.6f * v.noche)), d + abajo + Offset(1f, 0.3f), c + abajo + Offset(-1f, 0.3f), 0.9f, StrokeCap.Round)
+    }
+
+    private fun lerpOffset(a: Offset, b: Offset, k: Float) = Offset(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)
 
     /** El noray de piedra con su argolla de hierro y la maroma que baja al agua. */
     private fun DrawScope.noray(v: VistaArcontes) {
@@ -212,13 +226,17 @@ internal object PatioArcontes {
     /** El montón de sal blanca detrás de los sacos: la sal contra la piedra negra; la cara del sol, blanca; la otra, violeta. */
     private fun DrawScope.monton(v: VistaArcontes) {
         val p = v.pincel(206f, 228f)
-        val cima = Offset(206f, 203f)
-        val izq = cerrado(listOf(Offset(183f, 231f), cima, Offset(207f, 233f))); val der = cerrado(listOf(cima, Offset(229f, 229f), Offset(207f, 233f)))
-        drawPath(izq, p.lado(ColorArcontes.SAL, alReves = true))
-        drawPath(der, p.lado(ColorArcontes.SAL))
+        val forma = suave(listOf(Offset(182f, 232f), Offset(188f, 224f), Offset(196f, 212f), Offset(203f, 206f), Offset(209f, 205.5f), Offset(216f, 210f),
+            Offset(224f, 220f), Offset(230f, 230f), Offset(206f, 234.5f)), cerrar = true, tension = 0.45f)
+        drawPath(forma, Brush.horizontalGradient(0f to p.lado(ColorArcontes.SAL, alReves = true), 0.42f to p.luz(ColorArcontes.SAL), 0.6f to p.medio(ColorArcontes.SAL),
+            1f to p.lado(ColorArcontes.SAL), startX = 182f, endX = 230f))
         val az = Azar(667L)
-        repeat(26) { val q = Offset(az.entre(188f, 226f), az.entre(210f, 231f)); if (kotlin.math.abs(q.x - 206f) < (q.y - 203f) * 0.85f) drawCircle(p.medio(ColorArcontes.SAL).a(0.6f), 0.5f, q) }
-        if (v.noche > 0.4f) drawPath(cerrado(listOf(Offset(183f, 231f), cima, Offset(229f, 229f))), ColorArcontes.LUNA.a(0.2f * v.frio))
+        clipPath(forma) {
+            repeat(30) { val q = Offset(az.entre(184f, 228f), az.entre(207f, 233f)); drawCircle(p.medio(ColorArcontes.SAL).a(0.5f), az.entre(0.35f, 0.7f), q) }
+            // La huella de lo que se ha sacado hoy: un mordisco en sombra.
+            mancha(Offset(219f, 224f), 5f, 3.2f, p.sombra(ColorArcontes.SAL), 0.55f)
+        }
+        if (v.noche > 0.4f) drawPath(forma, ColorArcontes.LUNA.a(0.2f * v.frio))
     }
 
     /** Un saco de sal gris, abultado y atado. */
@@ -272,20 +290,40 @@ internal object PatioArcontes {
     private fun DrawScope.tina(v: VistaArcontes, t: FloatArray, tapada: Boolean) {
         val c = Offset(t[0], t[1]); val rx = t[2]; val ry = t[3]
         val p = v.pincel(c.x, c.y)
-        drawOval(p.frente(ColorArcontes.BASALTO), Offset(c.x - rx, c.y - ry + 3f), Size(2f * rx, 2f * ry))
-        drawOval(p.arriba(lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.25f)), Offset(c.x - rx, c.y - ry), Size(2f * rx, 2f * ry))
+        val az = Azar(c.x.toLong() * 31L)
+        // El brocal: piedras de basalto puestas en anillo, desiguales; hundido en la tierra húmeda (un cerco oscuro alrededor).
+        mancha(c + Offset(0f, ry * 0.25f), rx * 1.12f, ry * 1.25f, p.sombra(lerp(ColorArcontes.TIERRA, ColorArcontes.BARRO, 0.5f)), 0.55f)
+        val brocal = suave((0 until 14).map { i -> val a = i * 6.2832f / 14f; val r = az.entre(0.95f, 1.04f); Offset(c.x + kotlin.math.cos(a) * rx * r, c.y + kotlin.math.sin(a) * ry * r) }, cerrar = true, tension = 0.3f)
+        drawPath(brocal, Brush.verticalGradient(0f to p.arriba(lerp(ColorArcontes.BASALTO, ColorArcontes.CALIZA, 0.2f)), 1f to p.frente(ColorArcontes.BASALTO), startY = c.y - ry, endY = c.y + ry))
+        for (i in 0 until 14) {                                                         // las juntas de las piedras
+            val a = i * 6.2832f / 14f + az.entre(-0.1f, 0.1f)
+            drawLine(p.sombra(ColorArcontes.BASALTO).a(0.8f), Offset(c.x + kotlin.math.cos(a) * rx * 0.8f, c.y + kotlin.math.sin(a) * ry * 0.74f), Offset(c.x + kotlin.math.cos(a) * rx, c.y + kotlin.math.sin(a) * ry), 0.5f)
+        }
         val boca = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c.x - rx * 0.8f, c.y - ry * 0.72f, c.x + rx * 0.8f, c.y + ry * 0.72f)) }
         if (tapada) {
             drawPath(boca, p.arriba(lerp(ColorArcontes.CANA, ColorArcontes.TIERRA, 0.4f)))
             clipPath(boca) { for (i in -6..6) drawLine(p.sombra(ColorArcontes.CANA).a(0.5f), Offset(c.x + i * rx * 0.14f, c.y - ry), Offset(c.x + i * rx * 0.14f + 2f, c.y + ry), 0.5f) }
         } else {
             val l = v.l
-            drawPath(boca, Brush.verticalGradient(0f to lerp(l.alto, ColorArcontes.LAGO_HONDO, 0.35f), 1f to lerp(l.medio, l.tono(ColorArcontes.SAL), 0.25f), startY = c.y - ry, endY = c.y + ry))
-            clipPath(boca) { mancha(c + Offset(rx * 0.2f, ry * 0.1f), rx * 0.5f, ry * 0.25f, lerp(l.bajo, Color.White, 0.5f), 0.45f * (1f - 0.5f * v.noche)) }
-            drawPath(boca, p.sombra(ColorArcontes.BASALTO).a(0.7f), style = Stroke(0.9f))
+            // La salmuera: turbia, verdosa y oscura; arriba, el borde interior en sombra; el cielo solo en una franja.
+            val salmuera = lerp(ColorArcontes.LAGO_HONDO, ColorArcontes.BARRO, 0.25f)
+            drawPath(boca, Brush.verticalGradient(0f to l.tono(lerp(salmuera, Color.Black, 0.35f)), 0.45f to l.tono(salmuera), 1f to lerp(l.tono(salmuera), l.medio, 0.4f), startY = c.y - ry, endY = c.y + ry))
+            clipPath(boca) {
+                mancha(c + Offset(rx * 0.15f, ry * 0.3f), rx * 0.55f, ry * 0.16f, lerp(l.bajo, Color.White, 0.35f), 0.38f * (1f - 0.5f * v.noche))
+                // La costra de sal que flota pegada al borde.
+                repeat(7) {
+                    val a = az.entre(0.3f, 2.8f); val q = Offset(c.x + kotlin.math.cos(a) * rx * 0.66f, c.y + kotlin.math.sin(a) * ry * 0.55f)
+                    mancha(q, rx * az.entre(0.08f, 0.18f), ry * 0.1f, p.luz(ColorArcontes.SAL), 0.6f)
+                }
+            }
         }
-        val az = Azar(c.x.toLong() * 31L)
-        repeat(16) { val a = az.entre(0f, 6.28f); val q = Offset(c.x + kotlin.math.cos(a) * rx * 0.9f, c.y + kotlin.math.sin(a) * ry * 0.86f); drawCircle(p.luz(ColorArcontes.SAL).a(0.85f), az.entre(0.6f, 1.6f), q) }
+        // La sal seca en el brocal: costras que siguen la piedra, no bolitas.
+        repeat(6) {
+            val a = az.entre(0f, 6.28f); val largo = az.entre(0.25f, 0.6f)
+            val arco = (0..4).map { j -> val b = a + largo * j / 4f; Offset(c.x + kotlin.math.cos(b) * rx * 0.88f, c.y + kotlin.math.sin(b) * ry * 0.85f) }
+            drawPath(suave(arco), p.luz(ColorArcontes.SAL).a(0.7f), style = Stroke(az.entre(0.8f, 1.6f), cap = StrokeCap.Round))
+        }
+        if (v.noche > 0.4f) drawPath(brocal, ColorArcontes.LUNA.a(0.1f * v.frio))
     }
 
     /** La piedra de moler: dos discos de basalto. */

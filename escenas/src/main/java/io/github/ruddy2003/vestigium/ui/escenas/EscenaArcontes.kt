@@ -392,7 +392,8 @@ internal object EscenaArcontes : EscenaVida {
         "hermon_28" to Senal.HERMON_BLANCO, "nieve_hermon_32" to Senal.HERMON_BLANCO, "incendio_29" to Senal.HUMO,
         "luz_monte_29" to Senal.LUZ_DEL_MONTE, "cielos_30" to Senal.ESTRELLA_QUE_CAE, "cruz_30" to Senal.OSCURIDAD,
         "muerte_juan_29" to Senal.PANO_DE_LUTO, "muere_shifra_31" to Senal.PANO_DE_LUTO, "panes_29" to Senal.ORILLA_VACIA,
-        "barca_nueva_30" to Senal.BARCA_DE_CEDRO, "cueva_31" to Senal.PUNTO_DE_LA_CUEVA, "natan_cueva_32" to Senal.PUNTO_DE_LA_CUEVA,
+        "barca_nueva_30" to Senal.BARCA_DE_CEDRO, "cueva_31" to Senal.PUNTO_DE_LA_CUEVA, "guardia_31" to Senal.PUNTO_DE_LA_CUEVA,
+        "natan_cueva_32" to Senal.PUNTO_DE_LA_CUEVA,
         "sharav_28" to Senal.CIELO_DE_POLVO,
         "orilla_30" to Senal.FIGURA, "pescadores_28" to Senal.FIGURA, "agua_29" to Senal.FIGURA, "sembrador_29" to Senal.FIGURA,
         "lo_ve_28" to Senal.FIGURA, "panes_29" to Senal.FIGURA, "magadan_29" to Senal.FIGURA, "bautismo_28" to Senal.FIGURA, "tempestad_29" to Senal.FIGURA,
@@ -449,7 +450,8 @@ internal object EscenaArcontes : EscenaVida {
     fun luces(m: Momento): Luces {
         val base = m.luces()
         val (lx, la) = posicionLuna(m)
-        var l = base.con(lunaX = lx, lunaAltura = la)
+        val dia = (0.86f - base.solX) / 0.52f
+        var l = base.con(solX = SOL_X0 - SOL_PASO * dia, lunaX = lx, lunaAltura = la)
         if (humo(m)) {
             val k = 0.75f
             l = l.con(alto = lerp(l.alto, Color(0xFF6E5A4E), 0.6f * k), medio = lerp(l.medio, Color(0xFF9A6A4C), 0.6f * k), bajo = lerp(l.bajo, Color(0xFFC07A4E), 0.5f * k),
@@ -465,9 +467,17 @@ internal object EscenaArcontes : EscenaVida {
         return l
     }
 
+    /**
+     * El camino del sol en el lienzo **[Diseño propio]**: sale por la derecha, sobre los montes de la otra orilla, y por la
+     * tarde cruza más que en los demás cuadros, para meterse detrás de la meseta del Arbel hacia las 18:10 (es lo que hace la
+     * sombra del Arbel sobre el pueblo).
+     */
+    const val SOL_X0 = 0.84f
+    const val SOL_PASO = 0.62f
+
     fun Luces.con(
         alto: Color = this.alto, medio: Color = this.medio, bajo: Color = this.bajo, ambiente: Color = this.ambiente, bruma: Color = this.bruma,
-        brumaFuerza: Float = this.brumaFuerza, solColor: Color = this.solColor, solFuerza: Float = this.solFuerza, lunaX: Float = this.lunaX,
+        brumaFuerza: Float = this.brumaFuerza, solX: Float = this.solX, solColor: Color = this.solColor, solFuerza: Float = this.solFuerza, lunaX: Float = this.lunaX,
         lunaAltura: Float = this.lunaAltura, estrellas: Float = this.estrellas, noche: Float = this.noche,
     ) = Luces(alto, medio, bajo, ambiente, bruma, brumaFuerza, solX, solAltura, solColor, solFuerza, lunaX, lunaAltura, estrellas, noche, nublado, eclipse)
 

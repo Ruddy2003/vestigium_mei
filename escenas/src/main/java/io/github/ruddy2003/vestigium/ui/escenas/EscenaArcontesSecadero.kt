@@ -212,36 +212,38 @@ internal object SecaderoArcontes {
     // ---------------------------------------------------------------- La red
 
     /**
-     * La red de lino tendida entre los dos palos: la relinga de arriba con sus corchos, que se comba; el borde de abajo con
-     * sus plomos; la malla en rombos, que deja ver el Arbel; unos pliegues; un remiendo y un roto.
+     * La red de lino colgada a secar entre los dos palos de la izquierda: la relinga de arriba con sus corchos, que se comba;
+     * el borde de abajo en festones, con sus plomos; la malla en rombos, que deja ver la ladera del Arbel (la pared y sus
+     * cuevas quedan libres); unos pliegues; un remiendo y un roto. Enmarca el cuadro por la izquierda.
      */
     fun DrawScope.red(v: VistaArcontes) {
-        val p = v.pincel(150f, 230f); val lejos = 0f
+        val p = v.pincel(40f, 230f); val lejos = 0f
         val p1 = SitioArcontes.PALO_RED_1; val p2 = SitioArcontes.PALO_RED_2
         val madera = lerp(ColorArcontes.TIERRA, ColorArcontes.CEDRO, 0.25f)
-        drawLine(p.lado(madera, lejos, alReves = true), p2, SitioArcontes.PIE_RED_2, 2f, StrokeCap.Round)
-        val arriba = listOf(p1 + Offset(0f, 4f), Offset(112f, 40f), Offset(160f, 54f), Offset(200f, 58f), p2 + Offset(0f, 5f))
-        val abajo = listOf(Offset(223f, 94f), Offset(196f, 98f), Offset(160f, 102f), Offset(118f, 90f), Offset(73f, 78f))
+        drawLine(p.lado(madera, lejos, alReves = true), p2, SitioArcontes.PIE_RED_2, 2.6f, StrokeCap.Round)
+        val arriba = listOf(p2 + Offset(0f, 4f), Offset(20f, 34f), Offset(38f, 38.5f), Offset(56f, 33f), p1 + Offset(0f, 4f))
+        val abajo = listOf(Offset(71f, 112f), Offset(62f, 121f), Offset(52f, 116f), Offset(40f, 127f), Offset(28f, 119f), Offset(16f, 126f), Offset(4f, 117f))
         val forma = Path().apply { moveTo(arriba[0].x, arriba[0].y); porPuntos(arriba); lineTo(abajo[0].x, abajo[0].y); porPuntos(abajo); close() }
         val hilo = lerp(p.medio(ColorArcontes.LINO), ColorArcontes.LUNA, 0.4f * v.noche * v.frio)
-        val roto = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(150f, 74f), 6f)) }
+        val roto = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(22f, 86f), 5f)) }
         clipPath(forma) {
             clipPath(roto, androidx.compose.ui.graphics.ClipOp.Difference) {
-                var x = -100f
-                while (x < 260f) {
-                    val paso = 4.4f - 1.1f * ((x - 70f) / 155f).coerceIn(0f, 1f)
-                    drawLine(hilo.a(0.5f), Offset(x, 10f), Offset(x + 110f, 120f), 0.45f)
-                    drawLine(hilo.a(0.5f), Offset(x + 110f, 10f), Offset(x, 120f), 0.45f)
-                    x += paso
+                var x = -130f
+                while (x < 90f) {
+                    drawLine(hilo.a(0.5f), Offset(x, 20f), Offset(x + 120f, 140f), 0.45f)
+                    drawLine(hilo.a(0.5f), Offset(x + 120f, 20f), Offset(x, 140f), 0.45f)
+                    x += 3.6f
                 }
             }
-            for (q in listOf(96f, 132f, 176f, 208f)) drawLine(lerp(hilo, p.sombra(ColorArcontes.LINO), 0.5f).a(0.22f), Offset(q, 20f), Offset(q + 6f, 110f), 3.5f)
-            drawCircle(hilo.a(0.35f), 4f, Offset(186f, 82f), style = Stroke(1.6f))     // el remiendo
+            // Los pliegues: donde la red se junta, más hilo y más oscuro; entre medias, el lino al sol.
+            for (q in listOf(9f, 29f, 47f, 63f)) drawLine(lerp(hilo, p.sombra(ColorArcontes.LINO), 0.5f).a(0.3f), Offset(q, 34f), Offset(q - 2f, 126f), 3.2f)
+            for (q in listOf(19f, 38f, 55f)) drawLine(p.luz(ColorArcontes.LINO).a(0.12f), Offset(q, 36f), Offset(q + 1f, 124f), 4f)
+            drawCircle(hilo.a(0.4f), 3.4f, Offset(52f, 70f), style = Stroke(1.5f))     // el remiendo
         }
-        drawPath(suave(arriba), p.medio(lerp(ColorArcontes.LINO, ColorArcontes.TIERRA, 0.3f)), style = Stroke(1f))
-        drawPath(suave(abajo), p.medio(lerp(ColorArcontes.LINO, ColorArcontes.TIERRA, 0.4f)).a(0.8f), style = Stroke(0.7f))
-        for (i in 1..17) { val q = puntoEn(arriba, i / 18f); drawOval(p.luz(ColorArcontes.CEDRO), Offset(q.x - 1.4f, q.y - 0.9f), Size(2.8f, 1.8f)) }
-        for (i in 1..22) { val q = puntoEn(abajo, i / 23f); drawCircle(p.medio(ColorArcontes.PLOMO), 0.8f, q) }
+        drawPath(suave(arriba), p.medio(lerp(ColorArcontes.LINO, ColorArcontes.TIERRA, 0.3f)), style = Stroke(1.1f))
+        drawPath(suave(abajo), p.medio(lerp(ColorArcontes.LINO, ColorArcontes.TIERRA, 0.4f)).a(0.85f), style = Stroke(0.8f))
+        for (i in 1..9) { val q = puntoEn(arriba, i / 10f); drawOval(p.luz(ColorArcontes.CEDRO), Offset(q.x - 1.5f, q.y - 1f), Size(3f, 2f)) }
+        for (i in 1..13) { val q = puntoEn(abajo, i / 14f); drawCircle(p.medio(ColorArcontes.PLOMO), 0.9f, q) }
         drawLine(p.lado(madera, lejos, alReves = true), p1, SitioArcontes.PIE_RED_1, 3f, StrokeCap.Round)
         drawLine(p.luz(madera, lejos).a(0.6f), p1 + Offset(-0.9f, 0f), SitioArcontes.PIE_RED_1 + Offset(-0.9f, 0f), 0.8f)
     }

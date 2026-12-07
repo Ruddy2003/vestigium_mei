@@ -42,21 +42,25 @@ internal object SitioArcontes {
         return if (y > 200f) 229f else 316f
     }
 
-    /** El perfil del Arbel: la ladera larga desde el borde izquierdo, la cumbre y la pared cortada a pico que mira al lago. */
+    /**
+     * El perfil del Arbel: una mesa. La ladera sube del borde izquierdo a la meseta, casi llana y un poco tendida, y acaba
+     * en la pared cortada a pico que mira al lago, con su pedregal al pie.
+     */
     val ARBEL = listOf(
-        Offset(-2f, 86f), Offset(14f, 80.5f), Offset(30f, 75.5f), Offset(44f, 69.5f), Offset(56f, 65.5f), Offset(66f, 60.5f), Offset(78f, 57.5f),
-        Offset(88f, 53.5f), Offset(97f, 51.2f), Offset(105f, 48.2f), Offset(112f, 46.8f), Offset(119f, 45.2f), Offset(125f, 43.8f), Offset(131f, 42.8f),
-        Offset(135f, 42.5f), Offset(138f, 43.6f), Offset(140f, 47f), Offset(142f, 53f), Offset(145f, 60f), Offset(147f, 66f), Offset(150f, 74f),
-        Offset(152f, 81f), Offset(155f, 88f), Offset(158f, 95f), Offset(163f, 102f), Offset(169f, 109f), Offset(177f, 114.5f), Offset(188f, 119f),
+        Offset(-2f, 76f), Offset(8f, 67f), Offset(20f, 60f), Offset(34f, 55f), Offset(50f, 51.4f), Offset(66f, 49f), Offset(82f, 47.2f),
+        Offset(96f, 45.8f), Offset(108f, 44.8f), Offset(118f, 44f), Offset(126f, 43.3f), Offset(131f, 43.6f), Offset(134f, 46.8f), Offset(136f, 53f),
+        Offset(138f, 61f), Offset(140f, 70f), Offset(143f, 80f), Offset(146f, 89f), Offset(151f, 98f), Offset(158f, 106f), Offset(167f, 112f),
+        Offset(177f, 116.5f), Offset(188f, 119.5f),
     )
 
-    /** El canto de la pared de caliza, el lado que no es silueta (de la cumbre al pie). */
-    val CANTO_PARED = listOf(Offset(131f, 42.8f), Offset(130f, 52f), Offset(132f, 63f), Offset(136f, 76f), Offset(142f, 90f), Offset(149f, 103f), Offset(158f, 114f), Offset(170f, 120.5f))
+    /** El canto de la pared de caliza, la arista que no es silueta (de la meseta al pie): la cara que se ve, de unas 25 unidades. */
+    val CANTO_PARED = listOf(Offset(110f, 44.6f), Offset(110.6f, 55f), Offset(112f, 67f), Offset(115f, 79f), Offset(120f, 91f), Offset(127f, 102f),
+        Offset(137f, 111f), Offset(150f, 117f), Offset(168f, 120.5f))
 
     /** Las bocas de las cuevas en la pared (centro, ancho, alto), chicas y desiguales; la segunda es la del punto de luz. */
-    val CUEVAS = listOf(floatArrayOf(137.5f, 57f, 2f, 1.4f), floatArrayOf(142.5f, 69f, 1.8f, 1.3f), floatArrayOf(138.5f, 73.5f, 1.4f, 1.1f), floatArrayOf(147f, 83f, 2.2f, 1.4f),
-        floatArrayOf(143f, 87.5f, 1.5f, 1.2f), floatArrayOf(152f, 95f, 1.8f, 1.2f), floatArrayOf(135.5f, 64f, 1.2f, 1f))
-    val PUNTO_CUEVA = Offset(142.5f, 69.3f)
+    val CUEVAS = listOf(floatArrayOf(122f, 58f, 2.2f, 1.5f), floatArrayOf(127f, 69f, 1.9f, 1.4f), floatArrayOf(122.5f, 74.5f, 1.5f, 1.1f), floatArrayOf(133f, 84f, 2.3f, 1.5f),
+        floatArrayOf(128f, 89.5f, 1.6f, 1.2f), floatArrayOf(140f, 97f, 1.9f, 1.3f), floatArrayOf(118.5f, 64f, 1.3f, 1f), floatArrayOf(131f, 62f, 1.2f, 0.9f))
+    val PUNTO_CUEVA = Offset(127f, 69.3f)
 
     /** Las lomas de la orilla norte. */
     val LOMAS = listOf(Offset(150f, 119f), Offset(166f, 117f), Offset(182f, 115.5f), Offset(198f, 114.4f), Offset(214f, 115.2f), Offset(230f, 113.6f),
@@ -71,8 +75,8 @@ internal object SitioArcontes {
         Offset(330f, 108.4f), Offset(342f, 104.6f), Offset(356f, 101.8f), Offset(370f, 100.6f), Offset(382f, 101.4f))
 
     /** Los palos de la red: la x, lo alto y el pie. */
-    val PALO_RED_1 = Offset(70f, 18f); val PIE_RED_1 = Offset(70f, 247f)
-    val PALO_RED_2 = Offset(225f, 52f); val PIE_RED_2 = Offset(225f, 210f)
+    val PALO_RED_1 = Offset(72f, 18f); val PIE_RED_1 = Offset(72f, 228f)
+    val PALO_RED_2 = Offset(4f, 26f); val PIE_RED_2 = Offset(4f, 196f)
 
     /** El soporte del objeto chico: el centro de la cara de arriba de la piedra de abrir. Y el sitio del grande, junto a los sacos. */
     val SOPORTE = Offset(155f, 234f)

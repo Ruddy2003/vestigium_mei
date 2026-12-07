@@ -182,6 +182,9 @@ internal object LejosArcontes {
             startY = 40f, endY = 126f))
         clipPath(silueta) { texturaLadera(v, color) }
         pared(v)
+        // A contraluz (el sol se pone detrás) y de noche, el monte es una silueta: se oscurece entero, la pared también.
+        val contra = (((v.sombra.hora - 17.6f) / 1.4f).coerceIn(0f, 1f) * (1f - v.noche) * 0.4f + 0.5f * v.noche) * (1f - 0.5f * v.l.nublado)
+        if (contra > 0.02f) drawPath(silueta, lerp(Color(0xFF2E2846), ColorArcontes.CIELO_ANTIGUO, v.noche).a(contra))
         // El canto: con el sol detrás, al caer la tarde, arde.
         val arde = ((v.sombra.hora - 18.2f) / 0.5f).coerceIn(0f, 1f) * ((19.6f - v.sombra.hora) / 0.5f).coerceIn(0f, 1f) * LuzArcontes.sol(v.l)
         if (arde > 0.02f) {
@@ -194,13 +197,19 @@ internal object LejosArcontes {
     /** Las terrazas, las peñas y las matas de la ladera, pinceladas que siguen la pendiente (no de regla). */
     private fun DrawScope.texturaLadera(v: VistaArcontes, color: Color) {
         val az = Azar(733L); val p = v.p
-        // Las cornisas de roca: bandas que siguen la pendiente del monte, cada una con su labio claro y su sombra debajo.
-        for (i in 0 until 8) {
-            val bajo = 7f + i * 8.5f + az.entre(-2f, 2f)
-            val x0 = az.entre(-10f, 60f); val x1 = (x0 + az.entre(50f, 120f)).coerceAtMost(150f - i * 2f)
-            val pts = (0..6).map { j -> val x = x0 + (x1 - x0) * j / 6f; Offset(x, alturaArbel(x) + bajo + az.entre(-0.8f, 0.8f)) }
-            drawPath(suave(pts), p.sombra(lerp(color, ColorArcontes.CALIZA_SOMBRA, 0.5f), 0.3f).a(0.45f), style = Stroke(az.entre(1.2f, 2.4f), cap = StrokeCap.Round))
-            drawPath(suave(pts.map { it + Offset(0f, -1.2f) }), p.luz(ColorArcontes.CALIZA, 0.35f).a(0.35f), style = Stroke(0.6f, cap = StrokeCap.Round))
+        // El labio de la meseta: la caliza que asoma bajo el borde, clara, rota en trozos.
+        for (i in 0 until 7) {
+            val x0 = 24f + i * 13f + az.entre(-3f, 3f); val x1 = x0 + az.entre(7f, 12f)
+            val pts = (0..3).map { j -> val x = x0 + (x1 - x0) * j / 3f; Offset(x, alturaArbel(x) + 2.4f + az.entre(-0.4f, 0.6f)) }
+            drawPath(suave(pts), p.luz(ColorArcontes.CALIZA, 0.35f).a(0.5f), style = Stroke(az.entre(1f, 1.8f), cap = StrokeCap.Round))
+        }
+        // Las cornisas de roca de la ladera: pocos tramos, cortos y desiguales, que bajan un poco hacia la pared.
+        for (i in 0 until 6) {
+            val bajo = 11f + i * 10f + az.entre(-3f, 3f)
+            val x0 = az.entre(0f, 70f); val x1 = (x0 + az.entre(18f, 48f)).coerceAtMost(104f)
+            val pts = (0..4).map { j -> val x = x0 + (x1 - x0) * j / 4f; Offset(x, alturaArbel(x) + bajo + (x - x0) * az.entre(0.02f, 0.12f) + az.entre(-1f, 1f)) }
+            drawPath(suave(pts), p.sombra(lerp(color, ColorArcontes.CALIZA_SOMBRA, 0.5f), 0.3f).a(0.4f), style = Stroke(az.entre(1f, 2.2f), cap = StrokeCap.Round))
+            drawPath(suave(pts.map { it + Offset(0f, -1.1f) }), p.luz(ColorArcontes.CALIZA, 0.35f).a(0.3f), style = Stroke(0.6f, cap = StrokeCap.Round))
         }
         // El monte bajo: manchas oscuras de matorral, más abajo que arriba.
         repeat(46) {
@@ -212,7 +221,7 @@ internal object LejosArcontes {
             drawCircle(p.luz(ColorArcontes.CALIZA, 0.35f).a(0.45f), az.entre(0.4f, 1f), Offset(x, y))
         }
         // El sendero de cabras, apenas: un zigzag claro que sube a la pared.
-        val senda = listOf(Offset(96f, 112f), Offset(118f, 100f), Offset(104f, 88f), Offset(124f, 74f), Offset(116f, 62f), Offset(130f, 52f))
+        val senda = listOf(Offset(80f, 114f), Offset(100f, 102f), Offset(88f, 90f), Offset(104f, 77f), Offset(96f, 64f), Offset(106f, 52f))
         drawPath(suave(senda, tension = 0.3f), p.luz(ColorArcontes.CALIZA, 0.35f).a(0.32f), style = Stroke(0.6f, cap = StrokeCap.Round))
     }
 
@@ -232,14 +241,19 @@ internal object LejosArcontes {
         val cara = cerrado(SitioArcontes.ARBEL.filter { it.x >= 128f } + SitioArcontes.CANTO_PARED.reversed())
         val manana = v.sombra.hora < 12f
         val base = if (manana) p.lado(ColorArcontes.CALIZA, lejos) else p.sombra(ColorArcontes.CALIZA, lejos)
-        drawPath(cara, Brush.horizontalGradient(0f to p.medio(ColorArcontes.CALIZA_SOMBRA, lejos), 0.35f to base, 1f to lerp(base, p.medio(ColorArcontes.CALIZA, lejos), 0.3f), startX = 126f, endX = 170f))
+        drawPath(cara, Brush.horizontalGradient(0f to p.medio(ColorArcontes.CALIZA_SOMBRA, lejos), 0.3f to base, 1f to lerp(base, p.medio(ColorArcontes.CALIZA, lejos), 0.3f), startX = 108f, endX = 168f))
         val alba = (1f - kotlin.math.abs(v.sombra.hora - 6.3f) / 1.2f).coerceIn(0f, 1f) * LuzArcontes.sol(v.l)
         val az = Azar(734L)
         clipPath(cara) {
             if (alba > 0.02f) drawRect(Brush.verticalGradient(0f to Color(0xFFFFB08A).a(0.45f * alba), 1f to Color(0xFFFFD88A).a(0.25f * alba), startY = 40f, endY = 120f),
-                Offset(120f, 40f), Size(70f, 82f), blendMode = BlendMode.Screen)
-            repeat(18) {
-                val x = az.entre(128f, 170f); val y = az.entre(44f, 110f); val largo = az.entre(5f, 16f)
+                Offset(104f, 40f), Size(86f, 82f), blendMode = BlendMode.Screen)
+            // Los estratos: bandas tendidas un poco más oscuras, que la pared corta (la caliza se pone en capas).
+            for (i in 0 until 5) {
+                val y = 52f + i * 12.5f + az.entre(-2f, 2f)
+                drawLine(p.sombra(ColorArcontes.CALIZA_SOMBRA, lejos).a(0.28f), Offset(100f, y), Offset(175f, y + az.entre(2f, 5f)), az.entre(1.5f, 3f))
+            }
+            repeat(22) {
+                val x = az.entre(112f, 165f); val y = az.entre(46f, 112f); val largo = az.entre(5f, 16f)
                 drawLine(p.sombra(ColorArcontes.CALIZA_SOMBRA, lejos).a(0.5f), Offset(x, y), Offset(x + az.entre(0.5f, 2.2f), y + largo), az.entre(0.5f, 1.1f), StrokeCap.Round)
             }
             for (c in SitioArcontes.CUEVAS) {
@@ -250,7 +264,7 @@ internal object LejosArcontes {
                 drawLine(p.luz(ColorArcontes.CALIZA, lejos).a(0.5f), Offset(ctr.x - c[2], ctr.y + c[3] + 0.3f), Offset(ctr.x + c[2], ctr.y + c[3] + 0.3f), 0.5f)
             }
         }
-        val pedregal = cerrado(listOf(Offset(146f, 104f), Offset(160f, 112f), Offset(176f, 116f), Offset(190f, 121f), Offset(178f, 125f), Offset(150f, 124f), Offset(138f, 118f)))
+        val pedregal = cerrado(listOf(Offset(128f, 104f), Offset(146f, 112f), Offset(166f, 116.5f), Offset(190f, 121f), Offset(178f, 125f), Offset(140f, 124f), Offset(122f, 116f)))
         drawPath(pedregal, p.medio(lerp(ColorArcontes.CALIZA_SOMBRA, ColorArcontes.TIERRA, 0.4f), lejos).a(0.75f))
     }
 

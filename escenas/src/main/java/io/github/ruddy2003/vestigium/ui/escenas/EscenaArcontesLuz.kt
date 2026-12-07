@@ -76,7 +76,7 @@ internal class SombraArbel(val hora: Float, val cuanta: Float) {
  */
 internal object LuzArcontes {
     /** La hora del sol, sacada de dónde lo pone el motor. */
-    fun horaDelSol(l: Luces): Float = 5.6f + 14.8f * ((0.86f - l.solX) / 0.52f)
+    fun horaDelSol(l: Luces): Float = 5.6f + 14.8f * ((EscenaArcontes.SOL_X0 - l.solX) / EscenaArcontes.SOL_PASO)
 
     /** Cuánto sol hay (0 de noche o con el cielo cubierto). */
     fun sol(l: Luces): Float = (Rayo(l).fuerza / 0.72f).coerceIn(0f, 1f)
@@ -241,9 +241,9 @@ internal object LuzArcontes {
     /** Los rayos que salen por detrás del Arbel al ponerse el sol: anchos, tenues, abiertos en abanico hacia la derecha. */
     private fun DrawScope.abanicos(v: VistaArcontes, fuerza: Float) {
         if (fuerza < 0.03f) return
-        val o = Offset(132f, 46f); val c = lerp(v.l.solColor, Color(0xFFFFD9A0), 0.4f)
+        val o = Offset(130f, 46f); val c = lerp(v.l.solColor, Color(0xFFFFD9A0), 0.4f)
         val az = v.azar("abanicos")
-        clipPath(cerrado(listOf(Offset(130f, 0f), Offset(ANCHO, 0f), Offset(ANCHO, 140f), Offset(150f, 140f), Offset(140f, 50f)))) {
+        clipPath(cerrado(listOf(Offset(128f, 0f), Offset(ANCHO, 0f), Offset(ANCHO, 140f)) + SitioArcontes.ARBEL.filter { it.x >= 131f }.reversed())) {
             repeat(7) { i ->
                 val ang = -0.35f + 0.16f * i + az.entre(-0.04f, 0.04f); val largo = 260f
                 val fin = Offset(o.x + largo * kotlin.math.cos(ang), o.y + largo * sin(ang))

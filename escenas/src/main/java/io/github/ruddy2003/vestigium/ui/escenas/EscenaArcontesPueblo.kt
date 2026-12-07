@@ -68,7 +68,7 @@ internal object PuebloArcontes {
 
     /** La playa del norte, una franja de arena gris de la torre hacia la otra orilla, con su borde mojado. */
     private fun DrawScope.playaNorte(v: VistaArcontes) {
-        val o = SitioArcontes.ORILLA.filter { it.x >= 238f }
+        val o = SitioArcontes.ORILLA.filter { it.x >= 238f && it.y < 135f }
         val forma = cerrado(o + listOf(Offset(330f, 119.8f), Offset(300f, 119.4f), Offset(240f, 120.5f)))
         drawPath(forma, v.p.arriba(ColorArcontes.ARENA, 0.7f))
         drawPath(suave(o), v.p.sombra(ColorArcontes.ARENA, 0.6f).a(0.7f), style = Stroke(0.6f))

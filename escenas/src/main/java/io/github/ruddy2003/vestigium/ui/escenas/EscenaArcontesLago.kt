@@ -47,6 +47,7 @@ internal object LagoArcontes {
             calles(v)
             rizos(v)
             estela(v.l, Rect(0f, LINEA, ANCHO, ALTO), v.azar("estela"))
+            camino(v)
             cobre(v)
             claro(v)
             velaLejos(v)
@@ -132,8 +133,38 @@ internal object LagoArcontes {
             val largo = (2f + 15f * prof) * az.entre(0.5f, 1.3f)
             val x = az.entre(180f, ANCHO)
             val c = (if (az.real() > 0.45f) claro else oscuro).a((0.1f + 0.2f * az.real()) * (1f + 0.6f * v.viento) * (1f - 0.4f * v.noche))
-            val curva = 0.6f + 1.2f * prof
+            val curva = 0.15f + 0.4f * prof                                             // casi tendidos: rizos, no gaviotas
             drawPath(Path().apply { moveTo(x, y); cubicTo(x + largo * 0.3f, y - curva, x + largo * 0.7f, y - curva, x + largo, y + 0.3f) }, c, style = Stroke(0.45f + 0.6f * prof, cap = StrokeCap.Round))
+        }
+    }
+
+    /**
+     * El camino del sol por la mañana, cuando sale por encima de los montes de enfrente: una calle de escamas de oro blanco
+     * que baja del pie de los montes hasta el muelle, estrecha lejos y abierta cerca; con calma, un espejo casi entero; con
+     * viento, rota en muchas chispas. De tarde el sol se pone detrás del Arbel, en tierra: no hay camino.
+     */
+    private fun DrawScope.camino(v: VistaArcontes) {
+        val l = v.l
+        val x0 = l.solX * ANCHO
+        val bajo = (1f - (l.solAltura - 0.05f) / 0.75f).coerceIn(0f, 1f)
+        val k = LuzArcontes.sol(l) * bajo * ((x0 - 215f) / 30f).coerceIn(0f, 1f) * (1f - l.nublado / 0.55f).coerceIn(0f, 1f)
+        if (k < 0.03f) return
+        val oro = lerp(l.solColor, Color(0xFFFFF4D8), 0.55f)
+        // El brillo de fondo: una cuña tenue que se abre hacia los pies.
+        val cuna = cerrado(listOf(Offset(x0 - 3f, LINEA), Offset(x0 + 3f, LINEA), Offset(x0 + 34f, ALTO), Offset(x0 - 40f, ALTO)))
+        drawPath(cuna, Brush.verticalGradient(0f to oro.a(0.55f * k), 0.35f to oro.a(0.22f * k), 1f to oro.a(0.08f * k), startY = LINEA, endY = ALTO), blendMode = BlendMode.Screen)
+        // Las escamas: trazos cortos, más largos y separados cuanto más cerca; con viento, más y más sueltos.
+        val az = v.azar("camino")
+        val n = (150 + 120 * v.viento).toInt()
+        repeat(n) {
+            val f = az.real(); val prof = f * f
+            val y = LINEA + 1f + (ALTO - LINEA - 1f) * prof
+            val ancho = 3f + 40f * prof * (1f + 0.6f * v.viento)
+            val g = (az.real() + az.real() + az.real()) / 3f - 0.5f                            // más escamas en el centro de la calle
+            val x = x0 - 3f * prof + g * 2f * ancho
+            val largo = (1.2f + 9f * prof) * az.entre(0.4f, 1.2f)
+            val a = k * (1f - 1.6f * kotlin.math.abs(g)) * (0.45f + 0.55f * az.real())
+            if (a > 0.02f) drawLine(oro.a(a.coerceAtMost(1f)), Offset(x - largo / 2f, y), Offset(x + largo / 2f, y), 0.5f + 0.9f * prof, StrokeCap.Round, blendMode = BlendMode.Screen)
         }
     }
 
