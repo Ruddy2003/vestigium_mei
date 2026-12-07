@@ -114,7 +114,8 @@ class QuickActivity : FragmentActivity() {
         // El enfoque y la siesta viven en su propio reloj a pantalla completa.
         if (modo == M_ENFOQUE || modo == M_SIESTA) { abrirReloj(modo == M_SIESTA); finish(); return }
         val origen = intent.getStringExtra(ORIGEN) ?: if (intent.hasExtra(AVISO_MS)) "notificacion" else "acceso_directo"
-        val avisoMs = intent.getLongExtra(AVISO_MS, 0L).takeIf { it > 0 }
+        // Un aviso que ya pasó su hora de vigencia no se contesta: lo que se registre es tuyo («animo»; esquema 30).
+        val avisoMs = intent.getLongExtra(AVISO_MS, 0L).takeIf { it > 0 && io.github.ruddy2003.vestigium.data.AvisosAnimo.vigente(it) }
         intent.getIntExtra(NOTIF, 0).takeIf { it != 0 }?.let { NotificationManagerCompat.from(this).cancel(it) }
 
         // Guardado inmediato cuando el toque ya trae la información.

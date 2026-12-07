@@ -112,10 +112,28 @@ object Escalas {
     val TODAS = listOf(WHO5, PSS4, UCLA3, TIPI)
     fun por(id: String) = TODAS.firstOrNull { it.id == id }
 
-    /** Fecha en que toca responder: la última respuesta más la frecuencia; si nunca se ha respondido, hoy. */
-    fun proxima(i: Instrumento): String {
-        val u = io.github.ruddy2003.vestigium.data.Repo.ultimaRespuesta(i.id) ?: return io.github.ruddy2003.vestigium.data.Fechas.diaLogico()
-        return io.github.ruddy2003.vestigium.data.Fechas.sumar(u.fecha, i.frecuenciaDias.toLong())
+    /** Fecha en que toca responder (ver [proximaDe]). */
+    fun proxima(i: Instrumento): String = proximaDe(i.frecuenciaDias, io.github.ruddy2003.vestigium.data.Repo.ultimaRespuesta(i.id)?.fecha,
+        io.github.ruddy2003.vestigium.data.Fechas.diaLogico())
+
+    /**
+     * Desde el esquema 30 (decisión del autor del 7 dic 2026), en calendario fijo: los semanales (cada 7 días) tocan el
+     * **domingo** y los mensuales (cada 30), el **día 1**. El turno vigente es el último domingo (o día 1) que ya llegó: si
+     * respondiste en él o después, el siguiente es el domingo (o día 1) que sigue, aunque hayas respondido tarde; si no,
+     * toca el del turno, con atraso desde ahí. Un turno que se salta entero no se acumula: el siguiente domingo empieza otro.
+     * Los demás (el TIPI, cada 365 días) siguen como antes: la última respuesta más la frecuencia. Sin ninguna respuesta,
+     * toca el turno vigente (o hoy, en los demás). Hasta el esquema 29, todos contaban desde la última respuesta.
+     */
+    fun proximaDe(frecuenciaDias: Int, ultima: String?, hoy: String): String {
+        val F = io.github.ruddy2003.vestigium.data.Fechas
+        val d = F.parse(hoy)
+        val turno = when (frecuenciaDias) {
+            7 -> d.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.SUNDAY))
+            30 -> d.withDayOfMonth(1)
+            else -> return ultima?.let { F.sumar(it, frecuenciaDias.toLong()) } ?: hoy
+        }
+        if (ultima == null || ultima < F.iso(turno)) return F.iso(turno)
+        return F.iso(if (frecuenciaDias == 7) turno.plusWeeks(1) else turno.plusMonths(1))
     }
 
     /** Días de atraso (0 = toca hoy; negativo = todavía no toca). */

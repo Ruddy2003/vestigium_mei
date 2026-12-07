@@ -37,6 +37,19 @@ import kotlin.math.abs
  * - Spotify solo da las últimas 50 canciones, así que se consulta cada ~30 min desde el Pulso.
  */
 object Spotify {
+    /**
+     * Esquema 30 (sugerencia 4 de la auditoría del piloto): si [n], que se anotó desde la notificación, repite una de [antes]
+     * (la misma canción del mismo artista, de la misma app, también de la notificación) que empezó hace menos de lo que
+     * dura la canción (como mínimo 3 min) más un minuto. Es la misma regla que el oyente aplicaba solo en memoria: si Android
+     * reiniciaba el servicio, se olvidaba y la canción se guardaba otra vez. Volver a ponerla después de que terminó sí cuenta.
+     */
+    fun repetida(n: Escucha, antes: List<Escucha>): Boolean {
+        val t = Fechas.millis(n.ts); if (t <= 0) return false
+        val margen = maxOf((n.duracion_s ?: 0) * 1000L, 180_000L) + 60_000L
+        return antes.any { a -> a.fuente == n.fuente && a.app == n.app && a.titulo.equals(n.titulo, true) && a.artista.equals(n.artista, true) &&
+            Fechas.millis(a.ts).let { x -> x > 0 && t - x in 0 until margen } }
+    }
+
     const val PUERTO = 43117
     const val REDIRECCION = "http://127.0.0.1:$PUERTO/callback"
     private const val ALCANCES = "user-read-recently-played"

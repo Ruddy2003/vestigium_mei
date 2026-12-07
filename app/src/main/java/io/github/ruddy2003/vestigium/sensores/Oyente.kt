@@ -118,9 +118,12 @@ class Oyente : NotificationListenerService() {
             hilo.execute {
                 runCatching {
                     Repo.init(applicationContext)
-                    Repo.guardarEscucha(Escucha(id = Repo.nuevoId(), ts = Fechas.isoDeMillis(ahora), fecha = Fechas.diaLogicoDeMillis(ahora),
+                    val e = Escucha(id = Repo.nuevoId(), ts = Fechas.isoDeMillis(ahora), fecha = Fechas.diaLogicoDeMillis(ahora),
                         titulo = titulo.take(200), artista = artista.take(200), album = album.take(200), app = Apps.nombre(applicationContext, pkg),
-                        duracion_s = dur?.let { (it / 1000).toInt() }))
+                        duracion_s = dur?.let { (it / 1000).toInt() })
+                    // Lo ya guardado, no solo lo de memoria (esquema 30): el día de antes por si la canción cruza las 5:00.
+                    val antes = Repo.escuchas(Fechas.sumar(e.fecha, -1), e.fecha, todas = true)
+                    if (!io.github.ruddy2003.vestigium.data.Spotify.repetida(e, antes)) Repo.guardarEscucha(e)
                 }
             }
         } catch (_: Exception) {}
