@@ -11,10 +11,14 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes.Tendido
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.punto
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.a
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.cerrado
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.porPuntos
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.suave
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import io.github.ruddy2003.vestigium.vidas.Azar
 
 /**
@@ -221,23 +225,17 @@ internal object SecaderoArcontes {
         val p1 = SitioArcontes.PALO_RED_1; val p2 = SitioArcontes.PALO_RED_2
         val madera = lerp(ColorArcontes.TIERRA, ColorArcontes.CEDRO, 0.25f)
         drawLine(p.lado(madera, lejos, alReves = true), p2, SitioArcontes.PIE_RED_2, 2.6f, StrokeCap.Round)
-        val arriba = listOf(p2 + Offset(0f, 4f), Offset(20f, 34f), Offset(38f, 38.5f), Offset(56f, 33f), p1 + Offset(0f, 4f))
-        val abajo = listOf(Offset(71f, 112f), Offset(62f, 121f), Offset(52f, 116f), Offset(40f, 127f), Offset(28f, 119f), Offset(16f, 126f), Offset(4f, 117f))
+        // Del palo alto al bajo, la relinga se comba (lo más bajo, cerca del palo bajo) y pasa bajo la banderita.
+        val arriba = listOf(p2 + Offset(0f, 4f), Offset(18f, 70f), Offset(34f, 63f), Offset(50f, 51f), Offset(62f, 38.5f), p1 + Offset(0f, 4f))
+        val abajo = listOf(Offset(71f, 112f), Offset(62f, 121f), Offset(52f, 118f), Offset(40f, 130f), Offset(28f, 124f), Offset(16f, 133f), Offset(4f, 126f))
         val forma = Path().apply { moveTo(arriba[0].x, arriba[0].y); porPuntos(arriba); lineTo(abajo[0].x, abajo[0].y); porPuntos(abajo); close() }
         val hilo = lerp(p.medio(ColorArcontes.LINO), ColorArcontes.LUNA, 0.4f * v.noche * v.frio)
         val roto = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(22f, 86f), 5f)) }
         clipPath(forma) {
-            clipPath(roto, androidx.compose.ui.graphics.ClipOp.Difference) {
-                var x = -130f
-                while (x < 90f) {
-                    drawLine(hilo.a(0.5f), Offset(x, 20f), Offset(x + 120f, 140f), 0.45f)
-                    drawLine(hilo.a(0.5f), Offset(x + 120f, 20f), Offset(x, 140f), 0.45f)
-                    x += 3.6f
-                }
-            }
+            clipPath(roto, androidx.compose.ui.graphics.ClipOp.Difference) { drawPath(malla(), hilo.a(0.4f), style = Stroke(0.4f)) }
             // Los pliegues: donde la red se junta, más hilo y más oscuro; entre medias, el lino al sol.
-            for (q in listOf(9f, 29f, 47f, 63f)) drawLine(lerp(hilo, p.sombra(ColorArcontes.LINO), 0.5f).a(0.3f), Offset(q, 34f), Offset(q - 2f, 126f), 3.2f)
-            for (q in listOf(19f, 38f, 55f)) drawLine(p.luz(ColorArcontes.LINO).a(0.12f), Offset(q, 36f), Offset(q + 1f, 124f), 4f)
+            for (q in listOf(9f, 29f, 47f, 63f)) drawLine(lerp(hilo, p.sombra(ColorArcontes.LINO), 0.5f).a(0.34f), Offset(q, 34f), Offset(q - 2f, 136f), 4.4f)
+            for (q in listOf(19f, 38f, 55f)) drawLine(p.luz(ColorArcontes.LINO).a(0.12f), Offset(q, 36f), Offset(q + 1f, 134f), 4f)
             drawCircle(hilo.a(0.4f), 3.4f, Offset(52f, 70f), style = Stroke(1.5f))     // el remiendo
         }
         drawPath(suave(arriba), p.medio(lerp(ColorArcontes.LINO, ColorArcontes.TIERRA, 0.3f)), style = Stroke(1.1f))
@@ -246,6 +244,22 @@ internal object SecaderoArcontes {
         for (i in 1..13) { val q = puntoEn(abajo, i / 14f); drawCircle(p.medio(ColorArcontes.PLOMO), 0.9f, q) }
         drawLine(p.lado(madera, lejos, alReves = true), p1, SitioArcontes.PIE_RED_1, 3f, StrokeCap.Round)
         drawLine(p.luz(madera, lejos).a(0.6f), p1 + Offset(-0.9f, 0f), SitioArcontes.PIE_RED_1 + Offset(-0.9f, 0f), 0.8f)
+    }
+
+    /**
+     * La malla de la red en un solo trazo: dos familias de hilos en diagonal, cada uno combado hacia abajo (la red cuelga),
+     * para que se lea como red tendida y no como alambrada.
+     */
+    private fun malla(): Path = Path().apply {
+        var x = -130f
+        while (x < 90f) {
+            for (a in listOf(Offset(x, 20f) to Offset(x + 120f, 140f), Offset(x + 120f, 20f) to Offset(x, 140f))) {
+                val (de, a2) = a; val d = a2 - de
+                moveTo(de.x, de.y)
+                cubicTo(de.x + d.x * 0.33f, de.y + d.y * 0.33f + 7f, de.x + d.x * 0.66f, de.y + d.y * 0.66f + 7f, a2.x, a2.y)
+            }
+            x += 2.8f
+        }
     }
 
     /** El punto a [s] (de 0 a 1) a lo largo de una línea de puntos. */

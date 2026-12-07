@@ -160,7 +160,8 @@ internal object EscenaArcontes : EscenaVida {
 
     /**
      * Dónde está cada barca del pueblo a esta hora: varada de día; al caer la tarde salen una tras otra con su antorcha en
-     * la proa (de 19:00 a 20:30); de noche, en el lago; y vuelven al alba (de 4:40 a 6:40) **[Diseño propio]**.
+     * la proa (una cada 20 minutos desde las 19:00, cada una 40 minutos saliendo); de noche, en el lago; y vuelven al alba,
+     * una tras otra (la primera varada a las 4:40, la última a las 6:10) **[Diseño propio]**.
      */
     enum class Barca { VARADA, SALIENDO, EN_EL_LAGO, VOLVIENDO }
 

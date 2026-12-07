@@ -13,13 +13,16 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes.Nivel
 import io.github.ruddy2003.vestigium.ui.escenas.SitioArcontes.ORILLA
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.a
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.cerrado
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.suave
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombraArrojada
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombraArrojada
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Estacion
 

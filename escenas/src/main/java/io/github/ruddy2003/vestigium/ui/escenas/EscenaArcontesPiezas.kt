@@ -76,7 +76,7 @@ internal object SitioArcontes {
 
     /** Los palos de la red: la x, lo alto y el pie. */
     val PALO_RED_1 = Offset(72f, 18f); val PIE_RED_1 = Offset(72f, 228f)
-    val PALO_RED_2 = Offset(4f, 26f); val PIE_RED_2 = Offset(4f, 196f)
+    val PALO_RED_2 = Offset(4f, 66f); val PIE_RED_2 = Offset(4f, 196f)                // el bajo: deja el cielo de la banderita (x 14–40, y 14–54) libre
 
     /** El soporte del objeto chico: el centro de la cara de arriba de la piedra de abrir. Y el sitio del grande, junto a los sacos. */
     val SOPORTE = Offset(155f, 234f)
@@ -119,39 +119,45 @@ internal class VistaArcontes(val m: Momento, val ligera: Boolean = false) {
     }
 }
 
-/** Un trazo suave que pasa por [puntos] (curvas de Bézier cúbicas, a la manera de Catmull-Rom); con [cerrar], cerrado. */
-internal fun suave(puntos: List<Offset>, cerrar: Boolean = false, tension: Float = 0.5f): Path = Path().apply {
-    if (puntos.isEmpty()) return@apply
-    moveTo(puntos[0].x, puntos[0].y)
-    val n = puntos.size
-    val ultimo = if (cerrar) n else n - 1
-    for (i in 0 until ultimo) {
-        val p0 = puntos[if (cerrar) (i - 1 + n) % n else maxOf(i - 1, 0)]; val p1 = puntos[i]
-        val p2 = puntos[(i + 1) % n]; val p3 = puntos[if (cerrar) (i + 2) % n else minOf(i + 2, n - 1)]
-        val c1 = Offset(p1.x + (p2.x - p0.x) * tension / 3f, p1.y + (p2.y - p0.y) * tension / 3f)
-        val c2 = Offset(p2.x - (p3.x - p1.x) * tension / 3f, p2.y - (p3.y - p1.y) * tension / 3f)
-        cubicTo(c1.x, c1.y, c2.x, c2.y, p2.x, p2.y)
+/**
+ * Las utilidades de trazo del cuadro, en un objeto (y no sueltas en el paquete) para que no choquen con las de otro
+ * tema: se importan una a una.
+ */
+internal object TrazoArcontes {
+    /** Un trazo suave que pasa por [puntos] (curvas de Bézier cúbicas, a la manera de Catmull-Rom); con [cerrar], cerrado. */
+    fun suave(puntos: List<Offset>, cerrar: Boolean = false, tension: Float = 0.5f): Path = Path().apply {
+        if (puntos.isEmpty()) return@apply
+        moveTo(puntos[0].x, puntos[0].y)
+        val n = puntos.size
+        val ultimo = if (cerrar) n else n - 1
+        for (i in 0 until ultimo) {
+            val p0 = puntos[if (cerrar) (i - 1 + n) % n else maxOf(i - 1, 0)]; val p1 = puntos[i]
+            val p2 = puntos[(i + 1) % n]; val p3 = puntos[if (cerrar) (i + 2) % n else minOf(i + 2, n - 1)]
+            val c1 = Offset(p1.x + (p2.x - p0.x) * tension / 3f, p1.y + (p2.y - p0.y) * tension / 3f)
+            val c2 = Offset(p2.x - (p3.x - p1.x) * tension / 3f, p2.y - (p3.y - p1.y) * tension / 3f)
+            cubicTo(c1.x, c1.y, c2.x, c2.y, p2.x, p2.y)
+        }
+        if (cerrar) close()
     }
-    if (cerrar) close()
-}
 
-/** Sigue el trazo desde el punto actual (que debe ser `puntos[0]`) pasando suave por [puntos], en el mismo contorno. */
-internal fun Path.porPuntos(puntos: List<Offset>, tension: Float = 0.5f) {
-    val n = puntos.size
-    for (i in 0 until n - 1) {
-        val p0 = puntos[maxOf(i - 1, 0)]; val p1 = puntos[i]; val p2 = puntos[i + 1]; val p3 = puntos[minOf(i + 2, n - 1)]
-        cubicTo(p1.x + (p2.x - p0.x) * tension / 3f, p1.y + (p2.y - p0.y) * tension / 3f, p2.x - (p3.x - p1.x) * tension / 3f, p2.y - (p3.y - p1.y) * tension / 3f, p2.x, p2.y)
+    /** Sigue el trazo desde el punto actual (que debe ser `puntos[0]`) pasando suave por [puntos], en el mismo contorno. */
+    fun Path.porPuntos(puntos: List<Offset>, tension: Float = 0.5f) {
+        val n = puntos.size
+        for (i in 0 until n - 1) {
+            val p0 = puntos[maxOf(i - 1, 0)]; val p1 = puntos[i]; val p2 = puntos[i + 1]; val p3 = puntos[minOf(i + 2, n - 1)]
+            cubicTo(p1.x + (p2.x - p0.x) * tension / 3f, p1.y + (p2.y - p0.y) * tension / 3f, p2.x - (p3.x - p1.x) * tension / 3f, p2.y - (p3.y - p1.y) * tension / 3f, p2.x, p2.y)
+        }
     }
-}
 
-/** Un polígono con [puntos]. */
-internal fun cerrado(puntos: List<Offset>): Path = Path().apply {
-    if (puntos.isEmpty()) return@apply
-    moveTo(puntos[0].x, puntos[0].y); for (i in 1 until puntos.size) lineTo(puntos[i].x, puntos[i].y); close()
-}
+    /** Un polígono con [puntos]. */
+    fun cerrado(puntos: List<Offset>): Path = Path().apply {
+        if (puntos.isEmpty()) return@apply
+        moveTo(puntos[0].x, puntos[0].y); for (i in 1 until puntos.size) lineTo(puntos[i].x, puntos[i].y); close()
+    }
 
-/** El color [c] con alfa [a] (acotada). */
-internal fun Color.a(a: Float): Color = copy(alpha = a.coerceIn(0f, 1f))
+    /** El color [c] con alfa [a] (acotada). */
+    fun Color.a(a: Float): Color = copy(alpha = a.coerceIn(0f, 1f))
+}
 
 /**
  * El orden de los planos de la orilla (`docs/diseno/ESCENAS.md`): el cielo y lo lejano; el lago con su espejo; el pueblo;

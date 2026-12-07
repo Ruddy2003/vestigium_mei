@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes.Barca
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.columna
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.punto
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.a
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.cerrado
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.suave
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Pincel
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.llama
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha

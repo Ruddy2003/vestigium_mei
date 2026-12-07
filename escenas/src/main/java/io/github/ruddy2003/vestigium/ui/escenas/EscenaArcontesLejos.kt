@@ -16,12 +16,15 @@ import io.github.ruddy2003.vestigium.ui.escenas.EscenaArcontes.con
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.columna
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.punto
 import io.github.ruddy2003.vestigium.ui.escenas.SitioArcontes.HORIZONTE
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.a
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.cerrado
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.suave
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.astros
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.cielo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.nubes
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Estacion

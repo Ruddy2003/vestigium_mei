@@ -14,14 +14,16 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.LuzArcontes.columna
 import io.github.ruddy2003.vestigium.ui.escenas.SitioArcontes.HORIZONTE
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.a
+import io.github.ruddy2003.vestigium.ui.escenas.TrazoArcontes.cerrado
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Clima
 import io.github.ruddy2003.vestigium.vidas.Estacion
@@ -151,7 +153,7 @@ internal object FiguraArcontes {
         mancha(pie + Offset(0f, -h * 0.5f), h * 0.55f, h * 0.85f, ColorArcontes.FIGURA_BORDE, 0.28f * a)
         drawPath(forma, ColorArcontes.FIGURA_BORDE.a(0.75f * a), style = Stroke(1.3f))
         drawPath(forma, ColorArcontes.FIGURA.a(a))
-        if (f.fuego) fuego(v, pie + Offset(-8f, 1.2f))
+        if (f.fuego) fuego(v, pie + Offset(-5.5f, 1.1f))
         if (f.fuego) barcaQueVuelve(v)
     }
 
