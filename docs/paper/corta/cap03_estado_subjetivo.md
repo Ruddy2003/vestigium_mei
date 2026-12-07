@@ -203,9 +203,11 @@ En el panel, `sueno_lucidez` y `sueno_vividez` valen 0, 1 o 2 (supone saltos igu
 
 ---
 
-## 3.12 Presencias: estuve, pensé, mensajes
+## 3.12 Presencias: estuve, pensé, mensaje, llamada
 
-Al nombrar a una @persona en el diario, un toque sobre el nombre dice cómo fue: **estuve con**, **pensé en** o **mensajes** (`data/Presencias.kt`); por omisión, «estuve con» (H-1-6). Si alguien aparece solo en momentos, cuenta como «pensé en» si el momento era de tipo «pensando en» o «recuerdo» **y** estabas solo o sin compañía marcada; si no, «estuve con». Lo marcado en el diario manda, y los momentos privados no se usan. Nombrar a alguien no es haberlo visto. **[Diseño propio]**. Su uso en la red de personas está en el capítulo 7.
+Al nombrar a una @persona en el diario, cada toque sobre el nombre cambia cómo fue, en el orden **estuve con** → **pensé en** → **mensaje** → **llamada** → estuve con (`data/Presencias.kt`, `Presencias.siguiente`); por omisión, «estuve con» (H-1-6). Se marca debajo del diario en la hoja de la noche, en «¿Estuviste o pensaste?» y, para días pasados, en la Biblioteca del diario. Si alguien aparece solo en momentos, cuenta como «pensé en» si en ese momento pensabas en alguien («pensando en…») o en un recuerdo **y** no marcaste a nadie en persona (nada, «solo» o «por mensaje o llamada»); si no, «estuve con». Así, «mensaje» y «llamada» solo salen del diario. Lo marcado en el diario manda, y los momentos privados no se usan. Nombrar a alguien no es haberlo visto. **[Diseño propio]**.
+
+**La llamada (esquema 28, D.200).** Hasta el esquema 27 había tres estados y las llamadas se marcaban como «mensajes». Para que los años se comparen, lo que ya existía cuenta una llamada igual que un mensaje (`Presencias.aDistancia`, `comoAntes`): `personas_mensajes` sigue siendo «mensaje o llamada» y la columna `presencias` de `vm_dias.csv` la escribe como `mensajes`. Lo nuevo va aparte: `personas_llamadas`, vacía antes del primer día (por fecha) con una llamada marcada, y `vm_dias.csv:presencias_llamada`. *Ejemplo inventado:* `@luis` «estuve» y `@ana` «llamada» dan `personas_mensajes` = 1, `personas_llamadas` = 1, `presencias` = `luis:estuve|ana:mensajes` y `presencias_llamada` = `ana`. Si marcas una llamada en un día viejo, la variable nueva empieza ese día y los días hasta la v292 valen 0 aunque hayas llamado (H-28-1). Su uso en la red de personas está en el capítulo 7.
 
 ---
 

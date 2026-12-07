@@ -116,7 +116,7 @@ def letras(cache):
         res["aviso"] = None
         return res
     except Exception as e:  # sin red o sin fontTools
-        fuente = os.path.join(RAIZ, "app", "src", "main", "res", "font")
+        fuente = os.path.join(RAIZ, "base", "src", "main", "res", "font")
         print("Aviso: no se pudieron bajar las letras propuestas (", e, "); se usan las de res/font.")
         return {400: os.path.join(fuente, "overpass_regular.ttf"), 600: os.path.join(fuente, "overpass_semibold.ttf"),
                 800: os.path.join(fuente, "overpass_semibold.ttf"), "bloque": os.path.join(fuente, "russo.ttf"),

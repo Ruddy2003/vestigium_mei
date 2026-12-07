@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +36,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -42,7 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ruddy2003.vestigium.ui.Estilo
@@ -51,6 +57,7 @@ import io.github.ruddy2003.vestigium.ui.Sentidos
 import io.github.ruddy2003.vestigium.ui.esOscuro
 import io.github.ruddy2003.vestigium.ui.rememberSentir
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Lo que se ve de un compartimento del mueble: su tema ("" = sin tema), cuántas fichas tiene y la fecha de la más reciente. */
 class CajonIdeas(val tema: String, val n: Int, val ultima: String?)
@@ -166,15 +173,68 @@ fun CompartimentoIdeas(d: DisenoIdeas, n: Int, sinTema: Boolean, semilla: Int, t
             if (sub.isEmpty()) 0 else medidor.measure(sub, TextStyle(fontFamily = letra, fontSize = tamSub0.sp), maxLines = 1, softWrap = false).size.width
         }
         val tamSub = if (anchoSub > anchoLibre) maxOf(tamSub0 * 0.8f, tamSub0 * anchoLibre / anchoSub * 0.98f) else tamSub0
+        // Si ni así cabe y el tema lo pide ([DisenoIdeas.cuentaEnDos], los de letra ancha), va en dos renglones: la cuenta y,
+        // debajo, la fecha. Su tamaño: el que cabe a lo ancho y, con el título encima, en el alto del rótulo menos un margen
+        // arriba y abajo (el 6 % del rótulo o, si es más, [DisenoIdeas.margenEnDos]: el filete de la placa y su aire), cada
+        // renglón con su alto de línea (1.12 de su letra el título y 1.05 los otros dos, ver [altoDeRenglon]), pero no menos que
+        // el 80 % al que se achica la cuenta en un renglón; si a ese tamaño no caben (con la letra del sistema grande), se
+        // achican juntos el título y los dos renglones. Que se corte se mide de verdad, con el estilo del Text de abajo y el ancho
+        // que le deja el rótulo: la que ya cabía al 80 % sigue en un renglón.
+        val seCorta = if (d.cuentaEnDos && anchoSub * 0.8f > anchoLibre * 0.98f) with(LocalDensity.current) {
+            val estilo = LocalTextStyle.current.merge(TextStyle(fontFamily = letra, fontSize = tamSub.sp))
+            remember(sub, estilo) { medidor.measure(sub, estilo, maxLines = 1, softWrap = false).size.width } >
+                (maxWidth * r.width).roundToPx() - 2 * 3.dp.roundToPx()
+        } else false
+        val partes = if (seCorta) sub.split(" · ", limit = 2).takeIf { it.size == 2 } else null
+        val anchoPartes = remember(partes, letra, tamSub0) {
+            partes?.maxOf { medidor.measure(it, TextStyle(fontFamily = letra, fontSize = tamSub0.sp), maxLines = 1, softWrap = false).size.width } ?: 0
+        }
+        var tamTitulo = tam
+        var tamDos = 0f
+        if (partes != null && anchoPartes > 0) with(LocalDensity.current) {
+            val alto = altoR.toPx() - 2f * maxOf(altoR.toPx() * 0.06f, d.margenEnDos.dp.toPx())
+            val porSp = 1f.sp.toPx()
+            val s = minOf(tamSub0 * minOf(1f, anchoLibre / anchoPartes * 0.98f), maxOf(tamSub0 * 0.8f, (alto - tam * 1.12f * porSp) / 2f / 1.05f / porSp))
+            val k = minOf(1f, alto / ((tam * 1.12f + 2f * s * 1.05f) * porSp))
+            tamTitulo = tam * k; tamDos = s * k
+        }
         Column(Modifier.offset(maxWidth * r.left, maxHeight * r.top).size(maxWidth * r.width, altoR)
             .graphicsLayer { translationY = abierto() * d.salida * altoPx }.padding(horizontal = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(titulo, color = tinta, fontFamily = letra, fontSize = tam.sp, lineHeight = (tam * 1.12f).sp, fontWeight = FontWeight.SemiBold,
-                fontStyle = if (sinTema) FontStyle.Italic else FontStyle.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            if (sub.isNotEmpty()) Text(sub, color = tinta.copy(alpha = 0.78f), fontFamily = letra, fontSize = tamSub.sp, lineHeight = (tam * 0.86f).sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            if (partes != null) {
+                // En dos renglones, cada uno con la caja natural de su letra (sin alto de línea en el estilo, la misma en Android
+                // y en el arnés) y su alto de línea puesto aquí ([altoDeRenglon]).
+                val natural = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified)
+                Text(titulo, Modifier.altoDeRenglon((tamTitulo * 1.12f).sp), color = tinta, fontFamily = letra, fontSize = tamTitulo.sp,
+                    fontWeight = FontWeight.SemiBold, fontStyle = if (sinTema) FontStyle.Italic else FontStyle.Normal, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = natural)
+                partes.forEach { p ->
+                    Text(p, Modifier.altoDeRenglon((tamDos * 1.05f).sp), color = tinta.copy(alpha = 0.78f), fontFamily = letra, fontSize = tamDos.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = natural)
+                }
+            } else {
+                Text(titulo, color = tinta, fontFamily = letra, fontSize = tamTitulo.sp, lineHeight = (tamTitulo * 1.12f).sp, fontWeight = FontWeight.SemiBold,
+                    fontStyle = if (sinTema) FontStyle.Italic else FontStyle.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (sub.isNotEmpty()) Text(sub, color = tinta.copy(alpha = 0.78f), fontFamily = letra, fontSize = tamSub.sp, lineHeight = (tam * 0.86f).sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
         }
     }
+}
+
+/**
+ * El renglón ocupa [alto] a lo alto (su alto de línea) con su caja natural encima, recortada arriba y abajo en proporción a su
+ * ascenso y su descenso (como reparte Compose un alto de línea), sin cortar la letra. Para los rótulos en dos renglones: a un
+ * renglón suelto, Android no le achica la caja al alto de línea (Compose 1.7 le devuelve el relleno para no cortar la letra, y
+ * queda del alto natural de la letra: 1.32 veces su tamaño en Camino) y Skia, en el arnés, sí; con el texto sin alto de línea (el
+ * natural, igual en los dos) y el recorte hecho aquí, el teléfono y el arnés reparten igual los renglones.
+ */
+private fun Modifier.altoDeRenglon(alto: TextUnit): Modifier = layout { medible, restricciones ->
+    val p = medible.measure(restricciones.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val h = alto.toPx().roundToInt().coerceIn(restricciones.minHeight, restricciones.maxHeight)
+    val base = p[FirstBaseline]
+    val y = if (base == AlignmentLine.Unspecified || p.height <= 0) (h - p.height) / 2 else ((h - p.height) * base.toFloat() / p.height).roundToInt()
+    layout(p.width, h) { p.place(0, y) }
 }
 
 /** El interior del compartimento abierto, a pantalla completa ([DisenoIdeas.interior]). [oscuro] se pasa: adentro de una ficha el esquema de colores es el del papel. */

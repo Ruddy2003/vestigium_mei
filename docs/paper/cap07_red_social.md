@@ -17,7 +17,7 @@
 | **Relación** | Qué es esa persona para ti (familia, pareja, amistad…). Se guarda con **historial**: la relación que tenía cada día. |
 | **Grupo de relación** | La relación simplificada que usan los análisis: `familia`, `pareja`, `amistad`, `trabajo`, `casa` y, aparte, `expareja` y las demás (sección 7.4). |
 | **Cercanía (IOS)** | Qué tan cerca sientes a alguien, de 1 a 7, eligiendo entre siete pares de círculos cada vez más encimados (Aron et al., 1992). |
-| **Presencia** | Si ese día **estuviste con** la persona, solo **pensaste en** ella o hablaron por **mensajes** (capítulo 3, sección 3.13). |
+| **Presencia** | Si ese día **estuviste con** la persona, solo **pensaste en** ella o hablaron sin verse, por **mensaje** o, desde el esquema 28, por **llamada** (capítulo 3, sección 3.13). |
 | **Co-mención** | Que dos personas aparezcan mencionadas **el mismo día lógico**, aunque sea en textos distintos. Es la base de las líneas de la Constelación y de la Red. |
 | **Red (grafo)** | Un dibujo de **nodos** (personas) unidos por **aristas** o **vínculos** (líneas). En matemáticas se llama *grafo*. |
 | **Red egocéntrica** | La red vista desde una persona central, el **ego** (tú), con sus contactos (los **alteri**) y las relaciones entre ellos (Perry et al., 2018). Es el tipo de red de esta app. |
@@ -192,16 +192,16 @@ No pude comprobar en esta sesión cómo están espaciados los círculos en la pu
 
 ---
 
-## 7.6 Presencias: estuve, pensé, mensajes (resumen)
+## 7.6 Presencias: estuve, pensé, mensaje, llamada (resumen)
 
 El capítulo 3 (sección 3.13) explica las reglas de `data/Presencias.kt`. Lo que importa aquí:
 
-- Cada persona de un día tiene uno de tres estados: `estuve`, `pense`, `mensajes`.
+- Cada persona de un día tiene uno de cuatro estados: `estuve`, `pense`, `mensajes` («mensaje») y, desde el esquema 28 (D.200), `llamada`. Hasta el esquema 27 eran tres, y una llamada se marcaba como `mensajes`; por eso todo lo que ya existía cuenta una llamada igual que un mensaje (`Presencias.aDistancia`), y lo que separa las llamadas va en una variable nueva, `personas_llamadas` (sección 7.7.1).
 - **En el diario, el estado por omisión es «estuve»** si no tocas el nombre (H-1-6).
-- Si alguien aparece **solo en momentos**, cuenta como «pensé» cuando el momento era «pensando en…» o «recuerdo» y no marcaste compañía (o marcaste solo «solo»); en cualquier otro caso, «estuve». Basta un momento con «estuve» para que el día cuente «estuve».
+- Si alguien aparece **solo en momentos**, cuenta como «pensé» cuando el momento era «pensando en…» o «recuerdo» y no marcaste a nadie en persona (nada, «solo», «por mensaje o llamada» o esos dos); en cualquier otro caso, «estuve». Basta un momento con «estuve» para que el día cuente «estuve». Un momento nunca da «mensaje» ni «llamada»: esos dos solo salen del diario.
 - **El diario manda**: si la persona está en el diario, se ignoran los momentos.
 - `Presencias.delDia` **excluye los momentos privados** (`impulso`, `recaida`, `libido`; el impulso, desde 10a: hasta v84 sus @menciones contaban aquí).
-- La pantalla «¿Estuviste o pensaste?» (`PantallaPresencias`) lista los días con personas sin revisar; «dejar todos como están» los da por revisados sin cambiar nada.
+- La pantalla «¿Estuviste o pensaste?» (`PantallaPresencias`) lista los días con personas sin revisar; «dejar todos como están» los da por revisados sin cambiar nada. Desde el 17 nov 2026, cualquier día pasado se puede marcar también desde la Biblioteca del diario («Personas de este día», `PersonasDelDia`), y queda revisado.
 
 ---
 
@@ -219,7 +219,8 @@ Se calculan solo para los días en que **se pudo nombrar a alguien** (`Dinamicas
 | `vi_convivientes` | 1 si estuviste con alguien cuyo nombre canónico está en la lista **actual** de convivientes (también pasada por `canon` desde 10c) **y** tiene algún grupo de relación | igual |
 | `vi_expareja` | 1 si estuviste con alguien que **ese día** era expareja | alguien es o fue expareja |
 | `vi_trabajo` | 1 si estuviste con alguien del grupo `trabajo` | alguien de Tu gente es del grupo trabajo |
-| `personas_vistas`, `personas_pensadas`, `personas_mensajes` | Cuántas personas tuvieron cada estado (incluye personas sin clasificar) | algún día tiene un estado distinto de «estuve» marcado, o algún momento «pensando en» nombra a alguien |
+| `personas_vistas`, `personas_pensadas`, `personas_mensajes` | Cuántas personas tuvieron cada estado (incluye personas sin clasificar). `personas_mensajes` cuenta «mensaje» **y** «llamada» (`Presencias.aDistancia`): es «mensaje o llamada», como hasta el esquema 27, cuando las llamadas se marcaban así | algún día tiene un estado distinto de «estuve» marcado, o algún momento «pensando en» nombra a alguien |
+| `personas_llamadas` | Desde el esquema 28 (D.200): de las personas de `personas_mensajes`, cuántas fueron «llamada». Vacía antes del **primer día, por fecha, que tiene una llamada marcada** en el diario (`primeraLlamada`), porque antes las llamadas iban dentro de «mensajes» y no se sabe cuáles fueron; desde ese día, con la misma base que las demás (0 los días sociales sin llamadas) | algún día tiene una llamada marcada en el diario |
 | `penso_en_pareja`, `penso_en_expareja`, `penso_en_familia`, `penso_en_amistades` | 1 si pensaste sin ver a alguien de ese grupo | lo anterior (y, para pareja y expareja, que existan) |
 | `cercania_media` | Promedio de `cercaniaEn` (cercanía de ese día) de **todas** las personas del día (cualquier estado) que tengan cercanía; vacío si ninguna | alguien tiene cercanía |
 | `cartas_otros` | Cartas escritas a otra persona ese día (0 desde la primera carta) | hay cartas a otros |
@@ -244,7 +245,7 @@ Relaciones de ese día: ana = familia (cercanía 6), beto = pareja (7), caro = a
 
 1. `Presencias.delDia`: ana → estuve, beto → estuve, caro → pensé (lo marcaste en el diario), dani → pensé (solo en un momento «pensando en», sin compañía). eli no aparece (los sueños no cuentan aquí).
 2. `personas` = 4 (ana, beto y caro del diario, dani del momento; eli no, porque los sueños no cuentan). Antes de 10e valía 3: solo contaba el diario.
-3. `personas_vistas` = 2, `personas_pensadas` = 2, `personas_mensajes` = 0.
+3. `personas_vistas` = 2, `personas_pensadas` = 2, `personas_mensajes` = 0. `personas_llamadas` = 0 si ese día es igual o posterior al primer día con una llamada marcada; vacía si es anterior. Si hubieras marcado a `@beto` como «llamada» en vez de dejarlo en «estuve», serían `personas_vistas` = 1, `personas_mensajes` = 1 y `personas_llamadas` = 1 (y `vi_pareja` = 0, `cercanos` = 1).
 4. `cercanos` = 2 (ana familia, beto pareja). `vi_familia` = 1, `vi_pareja` = 1, `vi_amistades` = 0 (caro y dani fueron «pensé»).
 5. `penso_en_amistades` = 1 (caro y dani son del grupo amistad). `penso_en_familia` = 0.
 6. `cercania_media` = (6 + 7 + 5 + 4) / 4 = **5.5** (incluye a las pensadas).
@@ -256,6 +257,7 @@ Relaciones de ese día: ana = familia (cercanía 6), beto = pareja (7), caro = a
 - **Un 0 no siempre quería decir «no la vi» (resuelto en parte en 10c, D.63).** El panel ponía `vi_familia = 0`, `personas_vistas = 0`, etc. en **cualquier día con documento de diario o con algún momento**, aunque ese día no hubieras escrito el diario (H-6-13). Ahora el 0 solo aparece los días con diario escrito o con un momento que nombra a alguien. Sigue siendo «no la nombré»: un diario escrito sin @ cuenta como «no vi a nadie», y quien no escribe nombres en el diario sale sin compañía.
 - **Lo que no se nombra no existe** (sección 7.3.4).
 - **«Estuve» por omisión** infla las presencias (H-1-6).
+- **`personas_llamadas` empieza en la fecha del primer día marcado, no en la versión que trajo la llamada** (H-28-1). Si marcas una llamada en un día viejo, la variable empieza ese día, y los días sociales entre ese y la v292 valen 0 aunque hayas llamado, porque entonces las llamadas se marcaban como «mensajes». Para comparar años, usa `personas_mensajes`, que mide lo mismo antes y después.
 - **Relaciones proyectadas** hacia atrás o con fecha de cambio tardía (sección 7.4.5).
 
 ---
@@ -271,7 +273,7 @@ La Constelación y la Red trazan una línea entre dos personas cuando **aparecen
 **[Aproximación]** débil, por varias razones:
 
 - **El mismo día no es el mismo momento.** Si ves a tu hermana en la mañana y a un compañero en la noche, aparecen juntos aunque nunca se hayan visto. La co-mención mide **co-ocurrencia en tu día**, no que esas personas compartan algo.
-- **No distingue el estado.** La Constelación y la Red cuentan la mención sin mirar si fue «estuve», «pensé» o «mensajes»: pensar en alguien mientras estás con otra persona crea una línea.
+- **No distingue el estado.** La Constelación y la Red cuentan la mención sin mirar si fue «estuve», «pensé», «mensaje» o «llamada»: pensar en alguien mientras estás con otra persona crea una línea.
 - **Depende de cuánto escribes.** Los días con diarios largos generan muchas líneas; los días con una línea, ninguna.
 - **La memoria de con quién interactuamos es imperfecta.** En estudios clásicos, lo que la gente reporta de sus interacciones coincide solo en parte con lo observado (Bernard et al., 1984). Y al comparar registros del teléfono con lo que las personas reportan, los dos tipos de datos se parecen pero no son lo mismo: lo reportado se desvía según qué tan reciente y qué tan llamativa fue la interacción (Eagle et al., 2009). El diario tiene este sesgo: anotas a quien recuerdas o te importó, no a todos.
 
@@ -471,10 +473,10 @@ Las variables de las secciones 7.7.1 y 7.7.2 entran en la lista de relaciones de
 
 - **Cuántas entran**: 15 `per_` (≥ 5 días) y 10 `pen_` (≥ 3 días). Es un filtro razonable para no llenar la lista de casos raros, pero significa que las relaciones con personas poco frecuentes **no se buscan** en la app. En R sí se pueden buscar: desde 10d el panel de R es `vm_panel_extendido.csv`, que trae a todas las personas con 2 días o más (hasta 400), aunque `vm_relaciones()` cruza por omisión solo las variables de la app (`vm_variables.csv`); las demás se piden con `variables = c(...)`.
 - **Pares «obvios» que se excluyen** (`Estadistica.obvia`), porque se mueven juntos por construcción:
-  - cada `per_` con `personas`, `cercanos`, `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_convivientes`, `palabras`, `cartas_otros` y, desde 10c, también `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `vi_expareja`, `vi_trabajo`, `cercania_media`, `presencias_revisado` y los `penso_en_*` (`Dinamicas.AGREGADOS["per_"]`);
+  - cada `per_` con `personas`, `cercanos`, `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_convivientes`, `palabras`, `cartas_otros` y, desde 10c, también `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `vi_expareja`, `vi_trabajo`, `cercania_media`, `presencias_revisado` y los `penso_en_*`, y, desde el esquema 28, `personas_llamadas` (`Dinamicas.AGREGADOS["per_"]`);
   - cada `pen_` con `personas`, `personas_pensadas` y los `penso_en_*`;
   - `per_x` con `pen_x` de la misma persona;
-  - y las familias fijas de `Estadistica.FAMILIAS`: {`palabras`, `personas`, `hitos_n`}, {`cercanos`, `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_convivientes`, `personas`, `palabras`}, {`cercanos`, `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_expareja`, `vi_trabajo`, `cercania_media`, `personas`}, {`personas`, `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `cercanos`}, {`personas_pensadas`, `penso_en_*`} y, desde 10c, {`presencias_revisado`, `personas`, `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `cercanos`, `palabras`}.
+  - y las familias fijas de `Estadistica.FAMILIAS`: {`palabras`, `personas`, `hitos_n`}, {`cercanos`, `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_convivientes`, `personas`, `palabras`}, {`cercanos`, `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_expareja`, `vi_trabajo`, `cercania_media`, `personas`}, {`personas`, `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `cercanos`}, {`personas_pensadas`, `penso_en_*`} y, desde 10c, {`presencias_revisado`, `personas`, `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `cercanos`, `palabras`}. Desde el esquema 28, `personas_llamadas` entra en los dos conjuntos que tienen `personas_mensajes` (no se agrega ningún conjunto): es una parte de ella y se mueve con ella por construcción.
 - **R usa la misma lista (desde 10d).** Hasta 10d, la lista de pares obvios de R era mucho más corta que la de la app y no tenía ninguna de estas familias de personas, así que en `vm_relaciones()` varios de estos pares sí aparecían (H-5-2). Desde 10d (P-31), la exportación trae `vm_familias.csv`, generado con `Estadistica.familias` a partir de las mismas reglas de `obvia()` (incluidas las de `per_` y `pen_`, también para las personas que solo están en el panel extendido), y `vm_obvia`/`vm_relaciones()` lo leen. Solo con una exportación vieja, sin ese archivo, R vuelve a su lista corta.
 - **Lo que no se excluía y debía (resuelto en 10c, D.73)**: `per_x` con `personas_vistas`, `personas_mensajes`, `vi_expareja`, `vi_trabajo` y `cercania_media` no estaban en `AGREGADOS["per_"]`, y salían como relación aunque fueran por construcción (H-6-10). Ahora sí están.
 - **Dos personas entre sí** (`per_ana` con `per_beto`) **no** se excluyen: una relación positiva entre ellas es su co-mención, que es la misma información de la Red. No es un error, pero no es un hallazgo nuevo.
@@ -508,7 +510,7 @@ La pista 4 del plan («la constelación toma los momentos excepto el tipo `recai
 | Relación con historial por fecha | Diseño propio (bien fundado) | Tratamiento estándar de covariables que cambian en el tiempo |
 | Grupos de relación (12 → 5 + otros) | Diseño propio | — |
 | Cercanía con círculos de Aron (IOS) con etiquetas | Aproximación | Aron et al. (1992); Gächter et al. (2015) |
-| Presencias (estuve / pensé / mensajes) | Diseño propio | capítulo 3 |
+| Presencias (estuve / pensé / mensaje / llamada; la llamada, aparte desde el esquema 28 y contada como mensaje en lo que ya existía) | Diseño propio | capítulo 3 |
 | Co-mención el mismo día como vínculo (≥ 2 días) | Aproximación (débil) | Bernard et al. (1984); Eagle et al. (2009), sobre los límites del autorreporte |
 | Constelación (tamaño = frecuencia, distancia = recencia) | Diseño propio (visualización) | — |
 | Dibujo por modelo de fuerzas | Validado (técnica de dibujo) | Fruchterman y Reingold (1991) |

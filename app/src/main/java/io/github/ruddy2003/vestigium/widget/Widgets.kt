@@ -12,6 +12,8 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import io.github.ruddy2003.vestigium.R
+// Las letras están en :base desde la fase 2 de los módulos (dic 2026): su R es el de :base.
+import io.github.ruddy2003.vestigium.base.R as RBase
 import io.github.ruddy2003.vestigium.data.Catalogo
 import io.github.ruddy2003.vestigium.data.Clima
 import io.github.ruddy2003.vestigium.data.Fechas
@@ -288,45 +290,45 @@ object Widgets {
      */
     private fun letraDe(ctx: Context, t: TemaId): Pair<android.graphics.Typeface, Float> {
         val (fuente, escala) = when (t) {
-            TemaId.ROMANO -> R.font.cinzel_regular to 0.95f
-            TemaId.URBE -> R.font.titillium_semibold to 1.02f
-            TemaId.CIBER -> R.font.sharetech_mono to 1.05f
-            TemaId.NEON -> R.font.chakra_semibold to 1.0f
-            TemaId.HELENO -> R.font.garamond_medium to 1.08f
-            TemaId.EGIPTO -> R.font.messiri_bold to 1.0f
-            TemaId.MEDIEVAL -> R.font.gotica_regular to 1.1f
-            TemaId.TEMPLARIO -> R.font.cruzada_titulo to 1.0f
-            TemaId.DISTOPIA -> R.font.oswald_medium to 1.05f
-            TemaId.PSICODELIA -> R.font.franklin_semibold to 1.0f   // Libre Franklin SemiBold: rótulos y cifras en las dos caras
-            TemaId.NOUVEAU -> R.font.vitrina_regular to 1.04f     // Della Respira, la de los rótulos
-            TemaId.GALIA -> R.font.ysabeau_semibold to 1.02f      // Ysabeau, la de los rótulos
-            TemaId.ARCONTES -> R.font.codice_regular to 1.0f       // Caudex, la letra de los códices
-            TemaId.FRENTE -> R.font.chivo_mono_medium to 1.0f       // las cifras de la consola, no la letra ancha de los títulos
-            TemaId.REFUGIO -> R.font.vt323 to 1.35f
-            TemaId.ORDEN -> R.font.saira_stencil to 1.0f
-            TemaId.VAPOR -> R.font.caldera_titulo to 0.96f
-            TemaId.LABORATORIO -> R.font.jost_medium to 1.0f
-            TemaId.COLONOS -> R.font.fell to 1.08f
-            TemaId.NAPOLEON -> R.font.bodoni_titulo to 1.05f
-            TemaId.DECO -> R.font.poiret_titulo to 1.08f
-            TemaId.BOTANICO -> R.font.fraunces_titulo to 1.0f
-            TemaId.RUINAS -> R.font.letrero_titulo to 1.06f
-            TemaId.NAVIDAD -> R.font.cinzel_deco_regular to 0.95f
-            TemaId.SEDA -> R.font.almendra_regular to 1.08f
-            TemaId.EDO -> R.font.shippori_titulo to 1.0f
-            TemaId.GOTICO -> R.font.gotica_textura to 1.12f
-            TemaId.ARCANO -> R.font.spectral_cursiva to 1.04f
-            TemaId.ESPACIO -> R.font.orbitron_medium to 0.88f
-            TemaId.ABISMO -> R.font.batiscafo_semibold to 1.0f
-            TemaId.ANDALUS -> R.font.kufi_medium to 0.95f
-            TemaId.MESO -> R.font.alegreya_sc_medium to 1.0f
-            TemaId.MONGOL -> R.font.philosopher_regular to 1.05f
-            TemaId.RENACIMIENTO -> R.font.cormorant_medium to 1.12f
-            TemaId.PIRATA -> R.font.caslon_semibold to 1.0f
-            TemaId.URSS -> R.font.russo to 0.95f
-            TemaId.REVOLUCION -> R.font.bodoni_texto to 1.05f
-            TemaId.ANTIGUAS -> R.font.cinzel_semibold to 0.95f
-            TemaId.CUEVA -> R.font.amatic_bold to 1.3f
+            TemaId.ROMANO -> RBase.font.cinzel_regular to 0.95f
+            TemaId.URBE -> RBase.font.titillium_semibold to 1.02f
+            TemaId.CIBER -> RBase.font.sharetech_mono to 1.05f
+            TemaId.NEON -> RBase.font.chakra_semibold to 1.0f
+            TemaId.HELENO -> RBase.font.garamond_medium to 1.08f
+            TemaId.EGIPTO -> RBase.font.messiri_bold to 1.0f
+            TemaId.MEDIEVAL -> RBase.font.gotica_regular to 1.1f
+            TemaId.TEMPLARIO -> RBase.font.cruzada_titulo to 1.0f
+            TemaId.DISTOPIA -> RBase.font.oswald_medium to 1.05f
+            TemaId.PSICODELIA -> RBase.font.franklin_semibold to 1.0f   // Libre Franklin SemiBold: rótulos y cifras en las dos caras
+            TemaId.NOUVEAU -> RBase.font.vitrina_regular to 1.04f     // Della Respira, la de los rótulos
+            TemaId.GALIA -> RBase.font.ysabeau_semibold to 1.02f      // Ysabeau, la de los rótulos
+            TemaId.ARCONTES -> RBase.font.codice_regular to 1.0f       // Caudex, la letra de los códices
+            TemaId.FRENTE -> RBase.font.chivo_mono_medium to 1.0f       // las cifras de la consola, no la letra ancha de los títulos
+            TemaId.REFUGIO -> RBase.font.vt323 to 1.35f
+            TemaId.ORDEN -> RBase.font.saira_stencil to 1.0f
+            TemaId.VAPOR -> RBase.font.caldera_titulo to 0.96f
+            TemaId.LABORATORIO -> RBase.font.jost_medium to 1.0f
+            TemaId.COLONOS -> RBase.font.fell to 1.08f
+            TemaId.NAPOLEON -> RBase.font.bodoni_titulo to 1.05f
+            TemaId.DECO -> RBase.font.poiret_titulo to 1.08f
+            TemaId.BOTANICO -> RBase.font.fraunces_titulo to 1.0f
+            TemaId.RUINAS -> RBase.font.letrero_titulo to 1.06f
+            TemaId.NAVIDAD -> RBase.font.cinzel_deco_regular to 0.95f
+            TemaId.SEDA -> RBase.font.almendra_regular to 1.08f
+            TemaId.EDO -> RBase.font.shippori_titulo to 1.0f
+            TemaId.GOTICO -> RBase.font.gotica_textura to 1.12f
+            TemaId.ARCANO -> RBase.font.spectral_cursiva to 1.04f
+            TemaId.ESPACIO -> RBase.font.orbitron_medium to 0.88f
+            TemaId.ABISMO -> RBase.font.batiscafo_semibold to 1.0f
+            TemaId.ANDALUS -> RBase.font.kufi_medium to 0.95f
+            TemaId.MESO -> RBase.font.alegreya_sc_medium to 1.0f
+            TemaId.MONGOL -> RBase.font.philosopher_regular to 1.05f
+            TemaId.RENACIMIENTO -> RBase.font.cormorant_medium to 1.12f
+            TemaId.PIRATA -> RBase.font.caslon_semibold to 1.0f
+            TemaId.URSS -> RBase.font.russo to 0.95f
+            TemaId.REVOLUCION -> RBase.font.bodoni_texto to 1.05f
+            TemaId.ANTIGUAS -> RBase.font.cinzel_semibold to 0.95f
+            TemaId.CUEVA -> RBase.font.amatic_bold to 1.3f
             TemaId.BASICO -> 0 to 1f                          // 0: la letra del sistema
         }
         // 0: el tema usa la letra del sistema (Básico).

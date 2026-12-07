@@ -104,6 +104,7 @@ Los capítulos 3 a 7 permiten agrupar las variables según la distancia entre su
 |---|---|---|---|
 | `personas`, `per_<x>` | A quién viste | A quién **nombraste con @** en el diario y, desde 10e, en los momentos (en `per_`, también en sueños y cartas); `per_` mezcla haber estado, pensado, soñado y escrito | 7.7 |
 | `vi_*`, `personas_vistas` | Con quién estuviste | Con quién marcaste «estuve», que es el estado por omisión de cualquier mención en el diario | 7.6, 7.7 |
+| `personas_mensajes` | Con cuántas personas te escribiste | Con cuántas marcaste «mensaje» **o** «llamada»: desde el esquema 28 la ficha «mensaje» ya no incluye la llamada, pero la variable sí, para medir lo mismo que antes; las llamadas solas están en `personas_llamadas`, desde el primer día con una marcada (H-28-1, H-28-2) | 3.13, 7.7 |
 | `cercania_media` | Qué tan cerca te sentiste ese día | La cercanía guardada de las personas que nombraste; cambia solo cuando la editas | 7.5.2 |
 | `palabras` | — | Cuánto escribiste; entra en muchas parejas porque los días con más texto tienen más de todo lo que se cuenta en el texto | 6.15.5, 8.11.3 |
 | Líneas de la Red y la Constelación | Quién se conoce | Quiénes nombraste el mismo día, al menos 2 días | 7.8 |
@@ -209,7 +210,7 @@ Muchas reglas de la app son **[Diseño propio]** o **[Aproximación]**. Varias s
 | Noches del teléfono (último y primer uso) | Las noches del reloj, en los días que tienen ambas | El error típico, en minutos, de la hora de dormir y despertar aproximadas |
 | Sesiones de sueño del reloj | Las que marcaste «no cuenta» (`sueno_descartadas`, desde N7) | Cuántas sesiones falsas detecta el reloj |
 | Co-mención el mismo día (líneas de la Red) | Los vínculos que declaraste en «¿A quién conoce?» | Qué fracción de las líneas derivadas son personas que de verdad se conocen |
-| `per_<x>` como presencia | Las presencias revisadas (`presencias_revisado`, estados «estuve / pensé / mensajes») | Cuánto de `per_` es presencia y cuánto pensamiento o sueño |
+| `per_<x>` como presencia | Las presencias revisadas (`presencias_revisado`, estados «estuve / pensé / mensaje / llamada»; la llamada, aparte desde el esquema 28) | Cuánto de `per_` es presencia, cuánto contacto a distancia (por mensaje o por llamada) y cuánto pensamiento o sueño |
 | `aire_libre_min` | Los minutos a pie y en bici (`act_`), las horas en lugares de tipo «naturaleza» y el contexto del día «Naturaleza» (`ctx_naturaleza`) | Si la luz del teléfono y el movimiento cuentan lo mismo |
 | Valencia del diario | `muestreo_valencia` y el cierre (`animo_cierre_valencia`) del mismo día | La convergencia entre el ánimo recordado y el momentáneo; en qué días se separan |
 | Ventana de ±10 días y umbral de 0.12 para «lenta» | `vm_relaciones(ventana = 7)`, `14` o `28` | Si las relaciones firmes dependen de esas cifras (análisis de sensibilidad) |

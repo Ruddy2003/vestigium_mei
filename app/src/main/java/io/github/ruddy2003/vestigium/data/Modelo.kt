@@ -1090,10 +1090,6 @@ data class CuadroGuardado(
     val claves: List<String> = emptyList(),
 )
 
-/** Desde [desde] (ISO) el teléfono estuvo en la zona [zona] («America/Mexico_City», o un desfase fijo como «-05:00»). */
-@Serializable
-data class CambioZona(val desde: String, val zona: String)
-
 /**
  * Un suplemento y cómo se modela en el cuerpo: «vida_media» (lo que queda de cada dosis decae a la mitad cada [vida_media_h] horas),
  * «carga» (una reserva de 0 a 100 % que se llena en [carga_dias] días de dosis normal y se vacía en [lavado_dias] días sin tomar)

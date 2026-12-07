@@ -39,7 +39,7 @@
 | «Lectura del día» (flujo, necesidades, evaluación) | En la hoja de la noche, plegada | Opción única | `Dia` | `flow_*`, `sdt_necesidad_*`, `apreciacion_*` |
 | Cuestionarios (WHO-5, PSS-4, UCLA-3, TIPI) | Semanal, mensual o anual | Las de cada instrumento | `Respuesta` | `esc_<instrumento>_<puntaje>` |
 | Sueño y sueños | Aviso a las 8:00 por omisión | Calidad 1–5, valencia 1–7, ejes de contenido | `Dia` | `sueno_calidad`, `sueno_recordado`, `sueno_<categoría>`… |
-| Presencias (estuve / pensé / mensajes) | Al revisar el diario | 3 estados | `Dia.presencias` | `personas_vistas`, `vi_*`, `penso_en_*` (capítulo 7) |
+| Presencias (estuve / pensé / mensaje / llamada) | Al revisar el diario | 4 estados desde el esquema 28 (3 hasta el 27: la llamada iba en «mensajes») | `Dia.presencias` | `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `personas_llamadas`, `vi_*`, `penso_en_*` (capítulo 7) |
 | Brújula política | Una vez al año | 25 afirmaciones de 1 a 5 | `Config.politica` | `pol_<eje>` |
 | Perfil («Conocerte») | Cuando cambie algo de tu vida | Opciones | `Config.perfil` + historial | `vida_*` |
 | Prueba de reacción | Una vez al día (sugerida desde las 8:00) | Milisegundos | `Reaccion` | `rt_media` y relacionadas |
@@ -550,18 +550,32 @@ Se basan en el sistema de **Hall y Van de Castle (1966)**, que codifica los sue�
 
 ---
 
-## 3.13 Presencias: estuve, pensé, mensajes
+## 3.13 Presencias: estuve, pensé, mensaje, llamada
 
-Cuando nombras a una @persona en el diario, la app pregunta (con un toque sobre el nombre) cómo fue: **estuve con** (la viste en persona), **pensé en** (no la viste) o **mensajes** (hablaron sin verse). Está en `data/Presencias.kt`.
+Cuando nombras a una @persona en el diario, la app pregunta (con un toque sobre el nombre) cómo fue: **estuve con** (la viste en persona), **pensé en** (no la viste: pensaste en ella o la recordaste), **mensaje** (se escribieron, sin verse) o, desde el esquema 28 (18 nov 2026, D.200), **llamada** (hablaron por llamada o videollamada, sin verse). Está en `data/Presencias.kt`. Cada toque pasa al estado siguiente, en este orden: estuve → pensé → mensaje → llamada → estuve (`Presencias.siguiente`). Se marca en tres sitios, con las mismas fichas (`ChipsPresencia`): debajo del diario, en la hoja de la noche; en la pantalla «¿Estuviste o pensaste?», que junta los días por revisar; y, para cualquier día pasado, en «Personas de este día», debajo de la entrada abierta en la Biblioteca del diario (desde el 17 nov 2026).
+
+Lo que se guarda es un mapa por día, `Dia.presencias`, de la persona (sin @, en minúsculas) a su estado: `pense`, `mensajes` o `llamada`. «Estuve» no se guarda: es lo que vale cuando la persona no está en el mapa.
 
 Reglas exactas:
 
-- **En el diario, el estado por omisión es «estuve con»**: si no tocas el nombre, cuenta como que la viste (este punto ya está anotado como H-1-6 en el capítulo 2). El día queda «revisado» (`presencias_ok`) al tocar un nombre debajo del diario o al confirmarlo en la pantalla de revisión de presencias.
-- **Si alguien aparece solo en momentos** (no en el diario), cuenta como «pensé en» si ese momento era de tipo «pensando en» o «recuerdo» **y** estabas solo o no marcaste compañía; en otro caso, como «estuve con». Si aparece en varios momentos, basta uno de «estuve» para que cuente como «estuve».
+- **En el diario, el estado por omisión es «estuve con»**: si no tocas el nombre, cuenta como que la viste (este punto ya está anotado como H-1-6 en el capítulo 2). El día queda «revisado» (`presencias_ok`) al tocar un nombre debajo del diario o en la Biblioteca, o al confirmarlo con «así está bien» en «¿Estuviste o pensaste?» (ahí tocar un nombre no basta).
+- **Si alguien aparece solo en momentos** (no en el diario), cuenta como «pensé en» si en ese momento marcaste que pensabas en alguien («pensando en…») o en un recuerdo **y** no marcaste a nadie en persona en «con quién» (nada, «solo», «por mensaje o llamada» o esos dos; `Presencias.deMomento`); en otro caso, como «estuve con». Si aparece en varios momentos, basta uno de «estuve» para que cuente como «estuve». Por eso **«mensaje» y «llamada» solo salen del diario**: un momento nunca los da.
 - Lo que marcas en el diario **manda** sobre lo que dicen los momentos.
 - Los momentos privados no se usan para esto.
 
-**Razonamiento.** Nombrar a alguien no es haberlo visto, y para estudiar el efecto del contacto social sobre el ánimo importa la diferencia entre ver, pensar y escribir. **[Diseño propio]**, razonable. Cómo se usan estas presencias en la red de personas y en las variables `vi_*` y `penso_en_*` se explica en el capítulo 7.
+**Compatibilidad con lo de antes del esquema 28.** Hasta el esquema 27 había tres estados, y el tercero, `mensajes`, se llamaba «mensaje o llamada»: una llamada se marcaba ahí. Si la llamada hubiera cambiado el sentido de «mensajes», los días de antes y los de después ya no se podrían comparar. Por eso lo que ya existía **cuenta una llamada igual que un mensaje** (`Presencias.aDistancia`, verdadero para `mensajes` y para `llamada`; `Presencias.comoAntes`, que escribe `llamada` como `mensajes`), y lo nuevo va aparte:
+
+- `personas_mensajes` sigue contando a las personas con las que hablaste **por mensaje o por llamada**, sin verlas, como antes.
+- La columna `presencias` de `vm_dias.csv` escribe a esa persona como `persona:mensajes`, como antes.
+- `personas_vistas`, `personas_pensadas`, `vi_*` y `penso_en_*` dan lo mismo con una llamada que con un mensaje.
+- **Nuevo:** `personas_llamadas` cuenta, de las de `personas_mensajes`, cuántas fueron por llamada. Queda **vacía antes del primer día, por fecha, que tiene una llamada marcada**, porque antes de ese día las llamadas estaban dentro de «mensajes» y no se sabe cuáles fueron; desde ese día, sigue la regla de las demás variables sociales (capítulo 7, sección 7.7.1).
+- **Nuevo:** `vm_dias.csv:presencias_llamada`, la lista de @personas del diario con las que ese día fue por llamada.
+
+*Ejemplo inventado.* Diario: «Comí con @luis. Hablé con @ana.» Tocas `@ana` tres veces: estuve → pensé → mensaje → llamada. Ese día, en el panel: `personas_vistas` = 1, `personas_mensajes` = 1 (la llamada cuenta como «mensaje o llamada») y `personas_llamadas` = 1. En `vm_dias.csv`: `presencias` = `luis:estuve|ana:mensajes` y `presencias_llamada` = `ana`. Si fuera el primer día con una llamada marcada, todos los días anteriores tendrían `personas_llamadas` vacía, aunque en alguno `personas_mensajes` valiera, por ejemplo, 2.
+
+**Razonamiento.** Nombrar a alguien no es haberlo visto, y para estudiar el efecto del contacto social sobre el ánimo importa la diferencia entre ver, pensar y hablar a distancia; hablar con la voz no es lo mismo que escribirse, y desde el esquema 28 se puede separar. **[Diseño propio]**, razonable. Agregar un estado en vez de cambiar el sentido de `mensajes` también es **[Diseño propio]**: sigue la regla de la congelación de 2027 (un campo nuevo opcional en vez de cambiar uno que ya existe). Cómo se usan estas presencias en la red de personas y en las variables `vi_*`, `penso_en_*` y `personas_*` se explica en el capítulo 7.
+
+**Cuándo falla.** `personas_llamadas` empieza en la **fecha del primer día marcado**, no en el día en que la app empezó a ofrecer la llamada. Si marcas una llamada en un día viejo (desde la Biblioteca, por ejemplo), la variable empieza ese día, y los días entre ese y la v292 valen 0 aunque hayas llamado, porque entonces las llamadas se marcaban como «mensajes» (H-28-1). Y «mensaje» quiere decir dos cosas: en la ficha, solo escribirse; en `personas_mensajes` y en la columna `presencias`, mensaje o llamada (H-28-2). En los momentos, «con quién» sigue teniendo una sola opción, «por mensaje o llamada» (`con_mensaje`), que no se separó.
 
 ---
 
@@ -719,7 +733,7 @@ En «Medir» hay una **prueba de reacción** breve (`PantallaReaccion`, en `ui/p
 | Brújula política | Diseño propio | — |
 | Etapas de vida desde el perfil | Diseño propio | — |
 | Categorías de sueños por ejes | Aproximación | Hall y Van de Castle (1966); Domhoff (2003) |
-| Presencias (estuve / pensé / mensajes) | Diseño propio | — |
+| Presencias (estuve / pensé / mensaje / llamada; la llamada, aparte desde el esquema 28 y contada como mensaje en lo que ya existía) | Diseño propio | — |
 | Registro de un toque para días difíciles | Diseño propio (con fundamento) | Rubin (1976) sobre datos faltantes |
 | Prueba de reacción | Aproximación | Basner y Dinges (2011); Basner et al. (2011) |
 

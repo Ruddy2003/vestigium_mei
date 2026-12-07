@@ -48,6 +48,7 @@ import io.github.ruddy2003.vestigium.ui.contenedorDe
 import io.github.ruddy2003.vestigium.ui.esOscuro
 import io.github.ruddy2003.vestigium.ui.pantallas.LibretaCerrada
 import io.github.ruddy2003.vestigium.ui.pantallas.pluralHoja
+import io.github.ruddy2003.vestigium.ui.pistaLibreta
 
 // ---------------------------------------------------------------- variables comunes
 
@@ -115,9 +116,21 @@ internal fun estadosTapa(porOmision: List<String> = listOf("vacio", "corto", "la
     (System.getenv("ARNES_TAPA")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.takeIf { it.isNotEmpty() } ?: porOmision).map(::estadoTapa)
 
 /**
+ * Si el libro del día lleva la lámpara de la escena de Diario en los modos oscuros: como en la app, la que pide el tema
+ * (`DisenoBiblioteca.lamparaDeEscenaEnTapa`). ARNES_LAMPARA=1 la pone y ARNES_LAMPARA=0 la quita en todos, para comparar.
+ */
+internal fun lamparaArnes(): Boolean = when (System.getenv("ARNES_LAMPARA")?.trim()) {
+    null, "" -> disenoBiblioteca(Estilo.tema).lamparaDeEscenaEnTapa
+    "1" -> true
+    "0" -> false
+    else -> fallo("ARNES_LAMPARA debe ser 1 (con la lámpara de la escena) o 0 (sin ella).")
+}
+
+/**
  * Si un estado va en la escena de la pestaña Diario: de día, sí (`PantallaDiario`, sección «Hoy»: `Escena` con 12 dp de
- * relleno a los lados, 14 arriba y abajo, y la lámpara de los modos oscuros); de noche, suelto, a todo el ancho de la
- * pantalla (la sección «Anoche» de la Biblioteca de sueños y el formulario del sueño), como también el diario de `PantallaDia`.
+ * relleno a los lados, 14 arriba y abajo, y la lámpara de los modos oscuros si el tema la pide); de noche, suelto, a todo
+ * el ancho de la pantalla (la sección «Anoche» de la Biblioteca de sueños y el formulario del sueño), como también el diario
+ * de `PantallaDia`.
  */
 internal fun enEscena(e: EstadoTapaArnes): Boolean = when (lugarArnes()) {
     "diario" -> true
@@ -136,7 +149,7 @@ internal fun TapasArnes() {
             val abierto = forzado ?: e.abierto
             Column {
                 RotuloEstado(e.nombre + if (escena) " · en la pestaña Diario (en su escena)" else " · suelto, a todo el ancho")
-                if (escena) EscenaArnes(Modifier.fillMaxWidth(), relleno = PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = true, llena = false) {
+                if (escena) EscenaArnes(Modifier.fillMaxWidth(), relleno = PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = lamparaArnes(), llena = false) {
                     TapaDiario(fecha, e.texto, noche = e.noche, abierto = { abierto })
                 } else TapaDiario(fecha, e.texto, noche = e.noche, abierto = { abierto })
             }
@@ -278,7 +291,7 @@ private fun PantallaLibretaArnes(momentos: List<Momento>) {
         return
     }
     Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) { LibretaDelArnes(todas.size, todas.lastOrNull()) }
-    Text("Toca la libreta para abrirla en la última hoja; adentro se pasa de día deslizando.", style = MaterialTheme.typography.labelMedium,
+    Text(pistaLibreta(Estilo.tema), style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
     CampoTema("", {}, "buscar en tus momentos", Modifier.padding(top = 14.dp))
     IndiceArnes(momentos, todas)

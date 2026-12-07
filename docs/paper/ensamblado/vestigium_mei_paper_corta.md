@@ -1,7 +1,7 @@
 ---
 title: "Vestigium Mei"
 subtitle: "Qué hace la app, cómo y por qué: el paper metodológico (versión corta)"
-date: "Versión de la app: v92 (esquema 15), más el Ideario (esquema 16) y las pantallas de captura (esquema 17) en los capítulos que las describen · 3 de noviembre de 2026"
+date: "Versión de la app: v92 (esquema 15) como base, con los cambios hasta la v292 (esquema 28) en los capítulos y apéndices que los describen · 5 de diciembre de 2026"
 lang: es-MX
 toc-title: "Índice"
 ---
@@ -507,13 +507,15 @@ Las categorías se basan en el sistema de **Hall y Van de Castle (1966)**. **[Ap
 
 En el panel, `sueno_lucidez` y `sueno_vividez` valen 0, 1 o 2 (supone saltos iguales, **[Aproximación]**). `sueno_recordado` vale 1 si recordaste un sueño, 0 solo si ese día dijiste algo del sueño sin recordarlo, y vacío en los demás (H-2-4, resuelto en 10c). Desde el esquema 17, la familia `suenot_` es rareza y pesadilla (`suenot_realista`, `suenot_raro`, `suenot_imposible`, `suenot_pesadilla`) en lugar del tipo.
 
-## 3.12 Presencias: estuve, pensé, mensajes
+## 3.12 Presencias: estuve, pensé, mensaje, llamada
 
-Al nombrar a una @persona en el diario, un toque sobre el nombre dice cómo fue: **estuve con**, **pensé en** o **mensajes** (`data/Presencias.kt`); por omisión, «estuve con» (H-1-6). Si alguien aparece solo en momentos, cuenta como «pensé en» si el momento era de tipo «pensando en» o «recuerdo» **y** estabas solo o sin compañía marcada; si no, «estuve con». Lo marcado en el diario manda, y los momentos privados no se usan. Nombrar a alguien no es haberlo visto. **[Diseño propio]**. Su uso en la red de personas está en el capítulo 7.
+Al nombrar a una @persona en el diario, cada toque sobre el nombre cambia cómo fue, en el orden **estuve con** → **pensé en** → **mensaje** → **llamada** → estuve con (`data/Presencias.kt`, `Presencias.siguiente`); por omisión, «estuve con» (H-1-6). Se marca debajo del diario en la hoja de la noche, en «¿Estuviste o pensaste?» y, para días pasados, en la Biblioteca del diario. Si alguien aparece solo en momentos, cuenta como «pensé en» si en ese momento pensabas en alguien («pensando en…») o en un recuerdo **y** no marcaste a nadie en persona (nada, «solo» o «por mensaje o llamada»); si no, «estuve con». Así, «mensaje» y «llamada» solo salen del diario. Lo marcado en el diario manda, y los momentos privados no se usan. Nombrar a alguien no es haberlo visto. **[Diseño propio]**.
+
+**La llamada (esquema 28, D.200).** Hasta el esquema 27 había tres estados y las llamadas se marcaban como «mensajes». Para que los años se comparen, lo que ya existía cuenta una llamada igual que un mensaje (`Presencias.aDistancia`, `comoAntes`): `personas_mensajes` sigue siendo «mensaje o llamada» y la columna `presencias` de `vm_dias.csv` la escribe como `mensajes`. Lo nuevo va aparte: `personas_llamadas`, vacía antes del primer día (por fecha) con una llamada marcada, y `vm_dias.csv:presencias_llamada`. *Ejemplo inventado:* `@luis` «estuve» y `@ana` «llamada» dan `personas_mensajes` = 1, `personas_llamadas` = 1, `presencias` = `luis:estuve|ana:mensajes` y `presencias_llamada` = `ana`. Si marcas una llamada en un día viejo, la variable nueva empieza ese día y los días hasta la v292 valen 0 aunque hayas llamado (H-28-1). Su uso en la red de personas está en el capítulo 7.
 
 ## 3.13 Reactividad: medir cambia lo medido
 
-**Reactividad** es que registrar cambie lo registrado: porque te hace prestar atención, porque nombrar una emoción la modifica o porque quieres verte bien en tus datos (capítulo 9). En pacientes con dolor crónico que lo registraban cada hora durante una semana, el registro no cambió en promedio el dolor reportado (Cruise et al., 1996). **[Validado]** que puede no haber reactividad apreciable en el ánimo o el dolor; no se puede descartar para hábitos y conductas. Conviene no sacar conclusiones de las primeras semanas de cada medición nueva. «Tus últimos días» en Hoy pone tu historial de valencia en primer plano; el hilo de hoy no se colorea hasta tener valencia y diario, y se puede apagar. **[Diseño propio]**.
+**Reactividad** es que registrar cambie lo registrado: porque te hace prestar atención, porque nombrar una emoción la modifica o porque quieres verte bien en tus datos (capítulo 9). En pacientes con dolor crónico que lo registraban cada hora durante una semana, el registro no cambió en promedio el dolor reportado (Cruise et al., 1996). **[Validado]** que puede no haber reactividad apreciable en el ánimo o el dolor; no se puede descartar para hábitos y conductas. Conviene no sacar conclusiones de las primeras semanas de cada medición nueva. La barra de la semana en Hoy (desde el 17 nov 2026; antes, la franja «Tus últimos días») pone tu valencia de la semana en primer plano; hoy no se colorea hasta tener valencia y diario, y los colores se pueden apagar. **[Diseño propio]**.
 
 ## 3.14 Datos que faltan: por qué no da igual cuándo faltan
 
@@ -1246,7 +1248,7 @@ de 2.1 *r* (no se tocan) a 0.24 *r* (casi encimados). Al elegir uno aparece su p
 
 ## 7.4 Presencias y variables del panel
 
-**Presencias** (`data/Presencias.kt`, capítulo 3). Cada persona de un día tiene un estado: `estuve`, `pense` o `mensajes`. En el diario, el estado por omisión es **«estuve»** si no tocas el nombre (H-1-6). Quien aparece **solo en momentos** cuenta como «pensé» si el momento era «pensando en…» o «recuerdo» sin compañía marcada, y como «estuve» en otro caso. El diario manda sobre los momentos, y `Presencias.delDia` **excluye los momentos privados** (sección 7.10).
+**Presencias** (`data/Presencias.kt`, capítulo 3). Cada persona de un día tiene un estado: `estuve`, `pense`, `mensajes` («mensaje») o, desde el esquema 28 (D.200), `llamada`; hasta el esquema 27, una llamada se marcaba como `mensajes`. En el diario, el estado por omisión es **«estuve»** si no tocas el nombre (H-1-6). Quien aparece **solo en momentos** cuenta como «pensé» si el momento era «pensando en…» o «recuerdo» sin nadie en persona («solo», «por mensaje o llamada» o nada marcado), y como «estuve» en otro caso; «mensaje» y «llamada» solo salen del diario. El diario manda sobre los momentos, y `Presencias.delDia` **excluye los momentos privados** (sección 7.10).
 
 ### 7.4.1 Variables fijas (`Estadistica.panel`)
 
@@ -1258,7 +1260,8 @@ Se calculan solo los días en que **se pudo nombrar a alguien** (`Dinamicas.dias
 | `cercanos` | personas «estuve» de grupo `familia`, `pareja`, `amistad` o `casa` |
 | `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_expareja`, `vi_trabajo` | 1 si estuviste con alguien que ese día era de ese grupo |
 | `vi_convivientes` | 1 si estuviste con alguien de la lista **actual** de convivientes que tiene algún grupo |
-| `personas_vistas`, `personas_pensadas`, `personas_mensajes` | cuántas personas tuvieron cada estado |
+| `personas_vistas`, `personas_pensadas`, `personas_mensajes` | cuántas personas tuvieron cada estado; `personas_mensajes` cuenta «mensaje» y «llamada», como antes del esquema 28 |
+| `personas_llamadas` | de ellas, cuántas fueron «llamada» (esquema 28); vacía antes del primer día, por fecha, con una llamada marcada |
 | `penso_en_pareja`, `penso_en_expareja`, `penso_en_familia`, `penso_en_amistades` | 1 si pensaste sin ver a alguien de ese grupo |
 | `cercania_media` | promedio de `cercaniaEn` de **todas** las personas del día que tengan cercanía |
 
@@ -1275,7 +1278,7 @@ Condiciones exactas y las variables `cartas_otros` y `presencias_revisado`: vers
 
 *Ejemplo.* Diario: «Desayuné con @ana y @beto. Me acordé de @caro.», y marcas a `@caro` como «pensé». Un momento «pensando en…» sin compañía nombra a `@dani`. Sueñas con `@eli`. Relaciones: ana familia (cercanía 6), beto pareja (7), caro amistad cercana (5), dani amistad (4), eli colega (sin cercanía). Resulta: `personas` = 4 (ana, beto, caro y dani; el sueño no cuenta); `personas_vistas` = 2 y `personas_pensadas` = 2 (eli no cuenta: los sueños no entran en presencias); `cercanos` = 2; `vi_familia` = `vi_pareja` = 1, `vi_amistades` = 0, `penso_en_amistades` = 1; `cercania_media` = (6 + 7 + 5 + 4)/4 = **5.5**, que incluye a las pensadas; `per_` = 1 para las cinco y `pen_caro` = `pen_dani` = 1.
 
-**Cuándo falla.** Un 0 quiere decir «no la nombré», no «no la vi»: un diario escrito sin @ cuenta como «no vi a nadie» (H-6-13, resuelto en parte). «Estuve» por omisión infla las presencias (H-1-6).
+**Cuándo falla.** Un 0 quiere decir «no la nombré», no «no la vi»: un diario escrito sin @ cuenta como «no vi a nadie» (H-6-13, resuelto en parte). «Estuve» por omisión infla las presencias (H-1-6). `personas_llamadas` empieza en la fecha del primer día con una llamada marcada, aunque ese día sea anterior a la versión que trajo la llamada (H-28-1): para comparar años, `personas_mensajes`.
 
 ## 7.5 Co-mención como aproximación de co-presencia
 
@@ -1912,7 +1915,7 @@ Tres observaciones. **Los sesgos no son independientes**: un día difícil es a 
 **Reactividad** es que medir algo cambie lo que se mide (capítulo 3). Aquí tiene cuatro fuentes:
 
 1. **Registrar.** El autoseguimiento tiende a aumentar las conductas deseables y reducir las indeseables (Korotitsch y Nelson-Gray, 1999); en el ánimo y el dolor el efecto parece pequeño (Cruise et al., 1996); poner nombre a una emoción puede bajar su intensidad (Lieberman et al., 2007).
-2. **Lo que la pantalla muestra**: los valores de tus avisos al calificar el día (desde `version_noche = 2`, solo después de elegir la valencia), la franja «Tus últimos días», la hipótesis y el criterio escritos del experimento (efecto expectativa).
+2. **Lo que la pantalla muestra**: los valores de tus avisos al calificar el día (desde `version_noche = 2`, solo después de elegir la valencia), la barra de la semana en Hoy (antes, la franja «Tus últimos días»), la hipótesis y el criterio escritos del experimento (efecto expectativa).
 3. **Los premios.** Logros y campañas premian registrar, conductas y, en dos logros secretos, valores de la valencia (H-8-6; se quedan por decisión del autor). La ley de Campbell (1979) dice que un indicador que se usa para premiar se distorsiona (capítulo 9).
 4. **El propósito mismo.** La app quiere que te conozcas y, con eso, que cambies. Eso es bueno para la vida y malo para la observación: los datos describen una vida que se observa a sí misma.
 
@@ -2213,9 +2216,9 @@ _Reúne, en orden alfabético, los términos que cada capítulo explica en su mi
 | **Panel** | (cap. 3) La tabla de análisis: una fila por día, una columna por variable (capítulo 2). (cap. 6) La tabla con **un renglón por día** y **una columna por variable**. Casi todos los análisis salen de ahí. | 3, 6 |
 | **PBKDF2** | Una función que convierte una contraseña en una llave **a propósito lenta**: repite un cálculo muchas veces (las **iteraciones**) para que probar millones de contraseñas cueste mucho (Turan et al., 2010). | 10 |
 | **Pearson / Spearman** | Dos formas de calcular la correlación. Pearson usa los valores; Spearman usa su **orden** (el día con más sueño es el 1.º, el siguiente el 2.º…), así que no le afectan los valores extremos y capta relaciones que suben sin ser rectas. | 6 |
-| **Periodo anterior** | El periodo de la misma duración inmediatamente antes (la semana o el mes anterior). Los reportes se comparan contra él. | 9 |
+| **Periodo anterior** | En el reporte semanal, los siete días de justo antes. En el mensual y el anual, el **mes o el año entero del calendario** de antes (desde el 10 nov 2026, D.176), aunque el periodo en curso vaya a medias. Los reportes se comparan contra él. | 9 |
 | **Prerregistro** | Escribir la pregunta, la hipótesis y cómo vas a analizar **antes** de ver los datos, para no acomodar la conclusión a lo que salga (Nosek et al., 2018). | 8 |
-| **Presencia** | Si ese día **estuviste con** la persona, solo **pensaste en** ella o hablaron por **mensajes** (capítulo 3, sección 3.13). | 7 |
+| **Presencia** | Si ese día **estuviste con** la persona, solo **pensaste en** ella o hablaron sin verse, por **mensaje** o, desde el esquema 28, por **llamada** (capítulo 3, sección 3.13). | 7 |
 | **Proxy** | (cap. 4) Una medida *indirecta* de lo que de verdad nos interesa. Ejemplo: «luz fuerte del teléfono» es un proxy de «estuve al aire libre», porque no mide el aire libre, sino la luz. (cap. 5) Una medida indirecta de lo que interesa (capítulo 4). | 4, 5 |
 | **PSS-4** | Cuestionario de estrés percibido: cuatro preguntas de 0 (nunca) a 4 (muy a menudo), dos de ellas inversas; total de 0 a 16. En la app, cada 7 días. | 3 |
 | **Pulso** | La tarea que la app ejecuta cada ~15 minutos en segundo plano (sección 4.2). | 4 |

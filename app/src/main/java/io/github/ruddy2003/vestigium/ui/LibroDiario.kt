@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
-import io.github.ruddy2003.vestigium.R
+import io.github.ruddy2003.vestigium.base.R
 import io.github.ruddy2003.vestigium.data.Catalogo
 import io.github.ruddy2003.vestigium.data.Dia
 import io.github.ruddy2003.vestigium.data.Fechas

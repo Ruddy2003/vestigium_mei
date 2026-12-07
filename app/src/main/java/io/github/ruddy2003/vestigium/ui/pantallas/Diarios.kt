@@ -129,10 +129,12 @@ fun PantallaDiario(nav: Nav) {
     Hoja("Diario", buscar = { nav.ir("buscar") }, ajustes = { nav.ir("mas") }) {
         // Un solo botón: el ánimo de ahora (sentimientos, pensamiento, con quién) y, desde ahí, una sustancia o un impulso.
         BotonAnimo(Modifier.padding(top = 14.dp)) { rapido(io.github.ruddy2003.vestigium.ui.QuickActivity.M_ANIMO) }
-        // El diario de hoy, como objeto del tema: al tocarlo se abre a pantalla completa.
+        // El diario de hoy, como objeto del tema: al tocarlo se abre a pantalla completa. La lámpara de la escena, solo si el
+        // tema la pide (`lamparaDeEscenaEnTapa`): las tapas que dibujan su propia luz de noche con lado van sin ella.
         val hoy = Fechas.diaLogico()
         Seccion("Hoy", "Se guarda mientras escribes.") {
-            io.github.ruddy2003.vestigium.ui.Escena(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = true) {
+            val lampara = io.github.ruddy2003.vestigium.ui.biblioteca.disenoBiblioteca(Estilo.tema).lamparaDeEscenaEnTapa
+            io.github.ruddy2003.vestigium.ui.Escena(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = lampara) {
                 io.github.ruddy2003.vestigium.ui.ObjetoDiario(hoy, Repo.dias[hoy]?.nota.orEmpty()) { escribiendo = hoy }
             }
         }

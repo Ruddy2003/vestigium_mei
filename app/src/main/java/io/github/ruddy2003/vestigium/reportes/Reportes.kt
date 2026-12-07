@@ -19,7 +19,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
-import io.github.ruddy2003.vestigium.R
+import io.github.ruddy2003.vestigium.base.R
 import io.github.ruddy2003.vestigium.avisos.Avisos
 import io.github.ruddy2003.vestigium.ciencia.Periodo
 import io.github.ruddy2003.vestigium.data.Fechas

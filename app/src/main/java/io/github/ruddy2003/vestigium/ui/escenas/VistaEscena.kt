@@ -60,9 +60,6 @@ import io.github.ruddy2003.vestigium.ui.Gato
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.vidas.FichaDelDia
 
-/** El instante en que queda la parte viva cuando no se anima (animaciones apagadas, ahorro de energía, capturas). */
-const val RELOJ_QUIETO = 3.7f
-
 /** Cada cuántos milisegundos se vuelve a trazar la parte viva: unos 15 cuadros por segundo. */
 private const val PASO_MS = 66L
 

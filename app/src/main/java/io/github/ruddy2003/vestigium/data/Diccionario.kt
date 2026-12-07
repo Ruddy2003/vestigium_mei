@@ -489,15 +489,14 @@ object Diccionario {
     /**
      * La versión que trae el esquema 28 («llamada» aparte de «mensajes» en las presencias, 18 nov 2026): la v292, la
      * compilación de `main` al mezclar el PR que lo trae, calculada antes de mezclar como la siguiente corrida de `apk.yml`
-     * (la última en la rama fue la 291). Si la primera versión publicada con el esquema 28 resulta otra, se corrige aquí. La
-     * fila del Apéndice D del paper (D.200) está reservada y todavía no escrita: el paper se pone al día después, por
-     * decisión del autor (docs/PENDIENTES.md, «Máxima prioridad»).
+     * (la última en la rama fue la 291). Si la primera versión publicada con el esquema 28 resulta otra, se corrige aquí. Su
+     * fila del Apéndice D del paper es la D.200 (escrita el 5 dic 2026).
      */
     private const val VERSION_ESQUEMA_28 = 292
     /**
      * La versión que trae el esquema 29 («con quién» con todos los registros y solo en persona, los días de uso conectados y
-     * las visitas quitadas que se recuerdan, 25 nov 2026): **provisional**, la siguiente corrida de `apk.yml` después de la
-     * 312. Se corrige con la primera versión publicada en `main` que lo traiga.
+     * las visitas quitadas que se recuerdan, 25 nov 2026): **provisional** (la corrida 313 compiló la rama). Se corrige con la
+     * primera versión publicada en `main` que lo traiga.
      */
     private const val VERSION_ESQUEMA_29 = 313
     // Los esquemas 26 y 27 no agregan ni cambian columnas. El 26 es una preferencia de interfaz (`Config.modo`, D.198). El 27

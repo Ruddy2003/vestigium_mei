@@ -1967,15 +1967,17 @@ class Capturas {
     /**
      * El libro del día de cada tema, montado como en la app (lo mismo que `dibujar.sh tapa <tema>` del arnés de los muebles):
      * vacío, escrito y con una entrada larguísima, cada uno en la escena de la sección «Hoy» de la pestaña Diario (con la
-     * lámpara en oscuro), y el sueño de anoche suelto, a todo el ancho, como en la Biblioteca de sueños.
+     * lámpara en oscuro si el tema la pide, `lamparaDeEscenaEnTapa`), y el sueño de anoche suelto, a todo el ancho, como en
+     * la Biblioteca de sueños.
      */
     @Test fun temaTapa() = porTema("tapa") { t, o, n -> captura(t, o, 2800, n) { tapaDelDia(t) } }
     @Composable
     private fun tapaDelDia(t: TemaId) {
         val hoy = io.github.ruddy2003.vestigium.data.Fechas.diaLogico()
+        val lampara = io.github.ruddy2003.vestigium.ui.biblioteca.disenoBiblioteca(t).lamparaDeEscenaEnTapa
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf("", TEXTO, (TEXTO + " ").repeat(90)).forEach { texto ->
-                io.github.ruddy2003.vestigium.ui.Escena(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = true) {
+                io.github.ruddy2003.vestigium.ui.Escena(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 14.dp), luz = lampara) {
                     io.github.ruddy2003.vestigium.ui.TapaDiario(hoy, texto, tema = t)
                 }
             }
@@ -3297,5 +3299,36 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("crianza_2032", "2032-05-01", listOf(13.0)),               // 2032: la crianza se repite cada año (el calendario repite la temporada 5)
         Triple("lluvia", "2027-07-20", listOf(13.0)),                     // la compañía de verano con lluvia
         Triple("objeto_grande", "2027-06-22", listOf(13.0, 21.0)),        // un objeto grande (la montura en el banco), de día y de noche
+    ),
+    // Eleazar (Arcontes, tanda S20): la orilla de Magdala, con el secadero, y, de 19:00 a 21:00 en las noches de reunión (hasta el 3 nov 2030), el cuarto del círculo.
+    "iniciado" to listOf(
+        Triple("orilla", "2027-04-20", HORAS_CUADRO),                     // un día normal, despejado y con nubes: el camino del sol, la sombra a rayas de los cañizos y, de noche, el pueblo encendido con su doble y la luna
+        Triple("circulo", "2027-04-20", listOf(19.0, 20.0, 20.67)),       // el cuarto del círculo a sus horas: el trapo de cobre, el azul y la plata de la luna en el suelo
+        Triple("figura_alba", "2029-04-28", listOf(7.0)),                 // la figura de luz al pie de la torre, con el fuego pequeño y la barca que vuelve (`orilla_30`)
+        Triple("figura_agua", "2028-04-12", listOf(5.67)),                // la figura de luz sobre el agua, de madrugada (`agua_29`)
+        Triple("figura_lo_ve", "2027-12-29", listOf(13.0)),               // la figura de luz a media mañana (`lo_ve_28`) y las primeras barcas de fuera
+        Triple("grieta", "2027-04-14", listOf(20.0)),                     // la noche del sello (`sello_28`): la rendija del trapo es un hilo de luz blanca con borde violeta
+        Triple("hojas", "2028-11-28", listOf(20.0)),                      // la noche de las hojas (`hojas_29`): las hojas extendidas junto a la lámpara
+        Triple("januca", "2027-12-03", listOf(20.0, 21.0)),               // Janucá: las lucecitas de enfrente detrás del trapo y, a las 21:00, el pueblo encendido en la orilla
+        Triple("sucot", "2029-10-03", listOf(13.0, 20.0, 21.0)),          // Sucot en Magdala: las cabañas de las azoteas, la de la higuera detrás del trapo y el bosque encendido
+        Triple("cueva_luz", "2030-11-10", listOf(20.0, 21.0)),            // ya en la cueva (sin cuarto): el punto de luz en la pared del Arbel, del 4 nov al 20 dic de 2030
+        Triple("sin_el", "2027-09-20", listOf(13.0)),                     // Jerusalén, provisional: el secadero sin él (sin objeto, la tina tapada)
+        Triple("huida", "2031-07-15", listOf(13.0)),                      // la huida, provisional: el secadero sin él, con el lago bajo del verano
+        Triple("tormenta", "2027-01-27", listOf(13.0)),                   // la tormenta de 2027: el lago levantado y las barcas volcadas
+        Triple("luz_monte", "2028-07-17", listOf(21.0)),                  // la luz blanca y quieta en lo alto del monte del norte (`luz_monte_29`)
+        Triple("barcas_fuera", "2028-03-01", listOf(13.0, 21.0)),         // el arco barcas: las barcas de fuera en fila y, de noche, sus fuegos
+        Triple("objeto_grande", "2027-05-06", listOf(13.0, 20.0)),        // un objeto grande (el ánfora) en cada cuadro: junto a la piedra de abrir y junto al poyo del cuarto
+    ),
+    // Ruth (Colonos, tanda S19): El Remanso desde el escalón de su casa, en lo alto del pueblo: la plaza con la fogata y el poste de la campana, la milpa y el muro de tablas en diagonal, con el llano detrás.
+    "colona" to listOf(
+        Triple("remanso", "2027-07-16", HORAS_CUADRO),                    // un día normal de verano, despejado con nubes altas: el hueco del muro con el carro volcado, la milpa a medio crecer y, de noche, las tres bombillas y la fogata en brasas
+        Triple("tablas_nuevas", "2028-09-13", listOf(13.0)),              // el hueco cerrado con tablas de pino claro, la torre del agua a medio hacer y un objeto grande (la escopeta)
+        Triple("muro_arde", "2029-08-02", listOf(13.0, 21.0)),            // el asedio: los saqueadores prenden fuego al muro del este, con su humo de día y su lumbre de noche
+        Triple("quemado", "2029-08-04", listOf(21.0)),                    // el asedio tras el incendio: las tablas negras, ni una luz dentro (el farol del día, apagado) y, en el llano, el collar de hogueras de los saqueadores
+        Triple("encierro", "2030-01-25", listOf(13.0, 21.0)),             // el encierro en la nieve, nevando: el hoyo de la puerta y, de noche, una sola bombilla
+        Triple("auxilio", "2027-06-08", listOf(13.0)),                    // el auxilio, provisional: El Remanso sin ella, con la puerta atrancada y sin nada suyo en el escalón
+        Triple("canciones", "2027-06-21", listOf(21.0)),                  // la noche de las canciones: la fogata grande y las sillas en corro
+        Triple("cosecha", "2027-09-15", listOf(13.0)),                    // la cosecha del maíz y de las calabazas: la milpa a medio cortar y los costales a la puerta de la troje
+        Triple("piedra", "2030-09-14", listOf(13.0)),                     // el muro de piedra a medio hacer sobre lo quemado y la torre del agua terminada
     ),
 )

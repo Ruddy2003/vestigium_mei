@@ -57,17 +57,17 @@ enum class Contenedor(val nombre: String, val hoja: String) {
     PATENTES("Cuaderno de patentes", "patente"),
     CUADERNO("Cuaderno de laboratorio", "experimento"),
     VUELO("Bitácora de vuelo", "órbita"),
-    INMERSION("Bitácora del batiscafo", "inmersión"),
+    INMERSION("Bitácora de inmersiones", "inmersión"),
     TETRAD("Cuaderno escolar", "hoja"),
     /** Frente exterior: el cartucho de datos de la célula, un bloque de baquelita con su etiqueta y su muesca. */
     CARTUCHO("Cartucho de datos", "bloque"),
-    /** Arcontes: la jarra alta de barro, sellada, con el códice de papiro dentro, como la que guardó los de Nag Hammadi. */
+    /** Arcontes: la jarra alta de barro, abierta y con su tapa en el suelo, con los rollos de papiro asomando por la boca (la idea viene de la de Nag Hammadi). */
     JARRA("Jarra de los destellos", "hoja de papiro"),
     /** Galia: el haz de tablillas enceradas en su estuche de cuero (que fueran de cera es recurso: César no dice el material). */
     HAZ("Haz de tablillas", "tablilla encerada"),
     /** Art nouveau: el carnet de bocetos del taller de litografía, de tapas de cartón jaspeado, lomo de tela y una cinta de seda. */
     BOCETOS("Carnet de bocetos", "boceto"),
-    /** Psicodelia: el periódico alternativo del barrio, «La Niebla» (nombre inventado), en papel barato con su tinta de arcoíris. */
+    /** Psicodelia: el periódico alternativo del barrio, en papel barato con su tinta de arcoíris; el fajo de ediciones cuelga de su pinza. */
     PERIODICO("Periódico del barrio", "edición"),
     /** Básico: una libreta lisa, sin dibujo propio (el papel es la superficie del esquema). */
     SIMPLE("Libreta de momentos", "página"),

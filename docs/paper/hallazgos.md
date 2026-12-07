@@ -598,7 +598,7 @@ _Pistas preliminares del plan: la 5 (Pearson y Spearman mezclados) se **confirma
 - **Por qué importa:** pueden aparecer «relaciones» triviales (p. ej., `per_ana` con `personas_vistas`) que ocupan lugar en la lista y en la corrección por comparaciones múltiples.
 - **Gravedad:** Baja.
 - **Propuesta:** agregar esas variables a `AGREGADOS["per_"]` (y `personas_pensadas` ya está en `pen_`).
-- **Estado:** Resuelto en el módulo 10c (commit `b943ec7`) (P-25): `AGREGADOS["per_"]` incluye `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `vi_expareja`, `vi_trabajo`, `cercania_media`, `penso_en_*` y `presencias_revisado`.
+- **Estado:** Resuelto en el módulo 10c (commit `b943ec7`) (P-25): `AGREGADOS["per_"]` incluye `personas_vistas`, `personas_pensadas`, `personas_mensajes`, `vi_expareja`, `vi_trabajo`, `cercania_media`, `penso_en_*` y `presencias_revisado`. Desde el esquema 28 (v292, D.200), también `personas_llamadas`, que es una parte de `personas_mensajes`.
 
 ### H-6-11 · Equivalencias de un solo paso y compartidas entre @ y #
 - **Dónde:** `data/Texto.kt`, `canon()` (`eq[t] ?: t`); `Config.equivalencias` usada para personas y temas.
@@ -1520,3 +1520,21 @@ Encontrados en la revisión general de noviembre (`docs/revision_general_2026-11
 - **Gravedad:** Media.
 - **Propuesta:** descontar la sesión del reloj de todo día de gimnasio; añadir «(N días)» a cada media; contar como planeados al menos los mostrados.
 - **Estado:** Resuelto el 10 nov 2026 (D.186).
+
+## Esquema 28 (18 nov 2026, sin módulo)
+
+Encontrados al poner el paper al día con el esquema 28 (D.200), el 5 dic 2026, leyendo el código vigente. No se cambió código: cada uno espera decisión. Los ejemplos son inventados.
+
+### H-28-1 · `personas_llamadas` empieza en la fecha del primer día marcado, no en la versión que trajo la llamada
+- **Dónde:** `ciencia/Estadistica.kt`, `panel` (`primeraLlamada`: la fecha más temprana de un día con algún valor `llamada` en `Dia.presencias`) y `variables` (la variable existe si algún día tiene uno); `ui/pantallas/Diarios.kt` (`PersonasDelDia`) y `ui/pantallas/TusTemas.kt` (`PantallaPresencias`, «todos los días»), que dejan marcar cualquier día pasado.
+- **Qué pasa:** la llamada existe como opción desde la v292 (18 nov 2026). Si después marcas una llamada en un día anterior, ese día pasa a ser `primeraLlamada`, y `personas_llamadas` vale 0 en todos los días sociales entre esa fecha y el día en que empezaste a usar la v292, aunque esos días hubieras llamado a alguien (entonces se marcaba «mensajes»). Además, `Dia.presencias` no se limpia al borrar un nombre del texto: una llamada marcada a alguien que ya no está en el diario de ese día sigue contando para `primeraLlamada` y para que la variable aparezca, aunque ese día `personas_llamadas` valga 0 (la cuenta solo mira a las personas del texto, `Presencias.delDia`).
+- **Por qué importa:** en esos días un 0 no quiere decir «no llamé», sino «no se sabe» (como H-1-1). Una serie de `personas_llamadas` que cruce esa fecha mezcla ceros que no lo son, y una relación con el ánimo puede salir de cuándo empezaste a marcar, no de las llamadas. *Ejemplo:* a principios de diciembre marcas una llamada del 1 de octubre desde la Biblioteca; los días sociales del 2 de octubre al 17 de noviembre quedan con `personas_llamadas` = 0, aunque en algunos hubo llamadas marcadas como «mensajes».
+- **Gravedad:** Baja (solo pasa si se marca una llamada en un día anterior a la v292; `personas_mensajes`, la serie comparable, no cambia).
+- **Propuesta:** sin cambiar código, en R: usar `personas_llamadas` solo desde el día en que instalaste la v292 (el 18 nov 2026 como muy pronto) y tratar lo anterior como vacío; para comparar años, `personas_mensajes`. Dos pistas en `vm_dias.csv`: el `ts_editado` más temprano entre los días con `schema_v` ≥ 28 se acerca a cuándo empezaste a guardar días con la v292 o una posterior **[Aproximación]**; y un día con `schema_v` < 28 y `presencias_llamada` no vacía se marcó después, desde la Biblioteca o «¿Estuviste o pensaste?», que guardan el día sin cambiar su `schema_v` (`Repo.importarDias`). Si se cambia el código (después del 1 de enero de 2027, como corrección que sube `SCHEMA_V`): que la variable empiece en la fecha más tardía entre el primer día con una llamada y el primer día en que la app ya ofrecía la llamada (habría que guardarlo: hoy no se guarda), y que no cuenten las llamadas marcadas a personas que ya no están en el texto.
+
+### H-28-2 · «Mensaje» quiere decir dos cosas
+- **Dónde:** `data/Presencias.kt` (`OPCIONES`: el estado `mensajes` se rotula «mensaje», «se escribieron, sin verse»; `aDistancia`, `comoAntes`), `ciencia/Estadistica.kt` (`personas_mensajes`), `data/Exportar.kt` (`vm_dias.csv:presencias`); en los momentos, `data/Catalogo.kt` (`CON_QUIEN`: `mensaje` = «Por mensaje o llamada») y `con_mensaje`.
+- **Qué pasa:** desde el esquema 28, en la ficha del diario «mensaje» es solo escribirse; pero `personas_mensajes` y el valor `mensajes` de la columna `presencias` siguen siendo «mensaje o llamada», a propósito, para medir lo mismo que antes (D.200). En los momentos no se separó: `con_mensaje` sigue juntando las dos cosas.
+- **Por qué importa:** quien lea la exportación sin el diccionario puede tomar `personas_mensajes` por «solo mensajes escritos». Y el diario y los momentos ya no dividen igual el contacto a distancia: el diario separa la llamada; los momentos no.
+- **Gravedad:** Baja.
+- **Propuesta:** no renombrar nada (rompería la comparación entre años). Los mensajes escritos solos son `personas_mensajes − personas_llamadas`, solo en los días en que `personas_llamadas` tiene dato y con la cautela de H-28-1. El diccionario ya lo dice (descripciones de `personas_mensajes`, `personas_llamadas` y `presencias` en `Diccionario.kt`). Si algún día se separa también en los momentos, que sea igual que aquí: un valor nuevo y una columna nueva, sin cambiar `con_mensaje`.

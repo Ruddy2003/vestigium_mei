@@ -1,6 +1,6 @@
 # Arnés de los muebles
 
-Dibuja en PNG, en esta máquina y sin Android, los muebles de la pestaña Diario: el mueble del Ideario, el estante del diario, el libro del día y la libreta de momentos con su índice. Usa los archivos reales de la app, enlazados desde `app/src/main` (no copiados), y los composables reales `MuebleIdeas` y `EstanteTema`, con los mismos datos de ejemplo que las capturas de Paparazzi (`Capturas.kt`). Sirve para redibujar un mueble y ver el resultado en segundos, sin esperar a CI.
+Dibuja en PNG, en esta máquina y sin Android, los muebles de la pestaña Diario: el mueble del Ideario, el estante del diario, el libro del día y la libreta de momentos con su índice. Usa los archivos reales de la app, enlazados desde `app/src/main` y desde los módulos `:base` y `:muebles:*` (no copiados), y los composables reales `MuebleIdeas` y `EstanteTema`, con los mismos datos de ejemplo que las capturas de Paparazzi (`Capturas.kt`). Sirve para redibujar un mueble y ver el resultado en segundos, sin esperar a CI.
 
 ## Uso
 
@@ -28,7 +28,7 @@ herramientas/arnes_muebles/dibujar.sh logros psicodelia <claro|oscuro> <salida.p
 - `trazos`: una hoja de muestra de los trazos de Psicodelia (`ui/PsicodeliaTrazos.kt`, en `arnes/MuestraTrazos.kt`): con `ARNES_CARA=base`, los de la ciudad (`TrazosCiudad`: casas, poste, cables, viñeta, grano, ladrillo, persiana, letrero y los colores); con `intensa`, los de la tinta (`TrazosTinta`: rayos con trama, bandas a tres tintas con su registro, anillos, marco de arco, letras que llenan su forma y los colores), según `ARNES_INTENSIDAD`. No es un mueble: sirve para ver la base antes de usarla.
 - `comun`: una hoja de muestra de las piezas de la tanda 2 de Psicodelia (`arnes/MuestraComun.kt`): todas las de `ui/comun/ComunPsicodelia.kt` a su tamaño de uso (campos en sus cinco estados, separadores, botones de texto, filas, vacío, avisos, cifras, las cuatro tarjetas, la balanza, el mes, los asientos, la hoja rápida, las relaciones, el marco de la cinta), con un texto de ejemplo encima para ver que se lee; las de `ui/PsicodeliaPiezas.kt` (emblema, banda bajo el título, subrayado, esquinas, marca de escala, botón, perilla y riel, diálogo, fondo vivo) y los ocho íconos de pestaña (`ui/IconosPestana.kt`). Según `ARNES_CARA` y `ARNES_INTENSIDAD`.
 - `logros`: una hoja de muestra de los logros de Psicodelia v2 (`arnes/MuestraLogros.kt`): los nueve trofeos sobre su pedestal (`ui/logros/LogrosPsicodelia.kt`) en los cuatro metales, a 150 y a 56 dp y uno sin ganar, el pedestal y la placa del hall, el salón, el plano de la campaña (`ui/PsicodeliaPantallas.kt`) con el camino, las paradas, el trolebús y la meta, y los objetos de Tu año. Según `ARNES_CARA` y `ARNES_INTENSIDAD`.
-- `ARNES_APP=/ruta/a/app/src/main` dibuja otra copia de la app, por ejemplo otro árbol de trabajo. Compila en `build-otras/<clave>/` y no toca la compilación normal.
+- `ARNES_APP=/ruta/a/app/src/main` dibuja otra copia de la app, por ejemplo otro árbol de trabajo (los módulos se toman de la misma copia). Compila en `build-otras/<clave>/` y no toca la compilación normal.
 
 ## El modo vida
 
@@ -87,8 +87,9 @@ Variables (todas opcionales):
 | `ARNES_MOMENTOS=0,pocos,muchos,40` | Los conjuntos de momentos de la libreta, uno bajo otro. `pocos`: los de la captura `libreta` de CI (hoy y ayer); `muchos`: 150 días hacia atrás con huecos (123 días en 6 meses, de los que se ven 3; uno de cada seis días sin ánimo); un número: tantos días seguidos; `0`: sin momentos (la pantalla solo pone el aviso de vacío; debajo, aparte, la libreta con 0 hojas como prueba). | `pocos,muchos` |
 | `ARNES_MESES=N` | Cuántos meses del índice se ven (la pantalla enseña 3 y «ver más meses»). | 3 |
 | `ARNES_ABIERTO=0..1` | Cuánto se ha abierto el objeto (la animación de 300 ms al tocarlo), en todos los estados. | el del estado (0) |
-| `ARNES_LUGAR=diario\|suelto\|biblioteca` | Dónde va montado. Tapa: `diario` la pone en la escena de la pestaña Diario (sección «Hoy»: `Escena` con 12 dp de relleno a los lados y 14 arriba y abajo, y la lámpara de los modos oscuros), `suelto` a todo el ancho de la pantalla (Biblioteca de sueños, formulario del sueño, pantalla Día). Libreta: `diario` la pone en la escena de la pestaña Diario (sección «Libreta de momentos», sin relleno ni lámpara y sin índice); si no, la de la biblioteca con su índice. | Como en la app: la tapa de día en la escena de Diario y la de noche suelta; la libreta en la biblioteca. |
+| `ARNES_LUGAR=diario\|suelto\|biblioteca` | Dónde va montado. Tapa: `diario` la pone en la escena de la pestaña Diario (sección «Hoy»: `Escena` con 12 dp de relleno a los lados y 14 arriba y abajo, y la lámpara de los modos oscuros si el tema la pide), `suelto` a todo el ancho de la pantalla (Biblioteca de sueños, formulario del sueño, pantalla Día). Libreta: `diario` la pone en la escena de la pestaña Diario (sección «Libreta de momentos», sin relleno ni lámpara y sin índice); si no, la de la biblioteca con su índice. | Como en la app: la tapa de día en la escena de Diario y la de noche suelta; la libreta en la biblioteca. |
 | `ARNES_ANCHO=dp` | El ancho de la pantalla en dp (de 200 a 900), para probar teléfonos angostos (360, 320). Solo en estos dos modos. | 411.4 (1080 px) |
+| `ARNES_LAMPARA=1\|0` | La lámpara genérica de la escena de Diario sobre el libro del día, en oscuro: `1` la pone y `0` la quita en todos los temas, para comparar. | Como en la app: la que pide el tema (`DisenoBiblioteca.lamparaDeEscenaEnTapa`). |
 
 Además valen `ARNES_HOY`, `ARNES_APP`, `ARNES_CARA` e `ARNES_INTENSIDAD`.
 
@@ -125,7 +126,7 @@ Comparado con las capturas de CI del 19 nov 2026 (`libretaA3*_…_biblioteca`, `
 
 En qué difiere de la app:
 
-- La escena de la pestaña Diario es la de `EscenaArnes` (arnes/Vida.kt): el mismo degradado, las mismas esquinas y la misma lámpara de los modos oscuros (`luzEnPared` detrás y `luzEnMueble` encima del mueble, sacadas tal cual), sin la textura de la pared (`paredTema`). Sin el título de la sección («Hoy», «Libreta de momentos») ni lo que va debajo.
+- La escena de la pestaña Diario es la de `EscenaArnes` (arnes/Vida.kt): el mismo degradado, las mismas esquinas y la misma lámpara de los modos oscuros (`luzEnPared` detrás y `luzEnMueble` encima del mueble, sacadas tal cual; en el libro del día, solo si el tema la pide, como en la app), sin la textura de la pared (`paredTema`). Sin el título de la sección («Hoy», «Libreta de momentos») ni lo que va debajo.
 - En la libreta, el aviso de vacío (`Vacio`) es solo su texto, y «ver más meses» es solo su texto (en la app, un `BotonTexto` del tema): esas piezas comunes no se compilan aquí. Faltan arriba el título y las pestañas de las bibliotecas.
 - Con `ARNES_ABIERTO`, la libreta no es `LibretaCerrada` (que lo anima con un `Animatable` propio) sino la misma llamada a `libreta()` con ese valor fijo; la tapa sí es `TapaDiario`, que lo recibe.
 - Sin consumos: los días de la libreta salen solo de los momentos (en la app también cuentan los días con una sustancia anotada).
@@ -163,17 +164,21 @@ Se pueden hacer varias llamadas a la vez, desde procesos distintos, cada una con
 
 Probado con 3 llamadas en paralelo justo después de editar un archivo: las 3 salieron con el cambio, en 14 s en total.
 
-## Qué enlaza (tal cual, desde `app/src/main/java/...`)
+## Qué enlaza (tal cual, desde el repositorio)
+
+Desde la fase 2 de los módulos (dic 2026) los muebles y los temas están repartidos en varios módulos con los mismos paquetes: cada patrón de `enlazados` (y cada archivo de `piezas`) se busca en `app/src/main/java`, `base/src/main/java` y `muebles/<ideario|biblioteca|vida|comun|logros>/src/main/java` (`raices` en `build.gradle.kts`). Las rutas de abajo son dentro del paquete; un archivo nuevo de un mueble entra solo, esté en su módulo o en `app/`.
 
 - `ui/ideario/**`, `ui/biblioteca/**` y `ui/muebles/**`: las carpetas enteras, así un archivo nuevo entra solo.
 - `ui/PsicodeliaPiezas.kt`, `ui/comun/ComunPsicodelia.kt` e `ui/IconosPestana.kt` (para la muestra `comun`); `ui/logros/LogrosPsicodelia.kt` y `ui/PsicodeliaPantallas.kt` (para la muestra `logros`).
 - `ui/vida/**` (modo `vida`): los muebles de Vida de los 39 temas, `DisenoVida`, `MuebleNotas` y `Nicho`.
 - `ui/*Trazos.kt`, `ui/Galia.kt`, `Nouveau.kt`, `Psicodelia.kt`, `Frente.kt` y `Arcontes.kt`.
-- `ui/Tema.kt` (`TemaId`, `Letra`, los esquemas, `tipoDe`, `Tonos`, `PaletaBasica`), `ui/ModoHora.kt` y `ui/CaraTema.kt` (la cara y la intensidad: `Cara`, `EstadoTema`, `Intensidad`).
-- `ui/Disenios.kt` (`LetraExtra` y las escalas de color de los volúmenes).
+- `ui/Tema.kt` (los esquemas, `tipoDe`, `Tonos`), `ui/TemaBase.kt` (en `:base`: `Letra`, `PaletaBasica`, `esOscuro`), `ui/ModoHora.kt` y `ui/CaraTema.kt` (la cara y la intensidad: `Cara`, `EstadoTema`, `Intensidad`).
+- `ui/TemaId.kt` (`TemaId` y `Epoca`), que estuvo en `:escenas` del 30 nov 2026 a la fase 2 y ahora está en `:base`.
+- `ui/Disenios.kt` (los esquemas de los temas nuevos) y `ui/DiseniosBase.kt` (en `:base`: `LetraExtra` y `juegoTonos`, las escalas de color de los volúmenes).
+- `ui/PaginaTema.kt` (en `:base`: `Pagina` y `Rayas`).
 - `ui/Estilo.kt`, junto con lo que usa para nombrar meses y fechas: `Temas.kt`, `Vapor.kt`, `CuentaMaya.kt`, `NombresNuevos.kt`, `Textos.kt`, `Claves.kt` y `ui/nombres/**`.
-- `data/Modelo.kt`, `Texto.kt`, `Fechas.kt`, `Catalogo.kt`, `Especiales.kt` e `Ideario.kt`.
-- Las letras de `app/src/main/res/font/`.
+- `data/Modelo.kt`, `Texto.kt`, `Fechas.kt`, `CambioZona.kt`, `Catalogo.kt`, `Especiales.kt` e `Ideario.kt`.
+- Las letras de `base/src/main/res/font/` (desde la fase 2 de los módulos; antes, `app/src/main/res/font/`).
 
 ## Piezas sacadas de archivos reales (en cada compilación, a `build/generado`)
 
@@ -183,18 +188,17 @@ Algunos archivos no compilan enteros en escritorio. Para esos, Gradle copia en c
 |---|---|
 | `Escena.kt` | `halo` y `luzCalida` (el aura de los objetos que se tocan) |
 | `Escena.kt` | `luzEnPared` y `luzEnMueble` (la lámpara de la escena en los modos oscuros; modo `vida`) |
-| `Libros.kt` | `Pagina` y `Rayas` |
 | `data/Mundo.kt` | `CiudadVisitada` y `SitioMarcado` |
 | `Decoracion.kt` | `piezasMano`, `cruzPatada`, `rad` y `mas` (la cruz la usa `IconosPestana.kt`) |
-| `logros/DisenoLogros.kt` | el contrato `DisenoLogros` y sus clases de estado, sin `disenoLogros` |
-| `comun/DisenoComun.kt` | el contrato `DisenoComun` y sus clases de estado, sin `disenoComun` (que nombra los 40 objetos) |
+| `logros/DisenoLogros.kt` | el contrato `DisenoLogros` y sus clases de estado (el reparto `disenoLogros` está en `app/`, en `RepartoLogros.kt`) |
+| `comun/DisenoComun.kt` | el contrato `DisenoComun` y sus clases de estado (el reparto `disenoComun`, que nombra los 40 objetos, está en `app/`, en `RepartoComun.kt`) |
 | `pantallas/Fichero.kt` | `cajones` y `rotuloCajon` |
 | `ArchivoIdeas.kt` | `ArchivoIdeas` y `archivoIdeas` («7 óstraka») |
 | `Libros.kt` | `TapaDiario`, `pistaDia` y `pistaNoche` (la tapa con su texto encima; modo `tapa`) |
 | `pantallas/LibretaMomentos.kt` | `LibretaCerrada` y `pluralHoja` (la libreta con su nombre y su cuenta; modo `libreta`) |
 | `Contenedores.kt` | `Contenedor` y `contenedorDe` (el nombre de la libreta y de sus hojas en cada tema) |
 
-`R` también se genera, a partir de `res/font` y de `res/drawable*`.
+`R` también se genera: el de `:base` (`io.github.ruddy2003.vestigium.base.R`) con las letras de `base/src/main/res/font`, y el de la app con los papeles de `app/src/main/res/drawable*`.
 
 ## Sustitutos (escritos a mano, en `src/main/kotlin`)
 

@@ -1148,7 +1148,7 @@ fun LecturaCarta(c: Carta, volver: () -> Unit, acciones: List<Pair<String, () ->
                     EncabezadoCarta(tema, p, c.escrita, c.hora, c.lugar, c.para, if (c.alFuturo) c.abrir_en else null)
                     var layout by remember(c.texto) { mutableStateOf<TextLayoutResult?>(null) }
                     val csPag = MaterialTheme.colorScheme
-                    val texto = AnnotatedString(c.texto.trim()).let { if (p.capitular != null) conCapitular(it, p.capitular, p.acento) else it }.let { Marcas.anotar(it, tema, csPag, conFondo = false) }
+                    val texto = AnnotatedString(c.texto.trim()).let { if (p.capitular != null) conCapitular(it, p.capitular!!, p.acento) else it }.let { Marcas.anotar(it, tema, csPag, conFondo = false) }
                     SelectionContainer {
                         Text(texto, color = p.tinta, fontFamily = p.texto, fontSize = p.tam.sp, lineHeight = p.interlinea.sp, onTextLayout = { layout = it },
                             modifier = Modifier.fillMaxWidth().rayado(p, layout).drawBehind { layout?.let { l -> with(Marcas) { dibujar(l, texto.text, tema, csPag) } } })

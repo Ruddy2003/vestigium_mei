@@ -106,6 +106,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.ruddy2003.vestigium.R
+// Las letras están en :base desde la fase 2 de los módulos (dic 2026): su R es el de :base.
+import io.github.ruddy2003.vestigium.base.R as RBase
 import io.github.ruddy2003.vestigium.data.Dia
 import io.github.ruddy2003.vestigium.data.Fechas
 import io.github.ruddy2003.vestigium.data.Repo
@@ -1202,10 +1204,10 @@ private fun pistaDia(t: TemaId): String = when (t) {
     TemaId.GOTICO -> "toca para abrir el libro de horas"
     TemaId.ARCANO -> "toca para soltar el cordel y abrir el diario"
     TemaId.ESPACIO -> "toca para abrir la bitácora de vuelo"
-    TemaId.ABISMO -> "toca para abrir la bitácora del batiscafo"
+    TemaId.ABISMO -> "toca para abrir la bitácora de inmersiones"
     TemaId.ANDALUS -> "toca para soltar la solapa y abrir el cuaderno"
     TemaId.MESO -> "toca para desatar el cordel y desplegar el códice"
-    TemaId.MONGOL -> "toca para desenrollar el rollo de la estepa"
+    TemaId.MONGOL -> "toca para abrir el libro de la estepa"
     TemaId.RENACIMIENTO -> "toca para desatar el cuaderno de notas"
     TemaId.PIRATA -> "toca para desatar el cabo de la bitácora"
     TemaId.URSS -> "toca para abrir la libreta de informes"
@@ -1227,7 +1229,7 @@ private fun pistaNoche(t: TemaId): String = when (t) {
     TemaId.TEMPLARIO -> "toca para inscribir lo soñado en la vigilia"
     TemaId.DISTOPIA -> "TOCA PARA DECLARAR LO SOÑADO"
     TemaId.PSICODELIA -> "toca para escribir lo que soñaste con la radio de noche"
-    TemaId.NOUVEAU -> "toca para escribir lo que soñaste bajo la lámpara"
+    TemaId.NOUVEAU -> "toca para escribir lo que soñaste a la luz de la vela"
     TemaId.GALIA -> "toca para rayar en la cera lo que trajo la noche"
     TemaId.ARCONTES -> "toca para escribir lo que viste de noche"
     TemaId.FRENTE -> "TOCA PARA PASAR LO SOÑADO AL CANAL"
@@ -1257,6 +1259,63 @@ private fun pistaNoche(t: TemaId): String = when (t) {
     TemaId.ANTIGUAS -> "toca para contar las visiones de la noche"
     TemaId.CUEVA -> "toca para contar lo que viste con los ojos cerrados"
     TemaId.BASICO -> "toca para anotar lo que soñaste"
+}
+
+/**
+ * La ayuda bajo la libreta de momentos cerrada (`BibliotecaMomentosLibreta`), con el objeto que de verdad dibuja el tema
+ * ([objetoLibreta]): «Toca el rollo para abrirlo en la última hoja; …».
+ */
+internal fun pistaLibreta(t: TemaId): String {
+    val o = objetoLibreta(t)
+    val lo = when (o.substringBefore(' ')) { "la" -> "la"; "los" -> "los"; "las" -> "las"; else -> "lo" }
+    return "Toca $o para abrir$lo en la última hoja; adentro se pasa de día deslizando."
+}
+
+/**
+ * El objeto de la libreta de momentos de cada tema, con su artículo, como lo dibuja su contenedor ([contenedorDe]).
+ * Donde el contenedor es un cuaderno, una libreta o un carnet, se queda «la libreta».
+ */
+private fun objetoLibreta(t: TemaId): String = when (t) {
+    TemaId.ROMANO -> "el rollo"
+    TemaId.URBE -> "la libreta"
+    TemaId.CIBER -> "la consola"
+    TemaId.NEON -> "el pincho de tickets"
+    TemaId.HELENO -> "las tablillas"
+    TemaId.EGIPTO -> "el papiro"
+    TemaId.MEDIEVAL -> "el códice"
+    TemaId.TEMPLARIO -> "la regla"
+    TemaId.DISTOPIA -> "el expediente"
+    TemaId.PSICODELIA -> "el periódico"
+    TemaId.NOUVEAU -> "la libreta"
+    TemaId.GALIA -> "el haz de tablillas"
+    TemaId.ARCONTES -> "la jarra"
+    TemaId.FRENTE -> "el cartucho"
+    TemaId.REFUGIO -> "la carpeta"
+    TemaId.ORDEN -> "el códice"
+    TemaId.VAPOR -> "la libreta"
+    TemaId.LABORATORIO -> "la libreta"
+    TemaId.COLONOS -> "la libreta"
+    TemaId.NAPOLEON -> "el legajo"
+    TemaId.DECO -> "la libreta"
+    TemaId.BOTANICO -> "el herbario"
+    TemaId.RUINAS -> "la libreta"
+    TemaId.NAVIDAD -> "el calendario de adviento"
+    TemaId.SEDA -> "el libro plegado"
+    TemaId.EDO -> "la libreta"
+    TemaId.GOTICO -> "el libro de horas"
+    TemaId.ARCANO -> "el diario de recortes"
+    TemaId.ESPACIO -> "la bitácora"
+    TemaId.ABISMO -> "la bitácora"
+    TemaId.ANDALUS -> "el manuscrito"
+    TemaId.MESO -> "el códice"
+    TemaId.MONGOL -> "el rollo"
+    TemaId.RENACIMIENTO -> "la libreta"
+    TemaId.PIRATA -> "la bitácora"
+    TemaId.URSS -> "la libreta"
+    TemaId.REVOLUCION -> "el registro"
+    TemaId.ANTIGUAS -> "el libro de mapas"
+    TemaId.CUEVA -> "la bolsa"
+    TemaId.BASICO -> "la libreta"
 }
 
 /** Lo que dice la página de un día sin nada escrito. */
@@ -1570,15 +1629,8 @@ fun EstanteDiario(entradas: List<Dia>, tema: TemaId = Estilo.tema, noche: Boolea
 //  La página abierta: para leer y para escribir, a pantalla completa
 // =====================================================================
 
-enum class Rayas { NADA, RENGLONES, CUADRICULA, NUMEROS }
-
-/** Cómo se ve una página abierta en cada tema. */
-class Pagina(val fondo: Int?, val color: Color, val tinta: Color, val tenue: Color, val acento: Color, val detalle: Color,
-             val texto: FontFamily, val tam: Float, val interlinea: Float, val oscura: Boolean, val rayas: Rayas = Rayas.NADA,
-             val capitular: FontFamily? = null)
-
 /** La capitular de Galia: la Piazzolla gruesa de los títulos, sola (así la capitular no cae en el corte de leer). */
-private val CAPITULAR_GALIA = FontFamily(Font(R.font.piazzolla_titulo, FontWeight.Normal))
+private val CAPITULAR_GALIA = FontFamily(Font(RBase.font.piazzolla_titulo, FontWeight.Normal))
 
 /**
  * El papel y la letra de cada tema. Cada tema escribe con una letra propia: inscripción romana, Garamond con griego,
@@ -1897,7 +1949,7 @@ fun LecturaTema(fecha: String, d: Dia?, volver: () -> Unit, anterior: (() -> Uni
                     } else if (sueno) {
                         var layout by remember(cuerpo) { mutableStateOf<TextLayoutResult?>(null) }
                         val csPag = MaterialTheme.colorScheme
-                        val texto = AnnotatedString(cuerpo.trim()).let { if (capitular && p.capitular != null) conCapitular(it, p.capitular, p.acento) else it }.let { Marcas.anotar(it, tema, csPag, conFondo = false) }
+                        val texto = AnnotatedString(cuerpo.trim()).let { if (capitular && p.capitular != null) conCapitular(it, p.capitular!!, p.acento) else it }.let { Marcas.anotar(it, tema, csPag, conFondo = false) }
                         SelectionContainer {
                             Text(texto, color = p.tinta, fontFamily = p.texto, fontSize = p.tam.sp, lineHeight = p.interlinea.sp, onTextLayout = { layout = it },
                                 modifier = Modifier.fillMaxWidth().rayado(p, layout).drawBehind { layout?.let { l -> with(Marcas) { dibujar(l, texto.text, tema, csPag) } } })
@@ -1906,7 +1958,7 @@ fun LecturaTema(fecha: String, d: Dia?, volver: () -> Unit, anterior: (() -> Uni
                     } else {
                         var layout by remember(d.nota) { mutableStateOf<TextLayoutResult?>(null) }
                         val csPag = MaterialTheme.colorScheme
-                        val texto = AnnotatedString(d.nota.trim()).let { if (capitular && p.capitular != null) conCapitular(it, p.capitular, p.acento) else it }.let { Marcas.anotar(it, tema, csPag, conFondo = false) }
+                        val texto = AnnotatedString(d.nota.trim()).let { if (capitular && p.capitular != null) conCapitular(it, p.capitular!!, p.acento) else it }.let { Marcas.anotar(it, tema, csPag, conFondo = false) }
                         SelectionContainer {
                             Text(texto, color = p.tinta, fontFamily = p.texto, fontSize = p.tam.sp, lineHeight = p.interlinea.sp, onTextLayout = { layout = it },
                                 modifier = Modifier.fillMaxWidth().rayado(p, layout).drawBehind { layout?.let { l -> with(Marcas) { dibujar(l, texto.text, tema, csPag) } } })

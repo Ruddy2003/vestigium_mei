@@ -60,7 +60,7 @@ de 2.1 *r* (no se tocan) a 0.24 *r* (casi encimados). Al elegir uno aparece su p
 
 ## 7.4 Presencias y variables del panel
 
-**Presencias** (`data/Presencias.kt`, capítulo 3). Cada persona de un día tiene un estado: `estuve`, `pense` o `mensajes`. En el diario, el estado por omisión es **«estuve»** si no tocas el nombre (H-1-6). Quien aparece **solo en momentos** cuenta como «pensé» si el momento era «pensando en…» o «recuerdo» sin compañía marcada, y como «estuve» en otro caso. El diario manda sobre los momentos, y `Presencias.delDia` **excluye los momentos privados** (sección 7.10).
+**Presencias** (`data/Presencias.kt`, capítulo 3). Cada persona de un día tiene un estado: `estuve`, `pense`, `mensajes` («mensaje») o, desde el esquema 28 (D.200), `llamada`; hasta el esquema 27, una llamada se marcaba como `mensajes`. En el diario, el estado por omisión es **«estuve»** si no tocas el nombre (H-1-6). Quien aparece **solo en momentos** cuenta como «pensé» si el momento era «pensando en…» o «recuerdo» sin nadie en persona («solo», «por mensaje o llamada» o nada marcado), y como «estuve» en otro caso; «mensaje» y «llamada» solo salen del diario. El diario manda sobre los momentos, y `Presencias.delDia` **excluye los momentos privados** (sección 7.10).
 
 ### 7.4.1 Variables fijas (`Estadistica.panel`)
 
@@ -72,7 +72,8 @@ Se calculan solo los días en que **se pudo nombrar a alguien** (`Dinamicas.dias
 | `cercanos` | personas «estuve» de grupo `familia`, `pareja`, `amistad` o `casa` |
 | `vi_familia`, `vi_pareja`, `vi_amistades`, `vi_expareja`, `vi_trabajo` | 1 si estuviste con alguien que ese día era de ese grupo |
 | `vi_convivientes` | 1 si estuviste con alguien de la lista **actual** de convivientes que tiene algún grupo |
-| `personas_vistas`, `personas_pensadas`, `personas_mensajes` | cuántas personas tuvieron cada estado |
+| `personas_vistas`, `personas_pensadas`, `personas_mensajes` | cuántas personas tuvieron cada estado; `personas_mensajes` cuenta «mensaje» y «llamada», como antes del esquema 28 |
+| `personas_llamadas` | de ellas, cuántas fueron «llamada» (esquema 28); vacía antes del primer día, por fecha, con una llamada marcada |
 | `penso_en_pareja`, `penso_en_expareja`, `penso_en_familia`, `penso_en_amistades` | 1 si pensaste sin ver a alguien de ese grupo |
 | `cercania_media` | promedio de `cercaniaEn` de **todas** las personas del día que tengan cercanía |
 
@@ -87,7 +88,7 @@ Condiciones exactas y las variables `cartas_otros` y `presencias_revisado`: vers
 
 *Ejemplo.* Diario: «Desayuné con @ana y @beto. Me acordé de @caro.», y marcas a `@caro` como «pensé». Un momento «pensando en…» sin compañía nombra a `@dani`. Sueñas con `@eli`. Relaciones: ana familia (cercanía 6), beto pareja (7), caro amistad cercana (5), dani amistad (4), eli colega (sin cercanía). Resulta: `personas` = 4 (ana, beto, caro y dani; el sueño no cuenta); `personas_vistas` = 2 y `personas_pensadas` = 2 (eli no cuenta: los sueños no entran en presencias); `cercanos` = 2; `vi_familia` = `vi_pareja` = 1, `vi_amistades` = 0, `penso_en_amistades` = 1; `cercania_media` = (6 + 7 + 5 + 4)/4 = **5.5**, que incluye a las pensadas; `per_` = 1 para las cinco y `pen_caro` = `pen_dani` = 1.
 
-**Cuándo falla.** Un 0 quiere decir «no la nombré», no «no la vi»: un diario escrito sin @ cuenta como «no vi a nadie» (H-6-13, resuelto en parte). «Estuve» por omisión infla las presencias (H-1-6).
+**Cuándo falla.** Un 0 quiere decir «no la nombré», no «no la vi»: un diario escrito sin @ cuenta como «no vi a nadie» (H-6-13, resuelto en parte). «Estuve» por omisión infla las presencias (H-1-6). `personas_llamadas` empieza en la fecha del primer día con una llamada marcada, aunque ese día sea anterior a la versión que trajo la llamada (H-28-1): para comparar años, `personas_mensajes`.
 
 ---
 
