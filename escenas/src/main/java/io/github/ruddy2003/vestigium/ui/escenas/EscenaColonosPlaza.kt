@@ -108,7 +108,7 @@ internal object PlazaColonos {
         drawRect(Brush.horizontalGradient(if (claro) tonos else tonos.reversed(), a.x, a.x + w), a, Size(w, h))
         for (y in listOf(0.3f, 0.65f)) drawLine(pinta(lerp(C.OXIDO, C.NEGRA, 0.5f)), Offset(a.x, a.y + h * y), Offset(a.x + w, a.y + h * y), 0.5f)
         drawOval(pinta(lerp(C.OXIDO, C.PIEDRA, 0.4f)), Offset(a.x, a.y - 0.1f * kk), Size(w, 0.2f * kk))
-        val radio = Senal.RADIO_EN_LA_PLAZA in v.senales || Senal.SILLAS_EN_CORRO in v.senales
+        val radio = (Senal.RADIO_EN_LA_PLAZA in v.senales || Senal.SILLAS_EN_CORRO in v.senales) && ObjetosColonos.elCuadroPinta(v.m, "radio")
         if (radio) {
             // La radio: una caja gris con perillas de colores distintos, cada una de otro aparato.
             val r0 = Offset(a.x + w * 0.05f, a.y - 0.34f * kk); val rw = w * 0.9f; val rh = 0.3f * kk

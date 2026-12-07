@@ -252,7 +252,7 @@ internal object CasaColonos {
             if (ObjetosColonos.elCuadroPinta(v.m, "lata")) lata(v)
             piedraDeClavos(v)
             if (!fuera(v)) {
-                with(EscalonColonos) { martillo(v) }
+                if (ObjetosColonos.elCuadroPinta(v.m, "martillo")) with(EscalonColonos) { martillo(v) }
                 costal(v)
                 with(EscalonColonos) { canasta(v) }
             }
@@ -299,6 +299,7 @@ internal object CasaColonos {
         // El asiento, visto un poco desde arriba.
         drawPath(poligono(asiento + Offset(-0.24f * kk, -0.02f * kk), asiento + Offset(0.24f * kk, -0.05f * kk), asiento + Offset(0.27f * kk, 0.04f * kk), asiento + Offset(-0.22f * kk, 0.07f * kk)), pinta(lerp(C.TABLA, C.PINO, 0.25f)))
         drawPath(poligono(asiento + Offset(-0.22f * kk, 0.07f * kk), asiento + Offset(0.27f * kk, 0.04f * kk), asiento + Offset(0.27f * kk, 0.08f * kk), asiento + Offset(-0.22f * kk, 0.11f * kk)), lado(C.TABLA_OSC))
+        if (!ObjetosColonos.elCuadroPinta(v.m, "manta")) return                                       // la manta de hoy está en el escalón
         val manta = lerp(C.LADRILLO, C.TABLA, 0.35f)
         drawPath(poligono(asiento + Offset(0.02f * kk, -0.53f * kk), asiento + Offset(0.2f * kk, -0.55f * kk), asiento + Offset(0.22f * kk, -0.12f * kk), asiento + Offset(0.12f * kk, -0.06f * kk), asiento + Offset(0.03f * kk, -0.14f * kk)), pinta(manta))
         drawLine(lado(lerp(manta, C.NEGRA, 0.4f)), asiento + Offset(0.12f * kk, -0.5f * kk), asiento + Offset(0.14f * kk, -0.1f * kk), 0.02f * kk)
@@ -347,6 +348,7 @@ internal object CasaColonos {
         drawOval(p.por(C.PIEDRA, -0.4f, 0f), c + Offset(-0.24f * kk, -0.1f * kk), Size(0.48f * kk, 0.14f * kk))
         drawOval(p.por(lerp(C.PIEDRA, Color.White, 0.1f), 0.6f, 0f), c + Offset(-0.22f * kk, -0.13f * kk), Size(0.44f * kk, 0.11f * kk))
         for (i in 0 until 3) drawLine(p.por(C.LAMINA_OSC, 0.5f, 0f), c + Offset((-0.1f + 0.07f * i) * kk, -0.1f * kk), c + Offset((-0.04f + 0.07f * i) * kk, -0.11f * kk), 0.7f)
+        if (!ObjetosColonos.elCuadroPinta(v.m, "martillo")) return                                    // el frasco de clavos sale con el martillo del día
         val f = c + Offset(0.34f * kk, 0f)
         drawRect(p.por(lerp(C.CAL, C.AZUL, 0.15f), 0.2f, 0f).copy(alpha = 0.7f), f + Offset(-0.05f * kk, -0.16f * kk), Size(0.1f * kk, 0.16f * kk))
         drawLine(Color.White.copy(alpha = 0.5f), f + Offset(-0.03f * kk, -0.14f * kk), f + Offset(-0.03f * kk, -0.03f * kk), 0.8f)
