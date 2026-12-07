@@ -59,6 +59,12 @@ internal object PuebloArcontes {
         Offset(255.4f, 123.6f), Offset(266.2f, 121.6f), Offset(276.6f, 121.2f),
     )
 
+    /** Lo que se ve de la torre (la cara de delante y la del lado), para que lo alto siga al sol. */
+    fun caraDeLaTorre(): List<Offset> {
+        val (a, b, d) = esquinas(TORRE); val up = Offset(0f, -TORRE.alto)
+        return listOf(a, b, d, d + up, b + up, a + up)
+    }
+
     private fun esquinas(c: Casa): List<Offset> {
         val a = Offset(c.x, c.y); val b = Offset(c.x + c.ancho, c.y - c.ancho * 0.05f); val d = Offset(b.x + c.fondo, b.y - c.fondo * SUBE)
         return listOf(a, b, d)

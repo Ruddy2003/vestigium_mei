@@ -64,6 +64,20 @@ internal object BarcasArcontes {
         if (EscenaArcontes.sucot(m)) with(PuebloArcontes) { cabana(v, Offset(128f, 173f), 3.2f); cabana(v, Offset(203f, 139.5f), 1.5f) }
     }
 
+    /** Los palos y las vergas de las barcas varadas que tienen el palo puesto, para que lo alto siga al sol. */
+    fun altos(v: VistaArcontes): List<LuzArcontes.Alto> {
+        val r = ArrayList<LuzArcontes.Alto>()
+        for (i in HUECOS.indices) {
+            val h = HUECOS[i]
+            if (!h.arbolada || EscenaArcontes.barca(v.m, i) != Barca.VARADA || (EscenaArcontes.barcasVolcadas(v.m) && i % 2 == 0)) continue
+            val pie = casco(h.centro, eje(h), h.largo, h.largo * 0.2f).first[5]
+            val alto = h.largo * 0.72f; val cima = pie + Offset(alto * (0.05f + h.escora * 0.6f), -alto)
+            r += LuzArcontes.Alto(h.centro, pie, cima, 0.9f + h.largo * 0.012f)
+            r += LuzArcontes.Alto(h.centro, cima + Offset(h.largo * 0.34f, h.largo * 0.42f), cima + Offset(-h.largo * 0.06f, h.largo * 0.04f), 1.6f + h.largo * 0.03f)
+        }
+        return r
+    }
+
     /** El casco de una barca: el costado que se ve, con la regala arqueada (más alta en la proa) y el pantoque. */
     private fun casco(c: Offset, u: Offset, largo: Float, alto: Float): Pair<List<Offset>, List<Offset>> {
         val arriba = ArrayList<Offset>(); val abajo = ArrayList<Offset>()

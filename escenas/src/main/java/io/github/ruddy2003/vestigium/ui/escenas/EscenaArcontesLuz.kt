@@ -143,12 +143,54 @@ internal object LuzArcontes {
         drawIntoCanvas { tela ->
             tela.saveLayer(Rect(0f, 0f, ANCHO, ALTO), Paint().apply { blendMode = BlendMode.Multiply; alpha = (0.9f * s.cuanta).coerceIn(0f, 1f) })
             drawPath(forma, c)
-            drawPath(forma, c.a(0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(5f))      // la penumbra
+            // La penumbra: el borde se aclara hacia fuera (sin raya oscura de contorno).
+            drawPath(forma, Color.Black.a(0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(7f), blendMode = BlendMode.DstOut)
+            drawPath(forma, Color.Black.a(0.3f), style = androidx.compose.ui.graphics.drawscope.Stroke(3.5f), blendMode = BlendMode.DstOut)
             clipPath(agua) { clipPath(espigon, ClipOp.Difference) { bandasEnElAgua(s, c) } }
             tela.restore()
         }
         clipPath(agua) { clipPath(espigon, ClipOp.Difference) { clipPath(forma) { cobreEnLoLiso(v) } } }
+        loAltoAlSol(v)
         doradoAlSol(v)
+    }
+
+    /** Algo alto: dónde pisa el suelo ([suelo], donde se mira cuándo llega la sombra), de dónde a dónde va y su grueso. */
+    class Alto(val suelo: Offset, val de: Offset, val a: Offset, val grueso: Float)
+
+    /** Las horas que tarda la sombra en subir una unidad del lienzo por algo alto **[Aproximación]**. */
+    private const val SUBE_POR_UNIDAD = 0.012f
+
+    /**
+     * Lo alto sigue al sol: la sombra del Arbel llega primero al pie de las cosas y sube por ellas (la base en sombra, lo
+     * alto encendido). Los palos de la red, los palos y las vergas de las barcas y la torre, que la mancha de la sombra ha
+     * tapado enteros, se vuelven a encender a trozos donde aún les da el sol.
+     */
+    private fun DrawScope.loAltoAlSol(v: VistaArcontes) {
+        val s = v.sombra
+        if (s.hora < 12f) return
+        val altos = ArrayList<Alto>()
+        altos += Alto(SitioArcontes.PIE_RED_1, SitioArcontes.PIE_RED_1, SitioArcontes.PALO_RED_1, 3f)
+        altos += Alto(SitioArcontes.PIE_RED_2, SitioArcontes.PIE_RED_2, SitioArcontes.PALO_RED_2, 2.4f)
+        altos += BarcasArcontes.altos(v)
+        for (a in altos) alto(v, a)
+        val torre = PuebloArcontes.TORRE; val pie = Offset(torre.x + torre.ancho * 0.6f, torre.y)
+        clipPath(cerrado(PuebloArcontes.caraDeLaTorre())) { alto(v, Alto(pie, pie + Offset(0f, 1f), pie + Offset(0f, -torre.alto - 6f), 40f)) }
+    }
+
+    private fun DrawScope.alto(v: VistaArcontes, a: Alto) {
+        val s = v.sombra
+        val atraso = s.hora + s.borde(a.suelo.x, a.suelo.y) - s.llega(a.suelo.x, a.suelo.y)       // las horas desde que la sombra llegó al pie
+        val calido = lerp(v.l.solColor, ColorArcontes.LLAMA, 0.35f)
+        val n = 12
+        for (k in 0 until n) {
+            val q0 = Offset(a.de.x + (a.a.x - a.de.x) * k / n, a.de.y + (a.a.y - a.de.y) * k / n)
+            val q1 = Offset(a.de.x + (a.a.x - a.de.x) * (k + 1) / n, a.de.y + (a.a.y - a.de.y) * (k + 1) / n)
+            val q = Offset((q0.x + q1.x) * 0.5f, (q0.y + q1.y) * 0.5f)
+            val sol = (((a.suelo.y - q.y) * SUBE_POR_UNIDAD - atraso) / 0.1f).coerceIn(0f, 1f)
+            val tapado = if (sombraAqui(s, q.x, q.y) > 0f) (s.en(q.x, q.y) / s.cuanta).coerceIn(0.4f, 1f) else 0f
+            val f = sol * tapado
+            if (f > 0.02f) drawLine(calido.a(0.52f * f * s.cuanta), q0, q1, a.grueso, blendMode = BlendMode.Screen)       // aclara sin borrar la materia
+        }
     }
 
     /**
