@@ -20,10 +20,10 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
  * Las nubes del llano (`revision_1_colonos.md`, punto 7): **nubes largas que corren hacia el este**, con la base plana
- * y su sombra debajo, más chicas y más planas cuanto más cerca de la raya (la lejanía también está en el cielo); y en
- * las tardes de verano, **la torre de una tormenta** lejos, ancha y de tope plano. Nada de borbotones redondos repetidos. Los
- * días de velos y de jirones, los de la biblioteca (`paisaje/Cielo.kt`), que ya son largos; la lluvia, la tormenta y la
- * nieve, sus estratos de siempre.
+ * y su sombra debajo, más chicas y más planas cuanto más cerca de la raya (la lejanía también está en el cielo); de
+ * noche, pocas y cada una de su forma (una larga y delgada, otra corta y gruesa). Nada de borbotones redondos repetidos.
+ * Los días de velos y de jirones, los de la biblioteca (`paisaje/Cielo.kt`), que ya son largos; la lluvia, la tormenta y
+ * la nieve, sus estratos de siempre. (La torre de una tormenta lejana se quitó en la ronda 3: no quedaba definida.)
  */
 internal object NubesColonos {
 
@@ -37,29 +37,22 @@ internal object NubesColonos {
             Clima.NUBES -> largas(v, az, 8, 0.25f)
             Clima.LLUVIA, Clima.TORMENTA, Clima.NIEVE, Clima.NIEBLA, Clima.POLVO, Clima.SIN_CLIMA -> nubes(l, H, v.clima, semilla)
         }
-        if (torre(v, az)) torreDeTormenta(v, az)
-    }
-
-    /**
-     * Hay torre de tormenta en las tardes de verano: los días nublados y algunos despejados, de las 14 a las 18:30
-     * (después, la última luz es del tanque y la antena). Los de tormenta, no: la tormenta ya está encima.
-     */
-    private fun torre(v: VistaColonos, az: Azar): Boolean {
-        val mes = v.m.ficha.dia.substring(5, 7).toInt(); val h = v.m.hora
-        if (mes !in 6..9 || h < 14.0 || h > 18.5 || v.encierro) return false
-        return v.clima == Clima.NUBES || (v.clima == Clima.DESPEJADO && az.real() < 0.4f)
     }
 
     /**
      * [cuantas] nubes largas: las altas, grandes y espesas; las bajas, junto a la raya, chicas y planas. [carga], de 0 a 1,
      * lo grises que vienen; [estiradas], más de 1 con viento, y [grosor], menos de 1 (el viento las adelgaza en jirones).
+     * De noche, menos (dos; cuatro si está nublado), y cada una de su forma: larga y delgada, corta y gruesa, mediana.
      */
     private fun DrawScope.largas(v: VistaColonos, az: Azar, cuantas: Int, carga: Float, estiradas: Float = 1f, grosor: Float = 1f) {
-        val lista = (0 until cuantas).map {
+        val noche = v.noche > 0.5f
+        val tantas = if (noche) minOf(cuantas, if (v.clima == Clima.NUBES) 4 else 2) else cuantas
+        val lista = (0 until tantas).map { i ->
+            val (largoDe, gruesoDe) = if (!noche) 1f to 1f else when (i % 3) { 0 -> 1.7f to 0.45f; 1 -> 0.65f to 1.3f; else -> 1f to 0.8f }
             val alto = az.real()                                          // 0, junto a la raya; 1, arriba
             val y = H - 8f - 78f * alto * alto - az.entre(0f, 6f)
-            val largo = (40f + 160f * alto) * az.entre(0.7f, 1.3f) * estiradas
-            Triple(Offset(az.entre(-60f, ANCHO - 20f), y), largo, (3f + 12f * alto) * az.entre(0.6f, 1.2f) * grosor)
+            val largo = (40f + 160f * alto) * az.entre(0.7f, 1.3f) * estiradas * largoDe
+            Triple(Offset(az.entre(-60f, ANCHO - 20f), y), largo, (3f + 12f * alto) * az.entre(0.6f, 1.2f) * grosor * gruesoDe)
         }.sortedByDescending { it.first.y }                               // de la raya (detrás) a lo alto (delante)
         for ((pie, largo, grueso) in lista) nubeLarga(v, pie, largo, grueso, az, carga)
     }
@@ -99,67 +92,5 @@ internal object NubesColonos {
         }
         // La sombra de la base plana: una raya más oscura y blanda debajo.
         mancha(Offset(pie.x + largo * 0.45f, pie.y + grueso * 0.12f), largo * 0.45f, (grueso * 0.12f).coerceAtLeast(0.6f), sombra, 0.35f)
-    }
-
-    /**
-     * La torre de una tormenta de verano, lejos sobre el llano: un montón ancho y bajo de bultos redondos (la coliflor),
-     * que sube desde una base plana y oscura, se corre un poco al este con la altura y **se corta plano arriba**; blanco
-     * por el lado del sol y gris por el otro, con la panza oscura y una cortina de lluvia hasta la raya. Es más ancho
-     * que alto y no tiene tallo ni sombrero.
-     */
-    private fun DrawScope.torreDeTormenta(v: VistaColonos, az: Azar) {
-        val l = v.l
-        val w = az.entre(72f, 96f); val x0 = if (az.real() < 0.5f) az.entre(10f, 70f) else az.entre(200f, 260f)
-        val base = H - az.entre(3f, 5f); val alto = az.entre(28f, 38f); val tope = base - alto
-        val calido = l.solAltura > -0.1f && l.solAltura < 0.5f
-        val luz = lerp(lerp(lerp(l.tono(Color.White), l.solColor, if (calido) 0.4f else 0.08f), l.bajo, 0.35f), l.medio, 0.15f)
-        val sombra = lerp(lerp(l.tono(Color(0xFF7A7C92)), l.medio, 0.4f), l.bajo, 0.2f)
-        val (macizo, lomos) = silueta(az, x0, w, base, alto)
-        val solALaDerecha = LuzColonos.horaDelSol(l) < 13f
-        clipPath(macizo) {
-            drawRect(Brush.horizontalGradient(if (solALaDerecha) listOf(sombra, lerp(sombra, luz, 0.5f), luz) else listOf(luz, lerp(sombra, luz, 0.5f), sombra), x0, x0 + w),
-                Offset(x0 - w * 0.3f, tope - 4f), Size(w * 1.7f, alto + 6f))
-            // Cada bulto del borde con su luz del lado del sol y su sombra del otro: así se lee la coliflor.
-            val hacia = if (solALaDerecha) 1f else -1f
-            for (p in lomos) {
-                mancha(Offset(p.x + hacia * 2.5f, p.y - 1.5f), w * 0.07f, alto * 0.06f, luz, 0.45f)
-                mancha(Offset(p.x - hacia * 4f, p.y + 3f), w * 0.06f, alto * 0.05f, sombra, 0.35f)
-            }
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to lerp(sombra, Color(0xFF3A3C4C), 0.45f), startY = base - alto * 0.4f, endY = base),
-                Offset(x0 - w * 0.3f, base - alto * 0.4f), Size(w * 1.7f, alto * 0.4f))
-        }
-        // La cortina de lluvia, de la base a la raya, sin bordes.
-        val lluvia = lerp(sombra, l.bajo, 0.3f)
-        for (i in 0 until 16) {
-            val u = az.real(); val cx = x0 + w * (0.15f + 0.6f * u); val borde = 1f - kotlin.math.abs(u - 0.5f) * 2f
-            drawLine(Brush.verticalGradient(listOf(lluvia.copy(alpha = 0.22f * borde), lluvia.copy(alpha = 0.05f)), base, H + 1f), Offset(cx, base), Offset(cx - 2f, H + 1f), az.entre(1.2f, 2.4f))
-        }
-    }
-
-    /**
-     * El contorno de la torre: un trapecio blando (ancho abajo, tope plano que se tiende un poco al este) cuyo borde va
-     * en bultos que salen hacia fuera, grandes en los costados y casi nada en el tope. Devuelve la forma y el centro de
-     * cada bulto del costado.
-     */
-    private fun silueta(az: Azar, x0: Float, w: Float, base: Float, alto: Float): Pair<Path, List<Offset>> {
-        fun q(x: Float, y: Float) = Offset(x0 + w * (x + az.entre(-0.015f, 0.015f)), base - alto * y)
-        val borde = listOf(q(0f, 0f), q(-0.03f, 0.24f), q(0.04f, 0.46f), q(0.1f, 0.66f), q(0.2f, 0.84f), q(0.3f, 0.97f),
-            q(0.55f, 1f), q(0.82f, 0.99f), q(1.06f, 0.95f), q(0.94f, 0.84f), q(0.99f, 0.64f), q(0.93f, 0.44f), q(1.02f, 0.22f), q(1f, 0f))
-        val lomos = ArrayList<Offset>()
-        val forma = Path().apply {
-            moveTo(borde[0].x, borde[0].y)
-            for (i in 1 until borde.size) {
-                val a = borde[i - 1]; val b = borde[i]; val dx = b.x - a.x; val dy = b.y - a.y
-                val largo = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.01f)
-                val nx = dy / largo; val ny = -dx / largo                       // hacia fuera (el borde va contra reloj)
-                val tope = i in 6..8
-                val sale = if (tope) 0.18f else if (i == borde.size - 1) 0.2f else az.entre(0.42f, 0.6f)
-                val h = largo * sale * 1.33f
-                cubicTo(a.x + dx * 0.1f + nx * h, a.y + dy * 0.1f + ny * h, b.x - dx * 0.1f + nx * h, b.y - dy * 0.1f + ny * h, b.x, b.y)
-                if (!tope) lomos += Offset((a.x + b.x) / 2f + nx * largo * sale * 0.5f, (a.y + b.y) / 2f + ny * largo * sale * 0.5f)
-            }
-            close()
-        }
-        return forma to lomos
     }
 }

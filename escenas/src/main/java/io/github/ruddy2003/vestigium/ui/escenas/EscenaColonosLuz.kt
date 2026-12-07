@@ -441,9 +441,9 @@ internal object LuzColonos {
             val q = dondeCuelga(b); val g = SitioColonos.suelo(q.x, q.z); val k = SitioColonos.k(q.x, q.z)
             val foco = SitioColonos.p(q.x, g + q.y, q.z); val pie = SitioColonos.p(q.x, g, q.z)
             val charco = if (v.encierro) 0.5f else 1f
-            mancha(pie, 3.2f * k, 1.1f * k * (SitioColonos.OJO - g) / 3.5f, C.BOMBILLA, 0.42f * n * charco)
-            mancha(pie, 1.4f * k, 0.5f * k * (SitioColonos.OJO - g) / 3.5f, Color(0xFFFFE6B0), 0.4f * n * charco)
-            mancha(foco, 2.6f * k, 2.6f * k, C.BOMBILLA, 0.38f * n)
+            // El charco y el halo, una mancha cada uno y no muy anchos: la luz que no llega lejos (y no pesa de noche).
+            mancha(pie, 2.7f * k, 0.95f * k * (SitioColonos.OJO - g) / 3.5f, lerp(C.BOMBILLA, Color(0xFFFFE6B0), 0.3f), 0.5f * n * charco)
+            mancha(foco, 2.0f * k, 2.0f * k, C.BOMBILLA, 0.42f * n)
             drawCircle(Color(0xFFFFF4D6), (0.09f * k).coerceIn(0.7f, 2.2f), foco)
             drawCircle(C.BOMBILLA.copy(alpha = 0.5f), (0.22f * k).coerceIn(1.4f, 4f), foco, blendMode = BlendMode.Plus)
         }

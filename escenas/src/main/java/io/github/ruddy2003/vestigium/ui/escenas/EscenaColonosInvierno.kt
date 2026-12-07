@@ -280,6 +280,10 @@ internal object InviernoColonos {
                 val l = n.getDistance().coerceAtLeast(0.001f); val pinta = v.pintaLejos(V3(n.x / l, 0.1f, n.y / l), cara[3], lejos)
                 drawPath(poligono(cara), Brush.verticalGradient(listOf(pinta(C.NIEVE), lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.45f)), startY = minOf(cara[0].y, cara[1].y), endY = maxOf(cara[2].y, cara[3].y)))
                 materiaDeNieve(cara, pinta(C.NIEVE), lerp(pinta(C.NIEVE), C.NIEVE_SOMBRA, 0.6f))
+                // El canto redondo (la nieve de arriba que se dobla hacia la cara) y la sombra azul al pie, dentro de la zanja.
+                val nn = Offset(n.x / l, n.y / l)
+                drawPath(poligono(cara[0], cara[1], g(b - nn * 0.25f, z.alto + 0.03f), g(a - nn * 0.25f, z.alto + 0.03f)), lerp(pinta(C.NIEVE), Color.White, 0.25f).copy(alpha = 0.6f))
+                for (f in listOf(0.4f, 0.2f)) drawPath(poligono(cara[3], cara[2], g(b + nn * f, piso), g(a + nn * f, piso)), C.NIEVE_SOMBRA.copy(alpha = 0.16f))
             } else tapadas += cara
         }
         for (cara in tapadas) {
@@ -315,12 +319,26 @@ internal object InviernoColonos {
 
     // ---------------------------------------------------------------- La puerta de Ruth en el encierro
 
-    /** El borde del hoyo de la puerta (en el mundo, al pie): de detrás de la esquina, rodeando a quien mira, hasta fuera del cuadro. */
-    private val HOYO = listOf(Offset(2.6f, 3.4f), Offset(3.6f, 2.4f), Offset(3.9f, 1.2f), Offset(3.0f, 0.6f), Offset(2.3f, 0.2f), Offset(2.0f, -0.6f))
+    /** El borde del hoyo de la puerta (en el mundo, al pie): desde la esquina de la casa, rodeando a quien mira, hasta fuera del cuadro. */
+    private val HOYO = listOf(Offset(2.12f, 3.0f), Offset(3.6f, 2.4f), Offset(3.9f, 1.2f), Offset(3.0f, 0.6f), Offset(2.3f, 0.2f), Offset(2.0f, -0.6f))
 
     /** Dónde se abre la boca del pasillo, entre el segundo y el tercer punto del borde. */
     private const val BOCA0 = 0.22f
     private const val BOCA1 = 0.84f
+
+    /** Una línea quebrada (en el mundo) hecha curva: repartida cada [paso] metros y suavizada, sin mover sus puntas. */
+    private fun suave(p: List<Offset>, paso: Float = 0.14f): List<Offset> {
+        var q: List<Offset> = buildList {
+            for (i in 0 until p.size - 1) { val k = ((p[i + 1] - p[i]).getDistance() / paso).toInt().coerceAtLeast(1); for (j in 0 until k) add(lerpO(p[i], p[i + 1], j / k.toFloat())) }
+            add(p.last())
+        }
+        repeat(24) { q = q.indices.map { i -> if (i == 0 || i == q.size - 1) q[i] else q[i - 1] * 0.25f + q[i] * 0.5f + q[i + 1] * 0.25f } }
+        return q
+    }
+
+    /** Las dos paredes del hoyo, curvas: de la esquina de la casa a la boca (combada hacia fuera: el hoyo es redondo), y de la boca hasta fuera del cuadro. */
+    private val IZQUIERDA: List<Offset> = suave(listOf(HOYO[0], Offset(3.08f, 2.9f), HOYO[1], lerpO(HOYO[1], HOYO[2], BOCA0)))
+    private val DERECHA: List<Offset> = suave(listOf(lerpO(HOYO[1], HOYO[2], BOCA1)) + HOYO.drop(2))
 
     /**
      * La puerta de Ruth en el encierro: el hoyo cavado con su piso de nieve pisada, sus paredes cortadas a pala (con la boca
@@ -328,16 +346,15 @@ internal object InviernoColonos {
      */
     fun DrawScope.nieveDeLaPuerta(v: VistaColonos) {
         pisoDelHoyo(v)
-        val b0 = lerpO(HOYO[1], HOYO[2], BOCA0); val b1 = lerpO(HOYO[1], HOYO[2], BOCA1)
-        paredCortada(v, listOf(HOYO[0], HOYO[1], b0))
-        paredCortada(v, listOf(b1) + HOYO.drop(2))
+        paredCortada(v, IZQUIERDA)
+        paredCortada(v, DERECHA)
         contraLaPared(v)
-        pala(v, lerpO(HOYO[1], b0, 0.4f))
+        pala(v, IZQUIERDA[(IZQUIERDA.size * 0.82f).toInt()])
     }
 
     private fun DrawScope.pisoDelHoyo(v: VistaColonos) {
         val pared = (0..6).map { i -> CasaColonos.q(CasaColonos.ESQUINA * i / 6f, 0f) }
-        val borde = HOYO.map { SitioColonos.s(it.x, it.y) }
+        val borde = (IZQUIERDA + DERECHA).map { SitioColonos.s(it.x, it.y) }
         val forma = poligono(listOf(Offset(-10f, pared[0].y)) + pared + borde + listOf(Offset(ANCHO + 60f, ALTO + 60f), Offset(-10f, ALTO + 60f)))
         val pinta = v.pintaCerca(V3(0f, 1f, 0f), Offset(190f, 250f))
         drawPath(forma, Brush.verticalGradient(listOf(pinta(lerp(C.NIEVE_SOMBRA, C.NIEVE, 0.35f)), pinta(lerp(C.NIEVE, C.TIERRA, 0.12f))), startY = 195f, endY = ALTO))
@@ -362,55 +379,99 @@ internal object InviernoColonos {
     }
 
     /**
-     * Una pared del hoyo, cortada a pala: la cara que mira a quien mira, palada a palada (cada bloque a su altura y con su
-     * tono, el corte de la pala entre uno y otro), las capas de cada nevada, la sombra fría bajo el labio de arriba, el
-     * labio redondo con su filo de luz y, al pie, la sombra azul que echa en el piso del hoyo.
+     * Una pared del hoyo, cortada a pala, a lo largo de la [curva] (en el mundo): la cara que mira a quien mira, con la luz
+     * de cada trecho (es curva: se aclara o se enfría poco a poco) y más fría al pie; los bloques de la pala, las capas de
+     * cada nevada y la sombra fría bajo el canto, que se deshace hacia abajo; el canto, redondo y con su grueso (la nieve de
+     * arriba que se dobla hacia la cara, más clara donde mira al cielo), con los terrones; la punta de la pared en la boca,
+     * con su grueso; y al pie, la sombra azul que echa dentro del hoyo.
      */
-    private fun DrawScope.paredCortada(v: VistaColonos, puntos: List<Offset>) {
-        val az = SitioColonos.fijo("pared cortada", puntos.size)
-        for (i in 0 until puntos.size - 1) {
-            val a = puntos[i]; val b = puntos[i + 1]; val d = b - a; val l = d.getDistance().coerceAtLeast(0.01f)
-            var n = Offset(-d.y / l, d.x / l); if (n.x * -a.x + n.y * -a.y < 0f) n = -n
-            val pasos = (l / 0.12f).toInt().coerceIn(3, 40)
-            val arriba = ArrayList<Offset>(); val abajo = ArrayList<Offset>()
-            var palada = az.entre(-0.04f, 0.04f)
-            for (j in 0..pasos) {
-                val w = lerpO(a, b, j / pasos.toFloat())
-                if (j % 3 == 0) palada = az.entre(-0.11f, 0.07f)                                     // cada palada, a su altura
-                arriba += SitioColonos.s(w.x, w.y, hondura(w.x, w.y) + 0.04f + palada + az.entre(-0.012f, 0.012f)); abajo += SitioColonos.s(w.x, w.y)
+    private fun DrawScope.paredCortada(v: VistaColonos, curva: List<Offset>) {
+        val az = SitioColonos.fijo("pared cortada", curva.size)
+        val n = curva.size - 1
+        val hacia = curva.indices.map { j ->
+            val d = curva[minOf(n, j + 1)] - curva[maxOf(0, j - 1)]; val l = d.getDistance().coerceAtLeast(0.001f)
+            val m = Offset(-d.y / l, d.x / l); if (m.x * -curva[j].x + m.y * -curva[j].y < 0f) -m else m
+        }
+        val arriba = ArrayList<Offset>(); val abajo = ArrayList<Offset>(); val atras = ArrayList<Offset>(); val altos = ArrayList<Float>()
+        var palada = az.entre(-0.03f, 0.03f)
+        for (j in 0..n) {
+            val w = curva[j]
+            if (j % 3 == 0) palada = az.entre(-0.07f, 0.05f)                                        // cada palada, a su altura
+            val alto = hondura(w.x, w.y) + 0.04f + palada + az.entre(-0.01f, 0.01f); altos += alto
+            arriba += SitioColonos.s(w.x, w.y, alto); abajo += SitioColonos.s(w.x, w.y)
+            val b = w - hacia[j] * 0.3f; atras += SitioColonos.s(b.x, b.y, alto + 0.04f)
+        }
+        // La sombra azul dentro del hoyo, al pie: en capas, ancha y deshecha hacia quien mira.
+        for (f in listOf(0.55f, 0.32f, 0.15f)) drawPath(poligono(abajo + (n downTo 0).map { j -> val q = curva[j] + hacia[j] * f; SitioColonos.s(q.x, q.y) }), C.NIEVE_SOMBRA.copy(alpha = 0.15f))
+        val mitad = n / 2
+        val pinta = v.pintaCerca(V3(hacia[mitad].x, 0.05f, hacia[mitad].y), lerpO(arriba[mitad], abajo[mitad], 0.5f))
+        val nieve = pinta(C.NIEVE); val fria = lerp(nieve, C.NIEVE_SOMBRA, 0.55f)
+        val forma = poligono(arriba + abajo.reversed())
+        clipPath(forma) {
+            // La cara: cada trecho con su luz, y más fría hacia el pie (cada trecho tapa un poco el siguiente: sin costuras).
+            for (j in 0 until n) {
+                val m = lerpO(hacia[j], hacia[j + 1], 0.5f)
+                val tono = v.pintaCerca(V3(m.x, 0.05f, m.y), lerpO(arriba[j], abajo[j + 1], 0.5f))(C.NIEVE)
+                val e1 = (arriba[j + 1] - arriba[j]) * 0.25f; val e2 = (abajo[j + 1] - abajo[j]) * 0.25f
+                drawPath(poligono(arriba[j], arriba[j + 1] + e1, abajo[j + 1] + e2, abajo[j]), Brush.verticalGradient(listOf(tono, lerp(tono, C.NIEVE_SOMBRA, 0.45f)), startY = minOf(arriba[j].y, arriba[j + 1].y), endY = maxOf(abajo[j].y, abajo[j + 1].y)))
             }
-            val pinta = v.pintaCerca(V3(n.x, 0.05f, n.y), lerpO(arriba[pasos / 2], abajo[pasos / 2], 0.5f))
-            val nieve = pinta(C.NIEVE); val fria = lerp(nieve, C.NIEVE_SOMBRA, 0.55f)
-            val forma = poligono(arriba + abajo.reversed())
-            drawPath(forma, Brush.verticalGradient(listOf(nieve, lerp(nieve, C.NIEVE_SOMBRA, 0.4f)), startY = arriba.minOf { it.y }, endY = abajo.maxOf { it.y }))
-            clipPath(forma) {
-                // Los bloques de la pala: cada uno con su tono y el corte, un poco tendido, entre uno y otro.
-                for (j in 0 until pasos step 3) {
-                    val j1 = (j + 3).coerceAtMost(pasos)
-                    val tono = if (az.real() < 0.5f) lerp(nieve, Color.White, 0.3f) else lerp(nieve, C.NIEVE_SOMBRA, 0.25f)
-                    drawPath(poligono(arriba[j], arriba[j1], abajo[j1], abajo[j]), tono.copy(alpha = 0.3f))
-                    drawLine(fria.copy(alpha = 0.45f), arriba[j1] + Offset(0f, 1.5f), lerpO(arriba[j1], abajo[j1], 0.95f) + Offset(-1.2f, 0f), 0.6f)
-                }
-                // Las capas de cada nevada, onduladas.
-                for (f in listOf(0.3f, 0.48f, 0.64f, 0.82f)) {
-                    val capa = (0..pasos).map { j -> lerpO(arriba[j], abajo[j], f + 0.03f * sin(j * 0.9f + f * 7f)) }
-                    drawPath(PiezasColonos.linea(capa), fria.copy(alpha = 0.3f), style = Stroke(0.55f))
-                }
-                // La sombra fría bajo el labio.
-                drawPath(poligono(arriba + (pasos downTo 0).map { lerpO(arriba[it], abajo[it], 0.14f) }), fria.copy(alpha = 0.4f))
+            // Los bloques de la pala: cada uno con su tono y el corte, un poco tendido, entre uno y otro.
+            for (j in 0 until n step 3) {
+                val j1 = (j + 3).coerceAtMost(n)
+                val tono = if (az.real() < 0.5f) lerp(nieve, Color.White, 0.3f) else lerp(nieve, C.NIEVE_SOMBRA, 0.25f)
+                drawPath(poligono(arriba[j], arriba[j1], abajo[j1], abajo[j]), tono.copy(alpha = 0.2f))
+                drawLine(fria.copy(alpha = 0.4f), arriba[j1] + Offset(0f, 1.5f), lerpO(arriba[j1], abajo[j1], 0.95f) + Offset(-1.2f, 0f), 0.6f)
             }
-            // El labio: la nieve redonda que se asoma, su sombra azul debajo y su filo de luz.
-            drawPath(PiezasColonos.linea(arriba.map { it + Offset(0f, 2f) }), fria.copy(alpha = 0.5f), style = Stroke(2.4f))
-            drawPath(PiezasColonos.linea(arriba), lerp(nieve, Color.White, 0.45f), style = Stroke(1.9f, cap = StrokeCap.Round))
-            // Los terrones que se quedan en el labio, redondos, con su lado azul.
-            for (j in 1 until pasos step 2) if (az.real() < 0.45f) {
-                val q = arriba[j]; val r = az.entre(1.2f, 2.6f)
-                drawOval(fria.copy(alpha = 0.6f), Offset(q.x - r, q.y - r * 0.5f), Size(r * 2f, r * 1.1f))
-                drawOval(lerp(nieve, Color.White, 0.4f), Offset(q.x - r * 0.9f, q.y - r * 0.8f), Size(r * 1.7f, r * 1f))
+            // Las capas de cada nevada, onduladas.
+            for (f in listOf(0.3f, 0.48f, 0.64f, 0.82f)) {
+                val capa = (0..n).map { j -> lerpO(arriba[j], abajo[j], f + 0.03f * sin(j * 0.9f + f * 7f)) }
+                drawPath(PiezasColonos.linea(capa), fria.copy(alpha = 0.28f), style = Stroke(0.55f))
             }
-            // La sombra azul que echa la pared en el piso del hoyo: ancha al pie y deshecha hacia fuera.
-            drawPath(PiezasColonos.linea(abajo.map { it + Offset(0f, 3.5f) }), C.NIEVE_SOMBRA.copy(alpha = 0.18f), style = Stroke(9f))
-            drawPath(PiezasColonos.linea(abajo.map { it + Offset(0f, 1.8f) }), C.NIEVE_SOMBRA.copy(alpha = 0.3f), style = Stroke(3.5f))
+            // La sombra fría bajo el canto: el canto es redondo, así que no corta: se deshace hacia abajo.
+            for ((f, a) in listOf(0.24f to 0.14f, 0.14f to 0.16f, 0.06f to 0.2f)) drawPath(poligono(arriba + (n downTo 0).map { lerpO(arriba[it], abajo[it], f) }), fria.copy(alpha = a))
+        }
+        canto(v, curva, hacia, arriba, atras, altos)
+    }
+
+    /**
+     * El canto de una pared del hoyo: la nieve de arriba que se dobla hacia la cara (de la luz del cielo, en el filo, al
+     * color de la superficie, atrás), su filo de luz y los terrones; y la punta de la pared, si mira a quien mira.
+     */
+    private fun DrawScope.canto(v: VistaColonos, curva: List<Offset>, hacia: List<Offset>, arriba: List<Offset>, atras: List<Offset>, altos: List<Float>) {
+        val az = SitioColonos.fijo("canto", curva.size)
+        val n = curva.size - 1
+        val cielo = lerp(v.pintaCerca(V3(0f, 1f, 0f), arriba[n / 2])(C.NIEVE), Color.White, 0.2f)
+        val banda = poligono(atras + arriba.reversed())
+        clipPath(banda) {
+            for (j in 0 until n) {
+                val e1 = (arriba[j + 1] - arriba[j]) * 0.25f; val e2 = (atras[j + 1] - atras[j]) * 0.25f
+                drawPath(poligono(atras[j], atras[j + 1] + e2, arriba[j + 1] + e1, arriba[j]), Brush.linearGradient(listOf(superficie(v, atras[j].y), cielo), lerpO(atras[j], atras[j + 1], 0.5f), lerpO(arriba[j], arriba[j + 1], 0.5f)))
+            }
+        }
+        drawPath(PiezasColonos.linea(arriba), lerp(cielo, Color.White, 0.35f), style = Stroke(1.1f, cap = StrokeCap.Round))
+        // Los terrones que se quedan en el canto, redondos, con su lado azul.
+        val fria = lerp(cielo, C.NIEVE_SOMBRA, 0.5f)
+        for (j in 1 until n step 2) if (az.real() < 0.4f) {
+            val q = arriba[j]; val r = az.entre(1.2f, 2.6f)
+            drawOval(fria.copy(alpha = 0.6f), Offset(q.x - r, q.y - r * 0.5f), Size(r * 2f, r * 1.1f))
+            drawOval(lerp(cielo, Color.White, 0.3f), Offset(q.x - r * 0.9f, q.y - r * 0.8f), Size(r * 1.7f, r * 1f))
+        }
+        // La punta de la pared, donde se abre la boca: su grueso, cortado a pala y con el canto redondo.
+        for (j in listOf(0, n)) {
+            val fuera = if (j == 0) curva[0] - curva[1] else curva[n] - curva[n - 1]; val l = fuera.getDistance().coerceAtLeast(0.001f)
+            if (fuera.x * -curva[j].x + fuera.y * -curva[j].y <= 0f) continue
+            val b = curva[j] - hacia[j] * 0.3f; val medio = curva[j] - hacia[j] * 0.15f
+            val tono = v.pintaCerca(V3(fuera.x / l, 0.05f, fuera.y / l), arriba[j])(C.NIEVE)
+            val pie = SitioColonos.s(curva[j].x, curva[j].y); val pieAtras = SitioColonos.s(b.x, b.y)
+            val lomo = SitioColonos.s(medio.x, medio.y, altos[j] + 0.08f)
+            val punta = Path().apply {
+                moveTo(pie.x, pie.y); lineTo(arriba[j].x, arriba[j].y)
+                cubicTo(arriba[j].x, arriba[j].y - 1.5f, lomo.x - 1f, lomo.y, lomo.x, lomo.y)
+                cubicTo(lomo.x + 1f, lomo.y, atras[j].x, atras[j].y - 1f, atras[j].x, atras[j].y)
+                lineTo(pieAtras.x, pieAtras.y); close()
+            }
+            drawPath(punta, Brush.verticalGradient(listOf(tono, lerp(tono, C.NIEVE_SOMBRA, 0.5f)), startY = lomo.y, endY = maxOf(pie.y, pieAtras.y)))
+            drawLine(lerp(tono, C.NIEVE_SOMBRA, 0.5f).copy(alpha = 0.5f), arriba[j], pie, 0.7f)
         }
     }
 
