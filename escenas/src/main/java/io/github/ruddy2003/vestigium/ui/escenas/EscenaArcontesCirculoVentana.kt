@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CuartoCirculo.MURO
 import io.github.ruddy2003.vestigium.ui.escenas.CuartoCirculo.VENTANA_ALTO
@@ -44,7 +43,7 @@ internal object VentanaCirculo {
     const val TRAPO_Z = -0.15f
 
     /** Un punto del hueco por fracciones: [f] de izquierda a derecha, [g] de abajo arriba, en el plano [z]. */
-    private fun en(f: Float, g: Float, z: Float = TRAPO_Z): V3 {
+    fun en(f: Float, g: Float, z: Float = TRAPO_Z): V3 {
         val h = huecoEn(z)
         return V3(h[0] + (h[1] - h[0]) * f, h[2] + (h[3] - h[2]) * g, z)
     }
@@ -125,9 +124,12 @@ internal object VentanaCirculo {
             for (i in 0 until 5) {
                 val x = VENTANA_DESDE + 0.12f + 0.19f * i + az.entre(-0.04f, 0.04f); val largo = az.entre(0.12f, 0.32f)
                 val a = CamCirculo.p(x, VENTANA_PIE - 0.02f, 0.002f); val b = CamCirculo.p(x + az.entre(-0.02f, 0.02f), VENTANA_PIE - largo, 0.002f)
-                drawLine(Brush.verticalGradient(0f to oscuro.copy(alpha = 0.55f), 1f to oscuro.copy(alpha = 0f), startY = a.y, endY = b.y), a, b, 2f, StrokeCap.Round)
-                // El filo mojado de cada chorreón, que devuelve la lámpara.
-                drawLine(Brush.verticalGradient(0f to ColorCirculo.LUZ.copy(alpha = 0.3f * v.fuerza), 1f to ColorCirculo.LUZ.copy(alpha = 0f), startY = a.y, endY = b.y), a + Offset(0.8f, 0f), b + Offset(0.8f, 0f), 0.5f, blendMode = BlendMode.Plus)
+                // Cada chorreón, una mancha mojada blanda que se apaga hacia abajo (no un hilo: en hilos se leía un peine).
+                for ((ancho, alfa) in listOf(6f to 0.22f, 3.5f to 0.3f)) {
+                    drawLine(Brush.verticalGradient(0f to oscuro.copy(alpha = alfa), 1f to oscuro.copy(alpha = 0f), startY = a.y, endY = b.y), a, b, ancho, StrokeCap.Round)
+                }
+                // El brillo mojado, apenas, que devuelve la lámpara.
+                drawLine(Brush.verticalGradient(0f to ColorCirculo.LUZ.copy(alpha = 0.14f * v.fuerza), 1f to ColorCirculo.LUZ.copy(alpha = 0f), startY = a.y, endY = b.y), a + Offset(1.2f, 0f), b + Offset(1.2f, 0f), 1.2f, blendMode = BlendMode.Plus)
             }
         }
     }
@@ -313,13 +315,16 @@ internal object VentanaCirculo {
         // Tela basta encendida por detrás: deja pasar la luz de fuera a medias (no es un papel blanco).
         drawPath(forma, Brush.verticalGradient(0f to detras(0.5f * g), 0.3f to detras(0.82f * g), 0.75f to detras(0.72f * g), 1f to detras(0.4f * g), startY = arriba, endY = abajo))
         clipPath(forma) {
-            if (CirculoArcontes.januca(v.m) > 0) brasasDeJanuca(v)
-            if (CirculoArcontes.cabana(v.m)) ramasDeSucot(v)
+            with(FiestasCirculo) {
+                if (CirculoArcontes.januca(v.m) > 0) brasasDeJanuca(v)
+                if (CirculoArcontes.cabana(v.m)) ramasDeSucot(v)
+            }
             trama(v, g)
             if (abre(v) > 0f) hinchado(v, fuera, g)
             // Mojado, la tela pesa y oscurece de abajo arriba (el agua sube por el tejido) y chorrea.
             if (v.llueve) empapado(arriba, abajo)
-            sombraDeHiguera(v, g)
+            // En Sucot la cabaña está pegada a la ventana, entre la higuera y el trapo: la sombra es la de su techo, no la de la rama.
+            if (!CirculoArcontes.cabana(v.m)) sombraDeHiguera(v, g)
             pliegues(g)
             remiendo(g)
         }
@@ -368,51 +373,6 @@ internal object VentanaCirculo {
             val f = 0.12f + 0.15f * i + az.entre(-0.03f, 0.03f)
             val a = CamCirculo.p(en(f, az.entre(0.55f, 0.95f))); val b = CamCirculo.p(en(f + az.entre(-0.02f, 0.02f), 0f))
             drawLine(agua.copy(alpha = 0.35f), a, b, az.entre(1.2f, 2.2f), StrokeCap.Round)
-        }
-    }
-
-    /**
-     * Janucá: las lucecitas de las puertas de enfrente, **a través de la trama del trapo**, como brasas cálidas detrás de la
-     * tela (borrosas, en hilera abajo, tantas como noches, hasta ocho); y un calor tenue en lo bajo de la tela.
-     */
-    private fun DrawScope.brasasDeJanuca(v: VistaCirculo) {
-        val noches = minOf(CirculoArcontes.januca(v.m), 8)
-        manchaEnPlano(en(0.62f, 0.2f), V3(0.48f, 0f, 0f), V3(0f, 0.22f, 0f), Color(0xFFFF8A3A), 0.32f, 0.45f)
-        val az = Azar(2525L)
-        // Cada luz, borrosa por la tela: un óvalo cálido, más alto que ancho, sin corazón blanco (brasas, no perlas).
-        for (i in 0 until noches) {
-            val w = en(0.36f + 0.6f * (i + 0.5f) / 8f, 0.16f + 0.06f * (i % 3) + az.entre(-0.02f, 0.02f))
-            val p = CamCirculo.p(w); val k = CamCirculo.k(w)
-            val r = 0.055f * k
-            withTransform({ scale(1f, 1.5f, p) }) {
-                drawCircle(Brush.radialGradient(0f to Color(0xFFFFB050).copy(alpha = 0.55f), 0.45f to Color(0xFFFF7A2A).copy(alpha = 0.28f), 1f to Color(0xFFFF5A1A).copy(alpha = 0f), center = p, radius = r), r, p, blendMode = BlendMode.Plus)
-            }
-        }
-    }
-
-    /**
-     * Sucot: la cabaña de ramas del huerto, pegada a la ventana, con su luz cálida dentro, **echa la sombra de sus ramas en
-     * el trapo**: el techo de la cabaña es de hojas de palma tendidas, así que en la tela se ven sus sombras como **cintas
-     * largas y blandas que cuelgan casi paralelas**, unas más cerca (más negras y nítidas) y otras más lejos (anchas y
-     * borrosas), con la luz cálida colándose entre ellas. Sin hojitas de lado (se leían como flechas) y sin cruzarse nunca.
-     */
-    private fun DrawScope.ramasDeSucot(v: VistaCirculo) {
-        manchaEnPlano(en(0.6f, 0.36f), V3(0.56f, 0f, 0f), V3(0f, 0.46f, 0f), Color(0xFFFFA048), 0.55f, 0.45f)
-        val sombra = Color(0xFF2A1E1C)
-        val az = Azar(3434L)
-        val kk = CamCirculo.k(en(0.5f, 0.5f))
-        // Cada cinta: de arriba (donde se apoya en el techo de la cabaña) baja y se vence un poco hacia la derecha.
-        for (i in 0 until 7) {
-            val f0 = 0.1f + 0.13f * i + az.entre(-0.03f, 0.03f)
-            val lejos = i % 2 == 1
-            val largo = az.entre(0.55f, 0.85f)
-            val linea = (0..4).map { j ->
-                val s = j / 4f
-                CamCirculo.p(en(f0 + 0.1f * s * s + az.entre(-0.01f, 0.01f), 1.02f - largo * s))
-            }
-            val trazo = TrazoArcontes.suave(linea)
-            val capas = if (lejos) listOf(0.09f to 0.07f, 0.06f to 0.08f) else listOf(0.07f to 0.08f, 0.045f to 0.12f, 0.025f to 0.18f)
-            for ((ancho, a) in capas) drawPath(trazo, sombra.copy(alpha = a), style = Stroke(ancho * kk, cap = StrokeCap.Round))
         }
     }
 
