@@ -77,7 +77,11 @@ internal object ColorGalia {
  */
 internal object EscenaGalia : EscenaVida {
     override val vidas = listOf("aprendiz_druida")
-    /** La franja del fondo del teléfono ([franjaFondo]): la puerta de la meseta y el manantial. */
+    /**
+     * La franja del fondo del teléfono ([franjaFondo]), en el centro (en un teléfono de 1080 × 2400, de x 126 a 254): la
+     * puerta de la meseta con su hoguera de guardia, el monte del hito, el prado con las vacas (y el carro, cuando lo
+     * hay) y, abajo, la losa con el objeto y la poza del manantial. El roble y la cabaña, que son el marco, quedan fuera.
+     */
     override val franjaFondo: Float get() = 0.5f
 
     // ---------------------------------------------------------------- Dónde está

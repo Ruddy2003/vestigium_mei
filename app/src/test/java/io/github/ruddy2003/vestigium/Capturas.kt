@@ -3331,4 +3331,17 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("cosecha", "2027-09-15", listOf(13.0)),                    // la cosecha del maíz y de las calabazas: la milpa cortada y las trojes abiertas, con su montón de mazorcas
         Triple("piedra", "2030-09-14", listOf(13.0)),                     // el muro de piedra a medio hacer sobre lo quemado, la torre del agua terminada y un objeto grande (el filtro)
     ),
+    // Segomaros (Galia, tanda S21): Gergovia vista desde abajo, desde el claro del manantial en el borde del robledal, con la meseta, la llanura y los montes redondos; la campaña, Alesia y el cautiverio, provisionales («Gergovia sin él»).
+    "aprendiz_druida" to listOf(
+        Triple("gergovia", "2027-06-12", HORAS_CUADRO),                   // un día normal, despejado y con nubes: la niebla de la mañana en la llanura con la meseta por encima, el trigo casi dorado, el torques en la losa y, de noche, la hoguera de la guardia, los fuegos de las granjas y la lumbre de la escuela
+        Triple("muerdago", "2027-01-16", listOf(13.0)),                   // el día del muérdago, nevando: al pie del roble, el manto blanco con el manojo de muérdago y la hoz pequeña y dorada, sin nadie
+        Triple("luto", "2028-10-18", listOf(21.0)),                       // un luto (la muerte de Acón): la cabaña sin humo y la puerta cerrada, sin su lumbre, y sin hoguera de guardia en la puerta de la meseta
+        Triple("romanos", "2029-05-10", listOf(13.0, 21.0)),              // César al pie de Gergovia: los dos campamentos con su zanja doble en la llanura y, de noche, sus hogueras en hilera (solo del 5 al 22 may 2029)
+        Triple("granjas_arden", "2029-02-24", listOf(13.0)),              // César cruza las Cevenas: las granjas de la llanura arden, con sus columnas de humo sobre la nieve
+        Triple("muralla", "2029-03-26", listOf(13.0)),                    // la obra de la muralla a la derecha de la puerta, con la madera nueva y los andamios (y, provisional, Gergovia sin él: está en la campaña)
+        Triple("alesia", "2029-08-20", listOf(13.0)),                     // el cerco de Alesia, provisional: Gergovia sin él, sin objeto y sin la yegua
+        Triple("siega", "2027-07-14", listOf(13.0)),                      // la siega del trigo, corta y rala: las gavillas en las parcelas y un objeto grande (la espada, en el roble)
+        Triple("mercaderes", "2030-06-03", listOf(13.0)),                 // vuelven los mercaderes de Italia: el carro de ánforas en el arranque del camino, y el potro bayo en lugar de la yegua
+        Triple("invierno", "2027-02-08", listOf(13.0, 21.0)),             // un invierno, nevando: la ladera blanca, los techos de la meseta como montañas de nieve con humo, los montes blancos y, de noche, la lumbre de la escuela en la nieve
+    ),
 )
