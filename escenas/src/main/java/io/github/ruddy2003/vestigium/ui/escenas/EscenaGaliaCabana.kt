@@ -55,11 +55,18 @@ internal object CabanaGalia {
         drawPath(poligono(Offset(ALERO_ESQ.x - 2f, ALERO_ESQ.y), ALERO_FIN, ALERO_FIN + Offset(0f, 7f), Offset(ALERO_ESQ.x - 2f, ALERO_ESQ.y + 7f)), lerp(bajoAlero, Color(0xFF231C18), 0.25f))
         // La puerta: el vano hondo, cálido de la lumbre de dentro, con su jamba de madera.
         val jamba = v.cara(C.MADERA, N_PARED)
-        val hondo = v.alumbrado(lerp(v.cara(C.MADERA, V3(0f, -0.5f, -0.8f)), Color(0xFF261C16), 0.5f), C.ZARZO, 0.95f * v.lumbres)
+        val cerrada = EscenaGalia.cabanaCerrada(v.m)
         drawPath(poligono(PUERTA.map { it + Offset(-1.2f, -1f) }), jamba)
-        drawPath(poligono(PUERTA), hondo)
-        if (v.lumbres > 0.02f) drawPath(poligono(PUERTA[3], PUERTA[2], PUERTA[2] + Offset(0f, -8f), PUERTA[3] + Offset(0f, -8f)),
-            Brush.verticalGradient(listOf(Color.Transparent, C.LUMBRE.copy(alpha = 0.7f * v.lumbres)), PUERTA[3].y - 8f, PUERTA[3].y))
+        if (cerrada) {
+            // El día de luto, la puerta de tablas cerrada.
+            drawPath(poligono(PUERTA), v.cara(lerp(C.MADERA, C.ROCA, 0.2f), N_PARED))
+            for (k in 1..3) { val s = k / 4f; drawLine(lerp(jamba, Color(0xFF221A14), 0.45f), PUERTA[0] + (PUERTA[1] - PUERTA[0]) * s, PUERTA[3] + (PUERTA[2] - PUERTA[3]) * s, 0.5f) }
+        } else {
+            val hondo = v.alumbrado(lerp(v.cara(C.MADERA, V3(0f, -0.5f, -0.8f)), Color(0xFF261C16), 0.5f), C.ZARZO, 0.95f * v.lumbres)
+            drawPath(poligono(PUERTA), hondo)
+            if (v.lumbres > 0.02f) drawPath(poligono(PUERTA[3], PUERTA[2], PUERTA[2] + Offset(0f, -8f), PUERTA[3] + Offset(0f, -8f)),
+                Brush.verticalGradient(listOf(Color.Transparent, C.LUMBRE.copy(alpha = 0.7f * v.lumbres)), PUERTA[3].y - 8f, PUERTA[3].y))
+        }
         // El techo: la cara de delante y el lado largo, con las pasadas de la paja y el grueso del alero.
         val frente = poligono(PUNTA, ALERO_IZQ, ALERO_ESQ)
         val lado = poligono(PUNTA, ALERO_ESQ, ALERO_FIN, CUMBRE_FIN)
@@ -78,7 +85,7 @@ internal object CabanaGalia {
         drawLine(v.cara(C.PAJA, V3(0.05f, 0.9f, -0.4f)), PUNTA, ALERO_ESQ, 1.2f, StrokeCap.Round)
         drawLine(v.cara(C.PAJA_VIEJA, V3(0f, 1f, 0f)), PUNTA, CUMBRE_FIN, 2.4f, StrokeCap.Round)
         // El hueco del humo, oscuro y, de noche, con la brasa dentro.
-        drawPath(poligono(HUMERO + Offset(-3f, 1f), HUMERO + Offset(3f, 0f), HUMERO + Offset(2.5f, 3.5f), HUMERO + Offset(-2.5f, 4f)), v.alumbrado(Color(0xFF2A201A), C.PAJA, 0.6f * v.lumbres))
+        drawPath(poligono(HUMERO + Offset(-3f, 1f), HUMERO + Offset(3f, 0f), HUMERO + Offset(2.5f, 3.5f), HUMERO + Offset(-2.5f, 4f)), v.alumbrado(Color(0xFF2A201A), C.PAJA, if (cerrada) 0f else 0.6f * v.lumbres))
     }
 
     /** La sombra de la cabaña en el suelo del claro (va dentro de la capa del claro). */
@@ -90,9 +97,13 @@ internal object CabanaGalia {
         drawPath(poligono(envolvente(pies + caidas)), c)
     }
 
-    /** El hilo de humo del hueco, que sube despacio (tumbado con viento). */
+    /**
+     * El hilo de humo del hueco, que sube despacio (tumbado con viento); corto, para no entrar en la zona de los astros. El
+     * día de luto no hay humo.
+     */
     fun DrawScope.humea(v: VistaGalia, reloj: Float) {
         if (v.clima == Clima.NIEBLA && v.noche > 0.5f) return
-        humo(v.l, HUMERO, 46f, 10f, reloj, v.viento, 0.15f, 0.05f, semilla = 7, bocanadas = 9, fuerza = 0.9f)
+        if (EscenaGalia.cabanaCerrada(v.m)) return
+        humo(v.l, HUMERO, 28f, 8f, reloj, v.viento, 0.15f, 0.05f, semilla = 7, bocanadas = 8, fuerza = 0.9f)
     }
 }

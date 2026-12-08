@@ -53,19 +53,34 @@ internal object LejosGalia {
     private val BANDERITA = Rect(8f, 8f, 48f, 60f)
 
     /** Un punto de la llanura, a [x] metros a la derecha y [z] metros por delante. */
-    private fun llano(x: Float, z: Float) = Offset(CX + F * x / z, H + F * SOBRE / z)
+    fun llano(x: Float, z: Float) = Offset(CX + F * x / z, H + F * SOBRE / z)
 
     // ---------------------------------------------------------------- El cielo
 
     fun DrawScope.cielo(v: VistaGalia) {
         val l = v.cielo; val semilla = v.m.semilla("cielo")
         cielo(l, H, semilla)
+        // La tarde, dorada hacia la izquierda (por donde se pone el sol); la mañana, rosada hacia la derecha.
+        if (v.dorada > 0.02f) {
+            val izq = v.sol.dir.x < 0f
+            val centro = Offset(if (izq) -40f else ANCHO + 40f, H - 20f)
+            val oro = if (izq) Color(0xFFFFB85A) else Color(0xFFFFB0A0)
+            drawRect(Brush.radialGradient(0f to lerp(oro, v.l.solColor, 0.3f).copy(alpha = 0.85f * v.dorada), 0.55f to oro.copy(alpha = 0.35f * v.dorada), 1f to Color.Transparent, center = centro, radius = 340f), Offset.Zero, Size(ANCHO, H + 4f))
+        }
         astros(l, H, semilla)
         val az = Azar(Semilla.de(semilla, "cumulos"))
         when (v.clima) {
             Clima.DESPEJADO -> cumulos(v, l, az, 0f, false)
             Clima.NUBES -> cumulos(v, l, az, 0.3f, true)
             Clima.VIENTO, Clima.LLUVIA, Clima.TORMENTA, Clima.NIEVE, Clima.NIEBLA, Clima.POLVO, Clima.SIN_CLIMA -> nubes(l, H, v.clima, semilla)
+        }
+        // La tormenta del 1 de julio: al final, «el cielo se limpia de golpe, rojo y amarillo», por debajo de las nubes.
+        if (EscenaGalia.cieloLimpio(v.m)) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0xFFE0603A).copy(alpha = 0.55f), 0.8f to Color(0xFFF2B040).copy(alpha = 0.7f), 1f to Color(0xFFF6CC60).copy(alpha = 0.6f), startY = 60f, endY = H + 2f),
+            Offset(0f, 60f), Size(ANCHO, H - 58f))
+        if (v.clima == Clima.TORMENTA) {
+            // «El cielo se pone negro sobre los montes», del lado del oeste (la izquierda), donde entra la tormenta.
+            drawRect(Brush.horizontalGradient(0f to Color(0xFF1E2230).copy(alpha = 0.55f), 0.6f to Color(0xFF2A3040).copy(alpha = 0.25f), 1f to Color.Transparent, startX = 0f, endX = 262f),
+                Offset(0f, 0f), Size(262f, H + 4f))
         }
     }
 
@@ -92,36 +107,48 @@ internal object LejosGalia {
 
     // ---------------------------------------------------------------- Los montes redondos
 
-    /** Un monte redondo: su centro, su ancho y su alto, en puntos del lienzo. */
-    private class Domo(val x: Float, val ancho: Float, val alto: Float)
+    /**
+     * Un monte redondo (un puy): su centro, su ancho y su alto, en puntos; [chata], cuánto se corta la cima (la boca de un
+     * cráter); [torcido], cuánto más tendido es un lado que el otro.
+     */
+    private class Domo(val x: Float, val ancho: Float, val alto: Float, val chata: Float = 0f, val torcido: Float = 0f)
+
+    private fun alturaDe(d: Domo, x: Float): Float {
+        val u0 = (x - d.x) / (d.ancho / 2f)
+        val u = if (u0 < 0f) u0 * (1f + d.torcido) else u0 * (1f - d.torcido)
+        if (abs(u) >= 1f) return 0f
+        return minOf(d.alto * (1f - u * u).pow(0.55f), d.alto * (1f - d.chata))
+    }
 
     /** La cresta de una fila de domos sobre [base]: el más alto de los que pasan por cada punto. */
     private fun cresta(domos: List<Domo>, x0: Float, x1: Float, base: Float, suelo: Float): List<Offset> {
         val puntos = ArrayList<Offset>()
         var x = x0
-        while (x <= x1 + 0.01f) {
-            var h = suelo
-            for (d in domos) { val u = (x - d.x) / (d.ancho / 2f); if (abs(u) < 1f) h = maxOf(h, d.alto * (1f - u * u).pow(0.62f)) }
-            puntos += Offset(x, base - h); x += 2.5f
-        }
+        while (x <= x1 + 0.01f) { puntos += Offset(x, base - maxOf(suelo, domos.maxOf { alturaDe(it, x) })); x += 2f }
         return puntos
     }
 
-    /** El monte más alto de la fila (el hito): asoma por detrás del flanco de la meseta. */
-    val HITO = Offset(214f, 88f)
+    /** El monte más alto de la fila (el hito): asoma por detrás del flanco de la meseta, con su perfil propio. */
+    val HITO = Offset(222f, 88f)
 
-    private val ATRAS = listOf(Domo(168f, 84f, 16f), Domo(236f, 50f, 11f), Domo(352f, 64f, 15f), Domo(392f, 60f, 11f))
-    private val FILA = listOf(Domo(HITO.x, 78f, H - HITO.y), Domo(256f, 46f, 15f), Domo(288f, 40f, 6.5f), Domo(318f, 34f, 5.5f), Domo(348f, 48f, 13f), Domo(380f, 54f, 20f))
+    /** Las tres capas de la fila de los puys, de atrás adelante; ninguno sube por encima de y 112 bajo los astros (x 262–338). */
+    private val ATRAS = listOf(Domo(176f, 96f, 19f), Domo(240f, 56f, 14f, 0.2f), Domo(298f, 70f, 8f), Domo(362f, 70f, 17f, 0.15f), Domo(404f, 60f, 13f))
+    private val FILA = listOf(Domo(HITO.x, 84f, H + 2f - HITO.y, 0f, 0.12f), Domo(256f, 30f, 17f, 0.3f), Domo(290f, 34f, 7f, 0.35f), Domo(316f, 30f, 6f),
+        Domo(350f, 44f, 14f, 0.3f), Domo(378f, 46f, 19f), Domo(404f, 40f, 15f, 0.2f))
+    private val FRENTE = listOf(Domo(300f, 26f, 6f, 0.4f), Domo(336f, 22f, 5f), Domo(370f, 30f, 9f, 0.3f), Domo(396f, 24f, 7f))
 
     fun DrawScope.montes(v: VistaGalia) {
         val l = v.l
-        // Atrás, la fila más pálida y fría; delante, los montes redondos, algo más hondos.
-        val atras = cresta(ATRAS, 140f, 400f, H + 1f, 3f)
-        monte(l, atras, H + 6f, lerp(C.MONTE, Color(0xFFA6B4C4), 0.35f), 0.92f)
-        nevar(v, atras, H + 6f, 0.92f, 9f)
+        // Tres capas que se aclaran y azulean con la distancia: la de atrás, la fila de los puys con el hito, y unos chicos delante.
+        val atras = cresta(ATRAS, 120f, 400f, H + 1f, 3f)
+        monte(l, atras, H + 6f, lerp(C.MONTE, Color(0xFFA6B4C4), 0.45f), 0.94f)
+        nevar(v, atras, H + 6f, 0.94f, 9f)
         val fila = cresta(FILA, 150f, 400f, H + 2f, 1.5f)
-        monte(l, fila, H + 6f, C.MONTE, 0.6f)
-        nevar(v, fila, H + 6f, 0.6f, 13f)
+        monte(l, fila, H + 6f, C.MONTE, 0.62f)
+        nevar(v, fila, H + 6f, 0.62f, 13f)
+        val frente = cresta(FRENTE, 280f, 400f, H, 0f)
+        monte(l, frente, H + 6f, lerp(C.MONTE, C.ROBLE, 0.3f), 0.45f)
+        nevar(v, frente, H + 6f, 0.45f, 5f)
         // La línea oscura del bosque, al pie de los montes: copas diminutas en fila.
         val az = Azar(Semilla.de("galia", "bosque"))
         val borde = ArrayList<Offset>(); var x = 140f
@@ -162,7 +189,7 @@ internal object LejosGalia {
     }
 
     /** Las tres granjas de la llanura: dónde están (metros a la derecha, metros por delante). */
-    private val GRANJAS = listOf(150f to 450f, 330f to 800f, 560f to 1100f)
+    val GRANJAS = listOf(150f to 450f, 330f to 800f, 560f to 1100f)
 
     /**
      * La llanura: el suelo con su degradado hacia la calima, las parcelas largas en perspectiva (trigo con el color del
@@ -219,33 +246,21 @@ internal object LejosGalia {
         val rio = listOf(Offset(326f, H + 2.2f), Offset(342f, H + 3.4f), Offset(334f, H + 6f), Offset(352f, H + 9f), Offset(372f, H + 12.5f), Offset(390f, H + 17f))
         drawPath(curva(rio), lerp(l.bajo, l.medio, 0.3f), style = Stroke(1.8f, cap = StrokeCap.Round))
         drawPath(curva(rio.drop(2)), lerp(l.bajo, Color.White, 0.2f).copy(alpha = 0.7f), style = Stroke(1f, cap = StrokeCap.Round))
-        // Las granjas: la casa y el granero de paja, cada uno con su lado de luz.
-        for ((x, z) in GRANJAS) granja(v, llano(x, z), 300f / z)
+        // Las granjas: la casa y el granero de paja, cada uno con su lado de luz (o negras y sin techo, por `danos`).
+        for ((i, g) in GRANJAS.withIndex()) with(LlanoGalia) { granja(v, llano(g.first, g.second), 300f / g.second, EscenaGalia.granja(v.m, i)) }
+        // La tarde: la llanura del fondo a la derecha, todavía con la luz cálida (la sombra de la meseta la tapa después).
+        if (v.dorada > 0.02f && v.sol.dir.x < 0f)
+            drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.5f to Color(0xFFFFB25A).copy(alpha = 0.32f * v.dorada), 1f to Color(0xFFFFC070).copy(alpha = 0.42f * v.dorada), startX = 230f, endX = ANCHO),
+                Offset(230f, H - 0.5f), Size(ANCHO - 230f, 60f))
         // Las sombras: las de las nubes y, por la tarde, la de la meseta, que apaga la llanura antes que lo alto.
         sombras(v)
-        // De noche, los fuegos de las granjas, encendidos uno a uno.
+        // De noche, los fuegos de las granjas, encendidos uno a uno (no en las quemadas).
         val encendidos = fuegosDeLasGranjas(v)
-        for ((i, g) in GRANJAS.withIndex()) if (i < encendidos) {
+        for ((i, g) in GRANJAS.withIndex()) if (i < encendidos && EscenaGalia.granja(v.m, i).let { it == EscenaGalia.Granja.SANA || it == EscenaGalia.Granja.NUEVA }) {
             val q = llano(g.first, g.second); val k = 300f / g.second
             resplandor(q + Offset(1.5f * k * 6f, -0.5f), 7f, 0.9f * v.lumbres, C.LUMBRE)
             drawCircle(lerp(C.LUMBRE, Color.White, 0.4f), maxOf(0.6f, 0.9f * k * 1.5f), q + Offset(1.5f * k * 6f, -0.5f))
         }
-    }
-
-    /** Una granja chica en la llanura, en [pie] y con [k] puntos por metro: la casa de paja y el granero. */
-    private fun DrawScope.granja(v: VistaGalia, pie: Offset, k: Float) {
-        val l = v.l; val lejos = 0.45f
-        val izquierda = v.sol.dir.x < 0f
-        fun casa(c: Offset, ancho: Float, muro: Float, techo: Float) {
-            val w = ancho * k; val hm = muro * k; val ht = techo * k
-            drawRect(v.cara(C.ZARZO, V3(0f, 0f, -1f), lejos), Offset(c.x - w / 2f, c.y - hm), Size(w, hm))
-            val tejado = poligono(listOf(Offset(c.x - w * 0.62f, c.y - hm + 0.3f), Offset(c.x - w * 0.18f, c.y - hm - ht), Offset(c.x + w * 0.18f, c.y - hm - ht), Offset(c.x + w * 0.62f, c.y - hm + 0.3f)))
-            drawPath(tejado, Brush.horizontalGradient(listOf(v.cara(C.PAJA, V3(if (izquierda) -1f else 1f, 0.8f, -0.4f), lejos), v.cara(C.PAJA, V3(if (izquierda) 1f else -1f, 0.8f, -0.4f), lejos)), c.x - w * 0.6f, c.x + w * 0.6f))
-        }
-        casa(pie, 11f, 1.8f, 4.5f)
-        casa(pie + Offset(9.5f * k, -0.6f * k * 0.4f), 8f, 1.5f, 3.5f)
-        // El cercado: una raya oscura delante.
-        drawLine(l.tono(C.MADERA, lejos), pie + Offset(-8f * k, 1.2f), pie + Offset(14f * k, 1.2f), 0.5f)
     }
 
     /** Cuántas granjas tienen su fuego encendido: se encienden una a una al anochecer y se apagan pasada la medianoche. */
@@ -289,6 +304,7 @@ internal object LejosGalia {
     fun DrawScope.humosDeLasGranjas(v: VistaGalia, reloj: Float) {
         if (v.clima == Clima.NIEBLA) return
         for ((i, g) in GRANJAS.withIndex()) {
+            when (EscenaGalia.granja(v.m, i)) { EscenaGalia.Granja.QUEMADA, EscenaGalia.Granja.ARDE -> continue; EscenaGalia.Granja.SANA, EscenaGalia.Granja.NUEVA -> Unit }
             val q = llano(g.first, g.second); val k = 300f / g.second
             humo(v.l, q + Offset(0f, -6.3f * k), 16f + 4f * i, 4f, reloj, v.viento, 0.15f, 0.55f, semilla = 31 + i, bocanadas = 6, fuerza = 0.75f - 0.35f * v.noche)
         }

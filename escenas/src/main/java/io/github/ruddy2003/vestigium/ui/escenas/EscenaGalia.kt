@@ -128,6 +128,149 @@ internal object EscenaGalia : EscenaVida {
         return estacion && tiempo && m.hora >= 6.33 && m.hora < 20.67
     }
 
+    // ---------------------------------------------------------------- Lo que cuenta el calendario
+
+    /** Si hoy es el día especial [id] del calendario. */
+    internal fun hoyEs(m: Momento, id: String): Boolean = m.ficha.especiales.any { it.dia.id == id }
+
+    /** De noche (las lumbres de fiesta, las antorchas, los fuegos sembrados). */
+    internal fun deNoche(m: Momento): Boolean = m.hora >= 18.67 || m.hora < 5.0
+
+    /**
+     * Lo que deja a la vista cada día del cuento (sin personas: con cosas). `socorro`, `batalla` y `entrega` caen fuera de
+     * Gergovia (el cuadro es provisional) y `camino` ya no tiene montura que quitar: no dejan nada.
+     */
+    internal enum class Senal {
+        /** `muerdago`: al pie del roble, el manto blanco con el manojo de muérdago y la hoz pequeña y dorada. */
+        MANTO_Y_HOZ,
+        /** `muerdago_lejos`: el manto blanco lejos, al pie de otro roble del robledal. */
+        MANTO_LEJOS,
+        /** `lobos`: las huellas que salen del bosque por la nieve del claro. */
+        HUELLAS,
+        /** `cosecha` de primavera: las parcelas recién aradas y un carro con grano en el prado. */
+        SIEMBRA,
+        /** `cosecha` de julio: gavillas en filas y la llanura de un amarillo sucio. */
+        SIEGA,
+        /** `tormenta`: el roble viejo que arde en el bosque de la otra ladera y, al final, el cielo rojo y amarillo. */
+        ROBLE_ARDE,
+        /** `samonios`: las hogueras de lo alto y los fuegos sembrados por la llanura y los montes. */
+        FUEGOS_SEMBRADOS,
+        /** `luto`: la cabaña sin humo y con la puerta cerrada; sin hoguera de guardia. */
+        CABANA_CERRADA,
+        /** `grito`: las antorchas que corren de noche por los caminos de la llanura. */
+        ANTORCHAS,
+        /** `rey`: los estandartes en la muralla y las hogueras. */
+        ESTANDARTES,
+        /** `humo` (en Gergovia): las granjas que arden lejos, con su columna de humo. */
+        GRANJAS_ARDEN,
+        /** `victoria`: hogueras de fiesta en la meseta. */
+        HOGUERAS_DE_FIESTA,
+        /** Arco `romanos`: los campamentos de César en la llanura. */
+        CAMPAMENTOS,
+    }
+
+    /** La señal de cada clave de escena (las que tienen dos días distintos se separan por el día especial). */
+    internal val SENAL_DE: Map<String, Senal> = mapOf(
+        "muerdago" to Senal.MANTO_Y_HOZ, "muerdago_lejos" to Senal.MANTO_LEJOS, "lobos" to Senal.HUELLAS, "siembra" to Senal.SIEMBRA,
+        "siega" to Senal.SIEGA, "siega_seca" to Senal.SIEGA, "tormenta" to Senal.ROBLE_ARDE, "samonios" to Senal.FUEGOS_SEMBRADOS,
+        "samonios_52" to Senal.FUEGOS_SEMBRADOS, "acon" to Senal.CABANA_CERRADA, "uxellodunum" to Senal.CABANA_CERRADA, "grito" to Senal.ANTORCHAS,
+        "rey" to Senal.ESTANDARTES, "cevenas" to Senal.GRANJAS_ARDEN, "victoria" to Senal.HOGUERAS_DE_FIESTA,
+    )
+
+    /** Las señales de hoy, de la ficha: las claves de escena, los días especiales y el arco `romanos`. */
+    internal fun senales(m: Momento): Set<Senal> = buildSet {
+        if (m.con("muerdago")) add(if (hoyEs(m, "muerdago_lejos")) Senal.MANTO_LEJOS else Senal.MANTO_Y_HOZ)
+        if (hoyEs(m, "lobos")) add(Senal.HUELLAS)
+        if (m.con("cosecha")) add(if (hoyEs(m, "siembra")) Senal.SIEMBRA else Senal.SIEGA)
+        if (m.con("tormenta")) add(Senal.ROBLE_ARDE)
+        if (m.con("samonios")) add(Senal.FUEGOS_SEMBRADOS)
+        if (m.con("luto")) add(Senal.CABANA_CERRADA)
+        if (m.con("grito")) add(Senal.ANTORCHAS)
+        if (m.con("rey")) add(Senal.ESTANDARTES)
+        if (m.con("humo") && lugar(m) == Lugar.GERGOVIA) add(Senal.GRANJAS_ARDEN)
+        if (m.con("victoria")) add(Senal.HOGUERAS_DE_FIESTA)
+        if (m.arco("romanos") >= 0.5f) add(Senal.CAMPAMENTOS)
+    }
+
+    /**
+     * La mata de muérdago del roble, con el corte: desde el día del muérdago de este año (el de la temporada) hasta el 31 de
+     * marzo **[Diseño propio]**. En 2029 no se corta (la luna cae el día del grito) y en 2030 se corta en otro roble.
+     */
+    internal fun muerdagoCortado(m: Momento): Boolean {
+        val dia = when (m.ficha.temporada) { 1 -> "01-16"; 2 -> "02-04"; 5 -> "01-31"; else -> return false }
+        val md = mesDia(m)
+        return md >= dia && md <= "03-31"
+    }
+
+    /** Cuánto de la muralla nueva está hecho, de 0 (el tramo bajo, con su terraplén) a 1 (entera), por el arco `muralla`. */
+    internal fun obraDeLaMuralla(m: Momento): Float = ((m.arco("muralla") - 0.6f) / 0.4f).coerceIn(0f, 1f)
+
+    /** Los estandartes del día del rey. */
+    internal fun estandartes(m: Momento): Boolean = Senal.ESTANDARTES in senales(m)
+
+    /** Si hay hoguera de guardia en la puerta (de noche, todos los días menos el de luto). */
+    internal fun guardia(m: Momento): Boolean = Senal.CABANA_CERRADA !in senales(m)
+
+    /** Si la cabaña tiene la puerta cerrada y no echa humo (el día de luto). */
+    internal fun cabanaCerrada(m: Momento): Boolean = Senal.CABANA_CERRADA in senales(m)
+
+    /** Cuántas hogueras grandes arden en lo alto de la meseta: dos el día del rey, tres de fiesta y tres las noches de Samonios. */
+    internal fun hoguerasEnLaMeseta(m: Momento): Int {
+        val s = senales(m)
+        return when {
+            Senal.HOGUERAS_DE_FIESTA in s -> 3
+            Senal.FUEGOS_SEMBRADOS in s && deNoche(m) -> 3
+            Senal.ESTANDARTES in s -> 2
+            else -> 0
+        }
+    }
+
+    /** Los campamentos de César en la llanura (arco `romanos`). */
+    internal fun campamentos(m: Momento): Boolean = Senal.CAMPAMENTOS in senales(m)
+
+    /** La siega: gavillas en filas y la llanura de un amarillo sucio. */
+    internal fun siega(m: Momento): Boolean = Senal.SIEGA in senales(m)
+
+    /** La siembra: las parcelas recién aradas y el carro con grano en el prado. */
+    internal fun siembra(m: Momento): Boolean = Senal.SIEMBRA in senales(m)
+
+    /** El roble viejo que arde en la otra ladera: desde la tormenta de la tarde (14:00) del día de la tormenta. */
+    internal fun rayoEnElRobledal(m: Momento): Boolean = Senal.ROBLE_ARDE in senales(m) && m.hora >= 14.0
+
+    /** Después de la tormenta, «el cielo se limpia de golpe, rojo y amarillo»: al atardecer de ese día. */
+    internal fun cieloLimpio(m: Momento): Boolean = Senal.ROBLE_ARDE in senales(m) && m.hora >= 19.0 && m.hora < 21.67
+
+    /** Los fuegos sembrados de Samonios, de noche. */
+    internal fun fuegosSembrados(m: Momento): Boolean = Senal.FUEGOS_SEMBRADOS in senales(m) && deNoche(m)
+
+    /** Las antorchas del grito, de noche. */
+    internal fun antorchas(m: Momento): Boolean = Senal.ANTORCHAS in senales(m) && deNoche(m)
+
+    /** Cómo está una granja de la llanura. */
+    internal enum class Granja { SANA, ARDE, QUEMADA, NUEVA }
+
+    /**
+     * Cómo está la granja [i] (0, la más cercana) por el arco `danos`: desde 0.25, una, dos o tres negras y sin techo (la
+     * cercana la primera, la lejana la última en quemarse y la primera en rehacerse); por debajo, con el techo nuevo,
+     * más claro. Arden el día que se queman: las dos primeras el 24 feb 2029 (`humo`), la tercera el día que llegan los
+     * romanos (5 may 2029).
+     */
+    internal fun granja(m: Momento, i: Int): Granja {
+        val d = m.arco("danos")
+        if (d <= 0.001f) return Granja.SANA
+        val quemadas = when { d >= 0.55f -> 3; d >= 0.4f -> 2; d >= 0.25f -> 1; else -> 0 }
+        // La lejana no se quema hasta que llegan los romanos: antes, sana.
+        if (i >= quemadas) return if (i == 2 && m.ficha.temporada == 3 && mesDia(m) < "05-05") Granja.SANA else Granja.NUEVA
+        val arde = (Senal.GRANJAS_ARDEN in senales(m) && i < 2) || (m.con("romanos") && i == 2)
+        return if (arde) Granja.ARDE else Granja.QUEMADA
+    }
+
+    /** Cuántos carros de los mercaderes, con sus ánforas, hay en el arranque del camino: ninguno, uno desde 0.3, dos desde 0.55. */
+    internal fun carros(m: Momento): Int {
+        val c = m.arco("comercio")
+        return when { c >= 0.55f -> 2; c >= 0.3f -> 1; else -> 0 }
+    }
+
     // ---------------------------------------------------------------- La niebla y la nieve
 
     /**
@@ -185,28 +328,34 @@ internal object EscenaGalia : EscenaVida {
     // ---------------------------------------------------------------- El cuadro
 
     /**
-     * El cuadro por planos, de lo lejano a lo cercano: el cielo, los montes y la llanura ([LejosGalia]) con la niebla
-     * que la llena; la meseta ([MesetaGalia]) y la niebla de su pie; el robledal con el prado y las vacas
-     * ([RobledalGalia]) y la niebla de su pie; el claro ([ClaroGalia]) con su capa de sombras; los animales
-     * ([BestiasGalia]); la cabaña ([CabanaGalia]); el roble del marco; el tiempo y el grano.
+     * El cuadro por planos, de lo lejano a lo cercano: el cielo, los montes y la llanura ([LejosGalia]) con lo que el cuento
+     * pone en ella ([LlanoGalia]) y la niebla que la llena; la meseta ([MesetaGalia], [MurallaGalia]) y las lenguas de
+     * niebla de su pie; el robledal con el prado, los carros y su sombra de la tarde ([RobledalGalia]); el claro
+     * ([ClaroGalia]) con su capa de sombras; los animales ([BestiasGalia]); la cabaña ([CabanaGalia]); las cosas de los
+     * días del cuento ([CosasGalia]); el roble del marco ([RobleGalia]); el tiempo y el grano.
      */
     override fun DrawScope.quieta(m: Momento) {
         val v = VistaGalia(m)
         with(LejosGalia) { cielo(v); montes(v); llanura(v) }
+        with(LlanoGalia) { senales(v) }
         with(NieblaGalia) { velo(v, NieblaGalia.Plano.LLANURA) }
         with(MesetaGalia) { meseta(v) }
-        with(NieblaGalia) { velo(v, NieblaGalia.Plano.MESETA) }
         with(RobledalGalia) { robledal(v) }
         with(NieblaGalia) { velo(v, NieblaGalia.Plano.ROBLEDAL) }
-        with(ClaroGalia) { suelo(v); manantial(v); sombras(v) }
+        with(ClaroGalia) { suelo(v); manantial(v) }
+        with(CosasGalia) { enElSuelo(v) }
+        with(ClaroGalia) { sombras(v) }
         with(BestiasGalia) { vacas(v); montura(v) }
         with(CabanaGalia) { cabana(v) }
-        with(ClaroGalia) { lumbre(v); roble(v) }
+        with(ClaroGalia) { lumbre(v) }
+        with(CosasGalia) { manto(v) }
+        with(RobleGalia) { roble(v) }
         when (v.clima) {
             Clima.NIEBLA -> Unit                                                 // la pone NieblaGalia, por capas
             Clima.DESPEJADO, Clima.NUBES, Clima.LLUVIA, Clima.TORMENTA, Clima.NIEVE, Clima.VIENTO, Clima.POLVO, Clima.SIN_CLIMA ->
                 tiempoQuieto(v.l, v.clima, CamaraGalia.H, m.semilla("tiempo"))
         }
+        with(ClaroGalia) { mojado(v) }
         grano(Azar(Semilla.de("galia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
@@ -216,6 +365,7 @@ internal object EscenaGalia : EscenaVida {
         val v = VistaGalia(m, ligera = true)
         with(MesetaGalia) { humos(v, reloj) }
         with(LejosGalia) { humosDeLasGranjas(v, reloj) }
+        with(LlanoGalia) { humos(v, reloj) }
         with(CabanaGalia) { humea(v, reloj) }
         tiempoVivo(v.l, v.clima, reloj, CamaraGalia.H, m.semilla("tiempo"))
     }
@@ -224,26 +374,34 @@ internal object EscenaGalia : EscenaVida {
 
     /** El suelo del gato: la tierra del claro, entre las raíces del roble y la losa. */
     const val PISO_GATO = 268f
-    const val GATO_DESDE = 44f
+    const val GATO_DESDE = 46f
     const val GATO_HASTA = 156f
 
     /** Donde va el objeto chico: encima de la losa del manantial. */
-    val SOPORTE_CHICO = Offset(184f, 253f)
+    val SOPORTE_CHICO = Offset(177f, 255f)
     /** Donde se apoya el objeto grande: contra el tronco del roble, entre las raíces. */
-    val APOYO_GRANDE = Offset(30f, 270f)
+    val APOYO_GRANDE = Offset(40f, 272f)
     /** Donde se apoya un objeto grande en la cabaña: contra su pared, a la izquierda de la puerta. */
     val APOYO_CABANA = Offset(306f, 230f)
     /** Donde se guarece el gato: bajo el alero de la cabaña, junto a la puerta. */
     val ABRIGO = Offset(304f, 231f)
+    /** Donde se sube a mirar: la piedra grande de atrás de la poza, la del musgo (pisa en su lomo). */
+    val MIRADOR = Offset(207f, 230f)
+    /** El manto del día del muérdago, al pie del roble: dónde está su centro (dentro del suelo del gato, para que no lo pise). */
+    val MANTO = Offset(66f, 272f)
 
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val l = luces(m); val sol = CamaraGalia.sol(l)
         return LuzGato(sol.rayo, l.noche) { l.tono(it) }
     }
 
+    override fun estorbos(m: Momento): List<Float> = if (Senal.MANTO_Y_HOZ in senales(m)) listOf(MANTO.x) else emptyList()
+
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        add(Ancla(TipoAncla.OBJETO, if (provisional(m)) APOYO_GRANDE.x else SOPORTE_CHICO.x, PISO_GATO))
+        add(Ancla(TipoAncla.MIRADOR, MIRADOR.x, MIRADOR.y))
+        add(Ancla(TipoAncla.OBJETO, if (provisional(m)) APOYO_GRANDE.x else SOPORTE_CHICO.x, if (provisional(m)) APOYO_GRANDE.y else SOPORTE_CHICO.y))
         add(Ancla(TipoAncla.ABRIGO, ABRIGO.x, ABRIGO.y))
+        if (Senal.MANTO_Y_HOZ in senales(m)) add(Ancla(TipoAncla.ADORNO, MANTO.x, MANTO.y))
     }
 }

@@ -12,6 +12,7 @@ import io.github.ruddy2003.vestigium.vidas.Clima
 import io.github.ruddy2003.vestigium.vidas.Estacion
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -145,6 +146,16 @@ internal class VistaGalia(val m: Momento, val ligera: Boolean = false) {
     val sol: CamaraGalia.Sol = CamaraGalia.sol(l)
     val r: Rayo = sol.rayo
     val p = Pincel(l, r, 0f, ColorGalia.LUMBRE)
+    /**
+     * Lo dorada que es la luz, de 0 a 1 **[Diseño propio]**: la del sol bajo (desde unos 34° de altura hasta el
+     * horizonte), con el cielo abierto; la de la tarde entera, la de la mañana a medias (la mañana es la de la niebla).
+     */
+    val dorada: Float = if (sol.luna) 0f else {
+        val alto = Math.toDegrees(asin(sol.dir.y.coerceIn(-1f, 1f).toDouble())).toFloat()
+        (((34f - alto) / 18f).coerceIn(0f, 1f) * sol.fuerza * (if (sol.dir.x < 0f) 1f else 0.5f)).coerceIn(0f, 1f)
+    }
+    /** Cuánto se tiende por la tarde la sombra de la meseta sobre el prado y la llanura (0, nada; 1, larga). */
+    val tarde: Float = if (sol.luna) 0f else (-sol.dir.x / 0.6f).coerceIn(0f, 1f) * (1f - sol.dir.y / 0.55f).coerceIn(0f, 1f)
     val clima: Clima = m.ficha.clima
     val noche: Float = l.noche
     val estacion: Estacion = m.ficha.estacion
@@ -159,7 +170,26 @@ internal class VistaGalia(val m: Momento, val ligera: Boolean = false) {
     val lumbres: Float = ((noche - 0.25f) / 0.5f).coerceIn(0f, 1f)
 
     /** El color de una cara con la normal [n] (en el mundo) y el color propio [c], a [lejos]. */
-    fun cara(c: Color, n: V3, lejos: Float = 0f): Color = p.por(c, sol.t(n) * marca, lejos)
+    fun cara(c: Color, n: V3, lejos: Float = 0f): Color {
+        val t = sol.t(n) * marca
+        val base = p.por(c, t, lejos)
+        return if (t > 0f && dorada > 0.01f) dorar(base, dorada * t * (1f - 0.45f * lejos)) else base
+    }
+
+    /** La misma cara, dentro de la sombra de algo (la de la meseta por la tarde): sin sol directo, con su forma. */
+    fun caraEnSombra(c: Color, n: V3, lejos: Float = 0f): Color = p.por(c, -0.3f + 0.25f * sol.t(n) * marca, lejos)
+
+    /** El oro de la luz baja sobre una cara que mira al sol: más rojo y más claro, menos azul. */
+    private fun dorar(c: Color, k: Float): Color {
+        val o = Color((c.red * 1.12f + 0.08f).coerceIn(0f, 1f), (c.green * 0.97f + 0.04f).coerceIn(0f, 1f), (c.blue * 0.68f).coerceIn(0f, 1f), c.alpha)
+        return lerp(c, o, k.coerceIn(0f, 1f))
+    }
+
+    /**
+     * Hasta dónde llega, en el prado del pie (a la altura [y] del lienzo), la sombra de la meseta por la tarde: lo que queda
+     * a la izquierda de esa x está en sombra. Sin tarde, nada (−999).
+     */
+    fun bordeDeLaSombra(y: Float): Float = if (tarde <= 0.02f) -999f else 150f + (40f + 170f * tarde) * (1f - 0.25f * ((y - 150f) / 52f).coerceIn(0f, 1f))
 
     /** El mismo color, alumbrado por una lumbre con fuerza [k] (de 0 a 1). */
     fun alumbrado(base: Color, propio: Color, k: Float): Color {

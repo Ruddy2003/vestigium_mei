@@ -59,8 +59,28 @@ internal object NieblaGalia {
                 // El sol, dentro de la niebla, por la derecha.
                 if (!v.sol.luna && v.sol.dir.x > 0.3f) mancha(Offset(ANCHO - 10f, arriba + 10f), 120f, 20f, rosa, 0.9f * opaca)
             }
-            Plano.MESETA -> { val arriba = 152f - 22f * k; banco(v, arriba, arriba + 12f, 176f, opaca, lerp(c, rosa, 0.3f), "meseta", 14) }
-            Plano.ROBLEDAL -> { val arriba = 198f - 12f * k; banco(v, arriba, arriba + 6f, 206f, 0.55f * opaca, c, "robledal", 10) }
+            Plano.MESETA -> lenguas(v, k, opaca, lerp(c, rosa, 0.3f))
+            Plano.ROBLEDAL -> {
+                // Unos jirones bajos entre los troncos del borde, apenas.
+                val az = Azar(Semilla.de("galia", "niebla", "jirones"))
+                repeat(4) { mancha(Offset(az.entre(10f, 300f), az.entre(198f, 206f)), az.entre(24f, 40f), az.entre(2.5f, 4f), c, 0.3f * k) }
+            }
+        }
+    }
+
+    /**
+     * Las lenguas de niebla del pie de la meseta: entre el robledal y la ladera, con el borde blando; tapan el pie y el
+     * prado y dejan la ladera de arriba y el flanco fuera (la meseta sale como una isla).
+     */
+    private fun DrawScope.lenguas(v: VistaGalia, k: Float, opaca: Float, color: Color) {
+        val arriba = 150f - 18f * k
+        drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0f), 0.4f to color.copy(alpha = 0.55f * opaca), 1f to color.copy(alpha = 0.8f * opaca), startY = arriba, endY = 206f),
+            Offset(-10f, arriba), Size(290f, 206f - arriba))
+        val az = Azar(Semilla.de("galia", "niebla", "lenguas"))
+        val lenguas = listOf(Offset(10f, 136f), Offset(60f, 130f), Offset(112f, 134f), Offset(176f, 150f), Offset(224f, 160f), Offset(200f, 176f), Offset(252f, 148f))
+        for ((i, q) in lenguas.withIndex()) {
+            val sube = 10f * k * az.entre(0.4f, 1f)
+            mancha(Offset(q.x + az.entre(-6f, 6f), q.y - sube + 6f * (1f - k)), az.entre(36f, 58f) - 4f * (i / 6f), az.entre(5f, 8f), color, (0.75f * opaca).coerceAtMost(0.9f))
         }
     }
 
