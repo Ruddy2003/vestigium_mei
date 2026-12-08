@@ -204,10 +204,11 @@ internal object PrensaNouveau {
      */
     private fun DrawScope.caballo(v: MiradaNouveau, m: Marco, t: Tonos, cabos: Tonos) {
         // Las patas del lado de lejos, más oscuras.
-        pata(m, -0.62f, 1.0f, -0.56f, 0f, 0.22f, 0.24f, t.lejos, cabos.lejos, rodilla = 0.06f)
-        pata(m, 0.5f, 0.95f, 0.54f, 0f, 0.22f, 0.2f, t.lejos, cabos.lejos)
+        // (Las de atrás, con el corvejón hacia la cola; las de delante, casi a plomo.)
+        pata(m, -0.62f, 1.0f, -0.6f, 0f, 0.22f, 0.24f, t.lejos, cabos.lejos, rodilla = -0.1f)
+        pata(m, 0.5f, 0.95f, 0.55f, 0f, 0.22f, 0.2f, t.lejos, cabos.lejos, rodilla = 0.02f)
         // La cola, por detrás del anca.
-        drawPath(poligono(m.q(-1.0f, 1.42f), m.q(-0.92f, 1.44f), m.q(-0.98f, 0.62f), m.q(-1.1f, 0.66f)), cabos.costado)
+        drawPath(poligono(listOf(m.q(-1.0f, 1.42f), m.q(-0.92f, 1.44f), m.q(-0.99f, 1.02f), m.q(-0.96f, 0.62f), m.q(-1.1f, 0.66f), m.q(-1.1f, 1.04f))), cabos.costado)
         // El tronco: una sola silueta con la cruz, el lomo, la grupa, el pecho y la panza; la luz arriba, el vientre en sombra.
         fun Path.c(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { val a = m.q(x1, y1, -0.12f); val b = m.q(x2, y2, -0.12f); val e = m.q(x3, y3, -0.12f); cubicTo(a.x, a.y, b.x, b.y, e.x, e.y) }
         fun Path.lomo() { val o = m.q(-1.02f, 1.42f, -0.12f); moveTo(o.x, o.y); c(-0.88f, 1.63f, -0.58f, 1.64f, -0.36f, 1.55f); c(-0.1f, 1.47f, 0.18f, 1.48f, 0.46f, 1.6f) }
@@ -225,6 +226,9 @@ internal object PrensaNouveau {
         val anca = Path().apply { val pts = List(24) { i -> val a = i / 24f * 6.2832f; m.q(-0.86f, 1.2f + 0.36f * sin(a), 0.3f * cos(a)) }; addPath(poligono(pts)) }
         val centroAnca = m.q(-0.9f, 1.32f, -0.1f)
         drawPath(anca, Brush.radialGradient(0f to t.anca, 0.55f to lerp(t.anca, t.costado, 0.6f), 1f to lerp(t.costado, t.vientre, 0.5f), center = centroAnca, radius = 0.5f * m.k))
+        // El pliegue de la babilla, bajo el anca: una sombra blanda que la separa de la panza y le da su redondo.
+        val babilla = m.q(-0.5f, 0.92f, -0.22f)
+        clipPath(cuerpo) { drawCircle(Brush.radialGradient(listOf(t.vientre.copy(alpha = 0.55f), t.vientre.copy(alpha = 0f)), babilla, 0.3f * m.k), 0.3f * m.k, babilla) }
         // La paletilla y la grupa, apenas más claras.
         for ((cx, cy, r) in listOf(Triple(-0.5f, 1.3f, 0.3f), Triple(0.5f, 1.25f, 0.26f))) {
             val c = m.q(cx, cy + 0.05f, -0.2f)
@@ -246,12 +250,19 @@ internal object PrensaNouveau {
         // Las orejas: una adelante y otra hacia atrás (escucha la calle).
         drawPath(poligono(m.q(1.03f, 1.0f, -0.05f), m.q(1.1f, 1.02f, -0.05f), m.q(1.08f, 1.22f, -0.05f)), cabos.costado)
         drawPath(poligono(m.q(0.99f, 1.0f, 0.06f), m.q(1.05f, 0.98f, 0.06f), m.q(0.9f, 1.16f, 0.06f)), cabos.lejos)
-        // Las patas de cerca: la de atrás descansa, con el casco de punta.
-        pata(m, -0.66f, 1.0f, -0.74f, 0.04f, -0.24f, 0.26f, lerp(t.costado, t.vientre, 0.3f), cabos.costado, rodilla = -0.1f)
-        pata(m, 0.45f, 0.92f, 0.47f, 0f, -0.24f, 0.22f, lerp(t.costado, t.vientre, 0.3f), cabos.costado)
+        // Las patas de cerca: la de atrás descansa, el corvejón doblado y el casco de punta, adelantado bajo la panza.
+        pata(m, -0.68f, 1.0f, -0.5f, 0.07f, -0.24f, 0.26f, lerp(t.costado, t.vientre, 0.3f), cabos.costado, rodilla = -0.2f)
+        pata(m, 0.45f, 0.92f, 0.5f, 0f, -0.24f, 0.22f, lerp(t.costado, t.vientre, 0.3f), cabos.costado, rodilla = 0.03f)
         arreos(v, m)
-        // El filo de luz del lomo con el sol bajo, por dentro de la silueta.
-        t.filo?.let { clipPath(cuerpo) { drawPath(Path().apply { lomo() }, it.nv(0.6f), style = Stroke(0.07f * m.k)) } }
+        // El sol bajo, en la grupa y en la cruz: una mancha de luz por dentro de la silueta, no un filo que la rodee.
+        t.filo?.let { f ->
+            clipPath(cuerpo) {
+                for ((cx, cy, r) in listOf(Triple(-0.72f, 1.6f, 0.4f), Triple(0.3f, 1.56f, 0.3f))) {
+                    val c = m.q(cx, cy, -0.12f)
+                    drawCircle(Brush.radialGradient(listOf(f.nv(0.5f), f.nv(0f)), c, r * m.k), r * m.k, c)
+                }
+            }
+        }
     }
 
     /** Los arreos: la collera con sus horcates de latón, el sillín con su sufra y la retranca que abraza el anca. */

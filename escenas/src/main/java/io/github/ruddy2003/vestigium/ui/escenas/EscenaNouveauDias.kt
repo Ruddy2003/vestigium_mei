@@ -140,9 +140,12 @@ internal object DiasNouveau {
 
     // ---------------------------------------------------------------- En la esquina (con la entrada del metro)
 
-    /** Lo de la esquina: la carretilla de las obras, los adoquines que sobraron y la escalera del candelabro. */
+    /**
+     * Lo de la esquina: la carretilla de las obras (el día que empiezan, con su tierra derramada; mientras dura la cerca de
+     * obra, sola, a su lado), los adoquines que sobraron y la escalera del candelabro.
+     */
     fun DrawScope.enLaEsquina(v: MiradaNouveau) {
-        if (v.hay(Senal.CARRETILLA)) { montonDeTierra(v); carretilla(v) }
+        if (v.hay(Senal.CARRETILLA)) { montonDeTierra(v); carretilla(v) } else if (v.metro == EscenaNouveau.Metro.OBRAS_ESQUINA) carretilla(v)
         if (v.hay(Senal.ADOQUINES_SUELTOS)) adoquines(v)
         if (v.hay(Senal.ESCALERA_EN_EL_CANDELABRO) && v.metro == EscenaNouveau.Metro.FAROLES) escalera(v, V3(-0.62f, ACERA, 8.45f), V3(-0.1f, 3.25f, 8.92f), 0.4f)
     }
@@ -306,6 +309,7 @@ internal object DiasNouveau {
             if (pts.size >= 3) sombra(poligono(pts.map { p(it) }), c)
         }
         if (v.hay(Senal.CARRETILLA)) { bulto(CARRETILLA, 0f, 0.65f, 0.5f); bulto(TIERRA, 0f, 0.36f, 0.5f) }
+        else if (v.metro == EscenaNouveau.Metro.OBRAS_ESQUINA) bulto(CARRETILLA, 0f, 0.65f, 0.5f)
         if (v.hay(Senal.ADOQUINES_SUELTOS)) bulto(ADOQUINES, ACERA, ACERA + 0.33f, 0.3f)
     }
 }

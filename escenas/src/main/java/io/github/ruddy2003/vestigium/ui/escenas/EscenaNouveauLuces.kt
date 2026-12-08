@@ -81,6 +81,10 @@ internal object LucesNouveau {
         // Los faroles del metro, el día del dibujo, lucen también de día: van aparte del gas.
         with(MetroNouveau) { lucesDelMetro(v) }
         val g = v.gas; if (g <= 0.02f) return
+        with(MetroNouveau) { trasLaCerca(v) { lucesDeLaCalle(v, g) } }
+    }
+
+    private fun DrawScope.lucesDeLaCalle(v: MiradaNouveau, g: Float) {
         val az = Azar(Semilla.de("nouveau", "reflejos"))
         val niebla = v.niebla
         for ((i, f) in FAROLES.withIndex()) {

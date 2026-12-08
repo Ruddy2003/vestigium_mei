@@ -112,7 +112,7 @@ internal object CalleNouveau {
         val seco = v.cara(C_.ADOQUIN, N_ARRIBA, 0f)
         val lejano = v.cara(C_.ADOQUIN, N_ARRIBA, 0.6f)
         val claro = lerp(seco, l.tono(C_.LOSA), 0.3f)
-        val delante = lerp(seco, l.tono(lerp(C_.INTERIOR, C_.ADOQUIN, 0.45f)), 0.5f)
+        val delante = lerp(seco, l.tono(lerp(C_.PIZARRA, C_.ADOQUIN, 0.45f)), 0.45f)
         fun moja(c: Color, cielo: Color, k: Float) = lerp(lerp(c, l.tono(C_.MOJADO), 0.7f * w), cielo, 0.3f * w * k)
         drawRect(Brush.verticalGradient(0f to moja(lejano, l.bajo, 1f), 0.12f to moja(lerp(lejano, claro, 0.6f), l.bajo, 0.8f), 0.32f to moja(claro, l.medio, 0.5f),
             0.6f to moja(lerp(seco, delante, 0.5f), l.medio, 0.3f), 1f to moja(delante, l.alto, 0.1f), startY = H, endY = ALTO), Offset(0f, H - 0.5f), Size(ANCHO, ALTO - H + 0.5f))
@@ -244,10 +244,10 @@ internal object CalleNouveau {
     /** Las aceras de losas, con su bordillo de granito (la cara que mira a la calzada y el filo de arriba) y su arroyo. */
     private fun DrawScope.aceras(v: MiradaNouveau) {
         val losa = v.cara(C_.LOSA, N_ARRIBA)
-        // La del taller: en la sombra de la casa casi todo el día, oscura y cálida delante.
+        // La del taller: en la sombra de la casa casi todo el día; gris claro, un punto más hondo delante.
         val taller = planta(CASAS_TALLER + BORDILLO_TALLER, ACERA)
-        val tibia = lerp(losa, v.l.tono(lerp(C_.INTERIOR, C_.PIEDRA_CALIDA, 0.35f)), 0.3f)
-        drawPath(taller, Brush.verticalGradient(0f to v.cara(C_.LOSA, N_ARRIBA, 0.5f), 0.25f to tibia, 1f to lerp(tibia, v.l.tono(C_.INTERIOR), 0.35f), startY = H, endY = ALTO))
+        val tibia = lerp(losa, v.l.tono(C_.PIZARRA), 0.1f)
+        drawPath(taller, Brush.verticalGradient(0f to v.cara(C_.LOSA, N_ARRIBA, 0.5f), 0.25f to tibia, 1f to lerp(tibia, v.l.tono(C_.PIZARRA), 0.22f), startY = H, endY = ALTO))
         // Al pie de la casa, la losa más oscura (la casa le quita cielo).
         drawPath(CamaraNouveau.trazo(Q.en(-1f, ACERA, 0f), E.en(LARGO, ACERA, 0f), E.en(LARGO, ACERA, 0.9f), E.en(0f, ACERA, 0.9f), Q.en(-1f, ACERA, 0.9f)), lerp(tibia, C_.NOCHE, 0.35f).nv(0.4f))
         // Las juntas de las losas: unas pocas, de través a la fachada del escaparate.
