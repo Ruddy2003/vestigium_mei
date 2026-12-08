@@ -70,6 +70,9 @@ internal object PrensaNouveau {
     /** Un punto del carro: [s] a lo largo desde la cola, [d] hacia el lado de lejos y [y] de alto. */
     private fun w(s: Float, d: Float, y: Float) = V3(COLA.x + U.x * s + A.x * d, y, COLA.y + U.y * s + A.y * d)
 
+    /** Dónde se apoya un objeto grande el día de la prensa: en la cola del carro, delante de la caja. */
+    val APOYO: Offset get() = p(w(0.22f, -0.35f, PISO))
+
     // ---------------------------------------------------------------- El dibujo
 
     fun DrawScope.prensa(v: MiradaNouveau) {

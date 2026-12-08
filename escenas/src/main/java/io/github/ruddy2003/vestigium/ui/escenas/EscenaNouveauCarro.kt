@@ -53,8 +53,8 @@ internal object CarroNouveau {
     /** Dónde pisan las dos ruedas, en la planta (x, z): la de cerca y la de lejos. */
     val RUEDAS: List<Offset> get() = listOf(-RUEDA, RUEDA).map { d -> w(0f, d, 0f).let { Offset(it.x, it.z) } }
 
-    /** Dónde se apoya un objeto grande: encima de las resmas. */
-    val APOYO: Offset get() = p(w(0f, -0.2f, alto(0f) + 0.34f))
+    /** Dónde se apoya un objeto grande: encima de la resma de abajo, en lo que se ve del carro (hacia (353, 209)). */
+    val APOYO: Offset get() = p(w(-0.45f, -0.25f, alto(-0.45f) + 0.17f))
 
     fun DrawScope.carro(v: MiradaNouveau) {
         // La sombra de contacto: el suelo oscuro debajo de la caja y al pie de las ruedas.

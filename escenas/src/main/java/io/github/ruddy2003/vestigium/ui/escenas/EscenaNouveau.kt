@@ -305,7 +305,8 @@ internal object EscenaNouveau : EscenaVida {
  * - [SOPORTE_CHICO]: el objeto chico, en el alféizar del escaparate (delante del vidrio oscuro, a la vista); [UMBRAL], el
  *   otro sitio: el escalón de la puerta del chaflán.
  * - [PIE_GRANDE] y [APOYO_GRANDE]: el grande (la piedra litográfica) pisa la acera al pie del machón entre la puerta y el
- *   escaparate y se recuesta en la jamba; [APOYO_CARRO]: si hace falta, el carro de mano (encima de las resmas).
+ *   escaparate y se recuesta en la jamba; [apoyoCarro]: si hace falta, el carro (encima de las resmas del carro de mano; el
+ *   día de la prensa, en la cola del carro bajo, delante de la caja).
  * - [MIRADOR]: el gato, sentado en el canto del bordillo de la esquina de la acera, mirando la calle.
  * - [ABRIGO]: debajo de la caja del carro de mano, al pie de la rueda; el día de la prensa (sin el carro), [ABRIGO_PRENSA].
  */
@@ -315,6 +316,8 @@ internal object SitioNouveau {
     val PIE_GRANDE: Offset = TallerNouveau.JAMBA
     val APOYO_GRANDE: Offset = TallerNouveau.JAMBA_ARRIBA
     val APOYO_CARRO: Offset get() = CarroNouveau.APOYO
+    val APOYO_PRENSA: Offset get() = PrensaNouveau.APOYO
+    fun apoyoCarro(m: Momento): Offset = if (EscenaNouveau.hoyEs(m, "prensa_vapor")) APOYO_PRENSA else APOYO_CARRO
     val MIRADOR: Offset = CamaraNouveau.p(-1.33f, CamaraNouveau.ACERA, 3.62f)
     val ABRIGO = Offset(350f, EscenaNouveau.PISO_GATO)
     val ABRIGO_PRENSA = Offset(66f, EscenaNouveau.PISO_GATO)

@@ -73,6 +73,9 @@ internal object VallaNouveau {
         0.9f to Cartel(3.62f, 4.66f, 0.3f, 2.24f, Motivo.GLOBO), 0.9f to Cartel(5.96f, 6.86f, 1.36f, 2.72f, Motivo.PARAGUAS),
         0.9f to Cartel(3.0f, 3.58f, 0.16f, 0.92f, Motivo.TEATRO), 0.9f to Cartel(5.2f, 5.98f, 0.18f, 0.62f, Motivo.LAMPARA),
     )
+    /** Cuántos carteles hay pegados en la valla con el arco `carteles` en [carteles] (los de siempre y los de los años). */
+    fun cuantos(carteles: Float): Int = GRANDES.size + (if (carteles < 0.3f) 1 else 2) + CON_LOS_ANIOS.count { carteles >= it.first }
+
     /** El cartel nuevo de `medee` y `hamlet`: alto y estrecho «como una puerta». */
     private val COMO_UNA_PUERTA = Cartel(4.55f, 5.12f, 0.22f, 2.72f, Motivo.LIRIOS)
     /** El del pabellón que ella pasó por la prensa (`su_cartel`, y lo que queda de la Exposición). */
