@@ -20,7 +20,7 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
- * Desde dónde se mira El Remanso (S21, la recomposición) **[Diseño propio]**: de pie en el escalón de la casa de Ruth, en lo
+ * Desde dónde se mira El Remanso (ronda de exteriores, la recomposición) **[Diseño propio]**: de pie en el escalón de la casa de Ruth, en lo
  * alto del pueblo, con los ojos a 1.65 m de su suelo, **de frente** al muro del este, con el horizonte en y = [H] y una focal
  * de [F]. Los ejes son los de quien mira, en metros: x a la derecha, y hacia arriba (0 en el suelo de su casa), z hacia
  * delante. Su patio llega hasta [BORDE]; ahí el altillo baja a la plaza, que sigue bajando hasta el pie del muro ([suelo]).
@@ -33,7 +33,7 @@ internal object CamaraColonos {
     const val OJO = 1.65f
     /** Donde se acaba el patio de Ruth (z) y baja el altillo (en el lienzo, y ≈ 238). */
     const val BORDE = 2.83f
-    /** La plaza junto al altillo y junto al muro (S21b: el muro, más cerca, manda), y el llano de fuera. */
+    /** La plaza junto al altillo y junto al muro (ronda de exteriores: el muro, más cerca, manda), y el llano de fuera. */
     const val PLAZA_ALTA = -2.4f
     const val PLAZA_BAJA = -2.7f
     const val LLANO = -3.4f
@@ -204,7 +204,7 @@ internal object CamaraColonos {
     private class Canto(val enX: Boolean, val fijo: Float, val desde: Float, val hasta: Float, val alto: Float)
 
     /**
-     * La casa de Ruth (S21b) **[Diseño propio]**: el cuerpo, a la izquierda de quien mira y un poco por delante (de x = −12
+     * La casa de Ruth (ronda de exteriores) **[Diseño propio]**: el cuerpo, a la izquierda de quien mira y un poco por delante (de x = −12
      * a −1.7, con el frente en z = 1.2, el alero a 2.6 m y la cumbrera a 3.6 m en z = −2.4), y el tejadillo del escalón
      * sobre quien mira (de x = −1.7 a 3.2, hasta z = 1.3, a 2.35 m). Al mediodía el tejadillo deja en sombra la franja de
      * abajo del patio; por la tarde, con el sol detrás y a la izquierda, la casa tapa el patio entero y entra en la

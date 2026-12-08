@@ -30,7 +30,7 @@ import io.github.ruddy2003.vestigium.vidas.Estacion
 import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
- * Lo que se ve por encima del muro (S21b): el cielo grande con **cúmulos con volumen** (las nubes de la biblioteca, sin
+ * Lo que se ve por encima del muro (ronda de exteriores): el cielo grande con **cúmulos con volumen** (las nubes de la biblioteca, sin
  * cambiarlas), y **el llano en tres capas** que se aclaran y se enfrían con la distancia: lejos, **la loma** y una sierra
  * azul; en medio, **la carretera vieja con sus restos** (pocos y distintos, el autobús volcado entre ellos) y **la
  * gasolinera sin techo**; cerca, el pasto y
@@ -100,7 +100,7 @@ internal object FondoColonos {
     }
 
     /**
-     * El llano, en tres capas con forma (S21b), que se aclaran y se enfrían con la distancia. **Cerca**, el pasto y el
+     * El llano, en tres capas con forma (ronda de exteriores), que se aclaran y se enfrían con la distancia. **Cerca**, el pasto y el
      * rastrojo, ocre verdoso, con una cerca vieja de postes y alambre caído; **en medio**, la carretera vieja como una
      * línea clara que cruza de punta a punta, con su fila de coches oxidados (cada uno con su sombra) y la gasolinera sin
      * techo; **lejos**, la loma con su lado de sombra y, detrás, una sierra más azul. Por la tarde, con el sol bajo detrás,
@@ -230,7 +230,7 @@ internal object FondoColonos {
 
     /**
      * La carretera vieja, de punta a punta: una línea clara (la tierra suelta del asfalto roto), un poco más lejos a la
-     * derecha, y **pocos restos, cada uno distinto** (S21b): un casco sin ruedas hundido en el pasto, una camioneta con el
+     * derecha, y **pocos restos, cada uno distinto** (ronda de exteriores): un casco sin ruedas hundido en el pasto, una camioneta con el
      * morro clavado, **el autobús volcado** del cuento (la panza hacia acá, con sus ejes al aire), un coche de lado y otro
      * hundido a la orilla; matorral entre ellos, el óxido en dos tonos (el pardo hondo y el naranja de la costra) sobre la
      * pintura que queda, y la sombra de cada uno tendida en el llano. En el asedio, lumbres entre los coches (de día, humo).

@@ -24,7 +24,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * Lo que dejan los días del cuento en la plaza y en la puerta de Ruth (S21) **[Diseño propio]**: las sillas en corro de
+ * Lo que dejan los días del cuento en la plaza y en la puerta de Ruth (ronda de exteriores) **[Diseño propio]**: las sillas en corro de
  * las canciones, las canastas de elotes, la olla del jabón, el montón con su sillón de la noche larga, la radio en su
  * barril, el tendedero de mantas de colores de las fiestas, las cubetas de la siembra, los costales de los filtros, el
  * granizo; lo que queda desde su día (el pozo, el carro apartado junto a las trojes, la puerta de la milpa con su

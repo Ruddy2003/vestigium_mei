@@ -176,7 +176,7 @@ class EscenaColonosPrueba {
     }
 
     /**
-     * La sombra de la tarde sube (S21: la de la casa de Ruth, con el sol detrás y a la izquierda): de las 16:30 a las 18:00
+     * La sombra de la tarde sube (ronda de exteriores: la de la casa de Ruth, con el sol detrás y a la izquierda): de las 16:30 a las 18:00
      * cubre, hora a hora, más de la plaza que se ve (entre el altillo y el pie del muro), hasta pasar de la mitad; por la
      * mañana, a mediodía y hasta las 15:00 se queda en el patio (el tejadillo), sin llegar a la plaza. La punta de la antena
      * se queda con la última luz: está al sol mientras quede algo al sol, hay un rato en que es lo único (el patio y la

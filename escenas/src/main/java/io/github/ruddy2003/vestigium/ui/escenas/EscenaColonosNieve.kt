@@ -19,7 +19,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * La nieve del encierro (S21), con la plaza enterrada a 1.7 m: **los pasillos** abiertos a pala, que salen del escalón de
+ * La nieve del encierro (ronda de exteriores), con la plaza enterrada a 1.7 m: **los pasillos** abiertos a pala, que salen del escalón de
  * Ruth y se abren en dos, a la puerta de la casa común y al pozo; **los ventisqueros** que el viento apoya en las paredes;
  * y **la loma** de la fogata enterrada. Todo en la cámara del cuadro ([CamaraColonos]) y con la luz de cada cara.
  */
@@ -115,7 +115,7 @@ internal object NieveColonos {
     }
 
     /**
-     * Los pasillos del encierro, abiertos a pala (S21): **zanjas en la cámara del cuadro**, anchas cerca y angostas lejos.
+     * Los pasillos del encierro, abiertos a pala (ronda de exteriores): **zanjas en la cámara del cuadro**, anchas cerca y angostas lejos.
      * Salen del escalón de Ruth (por el borde del altillo, abajo a la izquierda) y se abren en dos: a la puerta de la casa
      * común y al pozo. De cada pared se ve la cara que mira a quien mira, con su luz (la del lado del sol, clara; la otra,
      * en sombra azul) y más oscura al pie; el suelo pisado, gris y sucio, con la sombra de la pared de delante; el labio

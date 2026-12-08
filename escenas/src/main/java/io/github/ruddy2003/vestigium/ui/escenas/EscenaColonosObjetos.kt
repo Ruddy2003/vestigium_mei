@@ -10,7 +10,7 @@ import io.github.ruddy2003.vestigium.vidas.Clima
 import kotlin.math.sqrt
 
 /**
- * Los doce objetos del día de Ruth, en la puerta de su casa (tanda S19; su sitio, de S21). El día que tocan van **bien a
+ * Los doce objetos del día de Ruth, en la puerta de su casa (tanda S19; su sitio, de la ronda de exteriores). El día que tocan van **bien a
  * la vista**, abajo a la izquierda, en el tablón del escalón, entre el poste del alero y el bidón: los chicos, sobre el
  * tablón; los grandes, de pie en él, recostados en el poste ([CasaColonos]).
  *
@@ -25,7 +25,7 @@ import kotlin.math.sqrt
  *   fiesta) y la mazorca (las de las trojes abiertas). **El cuadro quita la radio** el día que es el objeto ([DIBUJADOS],
  *   [elCuadroPinta]): la radio del pueblo es una sola **[Diseño propio]**. Las mazorcas de las trojes se quedan: son del
  *   pueblo, no de Ruth. Lo demás que tenía el cuadro viejo (la ristra y el frasco-farol del alero, la maceta y el martillo
- *   del escalón, la manta de la silla, los barriles de la orilla) ya no está en el cuadro de S21.
+ *   del escalón, la manta de la silla, los barriles de la orilla) ya no está en el cuadro de la ronda de exteriores.
  * - **En el auxilio** («El Remanso sin ella») no sale ninguno, como lo demás suyo del escalón. En el asedio, el farol no
  *   se enciende («ni una luz dentro»). En el encierro el escalón está barrido (el patio es el pasillo abierto a pala): el
  *   objeto va en la tabla, como siempre. Ninguno queda enterrado ni flotando.
@@ -39,7 +39,7 @@ internal object ObjetosColonos {
     /** Los doce objetos del calendario de Ruth (`AnioG8.kt`). */
     val TODOS = listOf("azada", "escopeta", "radio", "lata", "garrafa", "martillo", "farol", "mazorca", "revista", "cantimplora", "manta", "filtro")
 
-    /** Los grandes: no caben en el escalón y van de pie en la tierra, junto a la lámina, entre la puerta y la esquina. */
+    /** Los grandes: van de pie en el tablón del escalón, recostados en el poste del alero (el filtro, junto a él). */
     val GRANDES = setOf("azada", "escopeta", "filtro")
 
     /** Los objetos que el cuadro ya tiene de alguna manera (como pieza suya): la radio del pueblo y las mazorcas de las trojes. */
@@ -127,7 +127,7 @@ internal object ObjetosColonos {
 }
 
 /**
- * Dónde van las cosas de la puerta de Ruth en el lienzo (S21): las anclas del gato y de los objetos, con los nombres de
+ * Dónde van las cosas de la puerta de Ruth en el lienzo (ronda de exteriores): las anclas del gato y de los objetos, con los nombres de
  * siempre. Todas en el escalón (el tablón largo de abajo a la izquierda) o al pie de él **[Diseño propio]**:
  * - [SOPORTE_CHICO]: el objeto chico, en el tablón, entre el poste del alero y el bidón;
  * - [APOYO_GRANDE] y [APOYO_ARRIBA]: el grande pisa el tablón en el mismo hueco y se recuesta en la cara del poste;

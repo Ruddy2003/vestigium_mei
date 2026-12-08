@@ -30,7 +30,7 @@ import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
- * La plaza (S21): **el claro más luminoso del cuadro**, tierra roja al sol con la fogata en su centro, entre el muro y el
+ * La plaza (ronda de exteriores): **el claro más luminoso del cuadro**, tierra roja al sol con la fogata en su centro, entre el muro y el
  * altillo de Ruth. Aquí va su suelo, la capa de sombras arrojadas sobre él (la del muro por la mañana, la de la casa de
  * Ruth por la tarde, la de cada edificio y la de cada animal: **una sola capa**), la fogata y el trozo de milpa.
  */
@@ -253,7 +253,7 @@ internal object ClaroColonos {
     }
 
     /**
-     * La milpa, abajo a la derecha, con las trojes al fondo (S21b): **surcos en perspectiva** que corren hacia el muro, con
+     * La milpa, abajo a la derecha, con las trojes al fondo (ronda de exteriores): **surcos en perspectiva** que corren hacia el muro, con
      * la tierra negra entre ellos y, según la fecha, los brotes, las cañas con sus hojas y, al final del verano, **sus
      * espigas**; el maíz seco o el rastrojo. **A su altura de verdad**: en agosto pasa de los dos metros y medio y tapa
      * las trojes, como tapa una milpa lo que tiene detrás. Cada surco es una hilera de matas con su cara de luz y su pie

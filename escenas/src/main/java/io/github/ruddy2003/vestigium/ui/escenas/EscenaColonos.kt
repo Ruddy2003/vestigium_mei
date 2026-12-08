@@ -65,7 +65,7 @@ internal object ColorColonos {
 
 /**
  * Colonos: el mundo de Ruth, colona de El Remanso, un pueblo de láminas dentro de un muro hecho con lo que hubo a mano, en
- * mitad de un llano tan plano que el tiempo se ve venir (tanda S19, años 2288 a 2292; recompuesto en S21). **Un solo
+ * mitad de un llano tan plano que el tiempo se ve venir (tanda S19, años 2288 a 2292; recompuesto en la ronda de exteriores). **Un solo
  * cuadro**: El Remanso visto desde el alero de Ruth, en lo alto del pueblo, de frente al muro del este. A la izquierda, el
  * poste del alero (con la banderita) y el escalón con el bidón y el objeto del día; abajo, el patio de tierra pisada del
  * gato y la leña; en medio, la plaza roja con la fogata, la mula y las gallinas, la casa común, la torre del agua, la
@@ -90,7 +90,11 @@ internal object ColorColonos {
  */
 internal object EscenaColonos : EscenaVida {
     override val vidas = listOf("colona")
-    /** La franja del fondo del teléfono ([franjaFondo]): la plaza con la fogata, el poste de la campana con la antena y, de noche, sus bombillas. */
+    /**
+     * La franja del fondo del teléfono ([franjaFondo]), con la vista de frente de la ronda de exteriores: la plaza con la
+     * fogata, el portón del muro con su bombilla y la mula en el abrevadero; la torre del agua queda fuera, a la izquierda
+     * (con 0.5 se cortaban sus patas en el borde).
+     */
     override val franjaFondo: Float get() = 0.55f
 
     // ---------------------------------------------------------------- Dónde está
@@ -416,7 +420,7 @@ internal object EscenaColonos : EscenaVida {
     // ---------------------------------------------------------------- El cuadro
 
     /**
-     * El cuadro por planos, de lo lejano a lo cercano (S21, la recomposición): el cielo con sus cúmulos y el llano en tres
+     * El cuadro por planos, de lo lejano a lo cercano (ronda de exteriores, la recomposición): el cielo con sus cúmulos y el llano en tres
      * capas ([FondoColonos]); el muro de frente ([MuroFrenteColonos]); la plaza con su capa de
      * sombras y la lumbre de la fogata ([ClaroColonos]); los edificios y la torre ([EdificiosColonos]); la milpa; los
      * animales ([BestiasColonos]); el patio y la casa de Ruth ([DelanteColonos]); el tiempo y el grano. Desde dónde se

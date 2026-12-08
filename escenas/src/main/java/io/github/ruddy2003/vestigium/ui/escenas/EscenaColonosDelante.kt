@@ -23,7 +23,7 @@ import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
- * El primer plano (S21): **oscuro y cálido, con pocas cosas grandes**. El patio de tierra pisada de Ruth, en lo alto del
+ * El primer plano (ronda de exteriores): **oscuro y cálido, con pocas cosas grandes**. El patio de tierra pisada de Ruth, en lo alto del
  * altillo, con su borde contra la plaza; a la izquierda, su casa: la pared en sombra, **el poste del alero**, que enmarca,
  * y **el alero** arriba (de donde cuelga la banderita); abajo a la izquierda, **el escalón** de tablón (con el objeto del
  * día, entre el poste y el bidón, y el mirador del gato en su punta: [CasaColonos]) y **el bidón del agua**; a la

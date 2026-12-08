@@ -21,7 +21,7 @@ import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
- * El muro del este **de frente** (S21b): la banda que manda, de lado a lado del cuadro (unos 58 unidades de alto en el
+ * El muro del este **de frente** (ronda de exteriores): la banda que manda, de lado a lado del cuadro (unos 58 unidades de alto en el
  * centro), con el canto de arriba **irregular**, cada tramo a su altura, recortado contra el llano. **Cada tramo, una sola
  * cosa grande** que se reconoce a tamaño de teléfono: la caja de un camión, dos puertas de coche sobre un zócalo de
  * tablas, tablas de anchos y edades distintas, el portón con sus travesaños, la puerta azul, lámina ondulada con óxido;

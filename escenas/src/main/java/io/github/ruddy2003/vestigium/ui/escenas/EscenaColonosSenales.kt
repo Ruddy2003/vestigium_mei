@@ -24,7 +24,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Lo que dejan los días del cuento en el llano y en el muro (S21, en la composición nueva) **[Diseño propio]**: los humos
+ * Lo que dejan los días del cuento en el llano y en el muro (ronda de exteriores, en la composición nueva) **[Diseño propio]**: los humos
  * de la carretera y de la loma, el embudo del tornado; en el muro, el portón abierto, las cadenas del asedio, la lista de
  * guardias, la tabla de la flecha, las tablas nuevas de la fundación, las rendijas tapadas, los faroles de la guardia, el
  * sombrero de Esteban y la última piedra; al pie del muro, el banco, los fardos, los carros, la carretilla con la piedra,

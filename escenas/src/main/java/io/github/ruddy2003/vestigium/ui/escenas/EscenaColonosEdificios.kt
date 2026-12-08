@@ -24,7 +24,7 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 import kotlin.math.sqrt
 
 /**
- * Los edificios de la plaza (S21): **cuatro, no más**, cada uno con su silueta y su color: a la izquierda **la casa común**
+ * Los edificios de la plaza (ronda de exteriores): **cuatro, no más**, cada uno con su silueta y su color: a la izquierda **la casa común**
  * (la grande, de tablas grises con techo de lámina a dos aguas y su bombilla), en un tercio **la torre del agua** (el
  * tanque encalado sobre cuatro postes, el vertical que cruza la raya), a la derecha **la casa de la radio** (la de la
  * única ventana de cristal, con su antena fina a un lado) y, en la esquina de la milpa, **las trojes** (dos cuartos de

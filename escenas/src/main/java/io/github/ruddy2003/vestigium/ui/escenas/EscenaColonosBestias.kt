@@ -16,7 +16,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.vidas.Clima
 
 /**
- * Los animales de la plaza (S21b), **pocos y con volumen**: la mula con la cabeza metida en el abrevadero, dos gallinas
+ * Los animales de la plaza (ronda de exteriores), **pocos y con volumen**: la mula con la cabeza metida en el abrevadero, dos gallinas
  * junto a la casa común y, de noche junto a la fogata (o antes de que llegue la mula), el perro echado. Cada uno en
  * volúmenes separados (el anca, el tronco, la cruz y el pecho, el cuello, la cabeza, las patas), cada volumen con su lado
  * de luz hacia donde está la luz del cuadro (el sol o, de noche, la fogata) y su vientre en sombra, las patas del lado

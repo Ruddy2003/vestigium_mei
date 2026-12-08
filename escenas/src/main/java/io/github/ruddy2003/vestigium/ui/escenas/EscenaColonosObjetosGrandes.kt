@@ -32,7 +32,8 @@ import kotlin.math.sqrt
  * Los objetos grandes de Ruth, en la tierra pisada junto a la lámina: la azada (con la hoja en la tierra) y la escopeta,
  * recostadas en ella, y el filtro de agua. Cada uno se entrega como [Cosa] (su silueta, su pie y cómo se pinta) y pinta
  * él mismo su sombra: en la tierra y, si el sol le da a la lámina, en ella. El origen es el pie
- * ([ObjetosColonos.T_GRANDE]); la lámina está en x = [PARED].
+ * ([ObjetosColonos.T_GRANDE]); la lámina está en x = [PARED]. Desde la ronda de exteriores (dic 2026), «la lámina» de
+ * estos ejes es la cara del poste del alero en la que se recuestan, y «la tierra», el tablón del escalón ([ObjetosColonos]).
  */
 internal object GrandesColonos {
     private val C = ColorColonos

@@ -33,7 +33,7 @@ import java.time.LocalDate
 import kotlin.math.abs
 
 /**
- * Los doce objetos del día de Ruth (`ObjetosColonos`; S21: bajo el alero de su casa): cuáles son grandes (de pie en el
+ * Los doce objetos del día de Ruth (`ObjetosColonos`; ronda de exteriores: bajo el alero de su casa): cuáles son grandes (de pie en el
  * tablón, recostados en el poste) y cuáles chicos (en el tablón), que ninguno sale dos veces (el cuadro quita su radio, su ristra, su farol, su
  * lata, su martillo y su manta el día que tocan), que en el auxilio no sale ninguno, que los grandes devuelven su `Cosa`
  * con el pie en el lienzo, que el farol solo arde de noche (y nunca en el asedio), y que se dibujan sueltos y en el cuadro

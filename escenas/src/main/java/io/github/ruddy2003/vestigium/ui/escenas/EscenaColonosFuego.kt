@@ -15,7 +15,7 @@ import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
- * El incendio del muro, el 2 de agosto de 2029 (S21) **[Diseño propio]**: arden las tablas que cerraban el hueco y las dos
+ * El incendio del muro, el 2 de agosto de 2029 (ronda de exteriores) **[Diseño propio]**: arden las tablas que cerraban el hueco y las dos
  * puertas de coche (los tramos `quemable` de [MuroFrenteColonos], detrás de la torre). **Lenguas** separadas, de alturas
  * distintas, **inclinadas por el viento** hacia la izquierda, cada una en tres capas (el rojo de fuera, el naranja y el
  * corazón amarillo); encima, **la columna de humo**, que el viento tumba hacia la izquierda y que el fuego **alumbra desde
