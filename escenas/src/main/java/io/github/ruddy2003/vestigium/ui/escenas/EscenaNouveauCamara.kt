@@ -45,14 +45,14 @@ internal object CamaraNouveau {
     /** La esquina de la casa del taller, donde la fachada del escaparate dobla hacia la calle (y deja de verse). */
     val C = Offset(-2.12f, 9.0f)
     /** La fachada del escaparate, de [B] a [C]: mira a la plaza, en tres cuartos. */
-    val ESCAPARATE = Plano(B, unidad(C.x - B.x, C.y - B.y))
+    val ESCAPARATE = PlanoNouveau(B, unidad(C.x - B.x, C.y - B.y))
     /** El largo de la fachada del escaparate. */
     val LARGO = hypot(C.x - B.x, C.y - B.y)
     /** El chaflán: 2 m, 45° más a la izquierda que la fachada, casi de cara; acaba en [B]. */
-    val CHAFLAN: Plano = run {
+    val CHAFLAN: PlanoNouveau = run {
         val a = kotlin.math.atan2(ESCAPARATE.u.y, ESCAPARATE.u.x) - Math.PI.toFloat() / 4f
         val u = Offset(cos(a), sin(a))
-        Plano(Offset(B.x - 2f * u.x, B.y - 2f * u.y), u)
+        PlanoNouveau(Offset(B.x - 2f * u.x, B.y - 2f * u.y), u)
     }
     const val CHAFLAN_LARGO = 2f
 
@@ -207,7 +207,7 @@ internal object CamaraNouveau {
  * Una pared vertical en la planta: empieza en [o] (x, z) y sigue por [u] (unitario). Sus puntos se dan como [s] a lo largo,
  * y de alto y [d] hacia fuera (por la normal [n], hacia la calle).
  */
-internal class Plano(val o: Offset, val u: Offset) {
+internal class PlanoNouveau(val o: Offset, val u: Offset) {
     val n = V3(u.y, 0f, -u.x)
     fun en(s: Float, y: Float, d: Float = 0f): V3 = V3(o.x + u.x * s + n.x * d, y, o.y + u.y * s + n.z * d)
     fun p(s: Float, y: Float, d: Float = 0f): Offset = CamaraNouveau.p(en(s, y, d))

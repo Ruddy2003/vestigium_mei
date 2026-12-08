@@ -116,7 +116,7 @@ internal object TallerNouveau {
     }
 
     /** Un hueco de ventana en un plano: la mocheta, el vidrio (el cielo o lo oscuro de dentro), el parteluz y el alféizar. */
-    private fun DrawScope.ventana(v: MiradaNouveau, pl: Plano, s0: Float, s1: Float, y0: Float, y1: Float, luz: Float) {
+    private fun DrawScope.ventana(v: MiradaNouveau, pl: PlanoNouveau, s0: Float, s1: Float, y0: Float, y1: Float, luz: Float) {
         val lejos = CamaraNouveau.lejos(pl.z(s1))
         val hueco = pl.caja(s0, s1, y0, y1)
         drawPath(hueco, lerp(v.cara(piedra(), pl.n, lejos), C.NOCHE, 0.3f))
