@@ -56,12 +56,16 @@ internal object FeriaNouveau {
         mancha(Offset(TORRE_X, 90f), 92f, 50f, Color(0xFFE89A8C), (0.32f * k * claro).coerceAtMost(0.5f))
         mancha(Offset(TORRE_X + 4f, 98f), 54f, 20f, Color(0xFFF8DCA8), (0.45f * k * claro).coerceAtMost(0.62f))
         if (!v.hay(Senal.REFLECTORES)) return
-        mancha(Offset(128f, 84f), 40f, 22f, Color(0xFF9ED8B4), 0.3f * claro)
-        mancha(Offset(205f, 80f), 44f, 22f, Color(0xFFC0A6EC), 0.3f * claro)
-        // Los haces: dos cuñas pálidas que salen de lo alto de la torre y se abren hacia arriba (lejos de los astros).
+        // La noche de la electricidad: las nubes, encendidas por debajo, y los colores del palacio donde se ve el cielo (en
+        // la boca de la calle y por encima del plátano, lejos de los astros).
+        mancha(Offset(185f, 22f), 120f, 34f, Color(0xFFF0B49C), (0.22f + 0.3f * v.l.nublado) * k * claro)
+        mancha(Offset(152f, 70f), 30f, 26f, Color(0xFF9ED8B4), 0.38f * claro)
+        mancha(Offset(200f, 14f), 46f, 16f, Color(0xFFC0A6EC), 0.34f * claro)
+        // Los haces: dos cuñas pálidas que salen de lo alto de la torre y se abren hacia arriba, una por la boca de la calle
+        // y otra por encima del plátano (lejos de los astros).
         val o = Offset(TORRE_X, TORRE_PIE - TORRE_ALTO + 1f)
-        for ((x1, a) in listOf(108f to 0.3f, 222f to 0.24f)) {
-            val haz = poligono(o, Offset(x1 - 9f, -4f), Offset(x1 + 9f, -4f))
+        for ((x1, a) in listOf(136f to 0.55f, 238f to 0.45f)) {
+            val haz = poligono(o, Offset(x1 - 10f, -4f), Offset(x1 + 10f, -4f))
             drawPath(haz, Brush.verticalGradient(0f to Color(0xFFFFF0C8).nv(0f), 0.5f to Color(0xFFFFF0C8).nv(0.5f * a * claro), 1f to Color(0xFFFFF0C8).nv(a * claro), startY = -4f, endY = o.y))
         }
     }
