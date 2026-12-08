@@ -33,15 +33,19 @@ import kotlin.math.sin
 internal object BarcasArcontes {
     /**
      * El sitio de cada barca del pueblo en la playa: el centro de la quilla, el largo y el giro (radianes; 0, la proa a la
-     * izquierda), la vela, cuánto se tumba sobre el pantoque ([escora]) y si tiene el palo puesto o tendido dentro.
+     * izquierda), la vela, cuánto se tumba sobre el pantoque ([escora]), si tiene el palo puesto o tendido dentro y lo alto del
+     * palo (por el largo).
      */
-    class Hueco(val centro: Offset, val largo: Float, val giro: Float, val vela: Color, val escora: Float, val arbolada: Boolean)
+    class Hueco(val centro: Offset, val largo: Float, val giro: Float, val vela: Color, val escora: Float, val arbolada: Boolean, val palo: Float = 0.72f)
 
-    /** Cada una tumbada a su manera; la de cerca, de 56 unidades, con el palo tendido a lo largo y la red en las piedras. */
+    /**
+     * Cada una tumbada a su manera; las dos que quedan delante del pueblo, con el palo tendido dentro (que no tache las casas);
+     * la tercera, con un palo corto; la de cerca, de 56 unidades, con el palo tendido a lo largo y la red en las piedras.
+     */
     val HUECOS = listOf(
-        Hueco(Offset(213f, 140.4f), 25f, 0.26f, ColorArcontes.VELA_OCRE, 0.2f, true),
-        Hueco(Offset(193f, 150f), 33f, -0.13f, ColorArcontes.VELA_OCRE, 0.32f, true),
-        Hueco(Offset(180f, 162f), 41f, 0.18f, ColorArcontes.VELA_ROJA, 0.14f, true),
+        Hueco(Offset(213f, 140.4f), 25f, 0.26f, ColorArcontes.VELA_OCRE, 0.2f, false),
+        Hueco(Offset(193f, 150f), 33f, -0.13f, ColorArcontes.VELA_OCRE, 0.32f, false),
+        Hueco(Offset(180f, 162f), 41f, 0.18f, ColorArcontes.VELA_ROJA, 0.14f, true, palo = 0.46f),
         Hueco(Offset(176f, 184f), 56f, -0.22f, ColorArcontes.VELA_PARDA, 0.4f, false),
     )
 
@@ -71,9 +75,10 @@ internal object BarcasArcontes {
             val h = HUECOS[i]
             if (!h.arbolada || EscenaArcontes.barca(v.m, i) != Barca.VARADA || (EscenaArcontes.barcasVolcadas(v.m) && i % 2 == 0)) continue
             val pie = casco(h.centro, eje(h), h.largo, h.largo * 0.2f).first[5]
-            val alto = h.largo * 0.72f; val cima = pie + Offset(alto * (0.05f + h.escora * 0.6f), -alto)
+            val alto = h.largo * h.palo; val cima = pie + Offset(alto * (0.05f + h.escora * 0.6f), -alto)
             r += LuzArcontes.Alto(h.centro, pie, cima, 0.9f + h.largo * 0.012f)
-            r += LuzArcontes.Alto(h.centro, cima + Offset(h.largo * 0.34f, h.largo * 0.42f), cima + Offset(-h.largo * 0.06f, h.largo * 0.04f), 1.6f + h.largo * 0.03f)
+            val g = h.palo / 0.72f
+            r += LuzArcontes.Alto(h.centro, cima + Offset(h.largo * 0.34f * g, h.largo * 0.42f * g), cima + Offset(-h.largo * 0.06f * g, h.largo * 0.04f * g), 1.6f + h.largo * 0.03f)
         }
         return r
     }
@@ -123,7 +128,7 @@ internal object BarcasArcontes {
             drawPath(suave(arriba), cielo.a(0.3f * v.frio + 0.22f * v.noche), style = Stroke(0.7f))
             drawPath(suave(abajo), cielo.a(0.12f * v.noche), style = Stroke(0.5f))
         }
-        if (h.arbolada) palo(v, p, arriba[5], h.largo, h.vela, lejos, 0.05f + h.escora * 0.6f)
+        if (h.arbolada) palo(v, p, arriba[5], h.largo, h.vela, lejos, 0.05f + h.escora * 0.6f, h.palo)
         if (EscenaArcontes.sucot(v.m) && (i == 1 || i == 2)) with(PuebloArcontes) { cabana(v, otra[5] + Offset(0f, 0.5f), h.largo * 0.05f) }
         if (i != HUECOS.size - 1) remos(p, h, lejos) else cestoDePesca(v, arriba[10] + u * (h.largo * 0.08f) + Offset(0f, alto * 1.1f), h.largo * 0.07f)
     }
@@ -154,11 +159,12 @@ internal object BarcasArcontes {
      * El palo, inclinado con la escora, y la verga **bien inclinada** (de lo alto del palo hacia la popa, a unos 40°) con la
      * vela recogida en un rollo a lo largo: nada que se lea como una cruz.
      */
-    private fun DrawScope.palo(v: VistaArcontes, p: Pincel, pie: Offset, largo: Float, vela: Color, lejos: Float, escora: Float) {
-        val alto = largo * 0.72f
+    private fun DrawScope.palo(v: VistaArcontes, p: Pincel, pie: Offset, largo: Float, vela: Color, lejos: Float, escora: Float, fraccion: Float = 0.72f) {
+        val alto = largo * fraccion
         val cima = pie + Offset(alto * escora, -alto)
         drawLine(p.lado(ColorArcontes.CEDRO, lejos), pie, cima, 0.9f + largo * 0.012f, StrokeCap.Round)
-        val a = cima + Offset(-largo * 0.06f, largo * 0.04f); val b = cima + Offset(largo * 0.34f, largo * 0.42f)
+        val g = fraccion / 0.72f
+        val a = cima + Offset(-largo * 0.06f * g, largo * 0.04f * g); val b = cima + Offset(largo * 0.34f * g, largo * 0.42f * g)
         drawLine(p.medio(ColorArcontes.CEDRO, lejos), a, b, 0.8f, StrokeCap.Round)
         val rollo = Path().apply { moveTo(a.x, a.y + 0.4f); cubicTo(a.x + (b.x - a.x) * 0.3f, a.y + (b.y - a.y) * 0.3f + 1.6f, a.x + (b.x - a.x) * 0.7f, a.y + (b.y - a.y) * 0.7f + 1.8f, b.x, b.y + 0.6f) }
         drawPath(rollo, p.lado(vela, lejos, alReves = true), style = Stroke(1.8f + largo * 0.04f, cap = StrokeCap.Round))
@@ -237,6 +243,22 @@ internal object BarcasArcontes {
     }
 
     /** Las barcas de fuera, en fila en la playa del norte, cada una con su vela recogida de un color, y el cerco de su fogata. */
+    /**
+     * Una vela chica en el lago, lejos, de día y cuando se pesca: el casco, una raya oscura; la vela latina, un triángulo
+     * claro con el puño alto a popa (sin palo que cruce); y su reflejo, roto.
+     */
+    fun DrawScope.velaLejana(v: VistaArcontes) {
+        val h = v.hora
+        if (v.r.dia < 0.3f || EscenaArcontes.sinPesca(v.m) || v.clima == io.github.ruddy2003.vestigium.vidas.Clima.NIEBLA || h < 7f || h > 18.5f) return
+        val c = Offset(346f, 124.6f); val p = v.p; val lejos = 0.6f
+        val lona = lerp(ColorArcontes.LINO, ColorArcontes.VELA_OCRE, 0.35f)
+        drawLine(p.medio(lerp(lona, ColorArcontes.LAGO, 0.5f), lejos).a(0.4f), c + Offset(-1.2f, 1.4f), c + Offset(1.6f, 1.4f), 0.6f)
+        drawLine(p.medio(lerp(lona, ColorArcontes.LAGO, 0.5f), lejos).a(0.3f), c + Offset(-0.6f, 2.6f), c + Offset(1.1f, 2.6f), 0.5f)
+        drawPath(cerrado(listOf(c + Offset(-3.4f, -0.9f), c + Offset(1.6f, -7.6f), c + Offset(1.9f, -0.8f))), p.lado(lona, lejos, alReves = true))
+        drawPath(cerrado(listOf(c + Offset(0.2f, -1.1f), c + Offset(1.6f, -7.6f), c + Offset(1.9f, -0.8f))), p.lado(lona, lejos).a(0.6f))
+        drawLine(p.sombra(ColorArcontes.BREA, lejos), c + Offset(-3.6f, 0f), c + Offset(3.2f, -0.2f), 1.1f, StrokeCap.Round)
+    }
+
     fun DrawScope.deFuera(v: VistaArcontes) {
         val n = EscenaArcontes.barcasDeFuera(v.m); if (n == 0) return
         val velas = listOf(ColorArcontes.VELA_OCRE, ColorArcontes.LINO, ColorArcontes.VELA_ROJA, ColorArcontes.VELA_PARDA, ColorArcontes.CEDRO)

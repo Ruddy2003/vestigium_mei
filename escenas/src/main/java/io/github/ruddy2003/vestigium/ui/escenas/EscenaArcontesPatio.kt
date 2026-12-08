@@ -31,16 +31,20 @@ import io.github.ruddy2003.vestigium.vidas.Estacion
  * sequía cambian la orilla. Lo de delante que está de pie va en [DelanteArcontes].
  */
 internal object PatioArcontes {
-    /** El suelo del secadero: tierra ocre clara y cálida, blanqueada de sal donde se pisa; el basalto, en las piedras. */
-    private val SUELO = Color(0xFFB0905F)
+    /**
+     * El suelo del secadero: tierra parda y cálida, más oscura que el pueblo (el primer plano, oscuro y cálido; el claro del
+     * cuadro está en el plano medio), con la sal y lo pisado a manchas; el basalto, en las piedras.
+     */
+    private val SUELO = Color(0xFF94704A)
 
     // ---------------------------------------------------------------- La tierra
 
     fun DrawScope.tierra(v: VistaArcontes) {
         val tierra = cerrado(listOf(Offset(-2f, 116f), Offset(150f, 117f), Offset(186f, 118.4f), Offset(238f, 120.6f)) + ORILLA.filter { it.y >= 128f }.reversed() + listOf(Offset(-2f, 288f)))
         val p = v.p
-        drawPath(tierra, Brush.verticalGradient(0f to p.arriba(campo(v), 0.3f), 0.1f to p.arriba(lerp(campo(v), SUELO, 0.45f), 0.2f),
-            0.2f to p.arriba(lerp(ColorArcontes.TIERRA, SUELO, 0.7f), 0.1f), 1f to p.arriba(lerp(SUELO, ColorArcontes.BREA, 0.14f)), startY = 116f, endY = ALTO))
+        drawPath(tierra, Brush.verticalGradient(0f to p.medio(campo(v), 0.3f), 0.1f to p.medio(lerp(campo(v), SUELO, 0.45f), 0.2f),
+            0.2f to p.medio(lerp(ColorArcontes.TIERRA, SUELO, 0.7f), 0.1f), 0.55f to p.medio(lerp(SUELO, ColorArcontes.BREA, 0.12f)), 1f to p.medio(lerp(SUELO, ColorArcontes.BREA, 0.4f)),
+            startY = 116f, endY = ALTO))
         clipPath(tierra) {
             campos(v)
             playa(v)
@@ -73,7 +77,7 @@ internal object PatioArcontes {
         }
         // En primavera, las anémonas rojas en corros por las lindes de los campos.
         if (v.m.ficha.estacion == Estacion.PRIMAVERA) repeat(8) {
-            val cx = az.entre(0f, 170f); val cy = az.entre(121f, 146f); val r = 0.35f + (cy - 116f) * 0.02f
+            val cx = az.entre(0f, 120f); val cy = az.entre(121f, 146f); val r = 0.35f + (cy - 116f) * 0.02f                // no entre los burros
             repeat(12) { drawCircle(p.medio(ColorArcontes.ANEMONA, v.lejos(cy)).a(0.9f), r * az.entre(0.6f, 1.2f), Offset(cx + az.entre(-7f, 7f) * (cy - 110f) / 30f, cy + az.entre(-1.2f, 1.2f))) }
         }
         val torrente = listOf(Offset(92f, 119f), Offset(104f, 124f), Offset(98f, 131f), Offset(112f, 138f), Offset(108f, 147f))
@@ -127,13 +131,9 @@ internal object PatioArcontes {
         fun dentro(x: Float, d: Float) = SitioArcontes.en(x, d).let { it.x < SitioArcontes.orillaEn(it.y) - 3f }
         // Lo pisado, blanqueado de sal: manchas anchas y claras (sin raya de camino) entre la piedra, las tinas y la orilla.
         val pisado = p.arriba(ColorArcontes.OCRE_PISADO)
-        repeat(34) { val d = az.entre(2.8f, 11f); val x = -0.9f + az.entre(-1.4f, 1.2f) + (d - 3f) * 0.08f; if (dentro(x, d)) plano(x, d, az.entre(0.35f, 1.1f), pisado, 0.3f + 0.22f * az.real()) }
+        repeat(34) { val d = az.entre(2.8f, 11f); val x = -0.9f + az.entre(-1.4f, 1.2f) + (d - 3f) * 0.08f; if (dentro(x, d)) plano(x, d, az.entre(0.35f, 1.1f), pisado, 0.16f + 0.14f * az.real()) }
         val sal = lerp(p.luz(ColorArcontes.SAL), ColorArcontes.LUNA, 0.6f * v.noche * v.frio)
-        repeat(110) { val d = az.entre(2.8f, 16f); val x = az.entre(-6.5f, 0.7f); if (dentro(x, d)) plano(x, d, az.entre(0.04f, 0.36f), sal, (0.24f + 0.34f * az.real()) * (1f + 0.5f * v.noche * v.frio)) }
-        // A mediodía la luz blanquea la tierra; las sombras (que van encima) quedan cortas y azul violeta.
-        val blanco = p.arriba(lerp(ColorArcontes.OCRE_PISADO, ColorArcontes.SAL, 0.55f))
-        if (v.mediodia > 0.02f) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.25f to blanco.a(0.5f * v.mediodia), 1f to blanco.a(0.4f * v.mediodia), startY = 132f, endY = ALTO),
-            Offset(0f, 132f), Size(250f, ALTO - 132f))
+        repeat(110) { val d = az.entre(2.8f, 16f); val x = az.entre(-6.5f, 0.7f); if (dentro(x, d)) plano(x, d, az.entre(0.04f, 0.36f), sal, (0.18f + 0.26f * az.real()) * (1f + 0.5f * v.noche * v.frio)) }
         // Los charcos, de bordes rotos: lo de lejos copia el cielo bajo (claro); lo de cerca, el alto; el borde, mojado.
         val noche = v.noche > 0.4f
         val lejano = if (noche) lerp(l.alto, ColorArcontes.LUNA, 0.35f * v.frio) else l.bajo

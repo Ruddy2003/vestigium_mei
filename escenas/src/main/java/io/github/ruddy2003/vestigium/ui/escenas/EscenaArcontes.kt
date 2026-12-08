@@ -64,6 +64,17 @@ internal object ColorArcontes {
     val JUNCO = Color(0xFFD8AE52)
     val LINO_CURTIDO = Color(0xFF8A6440)
     val SOMBRA_VIOLETA = Color(0xFF6F6CB4)
+    // El pueblo y el monte (S21): los enlucidos de barro de cada casa, la piedra de la torre, la caliza rosa y ocre del
+    // cantil y los dos verdes oscuros (la higuera y el tamarisco).
+    val ENLUCIDO_CREMA = Color(0xFFEADCBE)
+    val ENLUCIDO_OCRE = Color(0xFFDDAF74)
+    val ENLUCIDO_ROSA = Color(0xFFE3B6A0)
+    val PIEDRA_TORRE = Color(0xFFCDC9BC)
+    val CALIZA_ROSA = Color(0xFFD8B19C)
+    val CALIZA_OCRE = Color(0xFFD3AE78)
+    val HIGUERA = Color(0xFF3E5B30)
+    val TAMARISCO = Color(0xFF66806A)
+    val BURRO = Color(0xFF7B7064)
     // Las luces.
     val LLAMA = Color(0xFFF0B24A)
     val HALO = Color(0xFFFFD98A)
@@ -150,11 +161,11 @@ internal object EscenaArcontes : EscenaVida {
     /** El paño oscuro sobre la piedra de abrir, de luto **[Diseño propio]**: el secadero parado. */
     fun panoDeLuto(m: Momento): Boolean = m.con("luto") && !provisional(m)
 
-    /** Los burros cargados de ánforas, de 13 a 17 h, camino del pueblo (no con tormenta ni en el cuadro provisional). */
+    /** Los burros de la caravana, uno o dos, de 13 a 17 h (no con tormenta ni en el cuadro provisional). */
     fun burros(m: Momento): Int {
         val h = hora(m)
         if (provisional(m) || m.ficha.clima == Clima.TORMENTA || m.con("luto") || h < 13f || h >= 17f) return 0
-        return if (m.ficha.semilla % 3L == 0L) 2 else 3
+        return if (m.ficha.semilla % 3L == 0L) 1 else 2
     }
 
     /** La lámpara de barro del secadero, en su nicho del cobertizo: antes del alba y del anochecer a las 22 h. */
