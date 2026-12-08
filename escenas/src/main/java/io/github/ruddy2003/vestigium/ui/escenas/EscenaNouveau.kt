@@ -251,6 +251,7 @@ internal object EscenaNouveau : EscenaVida {
         with(TallerNouveau) { taller(v) }
         if (v.prensa) with(PrensaNouveau) { prensa(v) } else with(CarroNouveau) { carro(v) }
         with(DiasNouveau) { enLaPuerta(v) }
+        with(ObjetosNouveau) { objetos(v) }                                                   // el objeto del día (EscenaNouveauObjetos.kt)
         with(FeriaNouveau) { caida(v) }
         with(LucesNouveau) { luces(v); tiempo(v) }
         grano(Azar(Semilla.de("nouveau", "grano")), 0.6f + 0.4f * v.r.dia)
@@ -324,8 +325,8 @@ internal object EscenaNouveau : EscenaVida {
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
         add(Ancla(TipoAncla.MIRADOR, SitioNouveau.MIRADOR.x, SitioNouveau.MIRADOR.y))               // en el canto del bordillo de la esquina
-        // El objeto del día: el chico, en el alféizar del escaparate; el grande, recostado en la jamba.
-        add(Ancla(TipoAncla.OBJETO, if (esGrande(m)) SitioNouveau.APOYO_GRANDE.x else SitioNouveau.SOPORTE_CHICO.x, PISO_GATO))
+        // El objeto del día: el chico, en el cajón junto a la puerta; el grande, recostado en la jamba (EscenaNouveauObjetos.kt).
+        add(Ancla(TipoAncla.OBJETO, ObjetosNouveau.ancla(m), PISO_GATO))
         // A cubierto: debajo de la caja del carro de mano; el día de la prensa, arrimado a la esquina de la acera.
         add(Ancla(TipoAncla.ABRIGO, if (hoyEs(m, "prensa_vapor")) SitioNouveau.ABRIGO_PRENSA.x else SitioNouveau.ABRIGO.x, PISO_GATO))
     }
