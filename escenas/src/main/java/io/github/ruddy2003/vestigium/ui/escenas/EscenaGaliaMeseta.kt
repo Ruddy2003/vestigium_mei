@@ -127,9 +127,12 @@ internal object MesetaGalia {
         franja(null, CANTOS[0], lerp(pasto, C.ROCA, 0.12f), N_CARA)
         franja(CANTOS[0], CANTOS[1], lerp(pasto, C.MUERDAGO, 0.12f), N_LLANA)
         franja(CANTOS[1], CANTOS[2], pasto, N_LLANA)
-        // El trigo del arco, en la mitad izquierda del bancal de en medio.
-        val medio = xs.filter { it <= 120f }
-        drawPath(poligono(medio.map { Offset(it, enLinea(CANTOS[1], it) + TALUD + 1f) } + medio.reversed().map { Offset(it, enLinea(CANTOS[2], it) - 1f) }), v.cara(trigo, N_LLANA, LEJOS))
+        // El trigo del arco, en las dos terceras partes de la izquierda del bancal de arriba (el que se ve entero por encima
+        // del robledal), con su linde.
+        val medio = xs.filter { it <= 150f }
+        val campo = poligono(medio.map { Offset(it, enLinea(CANTOS[0], it) + TALUD + 1.2f) } + medio.reversed().map { Offset(it, enLinea(CANTOS[1], it) - 1f) })
+        drawPath(campo, v.cara(trigo, N_LLANA, LEJOS))
+        drawPath(campo, v.cara(lerp(trigo, C.TIERRA_OSC, 0.25f), N_LLANA, LEJOS), style = Stroke(0.6f))
         drawPath(poligono(xs.map { Offset(it, enLinea(CANTOS[2], it) + TALUD) } + listOf(Offset(240f, 200f), Offset(-6f, 200f))), v.cara(lerp(pasto, C.ROBLE, 0.15f), N_LLANA, LEJOS))
     }
 
