@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.data.OtrasVidas
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
@@ -56,7 +57,7 @@ internal object ColorGalia {
 }
 
 /**
- * Galia: el mundo de Segomaros, aprendiz de druida arverno en Gergovia (54–50 a. C.; tanda S22). **Un solo cuadro**:
+ * Galia: el mundo de Segomaros, aprendiz de druida arverno en Gergovia (54–50 a. C.; tanda S21). **Un solo cuadro**:
  * Gergovia vista desde el claro del manantial, en el borde del robledal, al pie de la meseta por el sur, mirando al
  * norte. Arriba, a la izquierda, la mesa de la meseta con su muralla, la puerta, los techos de paja y sus humos (la masa
  * que manda); a la derecha, la llanura con sus parcelas, sus granjas y la cinta del río, y al fondo la fila de los montes
@@ -69,7 +70,10 @@ internal object ColorGalia {
  * la llanura y las nieblas ([LejosGalia], [NieblaGalia]); la meseta ([MesetaGalia]); el robledal ([RobledalGalia]); el
  * claro ([ClaroGalia], [CabanaGalia]) y los animales ([BestiasGalia]).
  *
- * **Fase 1 (las masas).** Lo que cuenta el calendario (los arcos, los días del cuento, el objeto) va en la fase 2.
+ * Lo que cuenta el calendario va en esos mismos planos: los arcos por fechas (el trigo, las granjas quemadas, los
+ * campamentos de César, la muralla y los carros), las señales de los días del cuento ([senales]) y los estados
+ * provisionales («Gergovia sin él», [provisional]); el objeto del día, en [ObjetosGalia], y lo de los días del cuento que
+ * va en el claro, en [CosasGalia].
  */
 internal object EscenaGalia : EscenaVida {
     override val vidas = listOf("aprendiz_druida")
@@ -299,7 +303,7 @@ internal object EscenaGalia : EscenaVida {
         return enHora * hondo
     }
 
-    /** La nieve en el suelo, de 0 a 1 **[Aproximación]** (fase 1: solo el día que nieva). */
+    /** La nieve en el suelo, de 0 a 1 **[Aproximación]** (solo el día que nieva). */
     internal fun nieveEnElSuelo(m: Momento): Float = if (m.ficha.clima == Clima.NIEVE) 0.85f else 0f
 
     /** Lo blancos que están los montes redondos, por mes **[Diseño propio]**: blancos en pleno invierno y cuando nieva. */
@@ -331,6 +335,12 @@ internal object EscenaGalia : EscenaVida {
 
     // ---------------------------------------------------------------- El cuadro
 
+    /** La claridad lechosa de un día de nieve sobre lo lejano: sube hacia el horizonte y se desvanece antes del claro. */
+    private fun DrawScope.veloDeNieve(v: VistaGalia) {
+        val leche = v.l.tono(Color(0xFFE8EDF2))
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to leche.copy(alpha = 0.3f), 1f to Color.Transparent, startY = 0f, endY = 212f), Offset.Zero, Size(ANCHO, 212f))
+    }
+
     /**
      * El cuadro por planos, de lo lejano a lo cercano: el cielo, los montes y la llanura ([LejosGalia]) con lo que el cuento
      * pone en ella ([LlanoGalia]) y la niebla que la llena; la meseta ([MesetaGalia], [MurallaGalia]) y las lenguas de
@@ -338,12 +348,6 @@ internal object EscenaGalia : EscenaVida {
      * ([ClaroGalia]) con su capa de sombras; los animales ([BestiasGalia]); la cabaña ([CabanaGalia]); las cosas de los
      * días del cuento ([CosasGalia]); el roble del marco ([RobleGalia]); el tiempo y el grano.
      */
-    /** La claridad lechosa de un día de nieve sobre lo lejano: sube hacia el horizonte y se desvanece antes del claro. */
-    private fun DrawScope.veloDeNieve(v: VistaGalia) {
-        val leche = v.l.tono(Color(0xFFE8EDF2))
-        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to leche.copy(alpha = 0.3f), 1f to Color.Transparent, startY = 0f, endY = 212f), Offset.Zero, Size(ANCHO, 212f))
-    }
-
     override fun DrawScope.quieta(m: Momento) {
         val v = VistaGalia(m)
         with(LejosGalia) { cielo(v); montes(v); llanura(v) }
@@ -404,9 +408,52 @@ internal object EscenaGalia : EscenaVida {
     /** El manto del día del muérdago, al pie del roble: dónde está su centro (dentro del suelo del gato, para que no lo pise). */
     val MANTO = Offset(90f, 265f)
 
+    /** El pie de la puerta de la cabaña, por donde sale la lumbre de la escuela. */
+    private val PUERTA = Offset(321f, 234f)
+
+    /**
+     * La luz del gato donde pisa: la del sol o la luna del cuadro y, de noche, **la lumbre de la puerta de la cabaña**, que
+     * le llega por la derecha según lo lejos que esté de ella ([lumbreDeLaPuerta]): del lado de la puerta, el filo cálido,
+     * más contraste y su sombra hacia el roble, y ya cerca, su calor en el pelo; lejos de ella, **el azul de la noche** en
+     * vez del gris. Es lo que hace Colonos con su fogata **[Diseño propio]**. El día de luto la puerta está cerrada y no le
+     * llega nada.
+     */
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
-        val l = luces(m); val sol = CamaraGalia.sol(l)
-        return LuzGato(sol.rayo, l.noche) { l.tono(it) }
+        val l = luces(m); val q = CamaraGalia.sol(l).rayo
+        val base = LuzGato(q, l.noche) { l.tono(it) }
+        val lumbre = lumbreDeLaPuerta(m, en, l.noche)
+        val w = (lumbre / 0.45f).coerceIn(0f, 1f); val azul = 0.65f * l.noche * (1f - w)
+        if (azul < 0.02f && w < 0.02f) return base
+        // La lumbre manda sobre la luna cuando llega con algo de fuerza: le da por su lado y le echa la sombra al otro.
+        val astro = (q.fuerza / 0.6f).coerceIn(0f, 1f)
+        val contraste = (q.contraste + 0.15f * w).coerceAtMost(1f)
+        val rayo = if (w > 0.05f && lumbre > 0.35f * astro) {
+            val lat = if (PUERTA.x >= en.x) 1f else -1f
+            Rayo(q.dia, lat, 2.2f, 1f / 2.2f, -lat * 1.1f, -0.15f, maxOf(q.fuerza, 0.3f * w), lerp(q.color, Color(0xFF3A3048), 0.5f), contraste)
+        } else Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, q.fuerza, q.color, contraste)
+        val calor = lerp(Color.White, ColorGalia.LUMBRE, 0.6f)
+        return LuzGato(rayo, l.noche, lerp(base.brillo, lerp(ColorGalia.LUMBRE, Color.White, 0.4f), w)) { c ->
+            l.tono(c).let { x ->
+                // El azul de la noche, con la misma luz (sin oscurecerlo): el pelo pierde el pardo y se va al azul de la luna.
+                val y = 0.3f * x.red + 0.59f * x.green + 0.11f * x.blue
+                lerp(x, Color(minOf(1f, y * 0.8f), minOf(1f, y * 0.98f), minOf(1f, y * 1.25f), x.alpha), azul)
+            }.let { x -> lerp(x, Color(minOf(1f, x.red * 1.18f), x.green * calor.green * 1.06f, x.blue * calor.blue, x.alpha), 0.3f * ((w - 0.4f) / 0.6f).coerceIn(0f, 1f)) }
+        }
+    }
+
+    /**
+     * Cuánto le llega al gato en [en] la lumbre de la puerta de la cabaña, de 0 a 1: más cuanto más cerca (en el suelo, lo
+     * hondo cuenta doble), con las mismas distancias con que alumbra los objetos del claro ([ObjetosGalia.luzEn]: de lleno
+     * junto a la puerta, unas seis décimas en la losa, apenas en las raíces del roble), algo más floja, y por lo encendidas
+     * que están las lumbres ([VistaGalia.lumbres]). En el suelo del gato, de unas cuatro décimas junto a la losa a una y
+     * media junto al roble; en el abrigo, junto a la puerta, 0,85. El día de luto, nada **[Diseño propio]**.
+     */
+    private fun lumbreDeLaPuerta(m: Momento, en: Offset, noche: Float): Float {
+        if (cabanaCerrada(m)) return 0f
+        val encendidas = ((noche - 0.25f) / 0.5f).coerceIn(0f, 1f)
+        if (encendidas <= 0.01f) return 0f
+        val d = kotlin.math.hypot(en.x - PUERTA.x, 2f * (en.y - PUERTA.y))
+        return 0.85f * encendidas * (1.11f - 0.0033f * d).coerceIn(0f, 1f)
     }
 
     override fun estorbos(m: Momento): List<Float> = if (Senal.MANTO_Y_HOZ in senales(m)) listOf(MANTO.x) else emptyList()

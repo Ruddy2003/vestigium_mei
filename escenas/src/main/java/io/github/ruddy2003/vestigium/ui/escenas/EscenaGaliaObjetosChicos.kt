@@ -36,8 +36,8 @@ import kotlin.math.sin
  * - **La moneda** (×9): de oro, ladeada sobre otras dos, con el caballo esquemático en relieve y su gráfila de puntos;
  *   sin cabeza ni letras.
  * - **La hoz** (×1,5): pequeña, de media luna, dorada, sobre su paño blanco de lino, que cae por el canto de la losa.
- * - **La tablilla** (×1,5): un díptico de cera abierto, con la hoja de atrás levantada; las cuentas son rayas en grupos,
- *   sin letras; el punzón de bronce, encima.
+ * - **La tablilla** (×1,8): un díptico de cera abierto y tumbado como un libro, con sus dos hojas de marco de madera; las
+ *   cuentas son rayas en grupos, sin letras; el punzón de bronce, al lado.
  * - **La fíbula** (×6): de bronce, de pie, con su muelle, el arco, el pie vuelto y el botón de coral.
  * - **El cuerno** (×1,1): de buey, echado de lado sobre su curva, con la boca rematada en bronce y la punta con su botón.
  * - **El manto** (en la roca grande de la poza, ×1): de lana a cuadros rojos, verdes y amarillos, doblado, con una punta
@@ -57,7 +57,7 @@ internal object ChicosGalia {
         if (id == "torques") torques(L, MarcoObjGalia(o, U * 1.9f, AP))
         if (id == "moneda") moneda(L, MarcoObjGalia(o + Offset(1f, 0f), U, 0.62f))
         if (id == "hoz") hoz(L, MarcoObjGalia(o, U * 1.5f, 0.6f))
-        if (id == "tablilla") tablilla(L, MarcoObjGalia(o + Offset(-1f, 1f), U * 1.5f, AP))
+        if (id == "tablilla") tablilla(L, MarcoObjGalia(o + Offset(-1.5f, 0.5f), U * 1.8f, 0.68f))
         if (id == "fibula") fibula(L, MarcoObjGalia(o + Offset(1f, 0.5f), U * 6f, AP))
         if (id == "cuerno") cuerno(L, MarcoObjGalia(o + Offset(-1f, 0f), U * 1.1f, AP))
     }
@@ -209,63 +209,74 @@ internal object ChicosGalia {
     // ---------------------------------------------------------------- La tablilla
 
     /**
-     * La tablilla de cuentas: un díptico de madera con la cera negra, abierto; la hoja de delante echada en la losa y la de
-     * atrás levantada, de cara a quien mira. Las cuentas son rayas cortas en grupos, una fila por cuenta (la madera clara
-     * donde se rayó la cera); el punzón de bronce, con su paleta, sobre la hoja echada. Sin letras.
+     * La tablilla de cuentas: un díptico de madera con la cera negra, **abierto y tumbado en la losa como un libro**, con
+     * las dos hojas una al lado de la otra (nada levantado). Cada hoja, con su marco de madera, su canto y la cera hundida;
+     * las cuentas son filas de rayas cortas en grupos de cinco (cuatro y la que las cruza), la madera clara donde se rayó la
+     * cera, sin letras. En el lomo, las dos ataduras de cuero; al lado, en la losa, el punzón de bronce con su paleta.
      */
     private fun DrawScope.tablilla(L: LuzObjGalia, m: MarcoObjGalia) {
-        val giro = -0.16f; val cg = cos(giro); val sg = sin(giro)
+        val giro = -0.1f; val cg = cos(giro); val sg = sin(giro)
         fun w(x: Float, y: Float, z: Float) = V3(x * cg - z * sg, y, x * sg + z * cg)
-        val ancho = 0.075f; val fondo = 0.1f; val grueso = 0.008f; val marco = 0.012f
-        val inclina = 0.6f; val ci = cos(inclina); val si = sin(inclina)
-        // Un punto de la hoja de atrás: [x] a lo ancho, [b] de la bisagra hacia arriba, [g] hacia quien mira (el grueso).
-        fun atras(x: Float, b: Float, g: Float = 0f) = w(x, grueso + b * ci + g * si, b * si - g * ci)
-        fun echada(x: Float, b: Float, g: Float = grueso) = w(x, g, -b)
-        val esquinasAtras = listOf(atras(-ancho, 0f), atras(ancho, 0f), atras(ancho, fondo), atras(-ancho, fondo))
-        val esquinasEchada = listOf(echada(-ancho, 0f), echada(ancho, 0f), echada(ancho, fondo), echada(-ancho, fondo))
-        sombraPlana(L, m, esquinasAtras + esquinasEchada.map { it.copy(y = 0f) }, 0.5f)
-        contacto(L, m.q(w(0f, 0f, -fondo / 2f)), ancho * m.k * 1.1f, fondo * m.k * m.ap * 0.7f, 0.4f)
-        val nAtras = V3(-sg * 0f, si, -ci); val nEchada = V3(0f, 1f, 0f)
-        // La hoja de atrás: su canto de arriba y su cara.
-        drawPath(poligono(m.q(atras(-ancho, fondo)), m.q(atras(ancho, fondo)), m.q(atras(ancho, fondo, -grueso)), m.q(atras(-ancho, fondo, -grueso))), L.c(K.FRESNO, V3(0f, 1f, 0.3f)))
-        hoja(L, m, nAtras) { x, b -> atras(x, b) }
-        // La hoja echada: su canto de delante y su cara.
-        drawPath(poligono(m.q(echada(-ancho, fondo)), m.q(echada(ancho, fondo)), m.q(echada(ancho, fondo, 0f)), m.q(echada(-ancho, fondo, 0f))), L.c(K.FRESNO, V3(0f, 0f, -1f)))
-        hoja(L, m, nEchada) { x, b -> echada(x, fondo - b) }
-        // Las dos ataduras de la bisagra.
-        for (x in listOf(-0.045f, 0.045f)) drawLine(L.c(K.CUERO, V3(0f, 0.7f, -0.7f)), m.q(atras(x, 0.008f)), m.q(echada(x, 0.01f)), 0.006f * m.k, StrokeCap.Round)
-        // El punzón de bronce, sobre la hoja echada, con su paleta.
-        val p0 = echada(-0.05f, 0.075f, grueso + 0.004f); val p1 = echada(0.065f, 0.02f, grueso + 0.004f)
-        sombraDeTrazo(L, m, listOf(p0, p1), 0.005f, 0.5f)
-        drawLine(L.metal(K.BRONCE, V3(0f, 1f, -0.3f)), m.q(p0), m.q(p1), 0.0055f * m.k, StrokeCap.Round)
-        drawLine(L.metal(lerp(K.BRONCE, Color.White, 0.3f), V3(0.3f, 1f, -0.2f), 1.5f), m.q(p0) + Offset(0f, -0.25f), m.q(p1) + Offset(0f, -0.25f), 0.3f, StrokeCap.Round)
+        val ancho = 0.1f; val fondo = 0.076f; val grueso = 0.007f; val lomo = 0.0025f
+        val f2 = fondo / 2f
+        // Las dos hojas: la de la izquierda y la de la derecha del lomo (x de su canto de dentro al de fuera).
+        val hojas = listOf(-lomo to -lomo - ancho, lomo to lomo + ancho)
+        val esquinas = hojas.flatMap { (x0, x1) -> listOf(w(x0, grueso, -f2), w(x1, grueso, -f2), w(x1, grueso, f2), w(x0, grueso, f2)) }
+        sombraPlana(L, m, esquinas + esquinas.map { it.copy(y = 0f) }, 0.55f)
+        contacto(L, m.q(w(0f, 0f, -0.006f)), (ancho + lomo) * m.k * 1.08f, f2 * m.k * m.ap * 1.5f, 0.55f)
+        val madera = lerp(K.FRESNO, C.MADERA, 0.3f)
+        for ((x0, x1) in hojas) {
+            val izq = minOf(x0, x1); val der = maxOf(x0, x1); val fuera = if (x1 < 0f) izq else der
+            // El canto de delante y el de fuera: el grueso de la madera, un tono más hondo.
+            drawPath(poligono(m.q(w(izq, grueso, -f2)), m.q(w(der, grueso, -f2)), m.q(w(der, 0f, -f2)), m.q(w(izq, 0f, -f2))), L.c(lerp(madera, K.NEGRO, 0.25f), V3(0f, -0.1f, -1f)))
+            val ladoFuera = V3(if (x1 < 0f) -1f else 1f, 0f, -0.2f)
+            drawPath(poligono(m.q(w(fuera, grueso, -f2)), m.q(w(fuera, grueso, f2)), m.q(w(fuera, 0f, f2)), m.q(w(fuera, 0f, -f2))), L.c(lerp(madera, K.NEGRO, 0.2f), ladoFuera))
+            hoja(L, m) { x, z -> w(izq + (der - izq) * x, grueso, -f2 + fondo * z) }
+        }
+        // El lomo: una raya honda entre las dos hojas y las dos ataduras de cuero que las cosen.
+        drawLine(K.NEGRO.a(0.55f), m.q(w(0f, grueso, -f2)), m.q(w(0f, grueso, f2)), 0.0035f * m.k)
+        for (z in listOf(-0.022f, 0.022f)) {
+            drawLine(L.c(K.CUERO, V3(0f, 1f, -0.2f)), m.q(w(-0.009f, grueso + 0.001f, z)), m.q(w(0.009f, grueso + 0.001f, z)), 0.006f * m.k, StrokeCap.Round)
+            drawLine(L.c(lerp(K.CUERO, Color.White, 0.25f), V3(0.2f, 1f, -0.3f)).a(0.7f), m.q(w(-0.007f, grueso + 0.002f, z + 0.002f)), m.q(w(0.007f, grueso + 0.002f, z + 0.002f)), 0.3f, StrokeCap.Round)
+        }
+        // El punzón de bronce, tumbado en la losa a la derecha, con su paleta de borrar arriba.
+        val p0 = w(lomo + ancho + 0.008f, 0.004f, -0.032f); val p1 = w(lomo + ancho + 0.05f, 0.004f, 0.014f)
+        sombraDeTrazo(L, m, listOf(p0, p1), 0.006f, 0.55f)
+        drawLine(L.metal(K.BRONCE, V3(0f, 1f, -0.3f)), m.q(p0), m.q(p1), maxOf(0.006f * m.k, 0.8f), StrokeCap.Round)
+        drawLine(L.metal(lerp(K.BRONCE, Color.White, 0.3f), V3(0.3f, 1f, -0.2f), 1.5f), m.q(p0) + Offset(-0.25f, -0.2f), m.q(p1) + Offset(-0.25f, -0.2f), 0.3f, StrokeCap.Round)
         val d = (m.q(p1) - m.q(p0)).let { it / it.getDistance().coerceAtLeast(0.01f) }; val nn = Offset(-d.y, d.x)
-        drawPath(poligono(m.q(p0), m.q(p0) - d * 1.8f + nn * 1.1f, m.q(p0) - d * 2.2f, m.q(p0) - d * 1.8f - nn * 1.1f), L.metal(K.BRONCE, V3(0f, 1f, -0.3f)))
-        nieveEncima(L, m.q(atras(0f, fondo)), ancho * m.k * 0.7f, 1f)
+        drawPath(poligono(m.q(p1), m.q(p1) + d * 1.4f + nn * 1f, m.q(p1) + d * 2f, m.q(p1) + d * 1.4f - nn * 1f), L.metal(K.BRONCE, V3(0f, 1f, -0.3f)))
+        nieveEncima(L, m.q(w(0f, grueso, 0f)), ancho * m.k * 0.9f, 1.4f)
     }
 
-    /** Una hoja de la tablilla: el marco de madera y la cera negra, con las filas de rayas de las cuentas. [p] da sus puntos (x, b). */
-    private fun DrawScope.hoja(L: LuzObjGalia, m: MarcoObjGalia, n: V3, p: (Float, Float) -> V3) {
-        val ancho = 0.075f; val fondo = 0.1f; val marco = 0.011f
-        drawPath(poligono(m.q(p(-ancho, 0f)), m.q(p(ancho, 0f)), m.q(p(ancho, fondo)), m.q(p(-ancho, fondo))), L.c(K.FRESNO, n))
-        val cera = poligono(m.q(p(-ancho + marco, marco)), m.q(p(ancho - marco, marco)), m.q(p(ancho - marco, fondo - marco)), m.q(p(-ancho + marco, fondo - marco)))
-        drawPath(cera, L.c(K.CERA, n))
-        // El canto hundido de la cera, en sombra arriba y a la izquierda.
-        drawLine(L.c(lerp(K.FRESNO, K.NEGRO, 0.45f), n), m.q(p(-ancho + marco, fondo - marco)), m.q(p(ancho - marco, fondo - marco)), 0.5f)
-        drawLine(L.c(lerp(K.FRESNO, K.NEGRO, 0.35f), n), m.q(p(-ancho + marco, marco)), m.q(p(-ancho + marco, fondo - marco)), 0.4f)
+    /**
+     * Una hoja de la tablilla, tumbada: el marco de madera con su luz, la cera negra hundida (su canto de arriba y de la
+     * izquierda en sombra) y tres filas de cuentas: grupos de cuatro rayas cortas y la que los cruza, y alguna fila sin
+     * acabar. [p] da sus puntos: (0, 0) la esquina de delante a la izquierda; (1, 1), la de atrás a la derecha.
+     */
+    private fun DrawScope.hoja(L: LuzObjGalia, m: MarcoObjGalia, p: (Float, Float) -> V3) {
+        val arriba = V3(0f, 1f, -0.15f)
+        drawPath(poligono(m.q(p(0f, 0f)), m.q(p(1f, 0f)), m.q(p(1f, 1f)), m.q(p(0f, 1f))), L.c(K.FRESNO, arriba))
+        val mx = 0.12f; val mz = 0.16f
+        val cera = poligono(m.q(p(mx, mz)), m.q(p(1f - mx, mz)), m.q(p(1f - mx, 1f - mz)), m.q(p(mx, 1f - mz)))
+        drawPath(cera, L.c(K.CERA, arriba))
+        drawLine(L.c(lerp(K.FRESNO, K.NEGRO, 0.5f), arriba), m.q(p(mx, 1f - mz)), m.q(p(1f - mx, 1f - mz)), 0.6f)
+        drawLine(L.c(lerp(K.FRESNO, K.NEGRO, 0.4f), arriba), m.q(p(mx, mz)), m.q(p(mx, 1f - mz)), 0.45f)
+        drawLine(L.c(lerp(K.FRESNO, Color.White, 0.35f), V3(0f, 1f, -0.6f)).a(0.8f), m.q(p(0.02f, 0.02f)), m.q(p(0.98f, 0.02f)), 0.4f)
         clipPath(cera) {
-            val raya = L.c(lerp(K.FRESNO, K.CERA, 0.25f), n)
-            // Cuatro cuentas: grupos de cinco rayas cortas, y alguna fila que no se acabó.
-            val filas = listOf(3, 2, 4, 1)
-            filas.forEachIndexed { f, grupos ->
-                val b0 = fondo - marco - 0.008f - f * 0.019f; val b1 = b0 - 0.011f
-                var x = -ancho + marco + 0.006f
+            val raya = L.c(lerp(K.FRESNO, K.CERA, 0.15f), arriba)
+            val paso = (1f - 2f * mx) / 22f
+            listOf(4, 3, 2).forEachIndexed { f, grupos ->
+                val z1 = 1f - mz - 0.1f - f * 0.22f; val z0 = z1 - 0.12f
+                var x = mx + 0.035f
                 for (g in 0 until grupos) {
-                    for (k in 0 until if (g == grupos - 1 && f % 2 == 1) 3 else 5) { drawLine(raya, m.q(p(x, b1)), m.q(p(x + 0.001f, b0)), 0.45f); x += 0.0055f }
-                    x += 0.007f
+                    val cuantas = if (g == grupos - 1 && f == 1) 2 else 4
+                    val x0 = x
+                    for (k in 0 until cuantas) { drawLine(raya, m.q(p(x, z0)), m.q(p(x + 0.004f, z1)), 0.4f); x += paso }
+                    if (cuantas == 4) drawLine(raya, m.q(p(x0 - paso * 0.4f, z0 + 0.01f)), m.q(p(x - paso * 0.5f, z1 - 0.01f)), 0.35f)
+                    x += paso * 1.4f
                 }
             }
-            drawLine(L.c(lerp(K.CERA, Color.White, 0.2f), n).a(0.5f), m.q(p(-ancho + marco, fondo - marco - 0.004f)), m.q(p(ancho - marco, fondo - marco - 0.004f)), 0.35f)
         }
     }
 
@@ -285,7 +296,7 @@ internal object ChicosGalia {
         sombraDeTrazo(L, m, sombraEje, 0.006f, 0.55f)
         sombraDeTrazo(L, m, listOf(w(0f, 0.002f), w(0.05f, 0.002f)), 0.002f, 0.4f)
         sombraPlana(L, m, listOf(w(0f, 0f, -0.01f), w(0f, 0.01f, -0.01f), w(0f, 0f, 0.01f), w(0f, 0.01f, 0.01f)), 0.45f)
-        contacto(L, m.q(w(0.028f, 0f)), 0.03f * m.k, 0.008f * m.k, 0.35f)
+        contacto(L, m.q(w(0.028f, 0f)), 0.035f * m.k, 0.011f * m.k, 0.65f)
         // La aguja y la placa que la recoge.
         drawLine(L.metal(K.BRONCE, V3(0f, 0.4f, -1f)), m.q(w(0f, 0.0025f)), m.q(w(0.051f, 0.0022f)), 0.0016f * m.k, StrokeCap.Round)
         drawPath(poligono(m.q(w(0.043f, 0.0005f)), m.q(w(0.057f, 0.0005f)), m.q(w(0.056f, 0.0045f)), m.q(w(0.047f, 0.0042f))), L.metal(K.BRONCE, V3(es.z * -1f, 0.2f, -0.9f)))
@@ -298,12 +309,16 @@ internal object ChicosGalia {
             drawPath(curva(anillo), L.metal(K.BRONCE, V3(ep.x * k, 0.4f, -0.8f)), style = Stroke(0.0018f * m.k))
         }
         drawLine(L.metal(K.BRONCE, V3(0f, 0.8f, -0.6f)), m.q(w(0f, 0.01f, -0.009f)), m.q(w(0f, 0.01f, 0.009f)), 0.0013f * m.k, StrokeCap.Round)   // la cuerda del muelle
-        // El arco y el pie, gruesos, con su luz de lado a lado.
+        // El arco y el pie, gruesos, con su luz de lado a lado y un borde oscuro que los despega de la piedra.
+        val borde = lerp(L.c(K.BRONCE, V3(0f, -0.3f, -0.8f)), K.NEGRO, 0.55f)
+        drawPath(curva(arco.map { (s, h) -> m.q(w(s, h)) }), borde, style = Stroke(0.0088f * m.k + 0.9f, cap = StrokeCap.Round))
+        drawPath(curva(pie.map { (s, h) -> m.q(w(s, h)) }), borde, style = Stroke(0.0044f * m.k + 0.9f, cap = StrokeCap.Round))
         tubo(L, arco.map { (s, h) -> m.q(w(s, h)) }, arco.mapIndexed { i, _ -> m.k * (0.003f + 0.0014f * sin(PI_F * i / (arco.size - 1))) }, metal = 1f) { K.BRONCE }
         tubo(L, pie.map { (s, h) -> m.q(w(s, h)) }, pie.map { 0.0022f * m.k }, metal = 1f) { K.BRONCE }
         // El botón de coral, en su copita.
         drawCircle(L.metal(K.ORO_HONDO, V3(0f, 0.5f, -0.8f)), 0.0034f * m.k, m.q(boton) + Offset(0f, 0.6f))
         bola(L, m.q(boton), 0.0042f * m.k, K.CORAL, metal = 0.5f)
+        brillo(L, m.q(w(0.022f, 0.0262f)), 1.7f, 0.55f, 1f)
         nieveEncima(L, m.q(w(0.026f, 0.025f)), 2f, 0.7f)
     }
 
@@ -320,12 +335,15 @@ internal object ChicosGalia {
         val radios = listOf(0.0065f, 0.009f, 0.013f, 0.019f, 0.026f, 0.033f, 0.038f, 0.042f)
         val eje = perfil.map { (s, h) -> w(s, h) }
         sombraDeTrazo(L, m, eje, 0.05f, 0.5f)
-        contacto(L, m.q(w(0.0f, 0f)), 0.09f * m.k, 0.02f * m.k, 0.45f)
+        contacto(L, m.q(w(0.0f, 0f)), 0.1f * m.k, 0.026f * m.k, 0.65f)
         // Más puntos a lo largo, para que la curva sea suave.
         val fino = (0 until eje.size - 1).flatMap { i -> (0 until 3).map { j -> val f = j / 3f; eje[i] * (1f - f) + eje[i + 1] * f } } + eje.last()
         val rf = (0 until radios.size - 1).flatMap { i -> (0 until 3).map { j -> val f = j / 3f; radios[i] * (1f - f) + radios[i + 1] * f } } + radios.last()
         val pts = fino.map { m.q(it) }
         val bronce = 0.87f
+        // Un borde oscuro, que lo despega de la piedra clara.
+        val borde = lerp(L.c(K.CUERNO_OSCURO, V3(0f, -0.3f, -0.8f)), K.NEGRO, 0.45f)
+        for (i in 0 until pts.size - 1) drawLine(borde, pts[i], pts[i + 1], (rf[i] + rf[i + 1]) * m.k + 0.9f, StrokeCap.Round)
         tubo(L, pts, rf.map { it * m.k }, metal = 0.5f, hondo = 0.25f) { f -> if (f > bronce) K.BRONCE else lerp(K.CUERNO_OSCURO, K.CUERNO_CLARO, ((f - 0.05f) / 0.7f).coerceIn(0f, 1f) * 0.88f) }
         // Los anillos de crecer, de lado a lado.
         for (f in listOf(0.38f, 0.5f, 0.6f, 0.69f, 0.77f)) {
@@ -346,7 +364,8 @@ internal object ChicosGalia {
         drawPath(poligono(hueco), lerp(L.c(K.CUERNO_OSCURO, V3(0f, 0f, -1f)), K.NEGRO, 0.5f))
         // El botón de la punta.
         bola(L, m.q(eje.first() + V3(-0.004f, 0.006f, 0f)), 0.009f * m.k, K.BRONCE, metal = 1f)
-        brillo(L, m.q(w(0.02f, 0.05f)), 2.2f, 0.5f, 0.5f)
+        brillo(L, m.q(w(0.02f, 0.05f)), 2.4f, 0.55f, 0.9f)
+        brillo(L, m.q(w(0.12f, 0.078f)), 1.6f, 0.45f, 0.7f)
         nieveEncima(L, m.q(w(-0.02f, 0.06f)), 4f, 1f)
     }
 

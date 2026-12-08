@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjGalia.a
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjGalia.bola
+import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjGalia.brillo
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjGalia.contacto
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjGalia.cruz
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjGalia.nieveEncima
@@ -33,15 +34,18 @@ import kotlin.math.sin
  * (o, el día del muérdago, a la pared de la cabaña), y **la lanza**, siempre contra la pared de la cabaña, a la izquierda
  * de la puerta, con la hoja sobre la paja del alero (en el roble subiría por media copa). **El caldero**, colgado en su
  * trípode, va en [CalderoGalia]. Van a su tamaño de verdad, con la escala del sitio (unos 84 puntos por metro en el roble,
- * 30 en la cabaña); solo la hoja de la lanza va algo más grande (×1,25), para que se lea **[Diseño propio]**.
+ * 30 en la cabaña); solo la hoja de la lanza va más grande (×1,6), para que se lea **[Diseño propio]**.
  *
  * - **El escudo**: el largo y ovalado de La Tène final, de tablas cubiertas de cuero, con la espina de madera de arriba
  *   abajo y el umbo de hierro de aletas, clavado; pintado de colores lisos (ocre con una banda verde), **sin emblema**.
  * - **La espada**: larga, en su vaina de hierro con la boca de campana, la contera de botones y la presilla de atrás, de la
- *   que cuelga la cadena del cinto, que se enrosca en el suelo; la empuñadura de madera oscura y el pomo de bronce.
+ *   que cuelga la cadena del cinto, de bronce, que se enrosca en el suelo; la empuñadura de madera oscura y el pomo de
+ *   bronce. Para que se lea contra la corteza: el contorno oscuro, el filo claro del canto de la luz, el brillo del pomo y
+ *   de la cadena y su sombra en el tronco **[Diseño propio]**.
  * - **El carnyx**: la trompa alta de bronce, con sus anillos, la boquilla doblada abajo y arriba la cabeza de jabalí de
  *   perfil, con las fauces abiertas, el colmillo, la oreja y la cresta; arrimado, no levantado como estandarte.
- * - **La lanza**: el asta de fresno, el regatón y la hoja ancha de hierro, de hoja de laurel, con su nervio.
+ * - **La lanza**: el asta de fresno, oscura y gruesa para que se lea contra la paja; el regatón y la hoja ancha de hierro,
+ *   de hoja de laurel, con su nervio, una mitad a la luz y la otra honda; su sombra, en la pared.
  */
 internal object GrandesGalia {
     private val K = ColorObjGalia
@@ -134,17 +138,23 @@ internal object GrandesGalia {
         val silueta = der + mango.map { (s, w) -> a.q(s, w) } + mango.reversed().map { (s, w) -> a.q(s, -w) } + izq.reversed()
         val cadena = cadenaDelCinto(a)
         return Cosa(poligono(silueta), a.q(0f, 0f)) {
-            arrimada(L, silueta, k)
-            arrimadaTrazo(L, cadena.map { a.m.q(it) }, 0.012f * k, k)
+            arrimada(L, silueta, k, fuerza = 0.8f, largo = 1.35f)
+            // Lo que tapa la vaina al tronco, a la sombra del roble: un halo oscuro corrido hacia el lado sin luz.
+            drawPath(poligono(silueta.map { it + Offset(-L.principal.x * 1.1f, 0.7f) }), Color(0xFF2A2430).a(0.32f), style = Stroke(2f), blendMode = BlendMode.Multiply)
+            arrimadaTrazo(L, cadena.map { a.m.q(it) }, 0.012f * k, k, fuerza = 0.7f)
             contacto(L, a.q(0f, -0.03f, -0.05f), 0.1f * k, 0.03f * k, 0.55f)
             // La vaina, combada, con su nervio y los ribetes de los cantos.
             val lados = listOf(-1f, -0.4f, 0f, 0.4f, 1f)
             drawPath(poligono(vaina), Brush.linearGradient(lados.map { L.metal(lerp(K.HIERRO, K.HIERRO_CLARO, 0.35f), a.normal(it * 0.8f, 0.05f), 0.6f) }, a.q(0.4f, -0.027f), a.q(0.4f, 0.027f)))
             drawLine(L.metal(lerp(K.HIERRO, K.HIERRO_CLARO, 0.6f), a.normal(-0.2f, 0.3f), 0.8f), a.q(0.1f, -0.002f), a.q(0.66f, -0.002f), 0.55f)
             drawLine(L.c(K.NEGRO, a.n).a(0.45f), a.q(0.1f, 0.006f), a.q(0.66f, 0.007f), 0.4f)
+            // El contorno oscuro, que la despega de la corteza, y los cantos: el de la luz, con su filo claro; el otro, hondo.
+            drawPath(poligono(vaina), K.NEGRO.a(0.6f), style = Stroke(0.75f))
             val ribete = L.c(lerp(K.HIERRO, K.NEGRO, 0.4f), a.n)
             drawPath(curva(der), ribete, style = Stroke(0.5f)); drawPath(curva(izq), ribete, style = Stroke(0.5f))
-            for (lado in listOf(-1f, 1f)) drawPath(curva(perfil.drop(2).map { (s, w) -> a.q(s, lado * w * 0.75f) }), L.c(lerp(K.HIERRO_CLARO, K.PIEDRA_CLARA, 0.3f), a.normal(lado * 0.95f, 0.2f)).a(0.75f), style = Stroke(0.45f))
+            val luz = if (punto(L.principal, a.lado) >= 0f) 1f else -1f
+            drawPath(curva(perfil.drop(2).map { (s, w) -> a.q(s, luz * w * 0.72f) }), L.metal(lerp(K.HIERRO_CLARO, Color.White, 0.35f), a.normal(luz * 0.9f, 0.2f), 1.6f).a(0.95f), style = Stroke(0.7f))
+            drawPath(curva(perfil.drop(2).map { (s, w) -> a.q(s, -luz * w * 0.7f) }), L.c(lerp(K.HIERRO, K.NEGRO, 0.35f), a.normal(-luz * 0.95f, 0f)).a(0.7f), style = Stroke(0.55f))
             // La contera, con sus dos botones, y la boca de la vaina.
             drawLine(ribete, a.q(0.12f, -0.025f), a.q(0.12f, 0.025f), 0.6f)
             for (u in listOf(-0.027f, 0.027f)) bola(L, a.q(0.085f, u), 0.008f * k, K.HIERRO, metal = 1f)
@@ -156,7 +166,9 @@ internal object GrandesGalia {
             drawPath(poligono(a.q(0.766f, 0.035f), a.q(0.753f, 0f), a.q(0.766f, -0.035f), a.q(0.78f, -0.03f), a.q(0.78f, 0.03f)), L.metal(K.HIERRO_CLARO, a.normal(0f, 0.5f), 1.2f))
             tubo(L, listOf(a.q(0.78f, 0f), a.q(0.84f, 0f), a.q(0.89f, 0f)), listOf(0.014f * k, 0.011f * k, 0.014f * k), hondo = 0.1f) { K.CUERNO_OSCURO }
             for (s in listOf(0.8f, 0.87f)) drawLine(L.metal(K.BRONCE, a.normal(0f, 0.3f)), a.q(s, -0.013f), a.q(s, 0.013f), 0.6f)
-            bola(L, a.q(0.905f, 0f), 0.019f * k, K.BRONCE, metal = 1f)
+            bola(L, a.q(0.905f, 0f), 0.023f * k, K.BRONCE, metal = 1.3f)
+            drawCircle(K.NEGRO.a(0.5f), 0.023f * k, a.q(0.905f, 0f), style = Stroke(0.45f))
+            brillo(L, a.q(0.905f, 0f) + Offset(L.principal.x * 0.008f * k, -0.008f * k), 0.006f * k, 0.005f * k, 1f)
             cadena(L, cadena, a.m)
             nieveEncima(L, a.q(0.93f, 0f), 0.03f * k, 0.015f * k)
         }
@@ -176,8 +188,8 @@ internal object GrandesGalia {
         val pts = eje.map { m.q(it) }
         if (m.k < 50f) {
             // Lejos (en la cabaña), los eslabones no se distinguen: un hilo de hierro con su brillo a trechos.
-            drawPath(curva(pts), L.c(K.HIERRO, V3(0f, 0.5f, -0.8f)), style = Stroke(0.5f, cap = StrokeCap.Round))
-            for (j in pts.indices step 3) drawCircle(L.metal(K.HIERRO_CLARO, V3(0f, 0.6f, -0.8f), 0.6f), 0.3f, pts[j])
+            drawPath(curva(pts), L.c(K.BRONCE, V3(0f, 0.5f, -0.8f)), style = Stroke(0.5f, cap = StrokeCap.Round))
+            for (j in pts.indices step 3) drawCircle(L.metal(lerp(K.BRONCE, K.ORO, 0.35f), V3(0f, 0.6f, -0.8f), 1f), 0.3f, pts[j])
             return
         }
         val paso = 0.03f * m.k
@@ -191,8 +203,11 @@ internal object GrandesGalia {
                 val c = a + u * t
                 if (n % 2 == 0) {
                     val anillo = (0 until 8).map { j -> val ang = 2f * PI_F * j / 8; c + u * (paso * 0.55f * cos(ang)) + p * (paso * 0.32f * sin(ang)) }
-                    drawPath(poligono(anillo), L.metal(K.HIERRO, V3(p.x, 0.5f, -0.8f), 0.5f), style = Stroke(0.6f))
-                } else drawLine(L.metal(lerp(K.HIERRO, K.HIERRO_CLARO, 0.5f), V3(0f, 0.6f, -0.8f), 0.6f), c - u * (paso * 0.5f), c + u * (paso * 0.5f), 0.6f, StrokeCap.Round)
+                    drawPath(poligono(anillo), L.metal(K.BRONCE, V3(p.x, 0.5f, -0.8f), 1.3f), style = Stroke(0.7f))
+                } else {
+                    drawLine(L.metal(lerp(K.BRONCE, K.ORO, 0.35f), V3(0f, 0.6f, -0.8f), 1.3f), c - u * (paso * 0.5f), c + u * (paso * 0.5f), 0.7f, StrokeCap.Round)
+                    if (n % 4 == 1) brillo(L, c, 0.45f, 0.4f, 0.9f)
+                }
                 n++; t += paso
             }
             resto = t - l; i++
@@ -271,26 +286,29 @@ internal object GrandesGalia {
     private fun lanza(L: LuzObjGalia): Cosa {
         val a = ApoyoGalia(CABANA, V3(0f, 0f, -0.06f), V3(-0.07f, 1f, 0.3f), V3(1f, 0f, -0.1f))
         val k = a.m.k
-        val hoja = listOf(1.9f to 0.012f, 1.96f to 0.042f, 2.04f to 0.057f, 2.14f to 0.055f, 2.26f to 0.037f, 2.36f to 0.017f, 2.44f to 0f)
+        val hoja = listOf(1.86f to 0.014f, 1.93f to 0.062f, 2.03f to 0.08f, 2.16f to 0.076f, 2.31f to 0.052f, 2.43f to 0.024f, 2.54f to 0f)
         val izq = hoja.map { (s, w) -> a.q(s, -w) }; val der = hoja.map { (s, w) -> a.q(s, w) }
         val nervio = hoja.map { (s, _) -> a.q(s, 0f, 0.006f) }
         val silueta = listOf(a.q(0f, -0.016f)) + izq + der.reversed() + a.q(0f, 0.016f)
         return Cosa(poligono(silueta), a.q(0f, 0f)) {
-            arrimadaTrazo(L, listOf(a.q(0f, 0f), a.q(1.9f, 0f)), 0.035f * k, k)
-            arrimada(L, izq + der.reversed(), k)
+            arrimadaTrazo(L, listOf(a.q(0f, 0f), a.q(1.86f, 0f)), 0.06f * k, k, fuerza = 0.8f, largo = 1.6f)
+            arrimada(L, izq + der.reversed(), k, fuerza = 0.7f, largo = 1.6f)
             contacto(L, a.q(0f, 0f), 0.05f * k, 0.02f * k, 0.5f)
             // El asta de fresno, con su lado de luz.
             val luz = if (punto(L.principal, a.lado) >= 0f) 1f else -1f
-            drawLine(L.c(lerp(K.FRESNO, C.MADERA, 0.78f), a.normal(0f, 0f)), a.q(0.06f, 0f), a.q(1.86f, 0f), maxOf(0.034f * k, 1.3f), StrokeCap.Round)
-            drawLine(L.c(lerp(K.FRESNO, C.MADERA, 0.3f), a.normal(0.7f * luz, 0.2f)).a(0.8f), a.q(0.08f, 0.008f * luz), a.q(1.84f, 0.008f * luz), 0.45f, StrokeCap.Round)
+            drawLine(K.NEGRO.a(0.55f), a.q(0.06f, 0f), a.q(1.82f, 0f), maxOf(0.07f * k, 2.4f), StrokeCap.Round)
+            drawLine(L.c(lerp(lerp(K.FRESNO, C.MADERA, 0.85f), K.NEGRO, 0.3f), a.normal(0f, 0f)), a.q(0.06f, 0f), a.q(1.82f, 0f), maxOf(0.055f * k, 1.8f), StrokeCap.Round)
+            drawLine(L.c(lerp(K.FRESNO, C.MADERA, 0.35f), a.normal(0.7f * luz, 0.2f)).a(0.85f), a.q(0.08f, 0.012f * luz), a.q(1.8f, 0.012f * luz), 0.5f, StrokeCap.Round)
             // El regatón y el cubo de hierro.
             drawLine(L.metal(K.HIERRO, a.normal(0f, 0f)), a.q(0f, 0f), a.q(0.08f, 0f), maxOf(0.028f * k, 1f), StrokeCap.Round)
-            drawLine(L.metal(K.HIERRO, a.normal(0.3f * luz, 0.1f)), a.q(1.8f, 0f), a.q(1.93f, 0f), maxOf(0.042f * k, 1.4f), StrokeCap.Butt)
-            // La hoja ancha: sus dos mitades, una a la luz y otra no, y el nervio.
-            drawPath(poligono(izq + nervio.reversed()), L.metal(lerp(K.HIERRO, K.HIERRO_CLARO, 0.5f), a.normal(-0.55f, 0.1f), 0.8f))
-            drawPath(poligono(der + nervio.reversed()), L.metal(lerp(K.HIERRO, K.HIERRO_CLARO, 0.5f), a.normal(0.55f, 0.1f), 0.8f))
-            drawPath(curva(nervio), L.metal(lerp(K.HIERRO_CLARO, Color.White, 0.2f), a.normal(0.2f * luz, 0.3f), 1.5f), style = Stroke(0.4f))
-            drawPath(poligono(silueta.subList(1, silueta.size - 1)), L.c(K.NEGRO, a.n).a(0.35f), style = Stroke(0.35f))
+            drawLine(L.metal(K.HIERRO, a.normal(0.3f * luz, 0.1f)), a.q(1.76f, 0f), a.q(1.89f, 0f), maxOf(0.06f * k, 2f), StrokeCap.Butt)
+            // La hoja ancha, con su contorno oscuro: la mitad del lado de la luz, clara; la otra, honda; y el nervio, con su filo.
+            drawPath(poligono(izq + der.reversed()), K.NEGRO.a(0.6f), style = Stroke(0.8f))
+            val (clara, honda) = if (luz > 0f) der to izq else izq to der
+            drawPath(poligono(clara + nervio.reversed()), L.metal(lerp(K.HIERRO_CLARO, Color.White, 0.15f), a.normal(0.6f * luz, 0.15f), 1.4f))
+            drawPath(poligono(honda + nervio.reversed()), L.metal(lerp(K.HIERRO, K.NEGRO, 0.2f), a.normal(-0.6f * luz, 0.05f), 0.5f))
+            drawPath(curva(nervio), L.c(K.NEGRO, a.n).a(0.5f), style = Stroke(0.7f))
+            drawPath(curva(nervio.map { it + Offset(0.35f * luz, 0f) }), L.metal(lerp(K.HIERRO_CLARO, Color.White, 0.4f), a.normal(0.3f * luz, 0.3f), 1.6f), style = Stroke(0.4f))
             nieveEncima(L, a.q(0.05f, 0f), 0.08f * k, 0.03f * k)
         }
     }
@@ -298,29 +316,29 @@ internal object GrandesGalia {
     // ---------------------------------------------------------------- Las sombras de lo arrimado
 
     /** La sombra de lo que se arrima al tronco o a la pared: su silueta, corrida al lado contrario de la luz y multiplicada. */
-    private fun DrawScope.arrimada(L: LuzObjGalia, contorno: List<Offset>, k: Float) {
-        val e = (k / 84f).coerceAtLeast(0.45f)
+    private fun DrawScope.arrimada(L: LuzObjGalia, contorno: List<Offset>, k: Float, fuerza: Float = 0.55f, largo: Float = 1f) {
+        val e = (k / 84f).coerceAtLeast(0.45f) * largo
         if (L.sol > 0.03f) {
             val d = L.v.sol.dir
             val corre = Offset(-d.x * 7f * e, (2.6f - 1.4f * d.y) * e)
-            drawPath(poligono(contorno.map { it + corre }), L.v.r.color.a(0.55f * (L.sol / 0.72f).coerceAtMost(1f)), blendMode = BlendMode.Multiply)
+            drawPath(poligono(contorno.map { it + corre }), L.v.r.color.a(fuerza * (L.sol / 0.72f).coerceAtMost(1f)), blendMode = BlendMode.Multiply)
         }
         if (L.lumbre > 0.05f) {
             val corre = Offset(-L.hl.x * 6f * e, 2f * e)
-            drawPath(poligono(contorno.map { it + corre }), Color(0xFF2A2430).a(0.5f * L.lumbre), blendMode = BlendMode.Multiply)
+            drawPath(poligono(contorno.map { it + corre }), Color(0xFF2A2430).a(fuerza / 0.55f * 0.5f * L.lumbre), blendMode = BlendMode.Multiply)
         }
     }
 
     /** La sombra de un palo arrimado ([eje], en el lienzo) de grueso [ancho]. */
-    private fun DrawScope.arrimadaTrazo(L: LuzObjGalia, eje: List<Offset>, ancho: Float, k: Float) {
-        val e = (k / 84f).coerceAtLeast(0.45f)
+    private fun DrawScope.arrimadaTrazo(L: LuzObjGalia, eje: List<Offset>, ancho: Float, k: Float, fuerza: Float = 0.55f, largo: Float = 1f) {
+        val e = (k / 84f).coerceAtLeast(0.45f) * largo
         fun trazo(corre: Offset, color: Color) {
             val p = Path().apply { moveTo(eje[0].x + corre.x, eje[0].y + corre.y); for (q in eje.drop(1)) lineTo(q.x + corre.x, q.y + corre.y) }
             drawPath(p, color, style = Stroke(ancho.coerceAtLeast(0.8f), cap = StrokeCap.Round), blendMode = BlendMode.Multiply)
         }
         if (eje.size < 2) return
-        if (L.sol > 0.03f) { val d = L.v.sol.dir; trazo(Offset(-d.x * 7f * e, (2.6f - 1.4f * d.y) * e), L.v.r.color.a(0.55f * (L.sol / 0.72f).coerceAtMost(1f))) }
-        if (L.lumbre > 0.05f) trazo(Offset(-L.hl.x * 6f * e, 2f * e), Color(0xFF2A2430).a(0.5f * L.lumbre))
+        if (L.sol > 0.03f) { val d = L.v.sol.dir; trazo(Offset(-d.x * 7f * e, (2.6f - 1.4f * d.y) * e), L.v.r.color.a(fuerza * (L.sol / 0.72f).coerceAtMost(1f))) }
+        if (L.lumbre > 0.05f) trazo(Offset(-L.hl.x * 6f * e, 2f * e), Color(0xFF2A2430).a(fuerza / 0.55f * 0.5f * L.lumbre))
     }
 }
 
