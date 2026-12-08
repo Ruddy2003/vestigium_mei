@@ -365,8 +365,10 @@ internal object EscenaGalia : EscenaVida {
         with(BestiasGalia) { vacas(v); montura(v) }
         with(CabanaGalia) { cabana(v) }
         with(ClaroGalia) { lumbre(v) }
+        with(ObjetosGalia) { delClaro(v) }
         with(CosasGalia) { manto(v) }
         with(RobleGalia) { roble(v) }
+        with(ObjetosGalia) { alRoble(v) }
         with(ClaroGalia) { mojado(v) }
         grano(Azar(Semilla.de("galia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
@@ -412,7 +414,8 @@ internal object EscenaGalia : EscenaVida {
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
         add(Ancla(TipoAncla.MIRADOR, MIRADOR.x, MIRADOR.y))
-        add(Ancla(TipoAncla.OBJETO, if (provisional(m)) APOYO_GRANDE.x else SOPORTE_CHICO.x, if (provisional(m)) APOYO_GRANDE.y else SOPORTE_CHICO.y))
+        val objeto = if (provisional(m)) APOYO_GRANDE else ObjetosGalia.donde(m)
+        add(Ancla(TipoAncla.OBJETO, objeto.x, objeto.y))
         add(Ancla(TipoAncla.ABRIGO, ABRIGO.x, ABRIGO.y))
         if (Senal.MANTO_Y_HOZ in senales(m)) add(Ancla(TipoAncla.ADORNO, MANTO.x, MANTO.y))
     }
