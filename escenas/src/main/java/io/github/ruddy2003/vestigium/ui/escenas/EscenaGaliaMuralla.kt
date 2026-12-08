@@ -17,8 +17,8 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
  * resplandor de los huecos del humo.
  *
  * Con el arco `muralla` **[Diseño propio: el cuento no dice cómo]**: a 0.6 el tramo a la derecha de la puerta es más
- * bajo, un terraplén con estacas; al subir, la muralla nueva crece desde la puerta hacia el hombro, de madera clara, con
- * montones de troncos al pie; a 1.0, entera. Los días del cuento que pasan en lo alto: `rey` (estandartes de paños a
+ * bajo, un terraplén oscuro con estacas; al subir, la muralla nueva crece desde la puerta hacia el hombro, de madera
+ * nueva clara con sus tablas, con el andamio en la punta y montones de troncos claros al pie; a 1.0, entera. Los días del cuento que pasan en lo alto: `rey` (estandartes de paños a
  * cuadros en la muralla y hogueras), `samonios` y `victoria` (hogueras grandes), `luto` (sin hoguera de guardia).
  */
 internal object MurallaGalia {
@@ -30,31 +30,51 @@ internal object MurallaGalia {
     private const val TRAMO_DESDE = PUERTA_X + 10f
     private const val TRAMO_HASTA = 194f
 
+    /** La madera nueva, recién labrada: clara, para que la obra se distinga de la piedra vieja. */
+    private val MADERA_NUEVA = Color(0xFFD8B47A)
+
     private fun borde(x: Float) = MesetaGalia.borde(x)
 
     fun DrawScope.muralla(v: VistaGalia) {
         val obra = EscenaGalia.obraDeLaMuralla(v.m)
         val hecha = TRAMO_DESDE + (TRAMO_HASTA - TRAMO_DESDE) * obra           // hasta dónde llega la muralla entera
         val cara = v.cara(C.PIEDRA, MesetaGalia.N_MURO, LEJOS)
-        val nueva = v.cara(lerp(C.PIEDRA, C.PAJA, 0.35f), MesetaGalia.N_MURO, LEJOS)
+        val nueva = v.cara(MADERA_NUEVA, MesetaGalia.N_MURO, LEJOS)
+        val tabla = v.cara(lerp(MADERA_NUEVA, C.MADERA, 0.5f), MesetaGalia.N_MURO, LEJOS)
         val arriba = v.cara(C.PIEDRA, MesetaGalia.N_ARRIBA, LEJOS)
         val testa = v.cara(lerp(C.MADERA, C.ROCA, 0.3f), V3(0f, -0.2f, -1f), LEJOS)
         fun alto(x: Float) = if (x <= hecha || obra >= 0.999f) MURO else MURO * 0.45f
         val xs = (0..48).map { -6f + 200f * it / 48f }
         // La banda de la muralla (o del terraplén, donde aún no está).
         drawPath(poligono(xs.map { Offset(it, borde(it) - alto(it)) } + xs.reversed().map { Offset(it, borde(it) + 0.6f) }), cara)
-        if (obra in 0.001f..0.999f) {
-            val nuevos = xs.filter { it in TRAMO_DESDE..hecha }
-            if (nuevos.size >= 2) drawPath(poligono(nuevos.map { Offset(it, borde(it) - MURO) } + nuevos.reversed().map { Offset(it, borde(it) + 0.6f) }), nueva)
+        if (obra in 0.001f..0.999f && hecha - TRAMO_DESDE > 0.5f) {
+            // Lo levantado: madera nueva clara, con sus tablas y el filo de arriba.
+            val nuevos = (0..12).map { TRAMO_DESDE + (hecha - TRAMO_DESDE) * it / 12f }
+            drawPath(poligono(nuevos.map { Offset(it, borde(it) - MURO) } + nuevos.reversed().map { Offset(it, borde(it) + 0.6f) }), nueva)
+            for (f in listOf(0.36f, 0.68f)) drawLine(tabla, Offset(TRAMO_DESDE, borde(TRAMO_DESDE) - MURO * f), Offset(hecha, borde(hecha) - MURO * f), 0.4f)
+            drawLine(v.cara(lerp(MADERA_NUEVA, Color.White, 0.25f), MesetaGalia.N_ARRIBA, LEJOS), Offset(TRAMO_DESDE, borde(TRAMO_DESDE) - MURO + 0.3f), Offset(hecha, borde(hecha) - MURO + 0.3f), 0.6f)
         }
         if (obra < 0.999f) {
-            // El terraplén con su empalizada de estacas, y los troncos amontonados al pie de lo que se levanta.
-            val tierra = v.cara(lerp(C.BARRO, C.PASTO, 0.2f), MesetaGalia.N_MURO, LEJOS)
+            // El terraplén oscuro con su empalizada de estacas.
+            val tierra = v.cara(lerp(C.BARRO, C.TIERRA_OSC, 0.35f), MesetaGalia.N_MURO, LEJOS)
             val bajos = xs.filter { it > hecha }
             if (bajos.size >= 2) drawPath(poligono(bajos.map { Offset(it, borde(it) - MURO * 0.45f) } + bajos.reversed().map { Offset(it, borde(it) + 0.6f) }), tierra)
             var x = maxOf(hecha, TRAMO_DESDE) + 1.2f
-            while (x < TRAMO_HASTA) { drawLine(testa, Offset(x, borde(x) - MURO * 0.45f), Offset(x, borde(x) - MURO * 0.95f), 0.6f); x += 2.1f }
-            if (obra > 0.001f) for (k in 0..2) drawLine(v.cara(lerp(C.MADERA, C.PAJA, 0.5f), V3(0f, 0.5f, -0.9f), LEJOS), Offset(hecha + 2f, borde(hecha) + 1.6f - k * 0.9f), Offset(hecha + 9f, borde(hecha + 9f) + 1.8f - k * 0.9f), 0.8f, StrokeCap.Round)
+            while (x < TRAMO_HASTA) { drawLine(testa, Offset(x, borde(x) - MURO * 0.45f), Offset(x, borde(x) - MURO * 0.95f), 0.7f); x += 2.1f }
+            if (obra > 0.001f) {
+                // En la punta de la obra, el andamio (dos postes y una riostra) y, al pie, los troncos claros amontonados.
+                val palo = v.cara(lerp(MADERA_NUEVA, C.MADERA, 0.35f), V3(0f, 0f, -1f), LEJOS)
+                for (dx in listOf(0.6f, 3.4f)) drawLine(palo, Offset(hecha + dx, borde(hecha + dx) + 0.6f), Offset(hecha + dx, borde(hecha + dx) - MURO - 3.2f), 0.5f)
+                drawLine(palo, Offset(hecha + 0.6f, borde(hecha) - MURO - 2.4f), Offset(hecha + 3.4f, borde(hecha + 3.4f) - MURO * 0.4f), 0.4f)
+                val tronco = v.cara(lerp(MADERA_NUEVA, C.MADERA, 0.15f), V3(0f, 0.5f, -0.9f), LEJOS)
+                val corte = v.cara(lerp(MADERA_NUEVA, Color.White, 0.2f), V3(-0.8f, 0.2f, -0.6f), LEJOS)
+                for ((k, largo) in listOf(0 to 11f, 1 to 10f, 2 to 8f)) {
+                    val a = Offset(hecha + 4f + k * 0.8f, borde(hecha + 4f) + 2.2f - k * 1.1f)
+                    val b = Offset(a.x + largo, borde(a.x + largo) + 2.4f - k * 1.1f)
+                    drawLine(tronco, a, b, 1.1f, StrokeCap.Round)
+                    drawCircle(corte, 0.5f, a)
+                }
+            }
         }
         // La vuelta de la muralla por el hombro, de cara a la derecha.
         if (obra >= 0.999f) drawPath(poligono(Offset(192f, 77.5f - MURO), Offset(200f, 82f - MURO + 0.5f), Offset(200f, 82.6f), Offset(192f, 78.1f)), v.cara(C.PIEDRA, V3(0.8f, 0f, -0.6f), LEJOS))

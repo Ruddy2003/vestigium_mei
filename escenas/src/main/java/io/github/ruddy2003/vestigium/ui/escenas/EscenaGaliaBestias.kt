@@ -166,11 +166,17 @@ internal object BestiasGalia {
         drawPath(poligono(listOf(m.q(0.4f, 1.28f), m.q(0.62f, 1.2f), m.q(0.84f, 0.92f), m.q(0.94f, 0.68f), m.q(0.86f, 0.64f), m.q(0.74f, 0.86f), m.q(0.56f, 1.08f), m.q(0.42f, 1.16f))), lerp(t.luz, t.costado, 0.25f))
         drawPath(poligono(listOf(m.q(0.3f, 1.38f), m.q(0.36f, 1.43f), m.q(0.58f, 1.33f), m.q(0.83f, 1.04f), m.q(1.0f, 0.7f), m.q(0.95f, 0.68f), m.q(0.78f, 1.0f), m.q(0.54f, 1.26f))), tc.costado)
         // La cabeza, larga, con la quijada redonda, el hocico en la hierba, la oreja y el ojo.
-        val cabeza = poligono(listOf(m.q(0.96f, 0.6f), m.q(1.06f, 0.56f), m.q(1.2f, 0.18f), m.q(1.2f, 0.06f), m.q(1.1f, 0.04f), m.q(1.02f, 0.2f), m.q(0.9f, 0.4f)))
-        drawPath(cabeza, Brush.linearGradient(listOf(t.costado, lerp(t.costado, crin, 0.5f)), m.q(0.98f, 0.56f), m.q(1.16f, 0.06f)))
-        bulto(m, ovalo(m, 0.97f, 0.44f, 0.08f, 0.1f), 0.97f, 0.44f, 0.08f, 0.1f, t)
-        drawPath(poligono(m.q(0.98f, 0.6f), m.q(1.02f, 0.72f), m.q(1.04f, 0.59f)), tc.costado)                // la oreja
-        drawCircle(lerp(t.vientre, OSCURO, 0.5f), 0.025f * m.k, m.q(1.06f, 0.46f))                              // el ojo
+        // La cabeza: la frente recta que baja al hocico, la quijada ancha y redonda detrás, el morro más angosto y oscuro.
+        val cabeza = poligono(listOf(m.q(0.97f, 0.66f), m.q(1.08f, 0.52f), m.q(1.17f, 0.22f), m.q(1.21f, 0.09f), m.q(1.17f, 0.02f), m.q(1.1f, 0.03f),
+            m.q(1.04f, 0.14f), m.q(0.99f, 0.26f), m.q(0.9f, 0.34f), m.q(0.87f, 0.46f)))
+        drawPath(cabeza, Brush.linearGradient(listOf(lerp(t.luz, t.costado, 0.4f), t.costado, lerp(t.costado, crin, 0.55f)), m.q(1.0f, 0.62f), m.q(1.16f, 0.04f)))
+        bulto(m, ovalo(m, 0.95f, 0.38f, 0.1f, 0.12f), 0.95f, 0.38f, 0.1f, 0.12f, t)                               // la quijada
+        drawPath(ovalo(m, 1.16f, 0.07f, 0.055f, 0.05f), lerp(t.costado, crin, 0.6f))                             // el morro
+        drawCircle(lerp(crin, OSCURO, 0.4f), 0.018f * m.k, m.q(1.17f, 0.1f))                                     // el ollar
+        drawPath(poligono(m.q(0.95f, 0.64f), m.q(0.9f, 0.77f), m.q(1.0f, 0.65f)), tc.costado)                    // las orejas
+        drawPath(poligono(m.q(0.99f, 0.66f), m.q(0.98f, 0.79f), m.q(1.04f, 0.65f)), lerp(tc.costado, t.costado, 0.4f))
+        drawPath(poligono(m.q(0.98f, 0.66f), m.q(1.1f, 0.58f), m.q(1.0f, 0.6f)), tc.costado)                     // el copete
+        drawCircle(lerp(t.vientre, OSCURO, 0.5f), 0.028f * m.k, m.q(1.04f, 0.48f))                              // el ojo
         // Las patas de este lado: la de atrás descansa, en la punta del casco.
         val pierna = lerp(t.costado, oscuras.costado, 0.4f)
         pata(m, atras(-0.6f, true), pierna)

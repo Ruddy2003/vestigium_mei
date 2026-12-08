@@ -68,7 +68,7 @@ internal object RobledalGalia {
     private fun DrawScope.prado(v: VistaGalia) {
         val pasto = LejosGalia.pastoDe(v)
         val forma = curva(PRADO + PRADO.first())
-        drawPath(forma, Brush.verticalGradient(listOf(v.cara(pasto, V3(0f, 0.7f, -0.7f), 0.2f), v.cara(lerp(pasto, C.MUERDAGO, 0.12f), V3(0f, 0.85f, -0.5f), 0.12f)), 150f, 202f))
+        drawPath(forma, Brush.verticalGradient(listOf(v.cara(pasto, V3(0f, 0.7f, -0.7f), 0.12f), v.cara(lerp(pasto, C.MUERDAGO, 0.16f), V3(0f, 0.85f, -0.5f), 0.05f)), 150f, 202f))
         if (v.nieve > 0.02f) drawPath(forma, v.cara(C.NIEVE, V3(0f, 0.85f, -0.5f), 0.12f).copy(alpha = 0.85f * v.nieve))
     }
 
@@ -113,8 +113,17 @@ internal object RobledalGalia {
         clipPath(toda) {
             for ((x, y, r) in m.copas) {
                 val c = Offset(x, y)
-                drawPath(silueta(c + Offset(lx * r * corre, -r * (0.18f + 0.3f * corre)), r * 0.92f, r * 0.66f, az, 4, 0.6f, 24), medio)
-                drawPath(silueta(c + Offset(lx * r * (corre + 0.25f), -r * 0.5f), r * 0.42f, r * 0.28f, az, 3, 0.5f, 18), lerp(medio, luz, 0.55f))
+                // El lado de la luz, fundido en dos tonos: el medio tono en tres lóbulos que se encogen hacia el sol (el
+                // borde queda blando, más ancho del lado de la sombra) y, encima, el toque claro en dos pasos.
+                val centro = c + Offset(lx * r * corre, -r * (0.18f + 0.3f * corre))
+                val hacia = Offset(lx * r * 0.08f, -r * 0.06f)
+                drawPath(silueta(centro, r * 0.96f, r * 0.7f, az, 4, 0.6f, 24), medio.copy(alpha = 0.38f))
+                drawPath(silueta(centro + hacia, r * 0.78f, r * 0.56f, az, 4, 0.5f, 22), medio.copy(alpha = 0.5f))
+                drawPath(silueta(centro + hacia * 2f, r * 0.6f, r * 0.43f, az, 4, 0.45f, 20), medio.copy(alpha = 0.55f))
+                val toque = c + Offset(lx * r * (corre + 0.25f), -r * 0.5f)
+                val claro = lerp(medio, luz, 0.6f)
+                drawPath(silueta(toque, r * 0.46f, r * 0.31f, az, 3, 0.45f, 18), claro.copy(alpha = 0.45f))
+                drawPath(silueta(toque + hacia, r * 0.3f, r * 0.2f, az, 3, 0.4f, 16), claro.copy(alpha = 0.6f))
             }
         }
         if (v.nieve > 0.02f) clipPath(toda) {

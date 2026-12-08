@@ -154,6 +154,15 @@ internal class VistaGalia(val m: Momento, val ligera: Boolean = false) {
         val alto = Math.toDegrees(asin(sol.dir.y.coerceIn(-1f, 1f).toDouble())).toFloat()
         (((34f - alto) / 18f).coerceIn(0f, 1f) * sol.fuerza * (if (sol.dir.x < 0f) 1f else 0.5f)).coerceIn(0f, 1f)
     }
+    /** La altura del sol en este cuadro, en grados (de noche, 0). */
+    val alturaDelSol: Float = if (sol.luna) 0f else Math.toDegrees(asin(sol.dir.y.coerceIn(-1f, 1f).toDouble())).toFloat()
+    /**
+     * Cuánto es de ocaso **[Diseño propio]**: 0 con el sol a 13° o más; 1 con el sol a 3° (el cielo ya de ocaso). Solo
+     * entonces la meseta a contraluz se va al violeta con el canto encendido; antes, su cara en sombra es verde fría.
+     */
+    val ocaso: Float = if (sol.luna) 0f else ((13f - alturaDelSol) / 10f).coerceIn(0f, 1f) * (0.3f + 0.7f * sol.fuerza)
+    /** Cuánto queda la meseta a contraluz, sin luz directa en su cara: con el sol por delante y por debajo de unos 40°. */
+    val contraluz: Float = if (sol.luna) 0f else sol.delante * ((40f - alturaDelSol) / 16f).coerceIn(0f, 1f) * (0.4f + 0.6f * sol.fuerza)
     /** Cuánto se tiende por la tarde la sombra de la meseta sobre el prado y la llanura (0, nada; 1, larga). */
     val tarde: Float = if (sol.luna) 0f else (-sol.dir.x / 0.6f).coerceIn(0f, 1f) * (1f - sol.dir.y / 0.55f).coerceIn(0f, 1f)
     val clima: Clima = m.ficha.clima

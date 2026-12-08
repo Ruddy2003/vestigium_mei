@@ -65,7 +65,8 @@ internal object LejosGalia {
             val izq = v.sol.dir.x < 0f
             val centro = Offset(if (izq) -40f else ANCHO + 40f, H - 20f)
             val oro = if (izq) Color(0xFFFFB85A) else Color(0xFFFFB0A0)
-            drawRect(Brush.radialGradient(0f to lerp(oro, v.l.solColor, 0.3f).copy(alpha = 0.85f * v.dorada), 0.55f to oro.copy(alpha = 0.35f * v.dorada), 1f to Color.Transparent, center = centro, radius = 340f), Offset.Zero, Size(ANCHO, H + 4f))
+            val k = v.dorada * (0.35f + 0.65f * v.ocaso)                          // con el sol aún alto, apenas; de oro con el ocaso
+            drawRect(Brush.radialGradient(0f to lerp(oro, v.l.solColor, 0.3f).copy(alpha = 0.85f * k), 0.55f to oro.copy(alpha = 0.35f * k), 1f to Color.Transparent, center = centro, radius = 340f), Offset.Zero, Size(ANCHO, H + 4f))
         }
         astros(l, H, semilla)
         val az = Azar(Semilla.de(semilla, "cumulos"))

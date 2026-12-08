@@ -37,7 +37,7 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 internal object MesetaGalia {
     private val C = ColorGalia
     /** Lo lejos que está la meseta (unos 2 km): la calima la aclara un poco. */
-    const val LEJOS = 0.22f
+    const val LEJOS = 0.12f
     const val MURO = 5f                                                         // lo alto de la muralla, en puntos
 
     /** El borde de arriba de la meseta (el pie de la muralla), de izquierda a derecha, hasta el hombro. */
@@ -103,11 +103,15 @@ internal object MesetaGalia {
             bancales(v, pasto)
             if (v.nieve > 0.02f) drawRect(v.cara(C.NIEVE, N_CARA, LEJOS).copy(alpha = 0.82f * v.nieve), Offset(-6f, 80f), Size(270f, 130f))
             taludes(v, pasto)
+            relieve(v, pasto)
             camino(v)
             roca(v)
-            // A contraluz (el sol delante y bajo), la cara se va al violeta del aire.
-            val contraluz = if (v.sol.luna) 0f else (0.9f * v.sol.delante * (0.45f + v.sol.bajo) * (0.4f + 0.6f * v.sol.fuerza)).coerceIn(0f, 0.66f)
-            if (contraluz > 0.02f) drawRect(Brush.verticalGradient(0f to Color(0xFF6E5A9A).copy(alpha = contraluz), 1f to Color(0xFF5A5288).copy(alpha = contraluz * 0.85f), startY = 60f, endY = 210f), Offset(-6f, 60f), Size(270f, 150f))
+            // A contraluz (el sol por delante), la cara queda en sombra suave: un verde más frío y oscuro; y solo con el cielo
+            // de ocaso (el sol a pocos grados) se va al violeta del aire. El paso es continuo con la altura del sol.
+            val suave = (0.34f * v.contraluz * (1f - v.ocaso)).coerceIn(0f, 0.34f)
+            if (suave > 0.01f) drawRect(Brush.verticalGradient(0f to Color(0xFF2A3E46).copy(alpha = suave), 1f to Color(0xFF223640).copy(alpha = suave * 0.85f), startY = 60f, endY = 210f), Offset(-6f, 60f), Size(270f, 150f))
+            val violeta = (0.55f * v.contraluz * v.ocaso).coerceIn(0f, 0.55f)
+            if (violeta > 0.01f) drawRect(Brush.verticalGradient(0f to Color(0xFF6E5A9A).copy(alpha = violeta), 1f to Color(0xFF5A5288).copy(alpha = violeta * 0.85f), startY = 60f, endY = 210f), Offset(-6f, 60f), Size(270f, 150f))
         }
         sombras(v)
         casas(v)
@@ -146,6 +150,57 @@ internal object MesetaGalia {
             drawPath(poligono(xs.map { Offset(it, enLinea(canto, it)) } + xs.reversed().map { Offset(it, enLinea(canto, it) + TALUD) }), talud)
             drawPath(curva(canto), lerp(seto, talud, 0.3f), style = Stroke(1f))
             repeat(9) { val x = az.entre(-4f, canto.last().x - 4f); drawCircle(seto, az.entre(1f, 1.8f), Offset(x, enLinea(canto, x) - 0.6f)) }
+        }
+    }
+
+    /**
+     * El relieve de la cara, sin llenarla de cosas: las lomas y vaguadas blandas de la cuesta con su sombra al pie del
+     * pedregal, tres cárcavas que bajan del pedregal (estrechas arriba, el fondo en sombra que se apaga al bajar y un filo
+     * de luz del lado del sol), dos resaltes de roca con su cara de arriba clara y su lado en sombra, y tres matas oscuras
+     * de seto en los cantos de los bancales.
+     */
+    private fun DrawScope.relieve(v: VistaGalia, pasto: Color) {
+        val izq = v.sol.dir.x < 0f
+        val cauce = lerp(v.caraEnSombra(lerp(pasto, C.ROBLE, 0.45f), V3(0f, 0.1f, -1f), LEJOS), C.SOMBRA, 0.15f)
+        val filo = v.cara(lerp(pasto, C.PAJA, 0.35f), V3(if (izq) -0.8f else 0.8f, 0.5f, -0.4f), LEJOS)
+        // Las lomas y las vaguadas de la cuesta: un modelado ancho y blando, más hondo donde bajan las cárcavas.
+        val xs = (0..24).map { -6f + 212f * it / 24f }
+        val cuesta = poligono(xs.map { Offset(it, borde(it) + hondo(it)) } + xs.reversed().map { Offset(it, enLinea(CANTOS[0], it)) })
+        val paradas = listOf(-6f to 0f, 14f to 0.6f, 34f to -1f, 58f to 0.7f, 92f to -1f, 124f to 0.6f, 160f to -1f, 184f to 0.5f, 206f to 0f)
+        drawPath(cuesta, Brush.horizontalGradient(*paradas.map { (x, k) -> ((x + 6f) / 212f) to (if (k < 0f) cauce.copy(alpha = -0.46f * k) else filo.copy(alpha = 0.36f * k)) }.toTypedArray(), startX = -6f, endX = 206f))
+        // Al pie del pedregal, la cuesta se hunde en un poco de sombra (el pedregal la tapa por arriba).
+        clipPath(cuesta) {
+            drawPath(poligono(xs.map { Offset(it, borde(it) + hondo(it)) } + xs.reversed().map { Offset(it, borde(it) + hondo(it) + 14f) }),
+                Brush.verticalGradient(0f to cauce.copy(alpha = 0.5f), 0.5f to cauce.copy(alpha = 0.3f), 1f to cauce.copy(alpha = 0f), startY = 80f, endY = 98f))
+        }
+        // Las cárcavas: estrechas arriba, donde nacen bajo el pedregal, y abiertas abajo; el fondo en sombra, que se apaga al
+        // bajar; el filo de luz del lado del sol y el hilo más hondo del fondo.
+        val lado = if (izq) -1f else 1f
+        for ((x, ancho, corre) in listOf(Triple(34f, 6.5f, 3f), Triple(92f, 5.5f, -2.5f), Triple(160f, 6f, 4f))) {
+            val arriba = borde(x) + hondo(x) + 3.5f
+            val abajo = enLinea(CANTOS[0], x + corre) - 0.8f
+            val medio = arriba + (abajo - arriba) * 0.45f
+            val surco = curva(listOf(Offset(x - 0.7f, arriba), Offset(x - ancho * 0.3f + corre * 0.4f, medio), Offset(x - ancho * 0.5f + corre, abajo),
+                Offset(x + ancho * 0.5f + corre, abajo), Offset(x + ancho * 0.3f + corre * 0.45f, medio), Offset(x + 0.7f, arriba)))
+            drawPath(surco, Brush.verticalGradient(0f to cauce.copy(alpha = 0.95f), 0.6f to cauce.copy(alpha = 0.6f), 1f to cauce.copy(alpha = 0.15f), startY = arriba, endY = abajo))
+            drawPath(curva(listOf(Offset(x + lado * 0.7f, arriba), Offset(x + lado * ancho * 0.3f + corre * 0.42f, medio), Offset(x + lado * ancho * 0.5f + corre, abajo))), filo.copy(alpha = 0.7f), style = Stroke(0.5f))
+            drawPath(curva(listOf(Offset(x, arriba + 0.5f), Offset(x + corre * 0.45f, medio), Offset(x + corre, abajo - 1.5f))), lerp(cauce, Color(0xFF1E2A1A), 0.3f).copy(alpha = 0.55f), style = Stroke(0.5f))
+        }
+        val roca = lerp(lerp(C.ROCA, C.PIEDRA, 0.25f), C.BARRO, 0.1f)
+        for ((x, y, w) in listOf(Triple(64f, 100f, 10f), Triple(130f, 104f, 8f))) {
+            val base = listOf(Offset(x - w / 2f, y + w * 0.22f), Offset(x - w * 0.32f, y - w * 0.18f), Offset(x - w * 0.05f, y - w * 0.34f), Offset(x + w * 0.3f, y - w * 0.26f), Offset(x + w / 2f, y + w * 0.22f))
+            drawPath(poligono(listOf(Offset(x - w * 0.55f, y + w * 0.24f), Offset(x + w * 0.62f, y + w * 0.24f), Offset(x + w * 0.4f, y + w * 0.4f), Offset(x - w * 0.4f, y + w * 0.38f))), cauce.copy(alpha = 0.7f))
+            drawPath(poligono(base), v.cara(roca, V3(0f, 0.25f, -0.97f), LEJOS))
+            drawPath(poligono(Offset(x - w * 0.32f, y - w * 0.18f), Offset(x - w * 0.05f, y - w * 0.34f), Offset(x + w * 0.3f, y - w * 0.26f), Offset(x + w * 0.05f, y - w * 0.06f)), v.cara(roca, V3(0f, 1f, -0.2f), LEJOS))
+            val sombra = if (izq) poligono(Offset(x + w * 0.05f, y - w * 0.06f), Offset(x + w * 0.3f, y - w * 0.26f), Offset(x + w / 2f, y + w * 0.22f), Offset(x + w * 0.1f, y + w * 0.22f))
+                else poligono(Offset(x - w * 0.32f, y - w * 0.18f), Offset(x + w * 0.05f, y - w * 0.06f), Offset(x - w * 0.1f, y + w * 0.22f), Offset(x - w / 2f, y + w * 0.22f))
+            drawPath(sombra, v.caraEnSombra(roca, V3(if (izq) 0.8f else -0.8f, 0f, -0.6f), LEJOS))
+        }
+        val seto = v.cara(lerp(C.ROBLE, Color(0xFF1E2A1A), 0.3f), V3(0f, 0.2f, -1f), LEJOS)
+        val hoja = v.cara(C.ROBLE, V3(v.sol.dir.x * 0.6f, 0.8f, -0.4f), LEJOS)
+        for ((x, y, r) in listOf(Triple(46f, enLinea(CANTOS[0], 46f) - 1.2f, 3.4f), Triple(152f, enLinea(CANTOS[0], 152f) - 1f, 2.8f), Triple(198f, enLinea(CANTOS[1], 198f) - 1f, 3f))) {
+            for ((dx, dy, k) in listOf(Triple(0f, 0f, 1f), Triple(0.95f, 0.45f, 0.8f), Triple(-0.85f, 0.5f, 0.7f))) drawCircle(seto, r * k, Offset(x + dx * r, y + dy * r))
+            drawCircle(lerp(seto, hoja, 0.6f), r * 0.45f, Offset(x + v.sol.dir.x * r * 0.4f, y - r * 0.4f))
         }
     }
 
@@ -189,7 +244,10 @@ internal object MesetaGalia {
             val w = az.entre(5f, 11f); val x1 = minOf(x + w, 194f)
             val n = normales[az.entero(3)]
             val pie0 = borde(x) + hondo(x) * az.entre(0.85f, 1.05f); val pie1 = borde(x1) + hondo(x1) * az.entre(0.85f, 1.05f)
-            drawPath(poligono(Offset(x, borde(x)), Offset(x1, borde(x1)), Offset(x1 + az.entre(-1.5f, 1.5f), pie1), Offset(x, pie0)), v.cara(roca, n, LEJOS))
+            // Cada plano, más claro arriba y más frío y oscuro abajo, donde la roca se mete bajo el saliente.
+            val cc = v.cara(roca, n, LEJOS)
+            drawPath(poligono(Offset(x, borde(x)), Offset(x1, borde(x1)), Offset(x1 + az.entre(-1.5f, 1.5f), pie1), Offset(x, pie0)),
+                Brush.verticalGradient(0f to lerp(cc, Color.White, 0.06f), 1f to lerp(cc, C.SOMBRA, 0.24f), startY = borde(x), endY = maxOf(pie0, pie1)))
             // Una grieta oscura entre plano y plano.
             drawLine(v.cara(roca, V3(-0.8f, -0.2f, -0.5f), LEJOS), Offset(x1, borde(x1) + 1f), Offset(x1, pie1 - 1f), 0.5f)
             x = x1
@@ -267,7 +325,10 @@ internal object MesetaGalia {
         val sol = v.sol
         val k = (sol.bajo * (0.45f + 0.55f * sol.delante) * sol.fuerza * 1.4f).coerceIn(0f, 1f)
         if (k <= 0.05f) return
-        val oro = lerp(lerp(v.l.solColor, Color(0xFFFFC870), 0.5f), Color.White, 0.25f).copy(alpha = (2.4f * k).coerceAtMost(1f))
+        // Tibio con el sol aún alto; encendido de oro solo con el ocaso.
+        val tibio = lerp(lerp(v.l.solColor, Color(0xFFF2DCA8), 0.5f), Color.White, 0.2f)
+        val encendido = lerp(lerp(v.l.solColor, Color(0xFFFFC870), 0.5f), Color.White, 0.25f)
+        val oro = lerp(tibio, encendido, v.ocaso).copy(alpha = ((1.2f + 1.2f * v.ocaso) * k).coerceAtMost(1f) * (0.55f + 0.45f * v.ocaso))
         val derecha = sol.dir.x > 0.2f
         if (derecha) {
             // Por la mañana: el flanco y la vuelta de la muralla, encendidos.
@@ -281,7 +342,7 @@ internal object MesetaGalia {
             drawPath(curva(listOf(Offset(casa.x - casa.ancho * 0.5f, y0 - 0.5f), Offset(casa.x - casa.ancho * 0.24f, y0 - casa.alto - 0.3f), Offset(casa.x + casa.ancho * 0.26f, y0 - casa.alto - 0.6f))), oro, style = Stroke(1.2f))
         }
         // Los humos, encendidos por detrás: un velo de oro donde empiezan a subir.
-        for (q in HUMOS) resplandor(q + Offset(0f, -8f), 10f, 0.45f * k, Color(0xFFFFC070))
+        for (q in HUMOS) resplandor(q + Offset(0f, -8f), 10f, 0.45f * k * (0.3f + 0.7f * v.ocaso), Color(0xFFFFC070))
     }
 
     /** Los humos de las casas, que suben rectos sin viento y se tumban con él; cortos, para no meterse en la copa del roble. */

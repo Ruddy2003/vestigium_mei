@@ -14,12 +14,15 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.resplandor
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
+import kotlin.math.abs
 
 /**
  * Lo que el cuento pone en la llanura, lejos y en chico: **los campamentos de César** (arco `romanos`: dos recintos de
- * empalizada con las tiendas en filas y una zanja doble que los une, su humo todo el día y, de noche, sus hogueras en
- * hilera; el rojo de Roma es solo suyo), **las granjas quemadas** (arco `danos`: negras y sin techo; al bajar el arco,
- * con el techo nuevo, más claro) y el día que arden (`humo`), **las antorchas** que corren de noche por los caminos
+ * empalizada, con su foso oscuro, la tierra pisada clara, las dos calles en cruz, las tiendas en filas y la tienda roja
+ * del jefe; una zanja doble con su terraplén los une; su humo todo el día y, de noche, sus hogueras en hilera; el rojo de
+ * Roma es solo suyo), **las granjas quemadas** (arco `danos`: negras y sin techo sobre su mancha de tierra quemada, y
+ * humeando los seis días después de arder; al bajar el arco, con el techo nuevo, más claro) y el día que arden (`humo`),
+ * **las antorchas** que corren de noche por los caminos
  * (`grito`), **el roble viejo** que arde en el bosque de la otra ladera (`tormenta`), **los fuegos sembrados** de
  * Samonios en los altos y **la siega** (gavillas en filas en las parcelas).
  */
@@ -27,8 +30,8 @@ internal object LlanoGalia {
     private val C = ColorGalia
     private val ROMA = Color(0xFFA33A2A)
 
-    /** Los dos campamentos: centro, ancho y hondo en el lienzo (del lado derecho, sin tapar el hito). */
-    private val CAMPAMENTOS = listOf(Triple(Offset(270f, 140f), 36f, 7f), Triple(Offset(336f, 131f), 26f, 5f))
+    /** Los dos campamentos: centro, ancho y hondo en el lienzo (del lado derecho, bajo el horizonte: no tapan el hito). */
+    private val CAMPAMENTOS = listOf(Triple(Offset(270f, 138.5f), 30f, 9f), Triple(Offset(335f, 129.5f), 26f, 8f))
     /** Donde arde el roble del rayo: en la línea del bosque de la otra ladera. */
     private val ROBLE_DEL_RAYO = Offset(240f, CamaraGalia.H - 2.2f)
 
@@ -66,16 +69,23 @@ internal object LlanoGalia {
         val izquierda = v.sol.dir.x < 0f
         val quemada = when (estado) { EscenaGalia.Granja.QUEMADA, EscenaGalia.Granja.ARDE -> true; EscenaGalia.Granja.SANA, EscenaGalia.Granja.NUEVA -> false }
         val paja = when (estado) { EscenaGalia.Granja.NUEVA -> lerp(C.PAJA, Color.White, 0.22f); EscenaGalia.Granja.SANA, EscenaGalia.Granja.QUEMADA, EscenaGalia.Granja.ARDE -> C.PAJA }
-        if (quemada) drawOval(v.l.tono(lerp(C.TIERRA_OSC, C.ROCA, 0.3f), lejos).copy(alpha = 0.7f), pie + Offset(-16f * k, -2f * k), Size(40f * k, 5f * k))
+        // Lo quemado se lee contra el verde: la tierra negra alrededor (casi sin calima) y las paredes negras de verdad.
+        val negro = v.l.tono(Color(0xFF1A1614), 0.1f)
+        if (quemada) {
+            drawOval(v.l.tono(lerp(C.TIERRA_OSC, Color(0xFF1A1614), 0.55f), 0.2f).copy(alpha = 0.85f), pie + Offset(-15f * k, -2.8f * k), Size(38f * k, 6.4f * k))
+            drawOval(negro.copy(alpha = 0.7f), pie + Offset(-9f * k, -2f * k), Size(26f * k, 4f * k))
+        }
         fun casa(c: Offset, ancho: Float, muro: Float, techo: Float) {
             val w = ancho * k; val hm = muro * k; val ht = techo * k
-            drawRect(v.cara(if (quemada) Color(0xFF2E2622) else C.ZARZO, V3(0f, 0f, -1f), lejos), Offset(c.x - w / 2f, c.y - hm), Size(w, hm))
             if (quemada) {
-                // Sin techo: dos postes negros que asoman.
-                drawLine(Color(0xFF1E1A18), Offset(c.x - w * 0.3f, c.y - hm), Offset(c.x - w * 0.22f, c.y - hm - ht * 0.6f), maxOf(0.4f, 0.5f * k))
-                drawLine(Color(0xFF1E1A18), Offset(c.x + w * 0.25f, c.y - hm), Offset(c.x + w * 0.2f, c.y - hm - ht * 0.45f), maxOf(0.4f, 0.5f * k))
+                // Sin techo: las paredes mochas y desiguales, y las vigas quemadas que asoman, torcidas.
+                drawPath(poligono(listOf(Offset(c.x - w / 2f, c.y), Offset(c.x - w / 2f, c.y - hm * 1.15f), Offset(c.x - w * 0.18f, c.y - hm * 0.7f), Offset(c.x + w * 0.06f, c.y - hm * 1.3f),
+                    Offset(c.x + w * 0.3f, c.y - hm * 0.75f), Offset(c.x + w / 2f, c.y - hm), Offset(c.x + w / 2f, c.y))), negro)
+                drawLine(negro, Offset(c.x - w * 0.3f, c.y - hm), Offset(c.x - w * 0.12f, c.y - hm - ht * 0.75f), maxOf(0.5f, 0.6f * k))
+                drawLine(negro, Offset(c.x + w * 0.28f, c.y - hm), Offset(c.x + w * 0.14f, c.y - hm - ht * 0.5f), maxOf(0.5f, 0.6f * k))
                 return
             }
+            drawRect(v.cara(C.ZARZO, V3(0f, 0f, -1f), lejos), Offset(c.x - w / 2f, c.y - hm), Size(w, hm))
             val tejado = poligono(listOf(Offset(c.x - w * 0.62f, c.y - hm + 0.3f), Offset(c.x - w * 0.18f, c.y - hm - ht), Offset(c.x + w * 0.18f, c.y - hm - ht), Offset(c.x + w * 0.62f, c.y - hm + 0.3f)))
             drawPath(tejado, Brush.horizontalGradient(listOf(v.cara(paja, V3(if (izquierda) -1f else 1f, 0.8f, -0.4f), lejos), v.cara(paja, V3(if (izquierda) 1f else -1f, 0.8f, -0.4f), lejos)), c.x - w * 0.6f, c.x + w * 0.6f))
         }
@@ -88,31 +98,66 @@ internal object LlanoGalia {
         }
     }
 
-    /** Los campamentos: la empalizada, las tiendas en filas (cuero y algún paño rojo), la zanja doble que los une; de noche, sus hogueras en hilera. */
+    /**
+     * Los campamentos, legibles en chico: el foso oscuro por fuera, la tierra pisada clara por dentro con las dos calles en
+     * cruz, las tiendas en filas (cada una con su lado de luz), la empalizada, la tienda roja del jefe en el cruce y, en el
+     * grande, el estandarte rojo; la zanja doble con su terraplén que los une. De noche, sus hogueras en hilera.
+     */
     private fun DrawScope.campamentos(v: VistaGalia) {
-        val lejos = 0.5f
-        val empalizada = v.cara(lerp(C.MADERA, C.ROCA, 0.3f), V3(0f, 0f, -1f), lejos)
-        val tierra = v.cara(lerp(C.BARRO, C.PIEDRA, 0.2f), V3(0f, 1f, -0.3f), lejos)
-        val zanja = v.l.tono(lerp(C.TIERRA_OSC, C.ROCA, 0.2f), lejos)
-        val (a, _, _) = CAMPAMENTOS[0]; val (b, _, _) = CAMPAMENTOS[1]
-        drawLine(zanja, a + Offset(14f, -1.2f), b + Offset(-10f, 1.4f), 0.6f); drawLine(zanja, a + Offset(14f, 0.6f), b + Offset(-10f, 2.8f), 0.6f)
-        for ((c, w, h) in CAMPAMENTOS) {
-            val caja = poligono(c + Offset(-w / 2f, -h / 2f), c + Offset(w / 2f, -h / 2f), c + Offset(w / 2f + 2f, h / 2f), c + Offset(-w / 2f - 2f, h / 2f))
-            drawPath(caja, tierra)
-            // Las tiendas, en filas.
-            var fila = 0; var y = c.y - h / 2f + 1.3f
-            while (y < c.y + h / 2f - 0.8f) {
-                var x = c.x - w / 2f + 1.5f
-                while (x < c.x + w / 2f - 1.5f) {
-                    val roja = ((x.toInt() / 3 + fila) % 5 == 0)
-                    drawPath(poligono(Offset(x, y + 1.1f), Offset(x + 1.6f, y + 1.1f), Offset(x + 0.8f, y)), v.cara(if (roja) ROMA else lerp(C.PAJA, C.PIEDRA, 0.4f), V3(0f, 0.6f, -0.8f), lejos))
-                    x += 2.4f
+        val lejos = 0.4f
+        val izq = v.sol.dir.x < 0f
+        val suelo = v.cara(lerp(C.BARRO, C.PAJA, 0.7f), V3(0f, 1f, -0.3f), lejos)
+        val calle = v.cara(lerp(C.PAJA, C.PIEDRA, 0.6f), V3(0f, 1f, -0.3f), lejos)
+        val foso = v.l.tono(lerp(C.TIERRA_OSC, Color(0xFF1E1A16), 0.35f), lejos)
+        val valla = v.cara(C.MADERA, V3(0f, 0.2f, -1f), lejos)
+        val lona = lerp(C.ZARZO, C.MADERA, 0.3f)                              // las tiendas de cuero, más oscuras que el suelo
+        val luz = v.cara(lona, V3(if (izq) -0.7f else 0.7f, 0.55f, -0.45f), lejos)
+        val sombra = v.caraEnSombra(lona, V3(if (izq) 0.7f else -0.7f, 0.55f, -0.45f), lejos)
+        val rojo = v.cara(ROMA, V3(0f, 0.6f, -0.8f), lejos)
+        fun caja(c: Offset, w: Float, h: Float, mas: Float) = poligono(c + Offset(-w / 2f - mas, -h / 2f - mas * 0.6f), c + Offset(w / 2f + mas, -h / 2f - mas * 0.6f),
+            c + Offset(w / 2f + 2f + mas, h / 2f + mas * 0.6f), c + Offset(-w / 2f - 2f - mas, h / 2f + mas * 0.6f))
+        // La zanja doble que los une, con su terraplén claro en medio.
+        val (a, wa, _) = CAMPAMENTOS[0]; val (b, wb, _) = CAMPAMENTOS[1]
+        val desde = a + Offset(wa / 2f + 2.5f, 0f); val hasta = b + Offset(-wb / 2f - 2.5f, 0f)
+        drawLine(calle, desde, hasta, 2f)
+        drawLine(foso, desde + Offset(0f, -1.2f), hasta + Offset(0f, -1.2f), 0.7f)
+        drawLine(foso, desde + Offset(0f, 1.2f), hasta + Offset(0f, 1.2f), 0.7f)
+        for ((i, t) in CAMPAMENTOS.withIndex()) {
+            val (c, w, h) = t
+            val via = c.y + 0.6f                                                // la calle de través
+            drawPath(caja(c, w, h, 1.4f), foso)
+            drawPath(caja(c, w, h, 0f), suelo)
+            // Las tiendas en filas, sin pisar las calles.
+            var y = c.y - h / 2f + 0.5f
+            while (y + 1.6f < c.y + h / 2f - 0.2f) {
+                if (abs(y + 0.8f - via) > 1.4f) {
+                    val mitad = w / 2f + 2f * (y - (c.y - h / 2f)) / h - 1.5f
+                    var x = c.x - mitad
+                    while (x + 2.4f < c.x + mitad) {
+                        if (abs(x + 1.2f - c.x) > 1.7f) {
+                            drawPath(poligono(Offset(x, y + 1.6f), Offset(x + 1.2f, y), Offset(x + 1.2f, y + 1.6f)), if (izq) luz else sombra)
+                            drawPath(poligono(Offset(x + 1.2f, y + 1.6f), Offset(x + 1.2f, y), Offset(x + 2.4f, y + 1.6f)), if (izq) sombra else luz)
+                        }
+                        x += 3.1f
+                    }
                 }
-                y += 1.6f; fila++
+                y += 2.3f
             }
-            drawPath(caja, empalizada, style = androidx.compose.ui.graphics.drawscope.Stroke(0.6f))
-            if (v.lumbres > 0.05f) for (i in 0..5) {
-                val q = Offset(c.x - w / 2f + w * i / 5f, c.y + h / 2f + 0.4f)
+            // La empalizada, más gruesa por delante, y las calles que la cruzan por sus cuatro puertas.
+            drawPath(caja(c, w, h, 0.2f), valla, style = androidx.compose.ui.graphics.drawscope.Stroke(0.8f))
+            drawLine(valla, c + Offset(-w / 2f - 2.2f, h / 2f + 0.2f), c + Offset(w / 2f + 2.2f, h / 2f + 0.2f), 1.2f)
+            drawLine(calle, Offset(c.x - w / 2f - 2f, via), Offset(c.x + w / 2f + 2f, via), 1.1f)
+            drawLine(calle, Offset(c.x, c.y - h / 2f - 0.6f), Offset(c.x, c.y + h / 2f + 0.8f), 1f)
+            // La tienda del jefe, roja, junto al cruce; en el grande, el estandarte.
+            drawRect(rojo, Offset(c.x - 1.9f, via - 2.9f), Size(3.8f, 1.7f))
+            drawPath(poligono(Offset(c.x - 2.2f, via - 2.9f), Offset(c.x + 2.2f, via - 2.9f), Offset(c.x, via - 4.1f)), lerp(rojo, Color.Black, 0.22f))
+            if (i == 0) {
+                val asta = Offset(c.x + 4.2f, via - 0.6f)
+                drawLine(valla, asta, asta + Offset(0f, -6.5f), 0.45f)
+                drawRect(rojo, asta + Offset(0.2f, -6.3f), Size(2.1f, 1.5f))
+            }
+            if (v.lumbres > 0.05f) for (j in 0..5) {
+                val q = Offset(c.x - w / 2f + w * j / 5f, c.y + h / 2f + 0.6f)
                 resplandor(q, 3.5f, 0.75f * v.lumbres, C.LUMBRE); drawCircle(lerp(C.LUMBRE, Color.White, 0.4f), 0.5f, q)
             }
         }
@@ -150,9 +195,20 @@ internal object LlanoGalia {
         val m = v.m
         if (EscenaGalia.campamentos(m)) for ((i, t) in CAMPAMENTOS.withIndex()) humo(v.l, t.first + Offset(-4f, -2f), 14f, 4f, reloj, v.viento, 0.2f, 0.5f, semilla = 51 + i, bocanadas = 6, fuerza = 0.7f)
         if (EscenaGalia.rayoEnElRobledal(m)) humo(v.l, ROBLE_DEL_RAYO, 26f, 6f, reloj, v.viento, 0.55f, 0.45f, semilla = 61, bocanadas = 8, fuerza = 0.9f)
-        for ((i, g) in LejosGalia.GRANJAS.withIndex()) if (EscenaGalia.granja(m, i) == EscenaGalia.Granja.ARDE) {
+        for ((i, g) in LejosGalia.GRANJAS.withIndex()) {
             val q = LejosGalia.llano(g.first, g.second)
-            humo(v.l, q + Offset(0f, -3f), 34f, 7f, reloj, v.viento, 0.7f, 0.4f, semilla = 71 + i, bocanadas = 9, fuerza = 1f)
+            when (EscenaGalia.granja(m, i)) {
+                EscenaGalia.Granja.ARDE -> humo(v.l, q + Offset(0f, -3f), 34f, 7f, reloj, v.viento, 0.7f, 0.4f, semilla = 71 + i, bocanadas = 9, fuerza = 1f)
+                EscenaGalia.Granja.QUEMADA -> if (humea(m, i)) humo(v.l, q + Offset(1f, -2f), 26f, 5.5f, reloj, v.viento, 0.65f, 0.3f, semilla = 81 + i, bocanadas = 7, fuerza = 0.9f)
+                EscenaGalia.Granja.SANA, EscenaGalia.Granja.NUEVA -> Unit
+            }
         }
+    }
+
+    /** Si la granja [i], ya quemada, todavía humea: los seis días después de arder (las dos cercanas, 25 feb a 2 mar 2029; la lejana, 6 a 11 may 2029). */
+    private fun humea(m: Momento, i: Int): Boolean {
+        if (m.ficha.temporada != 3 || m.ficha.vuelta > 0) return false
+        val d = EscenaGalia.mesDia(m)
+        return if (i < 2) d in "02-25".."03-02" else d in "05-06".."05-11"
     }
 }
