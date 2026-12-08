@@ -31,7 +31,7 @@ import kotlin.math.sin
  * su rótulo (una banda con un adorno de oro de línea de látigo, sin letras) y su cornisa; encima, el arranque del balcón corrido de hierro que dobla la
  * esquina, y las ventanas del primer piso. La casa sigue por arriba y por la izquierda, fuera del cuadro.
  *
- * Los apoyos para la fase 2 ([UMBRAL], [ALFEIZAR], [JAMBA], [ABRIGO]) están en el lienzo.
+ * Los apoyos de los objetos ([UMBRAL], [ALFEIZAR], [JAMBA], [JAMBA_ARRIBA]) están en el lienzo; los reparte [SitioNouveau].
  */
 internal object TallerNouveau {
     private val C = ColorNouveau
@@ -67,10 +67,10 @@ internal object TallerNouveau {
     val UMBRAL: Offset = Q.p(PUERTA_S1 - 0.2f, UMBRAL_Y, 0.18f)
     /** El alféizar del escaparate: el otro sitio del objeto chico. */
     val ALFEIZAR: Offset = E.p(1.2f, ALFEIZAR_Y + 0.04f, SALE + 0.06f)
-    /** El pie del machón entre la puerta y el escaparate, en la acera: donde se apoya el objeto grande. */
+    /** El pie del machón entre la puerta y el escaparate, en la acera: donde pisa el objeto grande. */
     val JAMBA: Offset = E.p(0.05f, ACERA, SALE + 0.25f)
-    /** El hueco de la puerta, a cubierto. */
-    val ABRIGO: Offset = Q.p(PUERTA_S1 - 0.5f, UMBRAL_Y, -0.1f)
+    /** La jamba del escaparate, a la altura del alféizar: donde se recuesta el objeto grande. */
+    val JAMBA_ARRIBA: Offset = E.p(0.05f, ALFEIZAR_Y, SALE + 0.02f)
 
     fun DrawScope.taller(v: MiradaNouveau) {
         fachada(v)

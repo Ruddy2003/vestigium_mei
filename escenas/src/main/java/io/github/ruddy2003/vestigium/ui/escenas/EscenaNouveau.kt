@@ -1,5 +1,6 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
@@ -16,7 +17,8 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  * y cinc, donde lo único de color fuerte es el papel. Manda la piedra (crema al sol, gris violeta en la sombra) sobre el
  * adoquín gris pardo; la acompañan el cinc azulado de los tejados y el verde de hierro (el de las fundiciones de
  * Guimard), que es también el de la madera pintada del escaparate. El salvia es el de las hojas; el iris, el malva y el oro
- * son los del tema y van en pequeño. **El rojo ladrillo y el azul de Prusia solo existen dentro de los carteles.**
+ * son los del tema y van en pequeño. **El rojo ladrillo y el azul de Prusia solo existen dentro de los carteles** (y en
+ * las banderas de la Exposición de 1900).
  */
 internal object ColorNouveau {
     // ---- La materia.
@@ -59,6 +61,7 @@ internal object ColorNouveau {
     val NIEVE = Color(0xFFEEF0F0)
     val BARRO = lerp(ADOQUIN, Color(0xFF4A4038), 0.5f)
     val MOJADO = Color(0xFF3C3B42)                                              // el adoquín negro de lluvia
+    val ESCARCHA = Color(0xFFDCE6EE)                                            // la tela de hielo de la helada
 }
 
 /**
@@ -72,18 +75,34 @@ internal object ColorNouveau {
  * taller con su carga. Sin personas: el oficio se cuenta con el papel.
  *
  * Los planos, cada uno en su archivo: desde dónde se mira y la luz ([CamaraNouveau], [MiradaNouveau]); el cielo, el fondo
- * de la calle, la cerca y los árboles ([FondoNouveau]); el empedrado, las aceras, el charco y las sombras ([CalleNouveau]);
- * la entrada del metro por fechas ([MetroNouveau]); la valla y el farol ([VallaNouveau]); la casa del taller
- * ([TallerNouveau]); el carro ([CarroNouveau]); las luces de la noche, el tiempo y los velos de la niebla ([LucesNouveau]).
- *
- * **Fase 1 (las manchas):** las masas con la luz de cada hora, el mal tiempo en grande y la entrada del metro en sus
- * formas. Lo de los días del cuento, los estados y los objetos van en la fase 2.
+ * de la calle, la cerca y los árboles ([FondoNouveau], con el remate de [TejadosNouveau]); el empedrado, las aceras, el
+ * charco y las sombras ([CalleNouveau]); la entrada del metro por fechas ([MetroNouveau]); la valla y el farol
+ * ([VallaNouveau]); la casa del taller ([TallerNouveau]); el carro ([CarroNouveau]) o, el día de la prensa, el carro con
+ * su caballo ([PrensaNouveau]); la Exposición ([FeriaNouveau]); lo de cada día del cuento y de cada estación
+ * ([DiasNouveau]); las luces de la noche, el tiempo y los velos de la niebla ([LucesNouveau]).
  */
 internal object EscenaNouveau : EscenaVida {
     override val vidas = listOf("litografa")
 
     /** La franja del fondo del teléfono: la esquina con el charco (o la entrada del metro) y la boca de la calle. */
     override val franjaFondo: Float get() = 0.52f
+
+    // ---------------------------------------------------------------- Dónde está la calle
+
+    /**
+     * La calle de siempre, o **la de la Exposición** (del 14 abr al 11 nov 2029: el estado `exposicion` del calendario), que
+     * es la misma calle con banderas, la valla llena, la torre lejos y, de noche, el resplandor del oeste. Auteuil es una
+     * visita de un día: ese día se ve la calle sin cambio (se anota para el autor).
+     */
+    enum class Calle(val clave: String) { DE_SIEMPRE(""), EXPOSICION("exposicion") }
+
+    fun calle(m: Momento): Calle = Calle.entries.firstOrNull { it.clave == m.estado } ?: Calle.DE_SIEMPRE
+
+    /** Si hoy la calle está de fiesta por la Exposición. */
+    fun deFeria(m: Momento): Boolean = when (calle(m)) {
+        Calle.DE_SIEMPRE -> false
+        Calle.EXPOSICION -> true
+    }
 
     // ---------------------------------------------------------------- Lo que cambia por fechas
 
@@ -110,6 +129,69 @@ internal object EscenaNouveau : EscenaVida {
         }
     }
 
+    // ---------------------------------------------------------------- Los días del cuento
+
+    internal fun hoyEs(m: Momento, id: String): Boolean = m.ficha.especiales.any { it.dia.id == id }
+    internal fun mesDia(m: Momento): String = m.ficha.dia.substring(5)
+
+    /** Lo que un día del cuento deja a la vista (todo **[Diseño propio]** a partir de lo que dice el cuento ese día). */
+    enum class Senal {
+        /** `obras_metro`, `obras_esquina`: la carretilla de las obras con su tierra amarilla, delante del taller. */
+        CARRETILLA,
+        /** `medee`, `hamlet`: el cartel nuevo, alto y estrecho «como una puerta», de dibujo propio. */
+        CARTEL_COMO_UNA_PUERTA,
+        /** `su_cartel`: el cartel del pabellón con sus banderas (se queda en la valla lo que dura la Exposición). */
+        CARTEL_DEL_PABELLON,
+        /** Los días de cartel nuevo: el cubo de engrudo con su brocha y la escalera de mano, al pie de la valla. */
+        CUBO_Y_ESCALERA,
+        /** `tormenta_abril`: el agua corre por el arroyo y entra por la puerta del taller. */
+        AGUA_EN_EL_BORDILLO,
+        /** `prensa_vapor`: el carro con la caja de la prensa de vapor y su caballo, en lugar del carro de mano. */
+        PRENSA,
+        /** La Exposición entera, desde `abre_exposicion`: banderolas de lado a lado de la calle y banderas en el balcón. */
+        BANDEROLAS,
+        /** `cierra_exposicion`: la guirnalda descolgada de un lado, colgando de la casa del taller. */
+        BANDEROLA_CAIDA,
+        /** `electricidad`: de noche, el resplandor más fuerte, de colores, y los haces de los reflectores. */
+        REFLECTORES,
+        /** `abre_metro`: la barandilla recién puesta, con el montón de adoquines que sobraron. */
+        ADOQUINES_SUELTOS,
+        /** `nieve`: el taller trabaja todo el día con las lámparas encendidas. */
+        LAMPARAS_TODO_EL_DIA,
+        /** `faroles`: los candelabros recién puestos, con la escalera de los que los montaron. */
+        ESCALERA_EN_EL_CANDELABRO,
+        /** `calor`: el cielo blanco de tanto azul y las persianas cerradas. */
+        PERSIANAS_CERRADAS,
+        /** `dibujo_lluvia`: la entrada del metro bajo la lluvia, con los faroles encendidos todo el día. */
+        FAROLES_BAJO_LA_LLUVIA,
+        /** `helada`: la escarcha en el adoquín, en el cinc y en el vidrio. */
+        ESCARCHA,
+    }
+
+    /** Los días del cuento y la señal que deja cada uno (los lee la prueba). `auteuil` y `anvers` no cambian la calle. */
+    internal val SENAL_DE = mapOf(
+        "obras_metro" to Senal.CARRETILLA, "obras_esquina" to Senal.CARRETILLA, "medee" to Senal.CARTEL_COMO_UNA_PUERTA,
+        "hamlet" to Senal.CARTEL_COMO_UNA_PUERTA, "su_cartel" to Senal.CARTEL_DEL_PABELLON, "tormenta_abril" to Senal.AGUA_EN_EL_BORDILLO,
+        "prensa_vapor" to Senal.PRENSA, "abre_exposicion" to Senal.BANDEROLAS, "cierra_exposicion" to Senal.BANDEROLA_CAIDA,
+        "electricidad" to Senal.REFLECTORES, "abre_metro" to Senal.ADOQUINES_SUELTOS, "nieve" to Senal.LAMPARAS_TODO_EL_DIA,
+        "faroles" to Senal.ESCALERA_EN_EL_CANDELABRO, "calor" to Senal.PERSIANAS_CERRADAS, "dibujo_lluvia" to Senal.FAROLES_BAJO_LA_LLUVIA,
+        "helada" to Senal.ESCARCHA,
+    )
+
+    /**
+     * Las señales de hoy. Cada día del cuento que deja algo a la vista tiene la suya (lo vigila `EscenaNouveauPrueba`); la
+     * escena las lee para pintarlas y no las decide en otra parte. Las de la Exposición siguen lo que dura el estado: las
+     * banderolas, y el cartel del pabellón desde `su_cartel`.
+     */
+    internal fun senales(m: Momento): Set<Senal> = buildSet {
+        for ((id, s) in SENAL_DE) if (hoyEs(m, id)) add(s)
+        if (m.con("carteles")) add(Senal.CUBO_Y_ESCALERA)
+        if (deFeria(m)) {
+            add(Senal.BANDEROLAS)
+            if (m.ficha.temporada == 3 && mesDia(m) >= "04-20") add(Senal.CARTEL_DEL_PABELLON)
+        }
+    }
+
     // ---------------------------------------------------------------- La luz
 
     private fun Luces.con(ambiente: Color, bruma: Color, alto: Color = this.alto, medio: Color = this.medio, bajo: Color = this.bajo, brumaFuerza: Float = this.brumaFuerza) = Luces(
@@ -120,16 +202,21 @@ internal object EscenaNouveau : EscenaVida {
 
     /**
      * La luz de París: el aire gris perla, un poco lila en la bruma (el humo de las chimeneas); los días cubiertos, «un gris
-     * parejo, como una piedra recién graniada»; la niebla, amarillenta; la noche, azul violeta con forma, no negra.
+     * parejo, como una piedra recién graniada»; la niebla, amarillenta; la noche, azul violeta con forma, no negra. El día
+     * del calor, «el cielo, blanco de tanto azul».
      */
     internal fun luces(m: Momento): Luces {
         val l = m.luces(); val dia = (1f - l.noche).coerceIn(0f, 1f); val n = l.noche * (1f - 0.3f * l.nublado)
         val niebla = if (m.ficha.clima == Clima.NIEBLA) 1f else 0f
+        val calor = if (hoyEs(m, "calor")) dia else 0f
+        // El día del dibujo bajo la lluvia, el aguacero oscurece el día hacia el azul pizarra, para que las luces manden.
+        val aguacero = if (hoyEs(m, "dibujo_lluvia")) 0.34f * dia else 0f
         val perla = Color(0xFFCFCBD2)
-        val bruma = lerp(lerp(lerp(l.bruma, perla, 0.35f * dia), Color(0xFFD8CCA4), 0.4f * niebla * dia), Color(0xFF4E4E86), 0.45f * n)
-        val ambiente = lerp(l.ambiente, Color(0xFF9096CC), 0.32f * n)
-        val bajo = lerp(lerp(l.bajo, perla, 0.18f * dia * (1f - l.nublado)), Color(0xFFD9CBA0), 0.35f * niebla * dia)
-        return l.con(ambiente = ambiente, bruma = bruma, bajo = bajo, alto = lerp(l.alto, Color(0xFF5E86B4), 0.15f * dia * (1f - l.nublado)),
+        val bruma = lerp(lerp(lerp(lerp(lerp(l.bruma, perla, 0.35f * dia), Color(0xFFD8CCA4), 0.4f * niebla * dia), Color(0xFF4E4E86), 0.45f * n), Color(0xFFEDEBE2), 0.4f * calor), Color(0xFF9DA3B6), aguacero)
+        val ambiente = lerp(lerp(l.ambiente, Color(0xFF9096CC), 0.32f * n), Color(0xFF747C96), aguacero)
+        val bajo = lerp(lerp(lerp(lerp(l.bajo, perla, 0.18f * dia * (1f - l.nublado)), Color(0xFFD9CBA0), 0.35f * niebla * dia), Color(0xFFF2F1EC), 0.55f * calor), Color(0xFFA6ACBE), aguacero)
+        val alto = lerp(lerp(lerp(l.alto, Color(0xFF5E86B4), 0.15f * dia * (1f - l.nublado)), Color(0xFFC9DAE6), 0.6f * calor), Color(0xFF6C7590), aguacero)
+        return l.con(ambiente = ambiente, bruma = bruma, bajo = bajo, alto = alto, medio = lerp(lerp(l.medio, Color(0xFFE2E8EA), 0.55f * calor), Color(0xFF8C93A8), aguacero),
             brumaFuerza = (l.brumaFuerza + 0.12f * niebla).coerceAtMost(1f))
     }
 
@@ -138,48 +225,99 @@ internal object EscenaNouveau : EscenaVida {
     /**
      * El cuadro por planos, de lo lejano a lo cercano: el cielo; el empedrado con las aceras y el charco ([CalleNouveau],
      * antes que el fondo porque las casas de la calle se asientan en él); el fondo de la calle, la cerca del solar y el
-     * camino de oro de la tarde; el primer velo de la niebla; las sombras en el suelo; los árboles y el segundo velo; la
-     * entrada del metro, la valla y el farol, y el tercer velo; la casa del taller y el carro, nítidos; las luces de la
-     * noche, el tiempo y el grano.
+     * camino de oro de la tarde; el primer velo de la niebla; las sombras en el suelo; los árboles, las banderolas de la
+     * Exposición y el segundo velo; la valla y el farol con lo que dejan a su pie los días del cuento, la entrada del metro
+     * (más cerca que la valla) con lo de la esquina, y el tercer velo; la casa del taller y el carro (o la prensa), nítidos, con lo de la puerta; las luces de la noche, el
+     * tiempo y el grano.
      */
     override fun DrawScope.quieta(m: Momento) {
         val v = MiradaNouveau(m)
         with(FondoNouveau) { cielo(v) }
         with(CalleNouveau) { suelo(v) }
+        with(DiasNouveau) { enElSuelo(v) }
         with(FondoNouveau) { lejos(v); cerca(v) }
         with(LucesNouveau) { caminoDeOro(v); velo(v, 0) }
         with(CalleNouveau) { sombras(v) }
         with(FondoNouveau) { arboles(v) }
+        with(FeriaNouveau) { guirnalda(v) }
         with(LucesNouveau) { velo(v, 1) }
-        with(MetroNouveau) { metro(v) }
+        // La valla y su farol están detrás de la entrada del metro (z 9.8 y 9.3 contra 6 a 9.7): van antes.
         with(VallaNouveau) { valla(v); farol(v) }
+        with(DiasNouveau) { alPieDeLaValla(v) }
+        with(MetroNouveau) { metro(v) }
+        with(DiasNouveau) { enLaEsquina(v) }
         with(LucesNouveau) { velo(v, 2) }
         with(TallerNouveau) { taller(v) }
-        with(CarroNouveau) { carro(v) }
+        if (v.prensa) with(PrensaNouveau) { prensa(v) } else with(CarroNouveau) { carro(v) }
+        with(DiasNouveau) { enLaPuerta(v) }
+        with(FeriaNouveau) { caida(v) }
         with(LucesNouveau) { luces(v); tiempo(v) }
         grano(Azar(Semilla.de("nouveau", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
     override fun seMueve(m: Momento): Boolean = io.github.ruddy2003.vestigium.ui.escenas.paisaje.seMueve(m.ficha.clima)
 
+    /** Lo que se mueve: el tiempo y, con viento, los carteles mal pegados, que «aletean como pájaros». */
     override fun DrawScope.viva(m: Momento, reloj: Float) {
         val v = MiradaNouveau(m, ligera = true)
         tiempoVivo(v.l, v.clima, reloj, CamaraNouveau.H, m.semilla("tiempo"))
+        if (v.clima == Clima.VIENTO) with(VallaNouveau) { aleteo(v, reloj) }
     }
 
-    // ---------------------------------------------------------------- El gato y los objetos (fase 1: los sitios)
+    // ---------------------------------------------------------------- El gato y los objetos
 
-    /** El suelo del gato: el adoquín de delante, entre la acera del taller y el carro. */
+    /** El suelo del gato: el adoquín de delante, entre la esquina de la acera del taller y el carro. */
     const val PISO_GATO = 268f
     const val GATO_DESDE = 60f
     const val GATO_HASTA = 200f
 
+    /** El objeto grande del calendario: la piedra litográfica, «que pesa como un niño», se recuesta en la jamba. */
+    val GRANDES = setOf("piedra")
+
+    fun esGrande(m: Momento): Boolean = m.ficha.objeto in GRANDES
+
+    /**
+     * La luz del gato donde pisa: la de la hora, pareja ([CuadroLab.luzPareja]); de lado le da el sol o la luna y, de
+     * noche, del lado de la valla, un filo del farol de gas.
+     */
+    override fun luzDelGato(m: Momento, en: Offset): LuzGato {
+        val v = MiradaNouveau(m, ligera = true); val l = v.l; val r = v.r
+        val gas = 0.35f * v.gas * (en.x / 380f).coerceIn(0.3f, 1f)
+        val dela = (gas / (gas + 0.4f * r.fuerza + 0.01f)).coerceIn(0f, 0.6f)
+        val filo = lerp(lerp(Color(0xFFFFF0D8), ColorNouveau.LUNA, l.noche), ColorNouveau.GAS, dela)
+        return CuadroLab.luzPareja(l.tono(Color.White), l.noche, filo, if (gas > r.fuerza) 1f else r.lat, maxOf(r.fuerza, gas), r.color)
+    }
+
+    override fun estorbos(m: Momento): List<Float> = emptyList()
+
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        // El objeto del día: el chico, en el escalón de la puerta; el grande, en el carro (fase 2: con sus nombres).
-        add(Ancla(TipoAncla.OBJETO, TallerNouveau.UMBRAL.x, TallerNouveau.UMBRAL.y))
-        add(Ancla(TipoAncla.ABRIGO, TallerNouveau.ABRIGO.x, TallerNouveau.ABRIGO.y))
+        add(Ancla(TipoAncla.MIRADOR, SitioNouveau.MIRADOR.x, SitioNouveau.MIRADOR.y))               // en el canto del bordillo de la esquina
+        // El objeto del día: el chico, en el alféizar del escaparate; el grande, recostado en la jamba.
+        add(Ancla(TipoAncla.OBJETO, if (esGrande(m)) SitioNouveau.APOYO_GRANDE.x else SitioNouveau.SOPORTE_CHICO.x, PISO_GATO))
+        // A cubierto: debajo de la caja del carro de mano; el día de la prensa, arrimado a la esquina de la acera.
+        add(Ancla(TipoAncla.ABRIGO, if (hoyEs(m, "prensa_vapor")) SitioNouveau.ABRIGO_PRENSA.x else SitioNouveau.ABRIGO.x, PISO_GATO))
     }
+}
+
+/**
+ * Dónde van las cosas de la esquina en el lienzo, con los nombres de siempre (S19/S20) **[Diseño propio]**:
+ * - [SOPORTE_CHICO]: el objeto chico, en el alféizar del escaparate (delante del vidrio oscuro, a la vista); [UMBRAL], el
+ *   otro sitio: el escalón de la puerta del chaflán.
+ * - [PIE_GRANDE] y [APOYO_GRANDE]: el grande (la piedra litográfica) pisa la acera al pie del machón entre la puerta y el
+ *   escaparate y se recuesta en la jamba; [APOYO_CARRO]: si hace falta, el carro de mano (encima de las resmas).
+ * - [MIRADOR]: el gato, sentado en el canto del bordillo de la esquina de la acera, mirando la calle.
+ * - [ABRIGO]: debajo de la caja del carro de mano, al pie de la rueda; el día de la prensa (sin el carro), [ABRIGO_PRENSA].
+ */
+internal object SitioNouveau {
+    val SOPORTE_CHICO: Offset = TallerNouveau.ALFEIZAR
+    val UMBRAL: Offset = TallerNouveau.UMBRAL
+    val PIE_GRANDE: Offset = TallerNouveau.JAMBA
+    val APOYO_GRANDE: Offset = TallerNouveau.JAMBA_ARRIBA
+    val APOYO_CARRO: Offset get() = CarroNouveau.APOYO
+    val MIRADOR: Offset = CamaraNouveau.p(-1.33f, CamaraNouveau.ACERA, 3.62f)
+    val ABRIGO = Offset(350f, EscenaNouveau.PISO_GATO)
+    val ABRIGO_PRENSA = Offset(66f, EscenaNouveau.PISO_GATO)
 }
 
 /** Las cuentas de la hora: lo que está encendido. */
@@ -191,11 +329,38 @@ internal object HorasNouveau {
         return maxOf(((l.noche - 0.25f) / 0.35f).coerceIn(0f, 1f), niebla * ((l.noche + 0.2f) / 0.4f).coerceIn(0f, 1f))
     }
 
-    /** La lámpara de trabajo del taller, de 0 a 1: de 7:30 a 19:00, y se nota cuando falta luz de fuera. */
+    /**
+     * La lámpara de trabajo del taller, de 0 a 1: de 7:30 a 19:00, y se nota cuando falta luz de fuera. El día de la nieve
+     * («el taller trabaja todo el día con las lámparas encendidas») y el del dibujo bajo la lluvia, entera; ese día, hasta
+     * las diez de la noche (dibuja la entrada con sus faroles encendidos) **[Diseño propio]**.
+     */
     fun lampara(m: Momento): Float {
         val h = m.hora
-        if (h < 7.5 || h >= 19.0) return 0f
+        val hasta = if (EscenaNouveau.hoyEs(m, "dibujo_lluvia")) 22.0 else 19.0
+        if (h < 7.5 || h >= hasta) return 0f
+        if (EscenaNouveau.hoyEs(m, "nieve") || EscenaNouveau.hoyEs(m, "dibujo_lluvia")) return 1f
         val l = m.luces()
         return (0.35f + 0.9f * l.noche + 0.5f * l.nublado).coerceIn(0f, 1f)
+    }
+
+    /**
+     * Los faroles del metro, de 0 a 1 (desde el 18 mar 2030): con los de gas; el día del dibujo, encendidos todo el día
+     * bajo la lluvia, que es como ella los dibuja.
+     */
+    fun farolesDelMetro(m: Momento, metro: EscenaNouveau.Metro, gas: Float): Float = when (metro) {
+        EscenaNouveau.Metro.FAROLES -> if (EscenaNouveau.hoyEs(m, "dibujo_lluvia")) maxOf(gas, 0.85f) else gas
+        EscenaNouveau.Metro.NADA, EscenaNouveau.Metro.OBRAS_LEJOS, EscenaNouveau.Metro.OBRAS_ESQUINA, EscenaNouveau.Metro.BARANDILLA -> 0f
+    }
+
+    /**
+     * El resplandor de la Exposición, de 0 a 1,4: desde que oscurece hasta las 23:00, «el cielo se enciende de otro color,
+     * como un amanecer equivocado»; la noche de la electricidad, más fuerte **[Diseño propio]**.
+     */
+    fun feria(m: Momento): Float {
+        if (!EscenaNouveau.deFeria(m)) return 0f
+        val h = m.hora
+        if (h >= 23.0 || h < 5.0) return 0f
+        val k = ((m.luces().noche - 0.3f) / 0.35f).coerceIn(0f, 1f)
+        return k * (if (EscenaNouveau.hoyEs(m, "electricidad")) 1.4f else 1f)
     }
 }

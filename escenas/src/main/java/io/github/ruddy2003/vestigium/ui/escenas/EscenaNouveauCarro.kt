@@ -155,12 +155,14 @@ internal object CarroNouveau {
 
     /** La sombra de la caja como forma en el lienzo, para que el empedrado no brille debajo. */
     fun formaDeSombra(v: MiradaNouveau): Path? {
+        if (v.prensa) return null
         val r = CamaraNouveau.recortado(listOf(w(ATRAS, -CAJA, alto(ATRAS) + 0.2f), w(DELANTE, -CAJA, alto(DELANTE)), w(DELANTE, CAJA, alto(DELANTE)), w(ATRAS, CAJA, alto(ATRAS) + 0.2f)).map { v.sol.cae(it, 0f, 6f) })
         return if (r.size >= 3) poligono(r.map { p(it) }) else null
     }
 
     /** La sombra del carro en el suelo (dentro de la capa de sombras de la calle): la caja con su carga y las ruedas. */
     fun DrawScope.sombraDelCarro(v: MiradaNouveau, c: Color) {
+        if (v.prensa) return
         val s = v.sol
         fun cae(q: V3) = s.cae(q, 0f, 6f)
         fun tendida(puntos: List<V3>) { val r = CamaraNouveau.recortado(puntos.map { cae(it) }); if (r.size >= 3) sombra(poligono(r.map { p(it) }), c) }

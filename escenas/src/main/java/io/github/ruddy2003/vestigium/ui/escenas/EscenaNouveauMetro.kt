@@ -2,6 +2,7 @@ package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -20,6 +21,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.trazo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Foco
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.charcoDeLuz
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.haloDeBruma
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.reflejoMojado
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
@@ -86,6 +88,24 @@ internal object MetroNouveau {
         var x = x0 + 0.28f
         while (x < x1) { drawLine(lerp(cara, C.NOCHE, 0.3f).nv(0.6f), p(x, a, z0), p(x, h, z0), 0.8f); x += 0.28f }
         drawLine(v.cara(lerp(C.TABLA, Color.White, 0.2f), N_ARRIBA), p(x0, h, z0), p(x1, h, z0), 1.4f)
+        linterna(v, V3(x1 - 0.12f, h - 0.12f, z0 - 0.06f), x0, x1, z0, h)
+    }
+
+    /**
+     * El farol de obra colgado en la esquina de la cerca **[Diseño propio]**: de día, una linterna de hierro apagada; de
+     * noche, la luz tibia que baña los tablones de cerca de ella (así la cerca no es un bloque oscuro en medio de la noche).
+     */
+    private fun DrawScope.linterna(v: MiradaNouveau, q: V3, x0: Float, x1: Float, z0: Float, h: Float) {
+        val k = CamaraNouveau.k(q.z); val c = p(q); val luz = v.gas
+        if (luz > 0.05f) {
+            val cerca = trazo(V3(x0, ACERA, z0), V3(x1, ACERA, z0), V3(x1, h, z0), V3(x0, h, z0))
+            clipPath(cerca) { drawCircle(Brush.radialGradient(listOf(C.GAS.nv(0.55f * luz), C.GAS.nv(0.18f * luz), C.GAS.nv(0f)), c, 1.6f * k), 1.6f * k, c) }
+            haloDeBruma(c, (0.5f + 0.8f * v.niebla) * k, (0.5f + 0.8f * v.niebla) * k, C.GAS, 0.7f * luz)
+        }
+        drawLine(v.cara(C.HIERRO_OSC, N_FRENTE), Offset(c.x, c.y - 0.16f * k), Offset(c.x, c.y - 0.26f * k), 0.025f * k)
+        drawRect(v.cara(C.HIERRO_OSC, N_FRENTE), Offset(c.x - 0.07f * k, c.y - 0.16f * k), Size(0.14f * k, 0.26f * k))
+        val vidrio = lerp(v.cara(lerp(C.GAS, C.PIEDRA, 0.5f), N_FRENTE), lerp(C.GAS, Color.White, 0.3f), luz)
+        drawRect(vidrio, Offset(c.x - 0.05f * k, c.y - 0.12f * k), Size(0.1f * k, 0.18f * k))
     }
 
     /** El hueco: la sombra de dentro, la pared del fondo y los peldaños de arriba, que suben hacia la cabeza. */
@@ -189,8 +209,8 @@ internal object MetroNouveau {
         }
     }
 
-    /** Cuánto lucen los faroles del metro, de 0 a 1: con los de gas. */
-    private fun farol(v: MiradaNouveau): Float = if (v.metro == EscenaNouveau.Metro.FAROLES) v.gas else 0f
+    /** Cuánto lucen los faroles del metro, de 0 a 1 ([HorasNouveau.farolesDelMetro]). */
+    private fun farol(v: MiradaNouveau): Float = v.farolMetro
 
     /** Las sombras de la entrada en el suelo: la cerca de obra, o los tallos y la barandilla. Dentro de la capa de la calle. */
     fun DrawScope.sombraDelMetro(v: MiradaNouveau, c: Color) {
@@ -219,13 +239,17 @@ internal object MetroNouveau {
         val f = farol(v); if (f <= 0.02f) return
         val az = Azar(Semilla.de("nouveau", "reflejo metro"))
         val k = CamaraNouveau.k(Z1)
+        // El día del dibujo bajo la lluvia: la flor de cada farol, más grande en el agua del aire, y su reflejo, entero.
+        val lluvia = if (v.hay(EscenaNouveau.Senal.FAROLES_BAJO_LA_LLUVIA)) 1f else 0f
         for ((i, c) in CANDELABROS.withIndex()) {
             val dentro = if (i == 0) 1f else -1f
             val q = p(c.x + dentro * 0.34f, ACERA + CANDELABRO - 0.26f, c.y)
-            haloDeBruma(q, (0.6f + 0.9f * v.niebla) * k, (0.6f + 0.9f * v.niebla) * k, C.FAROL_METRO, f * (0.85f + 0.2f * v.niebla))
+            val flor = (0.6f + 0.9f * v.niebla + 0.5f * lluvia) * k
+            haloDeBruma(q, flor, flor, C.FAROL_METRO, f * (0.85f + 0.2f * v.niebla + 0.15f * lluvia))
             charcoDeLuz(Foco(q, C.FAROL_METRO, f, 2.8f * k), p(c.x + dentro * 0.34f, ACERA, c.y + 0.3f), 1.8f * k, 0.6f * k, v.l.tono(C.LOSA), 0.7f)
-            if (v.mojado > 0.1f) reflejoMojado(p(c.x + dentro * 0.34f, 0f, Z0 - 1.2f), 70f, 0.4f * k, C.FAROL_METRO, 0.75f * v.mojado * f, az)
+            if (v.mojado > 0.1f) reflejoMojado(p(c.x + dentro * 0.34f, 0f, Z0 - 1.2f), 70f + 40f * lluvia, (0.4f + 0.2f * lluvia) * k, C.FAROL_METRO, (0.75f + 0.25f * lluvia) * v.mojado * f, az)
         }
+        if (lluvia > 0f) mancha(p((X0 + X1) / 2f, 0f, Z0 - 1.6f), 2.6f * k, 0.5f * k, C.FAROL_METRO, 0.3f * f * v.mojado)
         charcoDeLuz(Foco(p(0.8f, 2.4f, Z1), C.FAROL_METRO, f, 3f * k), p(0.8f, ACERA, Z0 - 0.4f), 2.4f * k, 0.8f * k, v.l.tono(C.ADOQUIN), 0.4f)
     }
 }

@@ -78,6 +78,8 @@ internal object LucesNouveau {
      * de veinte pasos apenas un resplandor.
      */
     fun DrawScope.luces(v: MiradaNouveau) {
+        // Los faroles del metro, el día del dibujo, lucen también de día: van aparte del gas.
+        with(MetroNouveau) { lucesDelMetro(v) }
         val g = v.gas; if (g <= 0.02f) return
         val az = Azar(Semilla.de("nouveau", "reflejos"))
         val niebla = v.niebla
@@ -100,7 +102,6 @@ internal object LucesNouveau {
         mancha(p(CAFE.x - 1.2f, 0f, CAFE.y - 3f), 3.6f * kc, 0.9f * kc, C.CAFE, 0.55f * cafe * (0.7f + 0.5f * v.mojado))
         if (v.mojado > 0.1f) reflejoMojado(p(CAFE.x - 1f, 0f, CAFE.y - 2f), 22f, 2.2f * kc, C.CAFE, 0.55f * v.mojado * cafe, az)
         with(VallaNouveau) { luzDelFarol(v) }
-        with(MetroNouveau) { lucesDelMetro(v) }
     }
 
     // ---------------------------------------------------------------- El tiempo
@@ -150,7 +151,7 @@ internal object LucesNouveau {
         val l = v.l; val nieve = l.tono(C.NIEVE)
         drawRect(Brush.verticalGradient(0f to nieve.nv(0.8f), 1f to nieve.nv(0.62f), startY = H, endY = ALTO), Offset(0f, H), Size(ANCHO, ALTO - H))
         val barro = l.tono(C.BARRO).nv(0.5f)
-        for ((rueda, boca) in CarroNouveau.RUEDAS.zip(listOf(-2.6f, -1.6f))) {
+        if (!v.prensa) for ((rueda, boca) in CarroNouveau.RUEDAS.zip(listOf(-2.6f, -1.6f))) {
             val atras = Offset(rueda.x - 0.55f * 3f, rueda.y + 0.835f * 3f); val fin = Offset(boca, 22f)
             var a = rueda
             for (i in 1..14) {

@@ -116,6 +116,7 @@ internal object FondoNouveau {
      */
     fun DrawScope.lejos(v: MiradaNouveau) {
         resplandor(v)
+        with(FeriaNouveau) { alOeste(v) }
         tejados(v, Azar(Semilla.de("nouveau", "chimeneas")), { cima3(it) }, 5f, 9f, 0.92f, lerp(C.CINC, C.CREMA, 0.35f))
         bruma(v, 86f, 116f, 0.5f)
         tejados(v, Azar(Semilla.de("nouveau", "tejados")), { cima2(it) }, 6f, 11f, 0.8f, C.CINC)
@@ -124,6 +125,7 @@ internal object FondoNouveau {
         for (c in IZQUIERDA.reversed()) fila(v, c, izq = true)
         for (c in DERECHA.reversed()) fila(v, c, izq = false)
         masAllaDelSolar(v)
+        with(FeriaNouveau) { enLasCasas(v) }
         if (v.contraluz > 0.05f) {
             val x = (v.l.solX * ANCHO).coerceIn(135f, 200f); val oro = lerp(v.l.solColor, Color(0xFFFFD890), 0.5f)
             val k = v.contraluz * (1f - v.l.nublado)
@@ -201,11 +203,13 @@ internal object FondoNouveau {
             chimenea(v, V3(a0.x + dentro.x * 0.5f, c.cornisa + 0.6f * c.techo, c.z0 - 0.25f), dentro, 2.4f, 0.5f, 0.45f * c.techo + 1.5f, 5, lejos)
         }
         drawLine(lerp(muro, v.l.tono(Color.White, lejos), 0.3f), p(en(a0, c.cornisa)), p(en(a1, c.cornisa)), 1f)
-        // Las filas de ventanas: rayas oscuras a lo largo, para que se lea «casa» y no «pared».
+        // Las filas de ventanas: rayas oscuras a lo largo, para que se lea «casa» y no «pared»; el día del calor, las
+        // persianas cerradas, gris azul.
+        val hueco = if (v.hay(EscenaNouveau.Senal.PERSIANAS_CERRADAS)) lerp(muro, v.cara(lerp(C.CINC, C.PRUSIA, 0.2f), n, lejos), 0.7f) else lerp(muro, C.PIZARRA, 0.3f).nv(0.75f)
         var y = 5.4f
         while (y < c.cornisa - 1.5f) {
             var z = c.z0 + 1f
-            while (z < c.z1 - 1.2f) { drawPath(trazo(V3(x(z), y, z), V3(x(z + 0.9f), y, z + 0.9f), V3(x(z + 0.9f), y + 1.6f, z + 0.9f), V3(x(z), y + 1.6f, z)), lerp(muro, C.PIZARRA, 0.3f).nv(0.75f)); z += 2.2f }
+            while (z < c.z1 - 1.2f) { drawPath(trazo(V3(x(z), y, z), V3(x(z + 0.9f), y, z + 0.9f), V3(x(z + 0.9f), y + 1.6f, z + 0.9f), V3(x(z), y + 1.6f, z)), hueco); z += 2.2f }
             y += 2.9f
         }
         if (!izq && v.contraluz > 0.05f) drawLine(v.dorado(lerp(muro, Color.White, 0.3f)).nv(0.8f * v.contraluz), p(en(a0, c.cornisa + 0.1f)), p(en(a1, c.cornisa + 0.1f)), 1.2f)
@@ -259,9 +263,10 @@ internal object FondoNouveau {
         }
         drawLine(lerp(crema, v.l.tono(Color.White, lejos), 0.3f), p(x0, 12f, z + 0.5f), p(xm, 12f, z + 0.5f), 1f)
         val persiana = v.cara(lerp(C.CINC, C.PRUSIA, 0.15f), N_FRENTE, lejos)
+        val cerradas = v.hay(EscenaNouveau.Senal.PERSIANAS_CERRADAS)
         for (j in 0..2) for (i in 0..2) {
             val wx = x0 + 0.8f + i * 1.65f; val wy = 4.4f + j * 2.6f
-            drawPath(trazo(V3(wx, wy, z + 0.5f), V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f), V3(wx, wy + 1.7f, z + 0.5f)), lerp(crema, C.PIZARRA, 0.45f))
+            drawPath(trazo(V3(wx, wy, z + 0.5f), V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f), V3(wx, wy + 1.7f, z + 0.5f)), if (cerradas) persiana else lerp(crema, C.PIZARRA, 0.45f))
             drawPath(trazo(V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 1.05f, wy, z + 0.5f), V3(wx + 1.05f, wy + 1.7f, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f)), persiana)
             if (v.noche > 0.4f && (i + 2 * j) % 4 == 1) drawPath(trazo(V3(wx, wy, z + 0.5f), V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f), V3(wx, wy + 1.7f, z + 0.5f)), C.LAMPARA.nv(0.85f * v.noche))
         }
@@ -272,7 +277,7 @@ internal object FondoNouveau {
 
     /** De noche, el resplandor amarillo de los bulevares detrás de los tejados del oeste, tenue, por la ranura. */
     private fun DrawScope.resplandor(v: MiradaNouveau) {
-        val k = ((v.noche - 0.5f) / 0.3f).coerceIn(0f, 1f) * (1f - 0.5f * v.niebla)
+        val k = ((v.noche - 0.5f) / 0.3f).coerceIn(0f, 1f) * (1f - 0.5f * v.niebla) * (1f - v.resplandor).coerceIn(0f, 1f)
         if (k <= 0.02f) return
         mancha(Offset(165f, 96f), 46f, 26f, Color(0xFFE8B868), 0.32f * k)
     }

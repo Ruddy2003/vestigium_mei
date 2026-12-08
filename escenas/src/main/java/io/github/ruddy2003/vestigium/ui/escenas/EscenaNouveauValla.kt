@@ -27,6 +27,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.haloDeBruma
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.reflejoMojado
 import io.github.ruddy2003.vestigium.vidas.Azar
+import io.github.ruddy2003.vestigium.vidas.Clima
 import io.github.ruddy2003.vestigium.vidas.Semilla
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -36,9 +37,11 @@ import kotlin.math.sin
  * La valla de carteles del solar, al otro lado de la esquina, **de cara**: tablones con **los carteles pegados**, cuatro
  * grandes y dos chicos, cada uno un bloque de dos o tres tintas planas con su motivo (a la manera del cartel de 1900, sin
  * copiar ninguno y sin figuras: un velero en su marco de tallos, una bicicleta, una taza humeante, un iris; una botella,
- * un teatro), y
- * entre ellos tabla y papel viejo roto. A su izquierda, en la esquina de su acera, **el farol de gas**, que de noche los
- * alumbra. Es el bloque de color del cuadro.
+ * un teatro), y entre ellos tabla y papel viejo roto. **Por fechas** (arco `carteles`): con los años se pegan más, en los
+ * huecos y encima de los de antes; en la Exposición, **llena y a capas**, con el cartel de la Exposición (un globo de oro)
+ * y, desde `su_cartel`, el del pabellón. Los días de cartel nuevo (`medee`, `hamlet`), uno **alto y estrecho «como una
+ * puerta»**, de dibujo propio, con el cubo de engrudo y la escalera de mano al pie. A su izquierda, en la esquina de su
+ * acera, **el farol de gas**, que de noche los alumbra. Es el bloque de color del cuadro.
  */
 internal object VallaNouveau {
     private val C = ColorNouveau
@@ -49,7 +52,7 @@ internal object VallaNouveau {
 
     /** Un cartel: de [x0] a [x1] a lo largo de la valla, de [y0] a [y1] de alto, con su [motivo]. */
     private class Cartel(val x0: Float, val x1: Float, val y0: Float, val y1: Float, val motivo: Motivo)
-    private enum class Motivo { VELERO, BICICLETA, TAZA, IRIS, BOTELLA, TEATRO }
+    private enum class Motivo { VELERO, BICICLETA, TAZA, IRIS, BOTELLA, TEATRO, LAMPARA, PARAGUAS, GLOBO, LIRIOS, PABELLON }
 
     /**
      * Los cuatro grandes (1,18 m: treinta puntos en el lienzo), pegados uno junto a otro y montados un poco por los cantos,
@@ -60,6 +63,20 @@ internal object VallaNouveau {
         Cartel(5.16f, 6.34f, 0.44f, 2.5f, Motivo.TAZA), Cartel(6.24f, 7.42f, 0.68f, 2.62f, Motivo.IRIS),
     )
     private val CHICOS = listOf(Cartel(4.86f, 5.6f, 2.02f, 2.7f, Motivo.TEATRO), Cartel(3.86f, 4.42f, 0.2f, 0.98f, Motivo.BOTELLA))
+
+    /**
+     * Los que se van pegando con los años (arco `carteles`), cada uno desde su valor: en los huecos de abajo y de arriba, y
+     * en la Exposición, encima de los de antes (la valla llena y a capas).
+     */
+    private val CON_LOS_ANIOS = listOf(
+        0.42f to Cartel(6.3f, 7.38f, 0.16f, 0.64f, Motivo.LAMPARA), 0.5f to Cartel(4.08f, 4.84f, 2.28f, 2.74f, Motivo.PARAGUAS),
+        0.9f to Cartel(3.62f, 4.66f, 0.3f, 2.24f, Motivo.GLOBO), 0.9f to Cartel(5.96f, 6.86f, 1.36f, 2.72f, Motivo.PARAGUAS),
+        0.9f to Cartel(3.0f, 3.58f, 0.16f, 0.92f, Motivo.TEATRO), 0.9f to Cartel(5.2f, 5.98f, 0.18f, 0.62f, Motivo.LAMPARA),
+    )
+    /** El cartel nuevo de `medee` y `hamlet`: alto y estrecho «como una puerta». */
+    private val COMO_UNA_PUERTA = Cartel(4.55f, 5.12f, 0.22f, 2.72f, Motivo.LIRIOS)
+    /** El del pabellón que ella pasó por la prensa (`su_cartel`, y lo que queda de la Exposición). */
+    private val DEL_PABELLON = Cartel(4.5f, 5.95f, 0.3f, 2.62f, Motivo.PABELLON)
 
     /** Cuánta luz de gas le llega al punto (x, y) de la valla, de 0 a 1. */
     fun gasEn(v: MiradaNouveau, x: Float, y: Float): Float {
@@ -83,6 +100,9 @@ internal object VallaNouveau {
             val chicos = if (v.carteles < 0.3f) 1 else 2
             for (c in CHICOS.take(chicos)) cartel(v, c, z, lejos)
             jirones(v, z, lejos)
+            for ((desde, c) in CON_LOS_ANIOS) if (v.carteles >= desde) cartel(v, c, z, lejos)
+            if (v.hay(EscenaNouveau.Senal.CARTEL_DEL_PABELLON)) cartel(v, DEL_PABELLON, z, lejos)
+            if (v.hay(EscenaNouveau.Senal.CARTEL_COMO_UNA_PUERTA)) cartel(v, COMO_UNA_PUERTA, z, lejos)
             // Lo de abajo de la valla, salpicado del barro del arroyo y en sombra.
             val y0 = p(4f, 0.75f, z).y; val y1 = p(4f, ACERA, z).y
             drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to lerp(tabla, C.NOCHE, 0.45f).nv(0.65f), startY = y0, endY = y1), Offset(250f, y0), Size(140f, y1 - y0 + 1f))
@@ -113,6 +133,11 @@ internal object VallaNouveau {
         Motivo.IRIS -> C.PAPEL
         Motivo.BOTELLA -> C.SALVIA
         Motivo.TEATRO -> C.PRUSIA
+        Motivo.LAMPARA -> C.PRUSIA
+        Motivo.PARAGUAS -> C.PAPEL
+        Motivo.GLOBO -> C.PRUSIA
+        Motivo.LIRIOS -> C.ORO_CLARO
+        Motivo.PABELLON -> C.ORO_CLARO
     }
 
     /** Lo que queda de los carteles de antes: capas de papel desvaído que asoman entre los de ahora. */
@@ -149,8 +174,11 @@ internal object VallaNouveau {
             drawPath(poligono(a, Offset(b.x + 1f, b.y + 1f), Offset(c.x + 1f, c.y + 1f)), sombra)
             drawPath(poligono(a, b, c), reves)
         }
-        esquina(4.2f, 2.6f, -0.3f, -0.34f)
-        esquina(5.16f, 0.44f, 0.28f, 0.3f)
+        // Con viento, estas dos aletean en la parte viva ([aleteo]).
+        if (v.clima != Clima.VIENTO) {
+            esquina(4.2f, 2.6f, -0.3f, -0.34f)
+            esquina(5.16f, 0.44f, 0.28f, 0.3f)
+        }
         esquina(7.42f, 2.62f, -0.3f, -0.3f)
         // Una tira que cuelga del cartel de la bicicleta.
         drawPath(trazo(V3(4.8f, 0.74f, z), V3(4.98f, 0.74f, z), V3(4.94f, 0.42f, z), V3(4.84f, 0.46f, z)), v.cara(lerp(C.AMARILLO, C.PAPEL, 0.3f), N_FRENTE, lejos, gasEn(v, 5f, 0.6f)))
@@ -221,6 +249,102 @@ internal object VallaNouveau {
             Motivo.TEATRO -> {
                 dentro(0f, 1f, 0f, 1f, C.PRUSIA); dentro(0.12f, 0.88f, 0.15f, 0.62f, C.ORO); bola(0.5f, 0.62f, 0.25f, C.ORO); renglon(0.78f, C.PAPEL)
             }
+            Motivo.LAMPARA -> {
+                // Una lámpara de petróleo de oro con su resplandor, sobre Prusia, y el renglón a un lado.
+                dentro(0f, 1f, 0f, 1f, C.PRUSIA); bola(0.26f, 0.5f, 0.2f, lerp(C.ORO, C.PRUSIA, 0.4f)); bola(0.26f, 0.5f, 0.11f, C.AMARILLO)
+                dentro(0.21f, 0.31f, 0.12f, 0.34f, C.ORO); renglon(0.62f, C.ORO_CLARO); renglon(0.4f, C.MALVA)
+            }
+            Motivo.PARAGUAS -> {
+                // Un paraguas abierto, malva, con su mango, sobre papel con la orla salvia.
+                dentro(0f, 1f, 0f, 1f, C.PAPEL); dentro(0f, 1f, 0f, 0.14f, C.SALVIA_OSC)
+                forma(listOf(0.16f to 0.62f, 0.3f to 0.8f, 0.5f to 0.88f, 0.7f to 0.8f, 0.84f to 0.62f, 0.67f to 0.66f, 0.5f to 0.62f, 0.33f to 0.66f), C.MALVA)
+                raya(0.5f, 0.62f, 0.5f, 0.26f, 0.035f, C.HIERRO_OSC); raya(0.5f, 0.26f, 0.43f, 0.22f, 0.035f, C.HIERRO_OSC)
+                renglon(0.4f, C.IRIS)
+            }
+            Motivo.GLOBO -> {
+                // El de la Exposición: un globo de oro con sus rayos sobre Prusia, en su orla crema, y la franja del título.
+                dentro(0f, 1f, 0f, 1f, C.PAPEL); dentro(0.06f, 0.94f, 0.04f, 0.96f, C.PRUSIA)
+                for (i in 0 until 9) { val a = i / 9f * 6.2832f; raya(0.5f, 0.56f, 0.5f + 0.38f * cos(a), 0.56f + 0.26f * sin(a), 0.03f, lerp(C.ORO, C.PRUSIA, 0.35f)) }
+                bola(0.5f, 0.56f, 0.24f, C.ORO); aro(0.5f, 0.56f, 0.16f, 0.03f, lerp(C.ORO, C.ROJO, 0.3f)); raya(0.3f, 0.56f, 0.7f, 0.56f, 0.03f, lerp(C.ORO, C.ROJO, 0.3f))
+                dentro(0.06f, 0.94f, 0.04f, 0.2f, C.ROJO); renglon(0.1f, C.PAPEL); renglon(0.88f, C.ORO_CLARO)
+            }
+            Motivo.LIRIOS -> {
+                // El nuevo, alto y estrecho «como una puerta», de colores frescos: un tallo largo de lirios blancos que sube
+                // por un fondo de oro claro entre dos fajas de malva, con un arco de tallos arriba (sin disco ni figura).
+                dentro(0f, 1f, 0f, 1f, C.ORO_CLARO); dentro(0f, 1f, 0f, 0.12f, C.MALVA); dentro(0f, 1f, 0.86f, 1f, C.MALVA)
+                curva(listOf(0.5f to 0.12f, 0.46f to 0.35f, 0.54f to 0.55f, 0.48f to 0.74f, 0.5f to 0.8f), 0.04f, C.SALVIA_OSC)
+                for ((fy, lado) in listOf(0.34f to -1f, 0.5f to 1f, 0.64f to -1f, 0.76f to 1f)) {
+                    raya(0.5f, fy - 0.03f, 0.5f + lado * 0.24f, fy + 0.02f, 0.035f, C.SALVIA)
+                    bola(0.5f + lado * 0.27f, fy + 0.03f, 0.1f, C.PAPEL); bola(0.5f + lado * 0.27f, fy + 0.03f, 0.04f, C.AMARILLO)
+                }
+                curva(listOf(0.06f to 0.12f, 0.06f to 0.8f, 0.2f to 0.86f, 0.5f to 0.84f, 0.8f to 0.86f, 0.94f to 0.8f, 0.94f to 0.12f), 0.035f, C.IRIS)
+                renglon(0.05f, C.PAPEL); renglon(0.92f, C.ORO_CLARO)
+            }
+            Motivo.PABELLON -> {
+                // El pabellón de la Exposición que ella pasó por la prensa (ocho piedras, ocho tintas): el cielo de oro claro,
+                // el edificio crema con su cúpula de oro y sus dos torrecillas, las banderas rojas arriba y el río de Prusia
+                // abajo con su reflejo, en un marco de tallos; la franja del título, roja.
+                dentro(0f, 1f, 0f, 1f, C.ORO_CLARO); dentro(0f, 1f, 0f, 0.22f, C.PRUSIA)
+                for (j in 0..1) dentro(0.12f + 0.38f * j, 0.5f + 0.38f * j, 0.08f + 0.04f * j, 0.11f + 0.04f * j, lerp(C.PRUSIA, C.PAPEL, 0.45f))
+                dentro(0.16f, 0.84f, 0.22f, 0.5f, C.PAPEL); dentro(0.16f, 0.84f, 0.22f, 0.27f, lerp(C.PAPEL, C.TABLA, 0.3f))
+                for (i in 0..3) dentro(0.24f + 0.16f * i, 0.3f + 0.16f * i, 0.3f, 0.44f, C.IRIS)
+                bola(0.5f, 0.56f, 0.17f, C.ORO); dentro(0.33f, 0.67f, 0.5f, 0.56f, C.ORO)
+                dentro(0.12f, 0.22f, 0.22f, 0.64f, C.PAPEL); dentro(0.78f, 0.88f, 0.22f, 0.64f, C.PAPEL)
+                forma(listOf(0.12f to 0.64f, 0.22f to 0.64f, 0.17f to 0.72f), C.ORO); forma(listOf(0.78f to 0.64f, 0.88f to 0.64f, 0.83f to 0.72f), C.ORO)
+                for (fx in listOf(0.17f, 0.5f, 0.83f)) {
+                    val fy = if (fx == 0.5f) 0.73f else 0.72f
+                    raya(fx, fy, fx, fy + 0.1f, 0.015f, C.HIERRO_OSC); forma(listOf(fx to fy + 0.1f, fx + 0.09f to fy + 0.085f, fx to fy + 0.07f), C.ROJO)
+                }
+                curva(listOf(0.04f to 0.02f, 0.04f to 0.8f, 0.1f to 0.88f), 0.03f, C.SALVIA_OSC); curva(listOf(0.96f to 0.02f, 0.96f to 0.8f, 0.9f to 0.88f), 0.03f, C.SALVIA_OSC)
+                dentro(0f, 1f, 0.88f, 1f, C.ROJO); renglon(0.92f, C.PAPEL)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- Lo de los días de cartel nuevo y del viento
+
+    /** El cubo de engrudo y la escalera de mano: (x, z) del pie de la escalera y del cubo, al pie del cartel nuevo. */
+    private val ESCALERA = Offset(4.22f, 9.12f)
+    private val CUBO = Offset(5.3f, 9.42f)
+
+    /**
+     * Los días de cartel nuevo, lo que dejan los pegadores: la escalera de mano recostada en la valla, a la izquierda del
+     * cartel, y el cubo de engrudo de cinc con la brocha, a su pie.
+     */
+    fun DrawScope.cuboYEscalera(v: MiradaNouveau) {
+        if (!v.hay(EscenaNouveau.Senal.CUBO_Y_ESCALERA)) return
+        val madera = v.cara(lerp(C.TABLA, C.PIEDRA_CALIDA, 0.3f), N_FRENTE, 0.06f, gasEn(v, 4.2f, 1.2f))
+        val oscura = lerp(madera, C.NOCHE, 0.3f)
+        // La escalera: dos largueros que se juntan un poco arriba y sus peldaños.
+        fun larguero(d: Float) = V3(ESCALERA.x + d, ACERA, ESCALERA.y) to V3(ESCALERA.x + 0.22f + d * 0.8f, VALLA_ALTO - 0.05f, VALLA_Z - 0.06f)
+        val (a0, a1) = larguero(-0.22f); val (b0, b1) = larguero(0.22f)
+        for (i in 1..8) {
+            val t = i / 9f
+            fun en(a: V3, b: V3) = V3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)
+            drawLine(oscura, p(en(a0, a1)), p(en(b0, b1)), 0.9f)
+        }
+        val k = CamaraNouveau.k(ESCALERA.y)
+        drawLine(madera, p(a0), p(a1), 0.05f * k, StrokeCap.Round); drawLine(madera, p(b0), p(b1), 0.05f * k, StrokeCap.Round)
+        drawLine(lerp(madera, Color.White, 0.25f).nv(0.6f), p(b0), p(b1), 0.015f * k)
+        // El cubo de engrudo: zinc gris, con la boca clara del engrudo y la brocha asomando.
+        val kc = CamaraNouveau.k(CUBO.y); val pie = p(CUBO.x, ACERA, CUBO.y); val boca = p(CUBO.x, ACERA + 0.32f, CUBO.y)
+        val zinc = v.cara(C.CINC, N_FRENTE, 0.06f, gasEn(v, CUBO.x, 0.3f))
+        drawPath(poligono(Offset(pie.x - 0.13f * kc, pie.y), Offset(pie.x + 0.13f * kc, pie.y), Offset(boca.x + 0.16f * kc, boca.y), Offset(boca.x - 0.16f * kc, boca.y)), zinc)
+        drawLine(lerp(zinc, Color.White, 0.3f), Offset(boca.x - 0.16f * kc, boca.y), Offset(boca.x + 0.16f * kc, boca.y), 1f)
+        drawOval(v.cara(C.PAPEL, CamaraNouveau.N_ARRIBA, 0.06f), Offset(boca.x - 0.14f * kc, boca.y - 0.03f * kc), Size(0.28f * kc, 0.06f * kc))
+        drawLine(v.cara(C.TRONCO, N_FRENTE, 0.06f), Offset(boca.x + 0.04f * kc, boca.y), Offset(boca.x + 0.16f * kc, boca.y - 0.42f * kc), 0.04f * kc, StrokeCap.Round)
+        drawPath(poligono(Offset(pie.x - 0.13f * kc, pie.y), Offset(pie.x + 0.13f * kc, pie.y), Offset(pie.x + 0.2f * kc, pie.y + 0.03f * kc), Offset(pie.x - 0.06f * kc, pie.y + 0.04f * kc)), lerp(zinc, C.NOCHE, 0.5f).nv(0.5f))
+    }
+
+    /** Con viento, en la parte viva: las dos esquinas mal pegadas que se levantan y caen, «como pájaros». */
+    fun DrawScope.aleteo(v: MiradaNouveau, reloj: Float) {
+        val z = VALLA_Z; val lejos = CamaraNouveau.lejos(z)
+        val reves = v.cara(lerp(C.PAPEL, Color.White, 0.2f), N_FRENTE, lejos, gasEn(v, 5f, 1.5f))
+        // Las mismas dos esquinas de [jirones]: (x, y) de la punta pegada y cuánto salen (dx, dy) por la tabla.
+        for ((i, e) in listOf(floatArrayOf(4.2f, 2.6f, -0.3f, -0.34f), floatArrayOf(5.16f, 0.44f, 0.28f, 0.3f)).withIndex()) {
+            val alza = 0.5f + 0.5f * sin(reloj * (5.1f + 1.7f * i) + i * 2f) * sin(reloj * 1.3f + i)
+            val a = p(e[0], e[1], z); val b = p(e[0] + e[2], e[1], z - 0.25f * alza); val c = p(e[0], e[1] + e[3] * (1f - 0.3f * alza), z - 0.4f * alza)
+            drawPath(poligono(a, b, c), reves)
         }
     }
 

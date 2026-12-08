@@ -381,7 +381,8 @@ internal object CalleNouveau {
 
     /**
      * Una sola capa de sombras en el suelo, recortada al suelo que se ve: la de la casa del taller y las de la calle, la de
-     * la valla y la cerca, la del farol, la de los árboles, la del carro y la de la entrada del metro.
+     * la valla y la cerca, la del farol, la de los árboles, la del carro (o la de la prensa y su caballo), la de la entrada
+     * del metro y las de lo que dejan los días del cuento.
      */
     fun DrawScope.sombras(v: MiradaNouveau) {
         val s = v.sol
@@ -409,7 +410,9 @@ internal object CalleNouveau {
                     }
                 }
                 with(CarroNouveau) { sombraDelCarro(v, c) }
+                with(PrensaNouveau) { sombraDeLaPrensa(v, c) }
                 with(MetroNouveau) { sombraDelMetro(v, c) }
+                with(DiasNouveau) { sombras(v, c) }
             }
         }
     }
@@ -450,7 +453,7 @@ internal object CalleNouveau {
      */
     fun DrawScope.alSol(v: MiradaNouveau, bloque: DrawScope.() -> Unit) {
         val s = v.sol
-        val formas = if (s.fuerza <= 0.02f || s.dir.y <= 0.03f) emptyList() else muros(v, tope(s)) + listOfNotNull(CarroNouveau.formaDeSombra(v))
+        val formas = if (s.fuerza <= 0.02f || s.dir.y <= 0.03f) emptyList() else muros(v, tope(s)) + listOfNotNull(CarroNouveau.formaDeSombra(v), PrensaNouveau.formaDeSombra(v))
         fuera(formas, 0, bloque)
     }
 

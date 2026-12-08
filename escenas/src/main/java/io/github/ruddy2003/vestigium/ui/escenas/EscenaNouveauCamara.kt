@@ -241,6 +241,19 @@ internal class MiradaNouveau(val m: Momento, ligera: Boolean = false) {
     val nieve = if (clima == Clima.NIEVE) 1f else 0f
     val gas: Float = HorasNouveau.gas(m)
     val ligera = ligera
+    /** Lo que dejan hoy los días del cuento ([EscenaNouveau.senales]). */
+    val senales: Set<EscenaNouveau.Senal> = EscenaNouveau.senales(m)
+    fun hay(s: EscenaNouveau.Senal): Boolean = s in senales
+    /** La calle de la Exposición (banderas, la valla llena, la torre lejos y el resplandor). */
+    val feria: Boolean = EscenaNouveau.deFeria(m)
+    /** El resplandor de la Exposición, de 0 a 1,4 ([HorasNouveau.feria]). */
+    val resplandor: Float = HorasNouveau.feria(m)
+    /** El día de la prensa: el carro con su caballo en lugar del carro de mano. */
+    val prensa: Boolean = EscenaNouveau.Senal.PRENSA in senales
+    /** Los faroles del metro, de 0 a 1 ([HorasNouveau.farolesDelMetro]). */
+    val farolMetro: Float = HorasNouveau.farolesDelMetro(m, metro, gas)
+    /** La escarcha del día de la helada, de 0 a 1: entera de noche y por la mañana; a mediodía queda la de la sombra. */
+    val escarcha: Float = if (EscenaNouveau.Senal.ESCARCHA in senales) (if (m.hora >= 10.5 && m.hora < 16.0) 0.6f else 1f) else 0f
     /** La luna, de 0 a 1 (para su reflejo en el charco). */
     val luna: Float = CamaraNouveau.luna(l)
 

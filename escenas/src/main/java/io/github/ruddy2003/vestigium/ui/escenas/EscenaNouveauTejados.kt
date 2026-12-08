@@ -26,7 +26,8 @@ internal object TejadosNouveau {
         fun mete(a: V3, d: Float, y: Float) = V3(a.x + dentro.x * d, a.y + y, a.z + dentro.y * d)
         // La pizarra y el cinc se aclaran con la lejanía, pero menos que las fachadas: el remate se tiene que leer.
         val brisis = lerp(v.cara(C.PIZARRA, V3(n.x * 0.95f, 0.3f, n.z * 0.95f), 0.5f * lejos), C.NOCHE, 0.18f)
-        val cinc = v.cara(C.CINC, V3(n.x * 0.25f, 0.97f, n.z * 0.25f), 0.6f * lejos)
+        // El día de la helada, la escarcha blanquea el cinc.
+        val cinc = lerp(v.cara(C.CINC, V3(n.x * 0.25f, 0.97f, n.z * 0.25f), 0.6f * lejos), v.l.tono(C.ESCARCHA, lejos), 0.55f * v.escarcha)
         drawPath(trazo(a0, a1, mete(a1, 0.35f, quiebre), mete(a0, 0.35f, quiebre)), brisis)
         drawPath(trazo(mete(a0, 0.35f, quiebre), mete(a1, 0.35f, quiebre), mete(a1, 1.6f, techo), mete(a0, 1.6f, techo)), cinc)
         drawLine(lerp(cinc, v.l.tono(Color.White, lejos), 0.45f).nv(0.9f), p(mete(a0, 0.35f, quiebre)), p(mete(a1, 0.35f, quiebre)), 0.9f)
