@@ -24,7 +24,6 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -134,17 +133,18 @@ internal object PiedraNouveau {
 
 /**
  * El delantal, «de tela azul gruesa, con un bolsillo para el trapo; al principio era de un solo color y ahora es de todos»:
- * doblado y echado sobre la baranda de cerca del carro de mano, colgando por fuera (el día de la prensa, sobre el canto de
- * cerca del carro bajo, con un tramo tendido encima). **Nunca con forma de cuerpo:** es un paño doblado, con el rollo de la
- * doblez encima de la baranda, sus pliegues (cada uno con su luz), el dobladillo, el bolsillo con el trapo asomando, las
- * manchas de las tintas de los carteles (sin rojo: violeta, malva, oro, salvia y negro) y las cintas colgando. A su tamaño:
- * 24 cm de ancho doblado y unos 35 de caída **[Diseño propio]**.
+ * doblado y echado sobre la baranda de cerca del carro de mano, colgando por fuera (el día de la prensa, que no está el
+ * carro de mano, sobre el canto de delante del cajón, con un tramo tendido en el pliego). **Nunca con forma de cuerpo:** es
+ * un paño doblado, con el rollo de la doblez encima de la baranda, sus pliegues (cada uno con su luz), el dobladillo, el
+ * bolsillo con el trapo asomando, las manchas de las tintas de los carteles (sin rojo: violeta, malva, oro, salvia y negro)
+ * y las cintas colgando. A su tamaño: 24 cm de ancho doblado y unos 35 de caída (en el cajón, 32 de ancho y 25 de caída)
+ * **[Diseño propio]**.
  */
 internal object DelantalNouveau {
     private val K = ColorObjNouveau
     private val C = ColorNouveau
 
-    // Las medidas del carro de mano y del carro bajo (las de CarroNouveau y PrensaNouveau; la prueba vigila que coincidan).
+    // Las medidas del carro de mano (las de CarroNouveau; la prueba vigila que coincidan).
     private val EJE = Offset(2.6f, 3.05f)
     private val F = Offset(0.55f, -0.835f)
     private val A = Offset(-F.y, F.x)
@@ -153,30 +153,22 @@ internal object DelantalNouveau {
     /** El ancla de los objetos del carro de mano, calculada con estas medidas (debe dar [SitioNouveau.APOYO_CARRO]). */
     val APOYO_CARRO: Offset get() = p(carro(-0.45f, -0.25f, alto(-0.45f) + 0.17f))
 
-    private val COLA = Offset(-1.0f, 4.2f)
-    private val U = run { val x = 2.7f; val z = 1.4f; val l = hypot(x, z); Offset(x / l, z / l) }
-    private val AP = Offset(-U.y, U.x)
-    private const val PISO = 0.85f
-    fun prensa(s: Float, d: Float, y: Float) = V3(COLA.x + U.x * s + AP.x * d, y, COLA.y + U.y * s + AP.y * d)
-    /** El ancla de los objetos del carro bajo, calculada con estas medidas (debe dar [SitioNouveau.APOYO_PRENSA]). */
-    val APOYO_PRENSA: Offset get() = p(prensa(0.22f, -0.35f, PISO))
-
-    // Dónde cuelga: en la baranda de cerca del carro de mano (entre la segunda estaca y los rollos) o en el canto del carro bajo.
+    // Dónde cuelga: en la baranda de cerca del carro de mano (entre la segunda estaca y los rollos) o en el canto de delante
+    // del cajón, con un tramo tendido en el pliego.
     private val CARRO_A = carro(-0.68f, -0.45f, alto(-0.68f) + 0.14f)
     private val CARRO_B = carro(-0.43f, -0.45f, alto(-0.43f) + 0.14f)
     private val CARRO_FUERA = V3(-A.x, 0f, -A.y)
-    private val PRENSA_A = prensa(0.06f, -0.7f, PISO)
-    private val PRENSA_B = prensa(0.34f, -0.7f, PISO)
-    private val PRENSA_FUERA = V3(U.y, 0f, -U.x)
+    private val CAJON_A = CajonNouveau.MARCO.en(-0.12f, CajonNouveau.PLIEGO, -CajonNouveau.MZ - 0.012f)
+    private val CAJON_B = CajonNouveau.MARCO.en(0.2f, CajonNouveau.PLIEGO, -CajonNouveau.MZ - 0.012f)
+    private val CAJON_FUERA = CajonNouveau.MARCO.n(0f, 0f, -1f)
 
     val CARRO_MUNDO: V3 = (CARRO_A + CARRO_B) * 0.5f
-    val PRENSA_MUNDO: V3 = (PRENSA_A + PRENSA_B) * 0.5f
-    /** Dónde está (para el ancla del gato): el medio de la doblez. */
+    /** Dónde está: el medio de la doblez. */
     val EN_EL_CARRO: Offset get() = p(CARRO_MUNDO)
-    val EN_LA_PRENSA: Offset get() = p(PRENSA_MUNDO)
 
-    fun DrawScope.delantal(L: LuzObjNouveau, enLaPrensa: Boolean) {
-        if (enLaPrensa) paño(L, PRENSA_A, PRENSA_B, PRENSA_FUERA, encima = 0.2f, caida = listOf(0.28f, 0.29f, 0.275f, 0.27f, 0.26f, 0.25f))
+    /** El delantal en el carro de mano o, [enElCajon], en el canto del cajón. */
+    fun DrawScope.delantal(L: LuzObjNouveau, enElCajon: Boolean) {
+        if (enElCajon) paño(L, CAJON_A, CAJON_B, CAJON_FUERA, encima = 0.24f, caida = listOf(0.19f, 0.2f, 0.192f, 0.186f, 0.18f, 0.176f))
         else paño(L, CARRO_A, CARRO_B, CARRO_FUERA, encima = 0f, caida = listOf(0.3f, 0.305f, 0.29f, 0.285f, 0.27f, 0.26f))
     }
 

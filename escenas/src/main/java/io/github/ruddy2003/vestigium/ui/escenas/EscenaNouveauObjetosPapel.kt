@@ -9,10 +9,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.Hoja
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.cara
-import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.colorSombra
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.contacto
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.nieveEncima
-import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.sombraEnPlano
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjNouveau.a
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjNouveau.cruz
 import io.github.ruddy2003.vestigium.ui.escenas.PiezasObjNouveau.norma
@@ -21,18 +19,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Lo de papel del alféizar, de pie contra el vidrio, a cubierto bajo la cornisa del escaparate: el cuaderno abierto por su
- * dibujo, la postal, el libro de las flores, el abanico y el periódico. **Sin letras ni números:** lo impreso son trazos
- * que no se leen y figuras sin rasgos; el rojo, solo dentro de un impreso (las amapolas de la postal y la faja del
- * chocolate en el abanico). Van a la derecha del cartel que se seca, debajo del pliego en blanco.
+ * Lo de papel, encima del cajón ([CajonNouveau]), de pie contra el rollo de estraza (con lluvia o nieve, bajo el paraguas):
+ * el cuaderno abierto por su dibujo, la postal, el libro de las flores, el abanico y el periódico. **Sin letras ni
+ * números:** lo impreso son trazos que no se leen y figuras sin rasgos; el rojo, solo dentro de un impreso (las amapolas
+ * de la postal y la faja del chocolate en el abanico).
  */
 internal object PapelesNouveau {
     private val K = ColorObjNouveau
     private val C = ColorNouveau
 
     fun DrawScope.papel(id: String, L: LuzObjNouveau) {
-        val a = ObjetosNouveau.ALFEIZAR_DE[id] ?: return
-        val m = ObjetosNouveau.marcoDelAlfeizar(a)
+        val m = ObjetosNouveau.marcoDe(id) ?: return
         when (id) {
             "cuaderno" -> cuaderno(L, m)
             "postal" -> postal(L, m)
@@ -42,12 +39,10 @@ internal object PapelesNouveau {
         }
     }
 
-    /** La sombra de una hoja de [ancho] × [alto] (de la [h]) en el listón, con el sol de la mañana en la fachada. */
+    /** La sombra en el pliego de una hoja de [u0] a [u1] y de [alto] (de la [h]), con el sol. */
     private fun DrawScope.sombraDeHoja(L: LuzObjNouveau, m: MarcoObjNouveau, h: Hoja, u0: Float, u1: Float, alto: Float) {
-        if (L.sol < 0.05f) return
         val pts = listOf(h.en(u0, 0f), h.en(u1, 0f), h.en(u1, alto), h.en(u0, alto)).map { m.en(it) }
-        sombraEnPlano(pts, m.o, V3(0f, 1f, 0f), L.v.sol.dir, colorSombra(L), 0.55f * L.sol, tope = 0.35f)
-        sombraEnPlano(pts, CamaraNouveau.ESCAPARATE.en(0f, 0f, 0.25f), CamaraNouveau.N_TALLER, L.v.sol.dir, colorSombra(L), 0.25f * L.sol, tope = 0.3f)
+        with(CajonNouveau) { sombraEnElPliego(L, pts) }
     }
 
     private fun o(u: Float, w: Float) = Offset(u, w)
@@ -55,10 +50,10 @@ internal object PapelesNouveau {
     // ---------------------------------------------------------------- El cuaderno
 
     /**
-     * El cuaderno de dibujo, «de papel barato, cosido a mano», abierto y de pie contra el vidrio: las tapas de cartón gris,
+     * El cuaderno de dibujo, «de papel barato, cosido a mano», abierto y recostado en el rollo de estraza: las tapas de cartón gris,
      * las hojas amarillentas (más oscuras hacia el lomo), la costura en el pliegue y, en la página de la derecha, **una flor
      * dibujada a lápiz** (el tallo, dos hojas de espada y la flor de iris); en la de la izquierda, un apunte de hoja con su
-     * sombreado. Agrandado 2,3 veces.
+     * sombreado. Agrandado 1,7 veces.
      */
     private fun DrawScope.cuaderno(L: LuzObjNouveau, m: MarcoObjNouveau) {
         val lean = 0.2f; val abre = 0.42f
@@ -72,10 +67,7 @@ internal object PapelesNouveau {
             return r * u + g * w + n * d
         }
         fun pagina(lado: Float): List<V3> = listOf(pt(lado, 0f, 0f), pt(lado, ancho, 0f), pt(lado, ancho, alto), pt(lado, 0f, alto))
-        if (L.sol > 0.05f) {
-            val pts = (pagina(-1f) + pagina(1f)).map { m.en(it) }
-            sombraEnPlano(pts, m.o, V3(0f, 1f, 0f), L.v.sol.dir, colorSombra(L), 0.55f * L.sol, tope = 0.35f)
-        }
+        with(CajonNouveau) { sombraEnElPliego(L, (pagina(-1f) + pagina(1f)).map { m.en(it) }) }
         for (lado in listOf(-1f, 1f)) {
             val n = normal(lado)
             // La tapa de cartón, un poco más grande, por detrás; el canto de las hojas; la hoja.
@@ -119,8 +111,8 @@ internal object PapelesNouveau {
     /**
      * La tarjeta postal «con dibujos»: de las que ella guarda, las de flores. Un marco de oro pálido y, dentro, tallos
      * en látigo, dos amapolas rojas, un iris y, entre los tallos, **una muchacha de perfil, de dibujo propio y sin rasgos**:
-     * la cabeza, el moño y el hombro, de un solo malva, sin halo **[Diseño propio]**. Apoyada en el vidrio. Agrandada 4,3
-     * veces.
+     * la cabeza, el moño y el hombro, de un solo malva, sin halo **[Diseño propio]**. Recostada en el rollo de estraza.
+     * Agrandada 3,3 veces.
      */
     private fun DrawScope.postal(L: LuzObjNouveau, m: MarcoObjNouveau) {
         val h = Hoja(m, -0.012f, 0.18f)
@@ -167,10 +159,10 @@ internal object PapelesNouveau {
     // ---------------------------------------------------------------- El libro de las flores
 
     /**
-     * *Le Langage des fleurs*, «el libro viejo de la abuela», de pie contra el vidrio en tres cuartos: la tela malva parda
+     * *Le Langage des fleurs*, «el libro viejo de la abuela», recostado en el rollo, en tres cuartos: la tela malva parda
      * desvaída, gastada en las esquinas y los cantos (asoma el cartón), **una flor estampada** en oro viejo dentro de un
      * filete hundido, el lomo con sus nervios **sin título**, el canto de las hojas amarillentas y, asomando por arriba, una
-     * violeta prensada. Agrandado 3,2 veces.
+     * violeta prensada. Agrandado 2,6 veces.
      */
     private fun DrawScope.libro(L: LuzObjNouveau, m: MarcoObjNouveau) {
         val x0 = -0.057f; val x1 = 0.057f; val alto = 0.175f; val z0 = -0.03f; val z1 = 0f
@@ -223,10 +215,10 @@ internal object PapelesNouveau {
 
     /**
      * El abanico de papel plegado, «impreso en el taller, con el anuncio de un chocolate de un lado y un ramo de lirios
-     * del otro»: abierto, de pie contra el vidrio, de cara el ramo de lirios (violetas, con sus hojas de espada y una faja de
+     * del otro»: abierto, recostado en el rollo de estraza, de cara el ramo de lirios (violetas, con sus hojas de espada y una faja de
      * oro); los dos últimos pliegues, doblados hacia delante, enseñan el revés: el pardo del chocolate con su taza y una faja
      * roja (el rojo, dentro del impreso), sin marca ni letras. Las varillas de madera, el clavillo de latón y el zigzag de
-     * los pliegues, cada uno con su luz. Agrandado 2,1 veces.
+     * los pliegues, cada uno con su luz. Agrandado 1,7 veces.
      */
     private fun DrawScope.abanico(L: LuzObjNouveau, m: MarcoObjNouveau) {
         val h = Hoja(m, -0.01f, 0.24f)
@@ -302,9 +294,9 @@ internal object PapelesNouveau {
 
     /**
      * El periódico del padre, doblado por la mitad y con la mitad de abajo hacia fuera (la del folletín, «lo que lee primero
-     * toda la casa»), de pie contra el vidrio: cinco columnas de renglones que no se leen, un grabado en una, la doble raya
+     * toda la casa»), recostado en el rollo de estraza: cinco columnas de renglones que no se leen, un grabado en una, la doble raya
      * y, abajo, el folletín con su título de trazos gruesos. El papel gris amarillento, el lomo del doblez y los cantos de
-     * los pliegos. Agrandado 2,3 veces.
+     * los pliegos. Agrandado 1,8 veces.
      */
     private fun DrawScope.periodico(L: LuzObjNouveau, m: MarcoObjNouveau) {
         val h = Hoja(m, -0.016f, 0.2f)

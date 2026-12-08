@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Cosa
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
@@ -17,23 +16,22 @@ import kotlin.math.sqrt
  * **bien a la vista**, cada uno donde lo dejaría alguien del taller al salir un momento a la acera:
  *
  * - **Los chicos** (el rodillo, la moleta, el lápiz con su navaja, el cuaderno, el peine, el lazo en su papel de seda, la
- *   postal, el libro de las flores, el abanico y el periódico) van en **el alféizar del escaparate**
- *   ([SitioNouveau.SOPORTE_CHICO]), de pie contra el vidrio o tendidos en el listón, a cubierto bajo la cornisa: con lluvia,
- *   lo de papel no se moja. Van agrandados lo justo para leerse a 380 px (cada uno dice cuánto, en [ALFEIZAR_DE])
- *   **[Diseño propio]**: el alféizar es un listón de 7 cm que se ve casi de canto, a seis metros y medio. Los bajos van
- *   debajo del cartel que se seca; los altos, a su derecha, debajo del pliego en blanco: no tapan el cartel. Los dibujan
- *   [ChicosNouveau] y [PapelesNouveau].
+ *   postal, el libro de las flores, el abanico y el periódico) van **encima del cajón de resmas** que el taller deja en la
+ *   acera junto a la puerta ([CajonNouveau]; está todos los días), de pie contra el rollo de estraza o tendidos en el pliego.
+ *   Van agrandados lo justo para leerse a 380 px: cada uno mide al menos 30 px por su lado mayor (cada uno dice cuánto se
+ *   agranda, en [ENCIMA_DE]) **[Diseño propio]**. Con lluvia o nieve, lo de papel y el lazo, bajo el paraguas del taller,
+ *   abierto encima. Los dibujan [ChicosNouveau] y [PapelesNouveau].
  * - **La piedra litográfica**, el único grande ([GRANDES]), «que pesa como un niño», está de canto en la acera, recostada en
  *   el canto del alféizar junto a la jamba ([SitioNouveau.APOYO_GRANDE]); se entrega como [Cosa] ([PiedraNouveau]).
  * - **El delantal**, doblado sobre la baranda del carro de mano, colgando por fuera; el día de la prensa (sin el carro de
- *   mano), sobre el canto de cerca del carro bajo, delante de la caja ([DelantalNouveau]). Nunca con forma de cuerpo.
+ *   mano), echado sobre el canto del cajón ([DelantalNouveau]). Nunca con forma de cuerpo.
  *
  * Salen todos los días del calendario que traen objeto, también en la calle de la Exposición (no es un estado provisional).
  *
  * **La luz** es la del cuadro ([MiradaNouveau]: el sol de [CamaraNouveau] o la luna), con la sombra de la casa cuando el sol
- * pasa detrás de la fachada del escaparate (de mediodía en adelante); de noche, el gas del farol de la valla por la derecha,
- * la lámpara del taller por detrás del vidrio mientras está encendida y el azul de la noche por el otro lado
- * ([LuzObjNouveau]). Sin personas, letras ni números; el rojo, solo dentro de un impreso (la postal y el abanico).
+ * pasa detrás de ella; de noche, el gas del farol de la valla por la derecha, la lámpara del taller mientras está encendida
+ * y el azul de la luna por el otro lado ([LuzObjNouveau]). Sin personas, letras ni números; el rojo, solo dentro de un
+ * impreso (la postal y el abanico).
  */
 internal object ObjetosNouveau {
     /** Los doce objetos del calendario de Marguerite. */
@@ -42,17 +40,20 @@ internal object ObjetosNouveau {
     /** El grande (el de la escena): la piedra litográfica. */
     val GRANDES: Set<String> get() = EscenaNouveau.GRANDES
 
-    /** Lo que es de papel: con lluvia va a cubierto. Va siempre en el alféizar, bajo la cornisa del escaparate. */
+    /** Lo que es de papel (lo dibuja [PapelesNouveau]). */
     val DE_PAPEL = setOf("cuaderno", "postal", "libro_flores", "abanico", "periodico")
 
-    /** Dónde va un objeto. */
-    enum class Sitio { ALFEIZAR, JAMBA, CARRO, PRENSA }
+    /** Lo que no se deja a la lluvia ni a la nieve: lo de papel y el lazo en su papel de seda, bajo el paraguas. */
+    val A_CUBIERTO = DE_PAPEL + "lazo"
 
-    /** Dónde va el objeto [id]; el delantal, el día de la prensa ([prensa]), en el carro bajo. */
+    /** Dónde va un objeto. */
+    enum class Sitio { CAJON, JAMBA, CARRO }
+
+    /** Dónde va el objeto [id]; el delantal, el día de la prensa ([prensa]: no está el carro de mano), en el cajón. */
     fun sitio(id: String, prensa: Boolean): Sitio = when {
         id in GRANDES -> Sitio.JAMBA
-        id == "delantal" -> if (prensa) Sitio.PRENSA else Sitio.CARRO
-        else -> Sitio.ALFEIZAR
+        id == "delantal" -> if (prensa) Sitio.CAJON else Sitio.CARRO
+        else -> Sitio.CAJON
     }
 
     /** Si hoy es el día de la prensa (el carro de mano no está). */
@@ -69,23 +70,31 @@ internal object ObjetosNouveau {
     /** Dónde va hoy el objeto, o null si no sale. */
     fun sitio(m: Momento): Sitio? = if (!sale(m)) null else sitio(m.ficha.objeto!!, prensa(m))
 
-    /**
-     * Dónde está hoy el objeto (para el ancla OBJETO del gato): en el alféizar, [SitioNouveau.SOPORTE_CHICO]; la piedra,
-     * [SitioNouveau.APOYO_GRANDE]; el delantal, donde cuelga. Sin objeto, el alféizar.
-     */
+    /** Si el objeto [id] va hoy bajo el paraguas: es de los que no se mojan y llueve o nieva. */
+    fun bajoElParaguas(v: MiradaNouveau, id: String?): Boolean = id in A_CUBIERTO && CajonNouveau.llueve(v)
+
+    /** Dónde está hoy el objeto en el lienzo: encima del cajón, en la jamba o en el carro. Sin objeto, el cajón. */
     fun donde(m: Momento): Offset = when (sitio(m)) {
-        null, Sitio.ALFEIZAR -> SitioNouveau.SOPORTE_CHICO
+        null, Sitio.CAJON -> CajonNouveau.ENCIMA
         Sitio.JAMBA -> SitioNouveau.APOYO_GRANDE
         Sitio.CARRO -> DelantalNouveau.EN_EL_CARRO
-        Sitio.PRENSA -> DelantalNouveau.EN_LA_PRENSA
     }
+
+    /**
+     * La x del ancla OBJETO del gato, dentro de su tramo del suelo (de [EscenaNouveau.GATO_DESDE] a
+     * [EscenaNouveau.GATO_HASTA]): la piedra, la de la jamba; lo del cajón y el delantal, la de siempre de los chicos
+     * ([SitioNouveau.SOPORTE_CHICO], x ≈ 86), la del tramo junto al cajón que fija la prueba del cuadro. El gato se pone a
+     * un lado del ancla, donde cabe: a la derecha del cajón.
+     */
+    fun ancla(m: Momento): Float = if (sitio(m) == Sitio.JAMBA) SitioNouveau.APOYO_GRANDE.x else SitioNouveau.SOPORTE_CHICO.x
 
     // ---------------------------------------------------------------- El enganche con el cuadro
 
-    /** El objeto de hoy: después de la casa del taller, del carro (o la prensa) y de lo de la puerta. */
+    /** El cajón (todos los días) y el objeto de hoy: después de la casa del taller, del carro (o la prensa) y de lo de la puerta. */
     fun DrawScope.objetos(v: MiradaNouveau) {
-        if (!sale(v.m)) return
-        val id = v.m.ficha.objeto!!
+        val id = if (sale(v.m)) v.m.ficha.objeto else null
+        with(CajonNouveau) { cajon(luz(v), bajoElParaguas(v, id)) }
+        if (id == null) return
         if (id in GRANDES) grande(id, v)?.pintar?.invoke(this) else chico(id, v)
     }
 
@@ -98,74 +107,62 @@ internal object ObjetosNouveau {
         else -> null
     }
 
-    /** El chico [id] en su sitio (sin mirar si hoy sale: para las pruebas y las hojas). */
+    /** El chico [id] en su sitio, sin el cajón (sin mirar si hoy sale: para las pruebas y las hojas). */
     fun DrawScope.chico(id: String?, v: MiradaNouveau) {
         if (id == null || id !in TODOS || id in GRANDES) return
         if (id == "delantal") {
             val s = sitio(id, prensa(v.m))
-            with(DelantalNouveau) { delantal(luzEn(v, s), s == Sitio.PRENSA) }
+            with(DelantalNouveau) { delantal(luzEn(v, s), s == Sitio.CAJON) }
             return
         }
-        val L = luzEn(v, Sitio.ALFEIZAR)
+        val L = CajonNouveau.luz(v, bajoElParaguas(v, id))
         if (id in DE_PAPEL) with(PapelesNouveau) { papel(id, L) } else with(ChicosNouveau) { chico(id, L) }
     }
 
-    // ---------------------------------------------------------------- El alféizar
-
-    /** El alto del alféizar del escaparate y la mitad de su listón, hacia fuera (las medidas de [TallerNouveau]). */
-    const val ALFEIZAR_Y = 0.65f
-    const val ALFEIZAR_D = 0.285f
-
-    /** Dónde va cada chico a lo largo del alféizar (en metros desde el canto del escaparate) y cuánto se agranda. */
-    class EnElAlfeizar(val s: Float, val giro: Float, val tam: Float, val vuelco: Float = 0f)
-
-    val ALFEIZAR_DE = mapOf(
-        "rodillo" to EnElAlfeizar(1.05f, 0.05f, 1.9f),
-        "moleta" to EnElAlfeizar(1.05f, 0.4f, 3.4f, 0.3f),
-        "lapiz" to EnElAlfeizar(1.0f, 0.45f, 3.6f, 0.25f),
-        "peine" to EnElAlfeizar(1.15f, 0.5f, 4.4f),
-        "lazo" to EnElAlfeizar(1.05f, 0.5f, 3.4f, 0.12f),
-        "cuaderno" to EnElAlfeizar(2.15f, 0.35f, 2.3f),
-        "postal" to EnElAlfeizar(2.1f, 0.4f, 4.3f),
-        "libro_flores" to EnElAlfeizar(2.05f, 0.15f, 3.2f),
-        "abanico" to EnElAlfeizar(2.15f, 0.45f, 2.1f),
-        "periodico" to EnElAlfeizar(2.2f, 0.4f, 2.3f),
-    )
+    // ---------------------------------------------------------------- Encima del cajón
 
     /**
-     * El marco de un chico del alféizar: su pie en el listón, a [s] del canto del escaparate; girado [giro] desde «paralelo
-     * al vidrio» (0) hacia «de frente a quien mira» (unos 0,85), agrandado [tam] y volcado [vuelco] hacia quien mira. Lo
-     * largo va casi paralelo al vidrio, que si no se mete en él.
+     * Dónde va cada chico encima del cajón ([CajonNouveau.Encima]: a lo largo, hacia atrás, el giro, cuánto se agranda y
+     * cuánto se recuesta en el rollo). Van un poco a la derecha del medio, para tapar lo menos posible la puerta y la maceta.
      */
-    fun marcoDelAlfeizar(a: EnElAlfeizar): MarcoObjNouveau {
-        val e = CamaraNouveau.ESCAPARATE
-        return MarcoObjNouveau(e.en(a.s, ALFEIZAR_Y, ALFEIZAR_D), atan2(e.u.y, e.u.x) - a.giro, a.tam, a.vuelco)
-    }
+    val ENCIMA_DE = mapOf(
+        "rodillo" to CajonNouveau.Encima(0.03f, -0.07f, 0.1f, 1.35f),
+        "moleta" to CajonNouveau.Encima(0.03f, -0.04f, -0.15f, 2.6f),
+        "lapiz" to CajonNouveau.Encima(-0.02f, -0.1f, -0.15f, 3.2f),
+        "peine" to CajonNouveau.Encima(0.06f, 0.07f, -0.15f, 4.4f, -0.32f),
+        "lazo" to CajonNouveau.Encima(0.05f, 0.05f, -0.15f, 3.3f, -0.25f),
+        "cuaderno" to CajonNouveau.Encima(0.05f, 0.04f, -0.15f, 1.7f, -0.2f),
+        "postal" to CajonNouveau.Encima(0.07f, 0.07f, -0.05f, 3.3f, -0.28f),
+        "libro_flores" to CajonNouveau.Encima(0.07f, 0.04f, -0.45f, 2.6f, -0.12f),
+        "abanico" to CajonNouveau.Encima(0.04f, 0.05f, -0.15f, 1.7f, -0.2f),
+        "periodico" to CajonNouveau.Encima(0.02f, 0.04f, -0.15f, 1.8f, -0.2f),
+    )
+
+    /** El marco de un chico encima del cajón. */
+    fun marcoDe(id: String): MarcoObjNouveau? = ENCIMA_DE[id]?.let { CajonNouveau.marco(it) }
 
     // ---------------------------------------------------------------- La luz de cada sitio
 
     /** Hacia el farol de gas de la valla (el que alumbra la esquina de noche). */
     private val FAROL = V3(VallaNouveau.FAROL.x, VallaNouveau.FAROL_ALTO, VallaNouveau.FAROL.y)
 
-    /** Desde el alféizar, la jamba, el carro de mano y el carro bajo: el punto que mira cada luz. */
-    private val EN_ALFEIZAR = CamaraNouveau.ESCAPARATE.en(1.6f, ALFEIZAR_Y + 0.1f, ALFEIZAR_D)
+    /** Desde la jamba: el punto que mira cada luz. */
     private val EN_JAMBA = CamaraNouveau.ESCAPARATE.en(0.4f, 0.4f, 0.46f)
 
     /**
-     * La luz de un sitio: la del cuadro, con la sombra de la casa en el alféizar y la jamba cuando el sol (o la luna) pasa
-     * detrás de la fachada del escaparate; de noche, el gas del farol de la valla (lejos: a unos 7 m del alféizar, a 6 del
-     * carro), la lámpara del taller por detrás del vidrio (solo en el alféizar y la jamba, mientras está encendida) y el
-     * azul de la noche por el otro lado, de arriba a la izquierda **[Aproximación]**.
+     * La luz de un sitio: la del cajón ([CajonNouveau.luz]); en la jamba, la del cuadro con la sombra de la casa cuando el
+     * sol (o la luna) pasa detrás de la fachada del escaparate; de noche, el gas del farol de la valla (lejos: a unos 7 m de
+     * la jamba, a 6 del carro), la lámpara del taller por detrás del vidrio (en la jamba, mientras está encendida) y el azul
+     * de la noche por el otro lado, de arriba a la izquierda **[Aproximación]**.
      */
     fun luzEn(v: MiradaNouveau, s: Sitio): LuzObjNouveau {
         val azul = v.noche * (0.4f + 0.35f * v.luna)
         val lam = HorasNouveau.lampara(v.m) * (0.15f + 0.85f * v.noche)
         val delVidrio = V3(-CamaraNouveau.N_TALLER.x, 0.25f, -CamaraNouveau.N_TALLER.z)
         return when (s) {
-            Sitio.ALFEIZAR -> LuzObjNouveau(v, sombraDeLaFachada(v), 0.36f * v.gas, FAROL - EN_ALFEIZAR, 0.55f * lam, delVidrio, azul, EN_ALFEIZAR)
+            Sitio.CAJON -> CajonNouveau.luz(v)
             Sitio.JAMBA -> LuzObjNouveau(v, sombraDeLaFachada(v), 0.22f * v.gas, FAROL - EN_JAMBA, 0.2f * lam, delVidrio, azul, EN_JAMBA)
             Sitio.CARRO -> LuzObjNouveau(v, 0f, 0.4f * v.gas, FAROL - DelantalNouveau.CARRO_MUNDO, 0f, delVidrio, azul, DelantalNouveau.CARRO_MUNDO)
-            Sitio.PRENSA -> LuzObjNouveau(v, 0f, 0.34f * v.gas, FAROL - DelantalNouveau.PRENSA_MUNDO, 0f, delVidrio, azul, DelantalNouveau.PRENSA_MUNDO)
         }
     }
 
@@ -185,9 +182,11 @@ internal object ObjetosNouveau {
  * directo); la del cielo, que aclara lo que mira arriba y a la plaza y oscurece lo que mira a la pared; de noche, el [gas]
  * (de 0 a 1) que llega de [haciaGas], la [lampara] del taller desde [haciaLampara] y el [azul] de la noche desde arriba a
  * la izquierda **[Aproximación]**. Las normales van en los ejes de la cámara: x a la derecha, y arriba, z al fondo.
- * [donde] es el punto del mundo que alumbra (para los brillos, que dependen de desde dónde se mira).
+ * [donde] es el punto del mundo que alumbra (para los brillos, que dependen de desde dónde se mira). [cubierto]: está a
+ * cubierto (bajo el paraguas): no se moja ni le cae nieve.
  */
-internal class LuzObjNouveau(val v: MiradaNouveau, val sombra: Float, val gas: Float, haciaGas: V3, val lampara: Float, haciaLampara: V3, val azul: Float, donde: V3) {
+internal class LuzObjNouveau(val v: MiradaNouveau, val sombra: Float, val gas: Float, haciaGas: V3, val lampara: Float, haciaLampara: V3, val azul: Float, donde: V3,
+                             val cubierto: Boolean = false) {
     val hg: V3 = PiezasObjNouveau.norma(haciaGas)
     val hl: V3 = PiezasObjNouveau.norma(haciaLampara)
     val ha: V3 = PiezasObjNouveau.norma(V3(-0.7f, 0.6f, -0.4f))

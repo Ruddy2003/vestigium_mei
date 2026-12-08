@@ -102,7 +102,7 @@ internal object DibujoObjNouveau {
     }
 
     /**
-     * Una hoja plana del marco (una tarjeta, una página, un papel apoyado en el vidrio): sus puntos ([u], [w]) en el plano que
+     * Una hoja plana del marco (una tarjeta, una página, un papel recostado en el rollo): sus puntos ([u], [w]) en el plano que
      * pasa por (0, 0, [z0]) y sube inclinado [inclina] hacia atrás. Su normal mira al frente y arriba.
      */
     class Hoja(val m: MarcoObjNouveau, val z0: Float, inclina: Float) {
@@ -156,11 +156,11 @@ internal object DibujoObjNouveau {
 
     /** Cuando nieva, una línea de nieve encima de algo: de [a] a [b] del lienzo, de grueso [g]. */
     fun DrawScope.nieveEncima(L: LuzObjNouveau, a: Offset, b: Offset, g: Float) {
-        if (L.v.nieve < 0.5f) return
+        if (L.v.nieve < 0.5f || L.cubierto) return
         val blanco = L.c(ColorNouveau.NIEVE, V3(0f, 1f, -0.2f))
         drawLine(blanco.a(0.92f), a, b, g.coerceAtLeast(0.8f), StrokeCap.Round)
     }
 
-    /** Lo mojado de algo que está a la intemperie (de 0 a 1): con lluvia o tormenta, entero; con nieve, a medias. */
-    fun mojado(L: LuzObjNouveau): Float = (L.v.mojado - 0.35f).coerceAtLeast(0f) / 0.65f
+    /** Lo mojado de algo que está a la intemperie (de 0 a 1): con lluvia o tormenta, entero; con nieve, a medias; a cubierto, nada. */
+    fun mojado(L: LuzObjNouveau): Float = if (L.cubierto) 0f else (L.v.mojado - 0.35f).coerceAtLeast(0f) / 0.65f
 }
