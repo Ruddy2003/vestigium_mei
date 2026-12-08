@@ -35,7 +35,8 @@ import kotlin.math.sin
 /**
  * La valla de carteles del solar, al otro lado de la esquina, **de cara**: tablones con **los carteles pegados**, cuatro
  * grandes y dos chicos, cada uno un bloque de dos o tres tintas planas con su motivo (a la manera del cartel de 1900, sin
- * copiar ninguno: una mujer de perfil con su halo, una bicicleta, una taza humeante, un iris; una botella, un teatro), y
+ * copiar ninguno y sin figuras: un velero en su marco de tallos, una bicicleta, una taza humeante, un iris; una botella,
+ * un teatro), y
  * entre ellos tabla y papel viejo roto. A su izquierda, en la esquina de su acera, **el farol de gas**, que de noche los
  * alumbra. Es el bloque de color del cuadro.
  */
@@ -48,14 +49,14 @@ internal object VallaNouveau {
 
     /** Un cartel: de [x0] a [x1] a lo largo de la valla, de [y0] a [y1] de alto, con su [motivo]. */
     private class Cartel(val x0: Float, val x1: Float, val y0: Float, val y1: Float, val motivo: Motivo)
-    private enum class Motivo { PERFIL, BICICLETA, TAZA, IRIS, BOTELLA, TEATRO }
+    private enum class Motivo { VELERO, BICICLETA, TAZA, IRIS, BOTELLA, TEATRO }
 
     /**
      * Los cuatro grandes (1,18 m: treinta puntos en el lienzo), pegados uno junto a otro y montados un poco por los cantos,
      * a alturas distintas (entre ellos y por arriba y por abajo asoma la tabla y el papel viejo); encima, los dos chicos.
      */
     private val GRANDES = listOf(
-        Cartel(3.02f, 4.2f, 0.5f, 2.6f, Motivo.PERFIL), Cartel(4.04f, 5.22f, 0.74f, 2.34f, Motivo.BICICLETA),
+        Cartel(3.02f, 4.2f, 0.5f, 2.6f, Motivo.VELERO), Cartel(4.04f, 5.22f, 0.74f, 2.34f, Motivo.BICICLETA),
         Cartel(5.16f, 6.34f, 0.44f, 2.5f, Motivo.TAZA), Cartel(6.24f, 7.42f, 0.68f, 2.62f, Motivo.IRIS),
     )
     private val CHICOS = listOf(Cartel(4.86f, 5.6f, 2.02f, 2.7f, Motivo.TEATRO), Cartel(3.86f, 4.42f, 0.2f, 0.98f, Motivo.BOTELLA))
@@ -106,7 +107,7 @@ internal object VallaNouveau {
 
     /** La tinta de fondo de cada cartel (la que se ve de lejos y en su reflejo). */
     private fun fondo(m: Motivo): Color = when (m) {
-        Motivo.PERFIL -> C.MALVA
+        Motivo.VELERO -> C.PRUSIA
         Motivo.BICICLETA -> C.AMARILLO
         Motivo.TAZA -> C.ROJO
         Motivo.IRIS -> C.PAPEL
@@ -169,23 +170,26 @@ internal object VallaNouveau {
         fun raya(fx0: Float, fy0: Float, fx1: Float, fy1: Float, g0: Float, col: Color) = drawLine(t(col), en(fx0, fy0), en(fx1, fy1), g0 * k, StrokeCap.Round)
         fun renglon(fy: Float, col: Color) = dentro(0.14f, 0.86f, fy, fy + 0.035f, col)
         fun forma(pts: List<Pair<Float, Float>>, col: Color) = drawPath(poligono(pts.map { (fx, fy) -> en(fx, fy) }), t(col))
+        fun curva(pts: List<Pair<Float, Float>>, g0: Float, col: Color) =
+            drawPath(Path().apply { pts.forEachIndexed { i, (fx, fy) -> val q = en(fx, fy); if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }, t(col), style = Stroke(g0 * k, cap = StrokeCap.Round))
         // La sombra del papel en la tabla: abajo y a la derecha, un filo.
         drawPath(trazo(V3(c.x0 + 0.04f, c.y0 - 0.04f, z), V3(c.x1 + 0.04f, c.y0 - 0.04f, z), V3(c.x1 + 0.04f, c.y1 - 0.04f, z), V3(c.x0 + 0.04f, c.y1 - 0.04f, z)), lerp(t(C.TABLA), C.NOCHE, 0.45f).nv(0.5f))
         when (c.motivo) {
-            Motivo.PERFIL -> {
-                // La mujer de perfil, sin rasgos, a la manera de 1900: el halo de oro detrás, la cabellera rojiza que cae en
-                // remolino hacia abajo, la cara y el cuello pálidos mirando a la derecha y el manto de iris; la orla y la
-                // franja del título.
-                dentro(0f, 1f, 0f, 1f, C.MALVA); dentro(0.05f, 0.95f, 0.04f, 0.96f, lerp(C.MALVA, C.PAPEL, 0.3f))
-                bola(0.52f, 0.62f, 0.4f, C.ORO_CLARO); aro(0.52f, 0.62f, 0.4f, 0.045f, C.ORO); aro(0.52f, 0.62f, 0.3f, 0.02f, C.ORO)
-                val pelo = lerp(C.ROJO, C.IRIS, 0.3f)
-                forma(listOf(0.42f to 0.84f, 0.62f to 0.85f, 0.67f to 0.78f, 0.52f to 0.74f, 0.48f to 0.56f, 0.42f to 0.42f, 0.3f to 0.24f,
-                    0.14f to 0.3f, 0.22f to 0.46f, 0.26f to 0.66f, 0.32f to 0.8f), pelo)
-                bola(0.22f, 0.34f, 0.08f, pelo); bola(0.3f, 0.52f, 0.07f, pelo)
-                forma(listOf(0.5f to 0.76f, 0.62f to 0.75f, 0.64f to 0.69f, 0.69f to 0.64f, 0.645f to 0.61f, 0.665f to 0.58f, 0.64f to 0.55f,
-                    0.62f to 0.51f, 0.58f to 0.49f, 0.585f to 0.38f, 0.47f to 0.36f, 0.49f to 0.6f), C.PAPEL)
-                forma(listOf(0.16f to 0.06f, 0.88f to 0.06f, 0.8f to 0.3f, 0.6f to 0.38f, 0.42f to 0.36f, 0.28f to 0.26f), C.IRIS)
-                dentro(0f, 1f, 0.88f, 1f, C.IRIS); renglon(0.92f, C.ORO_CLARO)
+            Motivo.VELERO -> {
+                // Un velero de la costa (el cartel de un ferrocarril a la playa): el cielo de la tarde en dos fajas, el
+                // mar de Prusia con sus olas de línea de látigo, el casco rojo y las dos velas crema; dos tallos que suben
+                // por los lados y se enroscan arriba le hacen marco; la franja del título, arriba.
+                dentro(0f, 1f, 0f, 1f, C.ORO_CLARO)
+                dentro(0f, 1f, 0f, 0.6f, lerp(C.ORO, C.ROJO, 0.25f))
+                dentro(0f, 1f, 0f, 0.4f, C.PRUSIA)
+                for (j in 0..2) curva(List(9) { i -> val fx = i / 8f; fx to (0.1f + 0.1f * j + 0.035f * sin(fx * 9f + j * 1.7f)) }, 0.03f, lerp(C.PRUSIA, C.PAPEL, 0.4f + 0.12f * j))
+                forma(listOf(0.3f to 0.42f, 0.7f to 0.42f, 0.63f to 0.35f, 0.37f to 0.35f), C.ROJO)
+                raya(0.5f, 0.42f, 0.5f, 0.84f, 0.025f, C.HIERRO_OSC)
+                forma(listOf(0.53f to 0.45f, 0.53f to 0.83f, 0.75f to 0.46f), C.PAPEL)
+                forma(listOf(0.47f to 0.47f, 0.47f to 0.76f, 0.31f to 0.48f), lerp(C.PAPEL, C.ORO_CLARO, 0.5f))
+                curva(listOf(0.07f to 0f, 0.06f to 0.4f, 0.08f to 0.72f, 0.14f to 0.84f, 0.22f to 0.84f, 0.2f to 0.77f), 0.04f, C.SALVIA_OSC)
+                curva(listOf(0.93f to 0f, 0.94f to 0.4f, 0.92f to 0.72f, 0.86f to 0.84f, 0.78f to 0.84f, 0.8f to 0.77f), 0.04f, C.SALVIA_OSC)
+                dentro(0f, 1f, 0.88f, 1f, C.PRUSIA); renglon(0.92f, C.ORO_CLARO)
             }
             Motivo.BICICLETA -> {
                 // Una bicicleta grande sobre amarillo: dos ruedas de Prusia, el cuadro rojo; la franja de arriba.

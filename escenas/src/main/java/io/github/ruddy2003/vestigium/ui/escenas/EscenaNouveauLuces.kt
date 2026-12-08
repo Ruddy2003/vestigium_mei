@@ -85,10 +85,14 @@ internal object LucesNouveau {
             val enciende = (g * 5f - i * 0.6f).coerceIn(0f, 1f) * (1f - 0.85f * niebla * ((f.y - 20f) / 15f).coerceIn(0f, 1f))
             if (enciende <= 0.02f) continue
             val cabeza = p(f.x, 3.6f, f.y); val pie = p(f.x, 0f, f.y); val k = CamaraNouveau.k(f.y)
-            charcoDeLuz(Foco(cabeza, C.GAS, 0.9f * enciende, 6f * k), pie, 3.4f * k, 1.1f * k, v.l.tono(C.ADOQUIN), 0.8f)
+            // El de cerca, con su charco de luz y su halo entero; los de lejos, un punto con su flor chica.
+            val cerca = i == 0
+            if (cerca) charcoDeLuz(Foco(cabeza, C.GAS, 0.9f * enciende, 6f * k), pie, 3.4f * k, 1.1f * k, v.l.tono(C.ADOQUIN), 0.8f)
+            else mancha(pie, 2.2f * k, 0.5f * k, C.GAS, 0.3f * enciende)
             drawCircle(C.GAS.nv(enciende), (0.22f * k).coerceAtLeast(0.7f), cabeza)
-            haloDeBruma(cabeza, (1f + 1.6f * niebla) * k, (1f + 1.6f * niebla) * k, C.GAS, enciende * (0.6f + 0.3f * niebla))
-            if (v.mojado > 0.1f) reflejoMojado(pie, (H + 30f - pie.y).coerceAtLeast(6f), 1.4f * k, C.GAS, 0.5f * v.mojado * enciende, az)
+            val flor = (if (cerca) 1f else 0.45f) * (1f + 1.6f * niebla) * k
+            haloDeBruma(cabeza, flor, flor, C.GAS, enciende * (if (cerca) 0.6f else 0.45f) * (1f + 0.5f * niebla))
+            if (v.mojado > 0.1f) reflejoMojado(pie, (H + 30f - pie.y).coerceAtLeast(6f), (if (cerca) 1.4f else 0.9f) * k, C.GAS, 0.5f * v.mojado * enciende, az)
         }
         // El café: la luz verde que sale a la acera y tiñe un trozo de calle.
         val kc = CamaraNouveau.k(CAFE.y); val cafe = (1f - 0.6f * niebla) * g

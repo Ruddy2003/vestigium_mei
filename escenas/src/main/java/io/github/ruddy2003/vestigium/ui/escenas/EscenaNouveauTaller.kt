@@ -20,6 +20,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_TALLER
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.p
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.trazo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import kotlin.math.sin
 
 /**
@@ -27,7 +28,7 @@ import kotlin.math.sin
  * en chaflán: en el chaflán, de cara y cortada por el borde, **la puerta del taller** con su escalón de piedra; a
  * continuación, **el escaparate** en tres cuartos, de madera pintada del verde de las fundiciones, con su vidrio grande
  * (el taller por dentro, **el cartel a medio secar colgado de su cuerda** y el reflejo del cielo cruzándolo), su tablero,
- * su rótulo (manchas de oro que no se leen) y su cornisa; encima, el arranque del balcón corrido de hierro que dobla la
+ * su rótulo (una banda con un adorno de oro de línea de látigo, sin letras) y su cornisa; encima, el arranque del balcón corrido de hierro que dobla la
  * esquina, y las ventanas del primer piso. La casa sigue por arriba y por la izquierda, fuera del cuadro.
  *
  * Los apoyos para la fase 2 ([UMBRAL], [ALFEIZAR], [JAMBA], [ABRIGO]) están en el lienzo.
@@ -77,6 +78,7 @@ internal object TallerNouveau {
         puerta(v)
         escaparate(v)
         balcon(v)
+        brazo(v)
     }
 
     /** La piedra de la casa del taller: la de París, más tibia y más honda que la del fondo (es el primer plano). */
@@ -145,32 +147,85 @@ internal object TallerNouveau {
 
     // ---------------------------------------------------------------- La puerta
 
-    /** La puerta remetida en el chaflán: la mocheta, la hoja verde con su vidrio, el montante y el escalón de piedra. */
+    /**
+     * La puerta remetida en el chaflán, cortada por el borde: **el hueco en sombra** (el dintel y el machón tumban la suya
+     * sobre la hoja), **la hoja** verde con **su vidrio arriba** (el cielo o el ámbar de la lámpara) y su tablero abajo,
+     * **el tirador** de latón, el montante con sus varillas en abanico y **el escalón** de piedra gastada con su canto de luz.
+     */
     private fun DrawScope.puerta(v: MiradaNouveau) {
         val d = -0.3f
         val hueco = Q.caja(PUERTA_S0, PUERTA_S1, UMBRAL_Y, PUERTA_ALTO)
-        drawPath(hueco, v.caraEnSombra(piedra(), N_CHAFLAN))
+        drawPath(hueco, lerp(v.caraEnSombra(piedra(), N_CHAFLAN), C.NOCHE, 0.3f))
+        val k = CamaraNouveau.k(Q.z(1.5f, d))
         clipPath(hueco) {
-            // La mocheta de la derecha (la que mira hacia quien mira desde el lado) y la hoja.
-            drawPath(trazo(Q.en(PUERTA_S1, UMBRAL_Y, 0f), Q.en(PUERTA_S1, UMBRAL_Y, d), Q.en(PUERTA_S1, PUERTA_ALTO, d), Q.en(PUERTA_S1, PUERTA_ALTO, 0f)),
-                v.cara(piedra(), V3(-Q.u.x, 0f, -Q.u.y), 0f))
-            val verde = v.cara(C.HIERRO, N_CHAFLAN)
-            drawPath(Q.caja(PUERTA_S0, PUERTA_S1, UMBRAL_Y, 2.7f, d), lerp(verde, C.NOCHE, 0.15f))
-            vidrioChico(v, Q.caja(PUERTA_S0 + 0.16f, PUERTA_S1 - 0.16f, 1.35f, 2.5f, d), Q.p(1f, 2.5f, d).y, Q.p(1f, 1.35f, d).y)
-            vidrioChico(v, Q.caja(PUERTA_S0, PUERTA_S1, 2.8f, PUERTA_ALTO, d), Q.p(1f, PUERTA_ALTO, d).y, Q.p(1f, 2.8f, d).y)
-            drawLine(lerp(verde, Color.White, 0.15f).nv(0.6f), Q.p(PUERTA_S0 + 0.14f, 0.85f, d), Q.p(PUERTA_S1 - 0.14f, 0.85f, d), 1f)
-            drawPath(Q.caja(PUERTA_S0, PUERTA_S1, 2.7f, 2.8f, d), lerp(verde, C.NOCHE, 0.4f))
+            // La hoja, en la penumbra del hueco; su vidrio, con su junquillo claro; el tablero de abajo, con su moldura.
+            val verde = lerp(v.cara(C.HIERRO, N_CHAFLAN), v.caraEnSombra(C.HIERRO, N_CHAFLAN), 0.6f)
+            val filo = lerp(verde, Color.White, 0.2f); val hondo = lerp(verde, C.NOCHE, 0.4f)
+            drawPath(Q.caja(PUERTA_S0, PUERTA_S1, UMBRAL_Y, 2.72f, d), verde)
+            vidrioChico(v, Q.caja(1.0f, 1.66f, 1.32f, 2.52f, d), Q.p(1.3f, 2.52f, d).y, Q.p(1.3f, 1.32f, d).y)
+            drawLine(hondo, Q.p(1.0f, 2.52f, d), Q.p(1.66f, 2.52f, d), 1.2f)
+            drawLine(filo.nv(0.8f), Q.p(1.66f, 1.32f, d), Q.p(1.66f, 2.52f, d), 0.9f)
+            drawLine(filo.nv(0.8f), Q.p(1.0f, 1.3f, d), Q.p(1.66f, 1.3f, d), 0.9f)
+            drawLine(hondo.nv(0.8f), Q.p(1.33f, 1.32f, d), Q.p(1.33f, 2.52f, d), (0.035f * k).coerceAtLeast(0.8f))
+            drawPath(Q.caja(1.0f, 1.66f, 0.52f, 1.1f, d), lerp(verde, C.NOCHE, 0.12f))
+            drawLine(filo.nv(0.7f), Q.p(1.0f, 1.1f, d), Q.p(1.66f, 1.1f, d), 0.9f)
+            drawLine(hondo.nv(0.7f), Q.p(1.0f, 0.52f, d), Q.p(1.66f, 0.52f, d), 0.9f)
+            drawLine(filo.nv(0.6f), Q.p(1.66f, 0.52f, d), Q.p(1.66f, 1.1f, d), 0.8f)
+            // El tirador: la placa y el pomo de latón, del lado que abre.
+            val pomo = Q.p(1.75f, 1.12f, d)
+            drawLine(lerp(verde, C.ORO, 0.5f), Offset(pomo.x, pomo.y - 0.1f * k), Offset(pomo.x, pomo.y + 0.12f * k), (0.05f * k).coerceAtLeast(1f), StrokeCap.Round)
+            drawCircle(v.cara(C.ORO, N_CHAFLAN, 0f, 0.5f * v.gas), (0.045f * k).coerceAtLeast(1.1f), pomo)
+            drawCircle(lerp(C.ORO_CLARO, Color.White, 0.4f).nv(0.5f + 0.4f * v.dia), (0.016f * k).coerceAtLeast(0.5f), Offset(pomo.x - 0.012f * k, pomo.y - 0.015f * k))
+            // El montante: el vidrio de arriba con tres varillas en abanico.
+            drawPath(Q.caja(PUERTA_S0, PUERTA_S1, 2.72f, 2.82f, d), hondo)
+            vidrioChico(v, Q.caja(PUERTA_S0, PUERTA_S1, 2.82f, PUERTA_ALTO, d), Q.p(1f, PUERTA_ALTO, d).y, Q.p(1f, 2.82f, d).y)
+            val centro = Q.p(1.35f, 2.82f, d)
+            for (a in listOf(0.35f, 0.62f, 0.85f)) drawLine(hondo.nv(0.8f), centro, Q.p(1.35f + a, PUERTA_ALTO, d), 0.8f)
+            // La sombra del hueco sobre la hoja: la del dintel, arriba, y la del machón, en el canto de la derecha.
+            val sombra = lerp(v.caraEnSombra(piedra(), N_CHAFLAN), C.NOCHE, 0.55f)
+            drawPath(Q.caja(PUERTA_S0, PUERTA_S1, PUERTA_ALTO - 0.22f, PUERTA_ALTO, d), sombra.nv(0.55f))
+            drawPath(Q.caja(PUERTA_S1 - 0.09f, PUERTA_S1, UMBRAL_Y, PUERTA_ALTO, d), sombra.nv(0.6f))
             // El dintel por debajo.
             drawPath(trazo(Q.en(PUERTA_S0, PUERTA_ALTO, 0f), Q.en(PUERTA_S1, PUERTA_ALTO, 0f), Q.en(PUERTA_S1, PUERTA_ALTO, d), Q.en(PUERTA_S0, PUERTA_ALTO, d)), lerp(v.cara(piedra(), N_CHAFLAN), C.NOCHE, 0.45f))
         }
-        // El escalón: la piedra gastada, que sale a la acera; su canto de cara y su huella.
+        // El marco de piedra del hueco: un filo claro en el canto del machón, de arriba abajo.
+        drawLine(lerp(v.cara(piedra(), N_CHAFLAN), Color.White, 0.18f).nv(0.8f), Q.p(PUERTA_S1, UMBRAL_Y, 0f), Q.p(PUERTA_S1, PUERTA_ALTO, 0f), 1f)
+        // El escalón: la piedra gastada, que sale a la acera; su canto de cara, su huella y el filo de luz.
         val gastada = lerp(C.LOSA, Color.White, 0.14f)
         val s0 = PUERTA_S0 - 0.12f; val s1 = PUERTA_S1 + 0.12f
         drawPath(Q.canto(s1, 0f, 0.38f, ACERA, UMBRAL_Y), v.cara(gastada, E.n))
-        drawPath(Q.caja(s0, s1, ACERA, UMBRAL_Y, 0.38f), v.cara(gastada, N_CHAFLAN))
+        drawPath(Q.caja(s0, s1, ACERA, UMBRAL_Y, 0.38f), lerp(v.cara(gastada, N_CHAFLAN), C.NOCHE, 0.12f))
         drawPath(Q.losa(s0, s1, -0.3f, 0.38f, UMBRAL_Y), v.cara(gastada, N_ARRIBA))
-        drawLine(v.cara(lerp(gastada, Color.White, 0.3f), N_ARRIBA), Q.p(s0, UMBRAL_Y, 0.38f), Q.p(s1, UMBRAL_Y, 0.38f), 1f)
+        drawLine(lerp(v.cara(gastada, N_ARRIBA), Color.White, 0.45f), Q.p(s0, UMBRAL_Y, 0.38f), Q.p(s1, UMBRAL_Y, 0.38f), 1.4f, StrokeCap.Round)
         if (v.nieve > 0.5f) drawPath(Q.losa(s0, s1, -0.1f, 0.38f, UMBRAL_Y + 0.02f), v.l.tono(C.NIEVE).nv(0.85f))
+    }
+
+    /**
+     * El brazo de hierro del que cuelga la banderita, arriba a la izquierda, contra la piedra del chaflán: la placa
+     * clavada, la barra con su punta enroscada y la cartela de látigo que la sostiene, con su sombra en la piedra. Deja
+     * libre el sitio de la banderita (x 14 a 40, y 14 a 54).
+     */
+    private fun DrawScope.brazo(v: MiradaNouveau) {
+        val hierro = v.cara(C.HIERRO_OSC, N_CHAFLAN, 0f, 0.3f * v.gas)
+        val luz = lerp(v.cara(C.HIERRO, N_ARRIBA), Color.White, 0.25f).nv(0.7f)
+        val sombra = lerp(v.cara(piedra(), N_CHAFLAN), C.NOCHE, 0.45f).nv(0.45f * (0.4f + 0.6f * v.sol.fuerza))
+        val y = 12.6f
+        val cartela = Path().apply {
+            moveTo(4.5f, 26f)
+            for (i in 1..12) { val t = i / 12f; lineTo(4.5f + 25f * t, 26f - 13.4f * t + 4.5f * sin(t * 3.14f)) }
+        }
+        val rizo = Path().apply { for (i in 0..14) { val a = i / 14f * 5.2f; val r = 3.2f * (1f - i / 17f); val q = Offset(44f + r * kotlin.math.cos(a - 1.57f), y + 3.2f + r * sin(a - 1.57f)); if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }
+        // La sombra en la piedra, corrida un poco según la luz.
+        val dx = if (v.sol.dir.x < 0f) 1.6f else -1.2f
+        drawLine(sombra, Offset(5f + dx, y + 2.4f), Offset(42f + dx, y + 2.4f), 1.8f)
+        drawPath(cartela, sombra, style = Stroke(1.4f), alpha = 1f)
+        // La placa, la barra, la cartela y el rizo de la punta.
+        drawPath(poligono(Offset(2f, 6f), Offset(6.5f, 6f), Offset(6.5f, 29f), Offset(2f, 29f)), hierro)
+        drawLine(hierro, Offset(4f, y), Offset(44f, y), 1.9f, StrokeCap.Round)
+        drawLine(luz, Offset(6f, y - 0.7f), Offset(43f, y - 0.7f), 0.6f)
+        drawPath(cartela, hierro, style = Stroke(1.3f, cap = StrokeCap.Round))
+        drawPath(rizo, hierro, style = Stroke(1.2f, cap = StrokeCap.Round))
+        for (x in listOf(17f, 37f)) drawCircle(hierro, 1.3f, Offset(x, y + 1.1f), style = Stroke(0.7f))
     }
 
     /** Un vidrio pequeño: el cielo arriba, lo oscuro de dentro abajo; de noche, oscuro. */
@@ -201,10 +256,10 @@ internal object TallerNouveau {
         drawPath(E.caja(VID_S0 - 0.08f, VID_S1 + 0.08f, ALFEIZAR_Y - 0.07f, ALFEIZAR_Y, SALE + 0.07f), lerp(frenteCerca, Color.White, 0.1f))
         drawLine(v.cara(lerp(madera, Color.White, 0.45f), N_ARRIBA).nv(0.8f), E.p(VID_S0 - 0.08f, ALFEIZAR_Y, SALE + 0.07f), E.p(VID_S1 + 0.08f, ALFEIZAR_Y, SALE + 0.07f), 1f)
         if (v.nieve > 0.5f) drawLine(v.l.tono(C.NIEVE), E.p(VID_S0, ALFEIZAR_Y + 0.04f, SALE + 0.07f), E.p(VID_S1, ALFEIZAR_Y + 0.04f, SALE + 0.07f), 1.8f, StrokeCap.Round)
-        // El rótulo: más oscuro, con las letras de oro (un ritmo que no se lee).
+        // El rótulo: una banda más oscura con su adorno de oro (sin letras).
         drawPath(E.caja(ESC_S0, ESC_S1, ROTULO_Y0, ROTULO_Y1, SALE), aLoLargo(lerp(frenteCerca, C.HIERRO_OSC, 0.55f), lerp(frenteLejos, C.HIERRO_OSC, 0.45f)))
         drawPath(E.canto(ESC_S0, 0f, SALE, ROTULO_Y0, ROTULO_Y1), lerp(lado, C.HIERRO_OSC, 0.45f))
-        letras(v)
+        adorno(v)
         // La cornisa: sale un poco más; su panza, en sombra; su canto, claro.
         val sc = SALE + 0.12f
         drawPath(E.losa(ESC_S0 - 0.1f, ESC_S1 + 0.1f, 0f, sc, ROTULO_Y1), lerp(lado, C.NOCHE, 0.4f))
@@ -215,19 +270,43 @@ internal object TallerNouveau {
         drawLine(lerp(lado, Color.White, 0.2f), E.p(ESC_S0, ACERA, SALE), E.p(ESC_S0, ROTULO_Y1, SALE), 1f)
     }
 
-    /** Las letras de oro del rótulo: trazos verticales de alturas desiguales, en tres palabras, que no se leen. */
-    private fun DrawScope.letras(v: MiradaNouveau) {
+    /**
+     * El adorno del rótulo: **una línea de látigo** de oro (un tallo que nace enroscado a la izquierda, ondula a lo largo
+     * de la banda, cada vez más tendido, y acaba en un golpe hacia arriba) con **dos o tres manchas doradas desiguales**,
+     * como hojas, a destiempo: nada con ritmo de palabra.
+     */
+    private fun DrawScope.adorno(v: MiradaNouveau) {
         val oro = lerp(v.cara(C.ORO, N_TALLER, 0.05f, 0.4f * v.gas), C.ORO, 0.25f)
-        val alturas = floatArrayOf(1f, 0.7f, 0.7f, 1f, 0.7f, 0f, 1f, 0.7f, 0.85f, 0.7f, 0.7f, 1f, 0.7f, 0f, 0.7f, 1f, 0.7f, 0.7f, 0.85f, 0.7f)
-        val s0 = VID_S0 + 0.3f; val s1 = VID_S1 - 0.3f
-        for ((i, a) in alturas.withIndex()) {
-            if (a <= 0f) continue
-            val s = s0 + (s1 - s0) * i / (alturas.size - 1)
-            val y0 = ROTULO_Y0 + 0.18f; val y1 = y0 + 0.3f * a
-            drawLine(oro.nv(0.85f), E.p(s, y0, SALE + 0.02f), E.p(s, y1, SALE + 0.02f), (0.06f * CamaraNouveau.k(E.z(s))).coerceAtLeast(0.7f), StrokeCap.Round)
+        val d = SALE + 0.02f
+        val ym = (ROTULO_Y0 + ROTULO_Y1) / 2f
+        val s0 = VID_S0 + 0.12f; val s1 = VID_S1 - 0.1f
+        fun en(s: Float, y: Float) = E.p(s, y, d)
+        // El rizo del arranque y el tallo.
+        val sc = s0 + 0.16f
+        val tallo = Path()
+        for (i in 0..18) { val a = 3.6f * (1f - i / 18f) * 3.14f; val r = 0.16f * (0.2f + 0.8f * i / 18f); val q = en(sc - r * kotlin.math.cos(a), ym + 0.9f * r * sin(a)); if (i == 0) tallo.moveTo(q.x, q.y) else tallo.lineTo(q.x, q.y) }
+        for (i in 1..36) {
+            val t = i / 36f
+            val s = sc + 0.16f + (s1 - sc - 0.16f) * t
+            val y = ym - 0.15f * sin(t * 6.9f) * (1f - 0.55f * t) + if (t > 0.9f) 0.9f * (t - 0.9f) else 0f
+            val q = en(s, y); tallo.lineTo(q.x, q.y)
         }
-        drawLine(oro.nv(0.45f), E.p(VID_S0, ROTULO_Y0 + 0.09f, SALE + 0.02f), E.p(VID_S1, ROTULO_Y0 + 0.09f, SALE + 0.02f), 0.7f)
-        drawLine(oro.nv(0.45f), E.p(VID_S0, ROTULO_Y1 - 0.08f, SALE + 0.02f), E.p(VID_S1, ROTULO_Y1 - 0.08f, SALE + 0.02f), 0.7f)
+        drawPath(tallo, oro.nv(0.85f), style = Stroke((0.03f * CamaraNouveau.k(E.z(1.5f, d))).coerceAtLeast(0.8f), cap = StrokeCap.Round))
+        // Las hojas de oro: de largo distinto, en sitios sin ritmo, cada una tendida a lo largo del tallo.
+        fun hoja(t: Float, largo: Float, grueso: Float, sube: Float) {
+            val sm = sc + 0.16f + (s1 - sc - 0.16f) * t
+            val ymm = ym - 0.15f * sin(t * 6.9f) * (1f - 0.55f * t) + sube
+            val pts = ArrayList<Offset>()
+            for (i in 0..8) { val u = -1f + 2f * i / 8f; pts += en(sm + largo * u, ymm + grueso * (1f - u * u) + 0.25f * sube * u) }
+            for (i in 8 downTo 0) { val u = -1f + 2f * i / 8f; pts += en(sm + largo * u, ymm - 0.35f * grueso * (1f - u * u) + 0.25f * sube * u) }
+            drawPath(poligono(pts), oro.nv(0.8f))
+        }
+        hoja(0.17f, 0.2f, 0.1f, 0.05f)
+        hoja(0.55f, 0.36f, 0.14f, -0.06f)
+        hoja(0.8f, 0.12f, 0.07f, 0.08f)
+        // Los filetes de la banda, finos.
+        drawLine(oro.nv(0.35f), E.p(VID_S0, ROTULO_Y0 + 0.07f, d), E.p(VID_S1, ROTULO_Y0 + 0.07f, d), 0.7f)
+        drawLine(oro.nv(0.35f), E.p(VID_S0, ROTULO_Y1 - 0.07f, d), E.p(VID_S1, ROTULO_Y1 - 0.07f, d), 0.7f)
     }
 
     /**

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.H
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_ARRIBA
@@ -192,9 +193,13 @@ internal object FondoNouveau {
         fun en(a: V3, y: Float) = V3(a.x, y, a.z)
         drawPath(trazo(a0, a1, en(a1, c.cornisa), en(a0, c.cornisa)), muro)
         drawPath(trazo(a0, a1, en(a1, 4f), en(a0, 4f)), bajo)
-        // La mansarda: la cara de pizarra, inclinada hacia dentro, y el cinc de arriba.
-        val dentro = if (izq) -1.4f else 1.4f
-        drawPath(trazo(en(a0, c.cornisa), en(a1, c.cornisa), V3(a1.x + dentro, c.cornisa + c.techo, c.z1), V3(a0.x + dentro, c.cornisa + c.techo, c.z0)), v.cara(C.PIZARRA, V3(n.x * 0.5f, 0.85f, n.z * 0.5f), lejos))
+        // El remate, que es el hito: la mansarda de pizarra con sus buhardillas y el cinc, y el macizo de chimeneas de la
+        // medianera de cerca.
+        val dentro = Offset(-n.x, -n.z)
+        with(TejadosNouveau) {
+            mansarda(v, en(a0, c.cornisa), en(a1, c.cornisa), dentro, c.techo, n, lejos, muro, ((c.z1 - c.z0) / 3.2f).toInt())
+            chimenea(v, V3(a0.x + dentro.x * 0.5f, c.cornisa + 0.6f * c.techo, c.z0 - 0.25f), dentro, 2.4f, 0.5f, 0.45f * c.techo + 1.5f, 5, lejos)
+        }
         drawLine(lerp(muro, v.l.tono(Color.White, lejos), 0.3f), p(en(a0, c.cornisa)), p(en(a1, c.cornisa)), 1f)
         // Las filas de ventanas: rayas oscuras a lo largo, para que se lea «casa» y no «pared».
         var y = 5.4f
@@ -211,34 +216,57 @@ internal object FondoNouveau {
     }
 
     /**
-     * Las casas de más allá del solar, de cara a quien mira por encima de la cerca: la primera con **su medianera ciega**
-     * (la pared que dejó a la vista la casa que se tiró para hacer el solar, con la huella de su tejado y de sus chimeneas),
-     * y a su derecha otra más baja, con sus ventanas y sus persianas. Acaban antes de la zona de los astros.
+     * Las casas de más allá del solar, de cara a quien mira por encima de la cerca: a la izquierda, la casa crema (con el
+     * café en el bajo, sus ventanas de persianas gris azul y su mansarda con buhardillas); a la derecha, detrás del farol,
+     * **la medianera ciega** de la casa de al lado, más alta, que dejó a la vista la casa que se tiró para hacer el solar:
+     * **ocre**, con la huella del tejado que ya no está, **un anuncio pintado desvaído sin letras** y, arriba, el macizo de
+     * los cañones de las chimeneas. Acaban antes de la zona de los astros.
      */
     private fun DrawScope.masAllaDelSolar(v: MiradaNouveau) {
         val z = SOLAR_Z; val lejos = CamaraNouveau.lejos(z)
         val x0 = derecha(z); val xm = 5.6f; val x1 = 10.55f
-        // La medianera: piedra tosca, tibia, más oscura; la huella del tejado que ya no está, en diagonal.
-        val ciega = lerp(v.cara(lerp(C.PIEDRA_CALIDA, C.PIEDRA, 0.45f), N_FRENTE, lejos), VIOLETA, 0.3f * v.contraluz)
-        drawPath(trazo(V3(x0, 0f, z), V3(xm, 0f, z), V3(xm, 14f, z), V3(x0, 14f, z)), ciega)
-        drawPath(trazo(V3(x0, 14f, z), V3(xm, 14f, z), V3(xm - 0.8f, 16.5f, z + 2f), V3(x0, 16.5f, z + 2f)), v.cara(C.PIZARRA, V3(0f, 0.6f, -0.8f), lejos))
-        val huella = lerp(ciega, C.TABLA_VIEJA, 0.35f).nv(0.8f)
-        drawPath(trazo(V3(x0 + 0.4f, 7.6f, z), V3(xm - 0.3f, 7.6f, z), V3(xm - 0.3f, 9.8f, z), V3((x0 + xm) / 2f, 12.2f, z), V3(x0 + 0.4f, 9.8f, z)), huella)
-        for (i in 0..2) { val cx = x0 + 1.2f + i * 1.3f; drawPath(trazo(V3(cx, 7.6f, z), V3(cx + 0.35f, 7.6f, z), V3(cx + 0.35f, 13.8f, z), V3(cx, 13.8f, z)), lerp(huella, C.NOCHE, 0.15f).nv(0.6f)) }
-        // La de la derecha: más baja, crema, de cara, con sus ventanas (persianas de gris azul) y su mansarda.
+        val frente = Offset(0f, 1f)
+        // La medianera, a la derecha: piedra tosca y ocre, más alta; su tejado, de lado.
+        val ciega = lerp(v.cara(lerp(C.PIEDRA_CALIDA, C.TIERRA, 0.4f), N_FRENTE, lejos), VIOLETA, 0.3f * v.contraluz)
+        drawPath(trazo(V3(xm, 0f, z), V3(x1, 0f, z), V3(x1, 16f, z), V3(xm, 16f, z)), ciega)
+        drawPath(trazo(V3(xm, 16f, z), V3(x1, 16f, z), V3(x1 - 0.4f, 17.6f, z + 2.5f), V3(xm + 0.2f, 17.6f, z + 2.5f)), lerp(v.cara(C.PIZARRA, V3(0f, 0.6f, -0.8f), lejos), C.NOCHE, 0.1f))
+        // La huella de la casa que ya no está: su piso y su tejado a dos aguas, más oscuros, con la de sus cañones.
+        val huella = lerp(ciega, C.TABLA_VIEJA, 0.35f).nv(0.75f)
+        drawPath(trazo(V3(xm + 0.3f, 9f, z), V3(x1 - 0.3f, 9f, z), V3(x1 - 0.3f, 11.2f, z), V3((xm + x1) / 2f, 13.8f, z), V3(xm + 0.3f, 11.2f, z)), huella)
+        for (i in 0..1) { val cx = xm + 1.6f + i * 1.5f; drawPath(trazo(V3(cx, 9f, z), V3(cx + 0.35f, 9f, z), V3(cx + 0.35f, 15.6f, z), V3(cx, 15.6f, z)), lerp(huella, C.NOCHE, 0.15f).nv(0.55f)) }
+        // El anuncio pintado, desvaído y sin letras: un fondo rojo gastado con su faja de Prusia arriba, un óvalo crema con
+        // una forma oscura (un sombrero, un frasco) y una franja clara abajo; todo comido por el tiempo.
+        val ax0 = xm + 0.5f; val ax1 = x1 - 0.45f; val ay0 = 3.9f; val ay1 = 8.4f
+        fun anuncio(x0a: Float, x1a: Float, y0a: Float, y1a: Float, c: Color, a: Float) =
+            drawPath(trazo(V3(x0a, y0a, z - 0.02f), V3(x1a, y0a, z - 0.02f), V3(x1a, y1a, z - 0.02f), V3(x0a, y1a, z - 0.02f)), lerp(v.cara(c, N_FRENTE, lejos), ciega, 0.45f).nv(a))
+        anuncio(ax0, ax1, ay0, ay1, C.ROJO, 0.8f)
+        anuncio(ax0, ax1, ay1 - 1.1f, ay1, C.PRUSIA, 0.75f)
+        anuncio(ax0, ax1, ay0, ay0 + 0.7f, C.PAPEL, 0.7f)
+        val ov = p((ax0 + ax1) / 2f, (ay0 + ay1) / 2f - 0.15f, z - 0.02f); val ko = CamaraNouveau.k(z)
+        drawOval(lerp(v.cara(C.PAPEL, N_FRENTE, lejos), ciega, 0.4f).nv(0.75f), Offset(ov.x - 1.4f * ko, ov.y - 1.05f * ko), androidx.compose.ui.geometry.Size(2.8f * ko, 2.1f * ko))
+        anuncio((ax0 + ax1) / 2f - 0.5f, (ax0 + ax1) / 2f + 0.5f, 4.9f, 6.6f, C.HIERRO_OSC, 0.55f)
+        // Lo que se ha comido el tiempo: unas manchas del ocre de la pared encima.
+        val az = Azar(Semilla.de("nouveau", "anuncio"))
+        repeat(5) { val q = p(az.entre(ax0, ax1), az.entre(ay0, ay1), z - 0.03f); mancha(q, az.entre(0.4f, 1.1f) * ko, az.entre(0.2f, 0.5f) * ko, ciega, 0.5f) }
+        // Encima de la medianera, el macizo de los cañones (el hito, contra el cielo).
+        with(TejadosNouveau) { chimenea(v, V3(xm + 0.4f, 15.2f, z + 0.3f), Offset(1f, 0f), 3.4f, 0.6f, 2.3f, 7, lejos) }
+        // La casa crema, a la izquierda: más baja, de cara, con sus ventanas, sus persianas y su mansarda.
         val crema = lerp(v.cara(lerp(C.CREMA, C.PIEDRA, 0.2f), N_FRENTE, lejos), VIOLETA, 0.35f * v.contraluz)
-        drawPath(trazo(V3(xm, 0f, z + 0.5f), V3(x1, 0f, z + 0.5f), V3(x1, 12f, z + 0.5f), V3(xm, 12f, z + 0.5f)), crema)
-        drawPath(trazo(V3(xm, 12f, z + 0.5f), V3(x1, 12f, z + 0.5f), V3(x1 - 0.6f, 14.6f, z + 1.8f), V3(xm + 0.3f, 14.6f, z + 1.8f)), v.cara(C.PIZARRA, V3(0f, 0.6f, -0.8f), lejos))
-        drawLine(lerp(crema, v.l.tono(Color.White, lejos), 0.3f), p(xm, 12f, z + 0.5f), p(x1, 12f, z + 0.5f), 1f)
+        drawPath(trazo(V3(x0, 0f, z + 0.5f), V3(xm, 0f, z + 0.5f), V3(xm, 12f, z + 0.5f), V3(x0, 12f, z + 0.5f)), crema)
+        with(TejadosNouveau) {
+            mansarda(v, V3(x0, 12f, z + 0.5f), V3(xm, 12f, z + 0.5f), frente, 3.2f, N_FRENTE, lejos, crema, 2)
+            chimenea(v, V3(x0 + 0.6f, 13.8f, z + 1.6f), Offset(1f, 0f), 1.6f, 0.5f, 2.6f, 4, lejos)
+        }
+        drawLine(lerp(crema, v.l.tono(Color.White, lejos), 0.3f), p(x0, 12f, z + 0.5f), p(xm, 12f, z + 0.5f), 1f)
         val persiana = v.cara(lerp(C.CINC, C.PRUSIA, 0.15f), N_FRENTE, lejos)
         for (j in 0..2) for (i in 0..2) {
-            val wx = xm + 0.9f + i * 1.55f; val wy = 4.4f + j * 2.6f
+            val wx = x0 + 0.8f + i * 1.65f; val wy = 4.4f + j * 2.6f
             drawPath(trazo(V3(wx, wy, z + 0.5f), V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f), V3(wx, wy + 1.7f, z + 0.5f)), lerp(crema, C.PIZARRA, 0.45f))
             drawPath(trazo(V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 1.05f, wy, z + 0.5f), V3(wx + 1.05f, wy + 1.7f, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f)), persiana)
             if (v.noche > 0.4f && (i + 2 * j) % 4 == 1) drawPath(trazo(V3(wx, wy, z + 0.5f), V3(wx + 0.75f, wy, z + 0.5f), V3(wx + 0.75f, wy + 1.7f, z + 0.5f), V3(wx, wy + 1.7f, z + 0.5f)), C.LAMPARA.nv(0.85f * v.noche))
         }
         // El bajo de las dos: oscuro, con la tienda; de noche, el verde del café en la esquina con la calle.
-        drawPath(trazo(V3(x0, 0f, z - 0.05f), V3(x1, 0f, z - 0.05f), V3(x1, 3.6f, z - 0.05f), V3(x0, 3.6f, z - 0.05f)), lerp(ciega, v.l.tono(C.INTERIOR, lejos), 0.45f))
+        drawPath(trazo(V3(x0, 0f, z - 0.05f), V3(x1, 0f, z - 0.05f), V3(x1, 3.6f, z - 0.05f), V3(x0, 3.6f, z - 0.05f)), lerp(lerp(crema, ciega, 0.5f), v.l.tono(C.INTERIOR, lejos), 0.45f))
         if (v.gas > 0.05f) drawPath(trazo(V3(x0 + 0.3f, 0.4f, z - 0.1f), V3(x0 + 3f, 0.4f, z - 0.1f), V3(x0 + 3f, 3f, z - 0.1f), V3(x0 + 0.3f, 3f, z - 0.1f)), C.CAFE.nv(0.85f * v.gas))
     }
 
@@ -263,12 +291,13 @@ internal object FondoNouveau {
     }
 
     /** Los dos árboles, en la acera de la derecha de la calle: (x, z) de su pie. */
-    val ARBOLES = listOf(Offset(derecha(10.9f) - 1.15f, 10.9f), Offset(derecha(15.6f) - 1.15f, 15.6f))
+    val ARBOLES = listOf(Offset(derecha(10.9f) - 1.15f, 10.9f), Offset(derecha(20f) - 1.15f, 20f))
 
     /**
      * Los dos plátanos de calle, según el arco `hojas`: el tronco recto, gris pardo con su lado de luz, en su alcorque de
-     * hierro; la copa en **dos o tres masas** irregulares (la de sombra abajo y hacia dentro, la de luz arriba y hacia el
-     * sol, con huecos de cielo), dorada en otoño; desnudos en invierno (el tronco y las ramas). A contraluz, el canto encendido.
+     * hierro; la copa en **dos o tres masas grandes**, cada una con su lado de luz y su lado de sombra (sin toques sueltos en
+     * el borde), dorada en otoño; desnudos en invierno (el tronco y las ramas). A contraluz, el canto encendido. El segundo,
+     * más atrás (a 20 m), más chico y más velado por la bruma.
      */
     fun DrawScope.arboles(v: MiradaNouveau) {
         val hojas = v.hojas
@@ -296,45 +325,46 @@ internal object FondoNouveau {
                 }
             }
             if (hojas <= 0.05f) continue
+            // El segundo, más atrás: más chico, más frío y más claro (la bruma de la calle), con una masa menos.
+            val bruma = if (i == 1) 0.2f else 0f
             val color = if (otono) lerp(C.SALVIA, C.ORO, 0.6f) else C.SALVIA
-            val luz = v.cara(color, V3(lado * 0.7f, 0.6f, -0.3f), lejos)
-            val sombra = v.cara(lerp(color, C.SALVIA_OSC, 0.8f), V3(-lado * 0.7f, -0.2f, -0.3f), lejos)
-            val alfa = 0.45f + 0.55f * hojas
-            val r = Azar(Semilla.de("nouveau", "copa", i))
-            val tam = 0.75f + 0.25f * hojas
-            // Cinco matas sueltas, más anchas que altas, con huecos entre ellas por donde se ven las ramas: las de abajo y del
-            // lado contrario a la luz, en sombra; la de arriba y del lado del sol, con luz. El borde, roto en toques de hoja.
-            val matas = listOf(Mata(-1.1f, 4.4f, 0.95f, 0.7f, 0f), Mata(0.95f, 4.7f, 1.0f, 0.75f, 0.35f), Mata(-0.35f, 5.6f, 1.15f, 0.8f, 0.55f),
-                Mata(0.9f, 6.0f, 0.75f, 0.6f, 1f), Mata(-1.5f, 5.5f, 0.55f, 0.45f, 0.2f))
-            for ((j, mm) in matas.withIndex()) {
+            val luz = lerp(v.cara(lerp(color, C.ORO_CLARO, 0.12f), V3(lado * 0.7f, 0.6f, -0.3f), lejos), v.l.bruma, bruma)
+            val media = lerp(v.cara(color, N_FRENTE, lejos), v.l.bruma, bruma)
+            val sombra = lerp(v.cara(lerp(color, C.SALVIA_OSC, 0.85f), V3(-lado * 0.7f, -0.2f, -0.3f), lejos), v.l.bruma, bruma * 0.8f)
+            val alfa = 0.5f + 0.5f * hojas
+            val tam = (0.75f + 0.25f * hojas) * (if (i == 1) 0.85f else 1f)
+            // Dos o tres masas grandes, cada una con su lado de sombra (abajo y del lado contrario al sol) y su lado de luz
+            // (arriba y del lado del sol), pintadas como planos: sin toques sueltos en el borde.
+            val masas = if (i == 1) MASAS.take(2) else MASAS
+            for ((j, mm) in masas.withIndex()) {
                 val c = p(a.x + lado * mm.x * tam, mm.y, a.y); val rx = mm.rx * tam * k; val ry = mm.ry * tam * k
                 val rr = Azar(Semilla.de("nouveau", "copa", i, j))
-                val propia = lerp(sombra, luz, 0.25f + 0.6f * mm.luz)
-                if (v.contraluz > 0.05f) drawPath(copa(c.x, c.y - 0.08f * ry, rx * 1.04f, ry * 1.04f, rr), v.dorado(luz).nv(0.8f * v.contraluz * alfa))
-                drawPath(copa(c.x, c.y, rx, ry, rr), lerp(propia, sombra, 0.45f).nv(alfa))
-                drawPath(copa(c.x + lado * 0.2f * rx, c.y - 0.25f * ry, rx * 0.68f, ry * 0.58f, rr), propia.nv(alfa))
-                // Los toques de hoja: rompen el borde y dan la textura; claros arriba y del lado del sol, oscuros abajo.
-                repeat(9) {
-                    val t = rr.entre(0f, 6.28f); val d = rr.entre(0.75f, 1.08f)
-                    val q = Offset(c.x + kotlin.math.cos(t) * rx * d, c.y + sin(t) * ry * d)
-                    val arriba = (-sin(t) * 0.6f + lado * kotlin.math.cos(t) * 0.4f + 0.5f).coerceIn(0f, 1f)
-                    drawCircle(lerp(lerp(propia, sombra, 0.35f), luz, arriba * (0.3f + 0.5f * mm.luz)).nv(alfa), rr.entre(0.12f, 0.24f) * k, q)
+                val forma = copa(c.x, c.y, rx, ry, rr)
+                if (v.contraluz > 0.05f) drawPath(copa(c.x, c.y - 0.07f * ry, rx * 1.05f, ry * 1.05f, Azar(Semilla.de("nouveau", "copa", i, j))), v.dorado(luz).nv(0.85f * v.contraluz * alfa))
+                drawPath(forma, lerp(sombra, media, 0.25f * mm.luz).nv(alfa))
+                clipPath(forma) {
+                    drawPath(copa(c.x + lado * 0.28f * rx, c.y - 0.3f * ry, rx * 0.86f, ry * 0.8f, Azar(Semilla.de("nouveau", "luz", i, j))), lerp(media, luz, 0.3f * mm.luz).nv(alfa))
+                    drawPath(copa(c.x + lado * 0.45f * rx, c.y - 0.5f * ry, rx * 0.6f, ry * 0.5f, Azar(Semilla.de("nouveau", "brillo", i, j))), lerp(media, luz, 0.4f + 0.35f * mm.luz).nv(alfa * (0.5f + 0.5f * v.dia)))
                 }
             }
-            // Los huecos de cielo entre las matas.
-            repeat(3) { val q = p(a.x + r.entre(-0.9f, 0.9f), r.entre(4.6f, 6f), a.y); drawCircle(lerp(v.l.medio, v.l.bajo, 0.4f).nv(0.5f * alfa * (1f - hojas * 0.6f)), r.entre(0.06f, 0.12f) * k, q) }
         }
     }
+
+    /**
+     * Las masas de la copa, de atrás adelante: la de abajo del lado de la sombra, la de abajo del lado del sol y la de
+     * arriba (la más clara).
+     */
+    private val MASAS = listOf(Mata(-0.62f, 4.75f, 1.35f, 1.0f, 0.2f), Mata(0.72f, 4.95f, 1.25f, 0.95f, 0.6f), Mata(0.05f, 5.85f, 1.3f, 0.95f, 1f))
 
     /** Una mata de la copa: su centro ([x] a un lado del tronco, [y] de alto), sus radios y cuánta luz le toca. */
     private class Mata(val x: Float, val y: Float, val rx: Float, val ry: Float, val luz: Float)
 
-    /** Una copa de borde roto: un óvalo de [ancho] × [alto] (radios) con lóbulos, el de abajo más plano. */
+    /** Una masa de copa: un óvalo de [ancho] × [alto] (radios) con lóbulos anchos y suaves, el de abajo más plano. */
     private fun copa(cx: Float, cy: Float, ancho: Float, alto: Float, r: Azar): Path {
-        val f1 = r.entre(0f, 6.28f); val f2 = r.entre(0f, 6.28f); val lobulos = 5f + r.entero(3)
-        return poligono(List(48) { j ->
-            val a = j / 48f * 6.2832f
-            val rr = 0.84f + 0.18f * kotlin.math.abs(sin(lobulos * a / 2f + f1)) + 0.08f * sin(3f * a + f2)
+        val f1 = r.entre(0f, 6.28f); val f2 = r.entre(0f, 6.28f); val lobulos = 4f + r.entero(2)
+        return poligono(List(72) { j ->
+            val a = j / 72f * 6.2832f
+            val rr = 0.87f + 0.1f * kotlin.math.abs(sin(lobulos * a / 2f + f1)) + 0.05f * sin(3f * a + f2) + 0.025f * sin(11f * a + f1 + f2)
             val abajo = if (sin(a) > 0f) 1f - 0.25f * sin(a) else 1f
             Offset(cx + kotlin.math.cos(a) * ancho * rr, cy + sin(a) * alto * rr * abajo)
         })
