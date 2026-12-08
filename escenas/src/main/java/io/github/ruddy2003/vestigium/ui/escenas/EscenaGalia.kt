@@ -173,8 +173,9 @@ internal object EscenaGalia : EscenaVida {
     internal val SENAL_DE: Map<String, Senal> = mapOf(
         "muerdago" to Senal.MANTO_Y_HOZ, "muerdago_lejos" to Senal.MANTO_LEJOS, "lobos" to Senal.HUELLAS, "siembra" to Senal.SIEMBRA,
         "siega" to Senal.SIEGA, "siega_seca" to Senal.SIEGA, "tormenta" to Senal.ROBLE_ARDE, "samonios" to Senal.FUEGOS_SEMBRADOS,
-        "samonios_52" to Senal.FUEGOS_SEMBRADOS, "acon" to Senal.CABANA_CERRADA, "uxellodunum" to Senal.CABANA_CERRADA, "grito" to Senal.ANTORCHAS,
-        "rey" to Senal.ESTANDARTES, "cevenas" to Senal.GRANJAS_ARDEN, "victoria" to Senal.HOGUERAS_DE_FIESTA,
+        "samonios_52" to Senal.FUEGOS_SEMBRADOS, "acon" to Senal.CABANA_CERRADA, "avarico_cae" to Senal.CABANA_CERRADA,
+        "uxellodunum_cae" to Senal.CABANA_CERRADA, "grito" to Senal.ANTORCHAS, "rey" to Senal.ESTANDARTES, "cevenas" to Senal.GRANJAS_ARDEN,
+        "victoria" to Senal.HOGUERAS_DE_FIESTA, "cesar_gergovia" to Senal.CAMPAMENTOS,
     )
 
     /** Las señales de hoy, de la ficha: las claves de escena, los días especiales y el arco `romanos`. */
@@ -261,7 +262,7 @@ internal object EscenaGalia : EscenaVida {
         val quemadas = when { d >= 0.55f -> 3; d >= 0.4f -> 2; d >= 0.25f -> 1; else -> 0 }
         // La lejana no se quema hasta que llegan los romanos: antes, sana.
         if (i >= quemadas) return if (i == 2 && m.ficha.temporada == 3 && mesDia(m) < "05-05") Granja.SANA else Granja.NUEVA
-        val arde = (Senal.GRANJAS_ARDEN in senales(m) && i < 2) || (m.con("romanos") && i == 2)
+        val arde = (Senal.GRANJAS_ARDEN in senales(m) && i < 2) || (hoyEs(m, "cesar_gergovia") && i == 2)
         return if (arde) Granja.ARDE else Granja.QUEMADA
     }
 
