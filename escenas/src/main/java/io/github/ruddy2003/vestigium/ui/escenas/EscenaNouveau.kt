@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
 import io.github.ruddy2003.vestigium.vidas.Azar
@@ -27,8 +28,8 @@ internal object ColorNouveau {
     val PIEDRA_CALIDA = Color(0xFFC8A884)                                       // el rebote tibio en la sombra
     val CINC = Color(0xFF8E99A6)                                                // los tejados de cinc
     val PIZARRA = Color(0xFF5C6370)                                             // la pizarra de las mansardas, el cinc en sombra
-    val ADOQUIN = Color(0xFF8B8579)                                             // el adoquín de granito, gris pardo
-    val LOSA = Color(0xFFA59E8E)                                                // las losas de la acera
+    val ADOQUIN = Color(0xFF7E8085)                                             // el adoquín de granito, gris frío
+    val LOSA = Color(0xFFADAFAE)                                                // las losas de la acera, gris claro
     val HIERRO = Color(0xFF3D5A48)                                              // la fundición verde, la madera pintada del escaparate
     val HIERRO_OSC = Color(0xFF24372B)
     val SALVIA = Color(0xFF8FA67E)                                              // las hojas
@@ -278,15 +279,45 @@ internal object EscenaNouveau : EscenaVida {
     fun esGrande(m: Momento): Boolean = m.ficha.objeto in GRANDES
 
     /**
-     * La luz del gato donde pisa: la de la hora, pareja ([CuadroLab.luzPareja]); de lado le da el sol o la luna y, de
-     * noche, del lado de la valla, un filo del farol de gas.
+     * La luz del gato donde pisa: la de la hora, pareja ([CuadroLab.luzPareja]); de lado le da el sol o la luna. **De noche,
+     * dos luces** (como en Colonos): del lado de la lumbre que más le llega según su sitio en el suelo (la lámpara del
+     * escaparate si está encendida, a su izquierda; el farol de la valla, calle adentro a la derecha; desde 2030, los faroles
+     * del metro), el filo cálido del gas y más contraste; y lo demás, **el azul de la luna**, sin oscurecerlo **[Diseño
+     * propio]**.
      */
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val v = MiradaNouveau(m, ligera = true); val l = v.l; val r = v.r
-        val gas = 0.35f * v.gas * (en.x / 380f).coerceIn(0.3f, 1f)
-        val dela = (gas / (gas + 0.4f * r.fuerza + 0.01f)).coerceIn(0f, 0.6f)
-        val filo = lerp(lerp(Color(0xFFFFF0D8), ColorNouveau.LUNA, l.noche), ColorNouveau.GAS, dela)
-        return CuadroLab.luzPareja(l.tono(Color.White), l.noche, filo, if (gas > r.fuerza) 1f else r.lat, maxOf(r.fuerza, gas), r.color)
+        // Donde pisa, en el mundo: el adoquín a la altura de [en].
+        val z = CamaraNouveau.F * CamaraNouveau.OJO / (en.y - CamaraNouveau.H).coerceAtLeast(20f)
+        val x = (en.x - CamaraNouveau.CX) * z / CamaraNouveau.F
+        fun cuanto(q: V3, d0: Float, d1: Float) = ((d1 - kotlin.math.hypot(q.x - x, q.z - z)) / (d1 - d0)).coerceIn(0f, 1f)
+        val ventana = CamaraNouveau.ESCAPARATE.en(CamaraNouveau.LARGO / 2f, 1.3f, 0.3f)
+        val farol = V3(VallaNouveau.FAROL.x, VallaNouveau.FAROL_ALTO - 0.3f, VallaNouveau.FAROL.y)
+        val candelabros = V3(0.8f, 3.7f, 9.0f)
+        val lampara = 0.85f * HorasNouveau.lampara(m) * cuanto(ventana, 1.5f, 7f)
+        val gas = 0.75f * v.gas * cuanto(farol, 4f, 11f)
+        val metro = 0.6f * v.farolMetro * cuanto(candelabros, 4f, 11f)
+        val calida = (lampara + gas + metro).coerceAtMost(1f)
+        val manda = listOf(ventana to lampara, farol to gas, candelabros to metro).maxByOrNull { it.second }!!.first
+        val astro = (r.fuerza / 0.6f).coerceIn(0f, 1f)
+        val dela = (calida / (calida + 0.4f * astro + 0.01f)).coerceIn(0f, 0.7f)
+        val tibio = lerp(ColorNouveau.GAS, ColorNouveau.LAMPARA, (lampara / (calida + 0.001f)).coerceIn(0f, 1f))
+        val filo = lerp(lerp(Color(0xFFFFF0D8), ColorNouveau.LUNA, l.noche), tibio, dela)
+        val lat = if (calida > 0.03f && calida > 0.5f * astro) (if (CamaraNouveau.p(manda).x >= en.x) 1f else -1f) else r.lat
+        val pareja = CuadroLab.luzPareja(l.tono(Color.White), l.noche, filo, lat, maxOf(astro, calida), r.color)
+        // Del otro lado, la luna: lo que no alumbra el gas se va al azul de la noche (con la misma luz, sin oscurecerlo).
+        val azul = 0.6f * l.noche * (1f - 0.5f * dela)
+        if (azul < 0.02f && dela < 0.02f) return pareja
+        val q = pareja.rayo
+        val rayo = Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, q.fuerza, q.color, (q.contraste + 0.25f * dela).coerceAtMost(1f))
+        // El lado del gas, con su color (no el crema del día); cerca del farol, el pelo entero un punto más tibio.
+        val brillo = lerp(pareja.brillo, lerp(tibio, Color.White, 0.25f), dela)
+        val calor = 0.12f * ((dela - 0.35f) / 0.35f).coerceIn(0f, 1f)
+        return LuzGato(rayo, pareja.noche, brillo) { c ->
+            val t = pareja.tono(c); val y = 0.3f * t.red + 0.59f * t.green + 0.11f * t.blue
+            val fria = lerp(t, Color(minOf(1f, y * 0.8f), minOf(1f, y * 0.98f), minOf(1f, y * 1.25f), t.alpha), azul)
+            lerp(fria, Color(minOf(1f, fria.red * 1.18f), minOf(1f, fria.green * tibio.green * 1.06f), fria.blue * tibio.blue, fria.alpha), calor)
+        }
     }
 
     override fun estorbos(m: Momento): List<Float> = emptyList()

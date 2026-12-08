@@ -81,8 +81,11 @@ internal object TallerNouveau {
         brazo(v)
     }
 
-    /** La piedra de la casa del taller: la de París, más tibia y más honda que la del fondo (es el primer plano). */
-    private fun piedra(): Color = lerp(lerp(C.PIEDRA, C.PIEDRA_CALIDA, 0.7f), C.TRONCO, 0.24f)
+    /**
+     * La piedra de la casa del taller: la de París, crema clara y tibia, un punto más tibia que la del fondo (es el primer
+     * plano); así no se confunde con la acera gris ni con el adoquín, más frío.
+     */
+    private fun piedra(): Color = lerp(C.PIEDRA, C.PIEDRA_CALIDA, 0.32f)
 
     // ---------------------------------------------------------------- La fachada
 
@@ -110,13 +113,13 @@ internal object TallerNouveau {
             drawLine(lerp(c, C.NOCHE, 0.5f).nv(0.7f), plano.p(s0, PISO, 0.06f), plano.p(s1, PISO, 0.06f), 1.2f)
             // El zócalo: la piedra más oscura de abajo, sucia de la calle.
             val zocalo = plano.caja(s0, s1, 0f, 0.5f, 0.02f)
-            drawPath(zocalo, lerp(v.cara(lerp(pd, C.TABLA_VIEJA, 0.4f), plano.n), C.NOCHE, 0.14f))
+            drawPath(zocalo, lerp(v.cara(lerp(pd, C.TABLA_VIEJA, 0.6f), plano.n), C.NOCHE, 0.2f))
             drawLine(v.cara(lerp(pd, Color.White, 0.15f), N_ARRIBA, 0.05f).nv(0.6f), plano.p(s0, 0.5f, 0.03f), plano.p(s1, 0.5f, 0.03f), 0.9f)
         }
     }
 
     /** Un hueco de ventana en un plano: la mocheta, el vidrio (el cielo o lo oscuro de dentro), el parteluz y el alféizar. */
-    private fun DrawScope.ventana(v: MiradaNouveau, pl: Plano, s0: Float, s1: Float, y0: Float, y1: Float, luz: Float) {
+    private fun DrawScope.ventana(v: MiradaNouveau, pl: PlanoNouveau, s0: Float, s1: Float, y0: Float, y1: Float, luz: Float) {
         val lejos = CamaraNouveau.lejos(pl.z(s1))
         val hueco = pl.caja(s0, s1, y0, y1)
         drawPath(hueco, lerp(v.cara(piedra(), pl.n, lejos), C.NOCHE, 0.3f))
@@ -241,7 +244,8 @@ internal object TallerNouveau {
      * frente con su tablero, los pilares, el vidrio, el rótulo y la cornisa.
      */
     private fun DrawScope.escaparate(v: MiradaNouveau) {
-        val madera = C.HIERRO
+        // El verde de la madera, un punto más vivo que el del hierro: se lee a la luz contra la piedra.
+        val madera = lerp(C.HIERRO, Color(0xFF52806A), 0.5f)
         val lado = v.cara(madera, V3(-E.u.x, 0f, -E.u.y))
         val frenteCerca = v.cara(madera, N_TALLER, 0.04f); val frenteLejos = v.cara(madera, N_TALLER, CamaraNouveau.lejos(E.z(LARGO)))
         val xs = E.p(ESC_S0, 0f, SALE).x; val xe = E.p(ESC_S1, 0f, SALE).x

@@ -148,9 +148,11 @@ internal object FeriaNouveau {
             val t0 = (i + 0.15f) / n; val t1 = (i + 0.85f) / n
             val a = en(t0); val b = en(t1); val m = en((t0 + t1) / 2f)
             val punta = V3(m.x, m.y - 0.5f, m.z)
-            // Cada uno se vuelve un poco: unos dan la cara a la luz y otros no.
+            // Cada uno se vuelve un poco: unos dan la cara a la luz y otros no. De noche, les queda su color donde les llega
+            // el gas: entero junto al farol de la valla, un resto en el resto de la cuerda.
             val gira = sin(i * 2.1f)
-            val tela = v.cara(TELAS[i % TELAS.size], V3(0.3f * gira, 0.1f, -0.95f), CamaraNouveau.lejos(m.z))
+            val cerca = (1f - kotlin.math.hypot(m.x - HASTA.x, m.z - HASTA.z) / 4.5f).coerceIn(0f, 1f)
+            val tela = v.cara(TELAS[i % TELAS.size], V3(0.3f * gira, 0.1f, -0.95f), CamaraNouveau.lejos(m.z), v.gas * (0.3f + 0.65f * cerca))
             drawPath(poligono(p(a), p(b), p(punta)), tela)
             drawLine(lerp(tela, C.NOCHE, 0.25f).nv(0.5f), p(b), p(punta), 0.5f)
         }
@@ -166,7 +168,7 @@ internal object FeriaNouveau {
         for (i in 0 until 8) {
             val q = en((i + 0.5f) / 8.5f); val k = CamaraNouveau.k(q.z)
             val c = p(q); val lado = if (i % 2 == 0) 1f else -1f
-            val tela = v.cara(TELAS[i % TELAS.size], V3(0.3f * lado, 0f, -0.95f), CamaraNouveau.lejos(q.z))
+            val tela = v.cara(TELAS[i % TELAS.size], V3(0.3f * lado, 0f, -0.95f), CamaraNouveau.lejos(q.z), 0.3f * v.gas)
             drawPath(poligono(Offset(c.x, c.y - 0.15f * k), Offset(c.x, c.y + 0.2f * k), Offset(c.x + lado * 0.42f * k, c.y + 0.12f * k)), tela)
         }
     }
