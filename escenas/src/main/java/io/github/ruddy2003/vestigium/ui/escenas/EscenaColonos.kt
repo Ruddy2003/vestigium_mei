@@ -1,12 +1,20 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
+import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Clima
+import io.github.ruddy2003.vestigium.vidas.Semilla
 import io.github.ruddy2003.vestigium.vidas.FichaDelDia
 import java.time.LocalDate
 
@@ -57,17 +65,21 @@ internal object ColorColonos {
 
 /**
  * Colonos: el mundo de Ruth, colona de El Remanso, un pueblo de láminas dentro de un muro hecho con lo que hubo a mano, en
- * mitad de un llano tan plano que el tiempo se ve venir (tanda S19, años 2288 a 2292). **Un solo cuadro**: de pie en el
- * escalón de su casa, en lo alto del pueblo, mirando al este-nordeste. A la izquierda, la esquina de lámina de su casa con
- * la puerta, el canal y su cubeta; abajo, el escalón y la tierra pisada con sus cosas; a la derecha, la milpa con las
- * trojes al fondo; en medio, la plaza con la fogata y el poste de la campana, y las casas bajando hacia el muro; el muro
- * del este cruza el fondo en diagonal, con su portón, y por encima de él se ve el llano con la carretera vieja, la loma y la
+ * mitad de un llano tan plano que el tiempo se ve venir (tanda S19, años 2288 a 2292; recompuesto en S21). **Un solo
+ * cuadro**: El Remanso visto desde el alero de Ruth, en lo alto del pueblo, de frente al muro del este. A la izquierda, el
+ * poste del alero (con la banderita) y el escalón con el bidón y el objeto del día; abajo, el patio de tierra pisada del
+ * gato y la leña; en medio, la plaza roja con la fogata, la mula y las gallinas, la casa común, la torre del agua, la
+ * casa de la radio con su antena y, a la derecha, las trojes y la milpa; al fondo el muro cruza de frente, con su portón
+ * y sus puertas de coche, y por encima se ve el llano con la carretera vieja y sus restos, la gasolinera, la loma y la
  * raya. Sin personas: el oficio se cuenta con lo que deja.
  *
- * Los planos, cada uno en su archivo: el cielo, el llano, el arroyo y la torre ([LlanoColonos]); el muro
- * ([MuroColonos]); las casas y la plaza ([PuebloColonos]); la milpa y las trojes ([MilpaColonos]); la esquina de su casa
- * y el suelo de la puerta ([CasaColonos]); la luz ([LuzColonos]); la nieve, el encierro y el mal tiempo
- * ([InviernoColonos]). Las cuentas de la hora (lo encendido, el humo, la fogata) están en [HorasColonos].
+ * Los planos, cada uno en su archivo: desde dónde se mira y la luz ([CamaraColonos], [MiradaColonos]); el cielo y el
+ * llano ([FondoColonos]); el muro ([MuroFrenteColonos]) y su incendio ([FuegoColonos]); la plaza, su lumbre y la milpa
+ * ([ClaroColonos]); los edificios y la torre ([EdificiosColonos]); los animales ([BestiasColonos]); el patio y la casa de
+ * Ruth ([DelanteColonos]); lo que dejan los días del cuento, en el llano y el muro ([SenalesColonos]) y en la plaza y la
+ * puerta ([SenalesPlazaColonos]); los doce objetos ([ObjetosColonos]). Las cuentas de la hora (lo encendido, el humo,
+ * la fogata) están en [HorasColonos]. La casa nueva (desde el 5 abr 2031) y la de Gabino quedan fuera del cuadro: sus
+ * cuentas siguen, para las pruebas y por si vuelven a caber.
  *
  * Lo que cuenta, igual que el cuento (todo sale de la ficha; ver el comentario de su calendario en `AnioG8.kt`):
  * - **Dónde está** ([lugar]): el pueblo, el auxilio (provisional: el pueblo sin ella, [provisional]), el asedio y el encierro.
@@ -150,7 +162,7 @@ internal object EscenaColonos : EscenaVida {
 
     /**
      * Cuánto del muro es ya de piedra, de 0 a 1: la piedra posible, `(muro − 0.344) / (1 − 0.344)`, mientras se levanta;
-     * toda al terminarlo; nada antes. **La piedra empieza por el tramo quemado** [Diseño propio] ([MuroColonos]).
+     * toda al terminarlo; nada antes. **La piedra empieza por el tramo quemado** [Diseño propio] ([MuroFrenteColonos]).
      */
     internal fun piedraHecha(m: Momento): Float = when (muro(m)) {
         Muro.HUECO, Muro.TABLAS, Muro.ARDE, Muro.QUEMADO -> 0f
@@ -383,12 +395,20 @@ internal object EscenaColonos : EscenaVida {
         val asedio = if (lugar(m) == Lugar.ASEDIO) 1f else 0f
         val ambiente = lerp(lerp(l.ambiente, Color(0xFFF0F0F2), 0.16f * dia * k), Color(0xFF96A0D4), (0.38f + 0.18f * k) * n)
         val bruma = lerp(lerp(l.bruma, lerp(Color(0xFFD9C9A8), Color(0xFFE2E6EC), k), 0.3f * dia), Color(0xFF545E98), 0.5f * n)
+        // El crepúsculo del llano, menos violeta: la franja de la raya se va a un gris tibio, sin rosa.
+        val crepusculo = (1f - kotlin.math.abs(l.noche - 0.65f) / 0.45f).coerceIn(0f, 1f) * (1f - l.nublado)
+        fun tibio(c: Color, cuanto: Float): Color {
+            val g = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
+            return lerp(c, Color((g * 1.05f).coerceAtMost(1f), g, (g * 0.94f).coerceAtMost(1f)), cuanto)
+        }
+        val bajo = tibio(lerp(lerp(l.bajo, Color(0xFFF0E6D2), 0.16f * dia * despejado), Color(0xFFD2B07C), 0.5f * polvo), 0.85f * crepusculo)
+        val medio0 = tibio(l.medio, 0.55f * crepusculo)
         return l.con(
             ambiente = lerp(ambiente, Color(0xFFD8B888), 0.35f * polvo * dia),
             bruma = lerp(lerp(bruma, Color(0xFFC09A6A), 0.5f * polvo), Color(0xFF8C8478), 0.3f * asedio * dia),
             alto = lerp(lerp(l.alto, Color(0xFF3F74B8), 0.22f * dia * despejado), Color(0xFFB89468), 0.55f * polvo),
-            medio = lerp(lerp(l.medio, Color(0xFFD4DCE6), 0.12f * dia * k), Color(0xFFC6A472), 0.5f * polvo),
-            bajo = lerp(lerp(l.bajo, Color(0xFFF0E6D2), 0.16f * dia * despejado), Color(0xFFD2B07C), 0.5f * polvo),
+            medio = lerp(lerp(medio0, Color(0xFFD4DCE6), 0.12f * dia * k), Color(0xFFC6A472), 0.5f * polvo),
+            bajo = bajo,
             brumaFuerza = (l.brumaFuerza + 0.25f * polvo + 0.15f * asedio).coerceAtMost(1f),
         )
     }
@@ -396,73 +416,60 @@ internal object EscenaColonos : EscenaVida {
     // ---------------------------------------------------------------- El cuadro
 
     /**
-     * El cuadro por planos, de lo lejano a lo cercano, con un banco de bruma entre cada uno ([InviernoColonos.nieblaEntre]):
-     * el cielo y el llano; el muro; el pueblo (o, en el encierro, el pueblo enterrado), con la sombra de la tarde y las de
-     * las nubes encima; la milpa; la esquina de Ruth; las bombillas y la luz en el aire; el tiempo y el grano.
+     * El cuadro por planos, de lo lejano a lo cercano (S21, la recomposición): el cielo con sus cúmulos y el llano en tres
+     * capas ([FondoColonos]); el muro de frente ([MuroFrenteColonos]); la plaza con su capa de
+     * sombras y la lumbre de la fogata ([ClaroColonos]); los edificios y la torre ([EdificiosColonos]); la milpa; los
+     * animales ([BestiasColonos]); el patio y la casa de Ruth ([DelanteColonos]); el tiempo y el grano. Desde dónde se
+     * mira: [CamaraColonos].
      */
     override fun DrawScope.quieta(m: Momento) {
-        val v = VistaColonos(m)
-        with(LlanoColonos) { cielo(v); llano(v); arroyo(v) }
-        with(LuzColonos) { alba(v) }
-        with(InviernoColonos) { nieblaEntre(v, 0) }
-        with(MuroColonos) { muro(v) }
-        with(LuzColonos) { filoDelMuro(v) }
-        with(InviernoColonos) { nieblaEntre(v, 1) }
-        if (v.encierro) with(InviernoColonos) { encierro(v) } else pueblo(v)
-        with(SombrasColonos) { sombraQueSube(v) }
-        with(LuzColonos) { nubesQuePasan(v) }
-        with(InviernoColonos) { nieblaEntre(v, 2) }
-        if (!v.encierro) with(MilpaColonos) { milpa(v) }
-        with(InviernoColonos) { nieblaEntre(v, 3) }
-        with(LuzColonos) { ultimaLuz(v) }
-        with(CasaColonos) { primerPlano(v) }
-        with(LuzColonos) { bombillas(v); luzEnElAire(v) }
-        with(IncendioColonos) { nocheDelIncendio(v) }
-        with(InviernoColonos) { tiempo(v); grano(v) }
+        val v = MiradaColonos(m)
+        with(FondoColonos) { cielo(v); llano(v) }
+        with(SenalesColonos) { delLlano(v) }
+        with(MuroFrenteColonos) { muro(v) }
+        with(SenalesColonos) { enElMuro(v) }
+        with(ClaroColonos) { plaza(v); sombras(v); lumbre(v) }
+        with(SenalesColonos) { alPieDelMuro(v) }
+        with(EdificiosColonos) { edificios(v) }
+        with(SenalesPlazaColonos) { enLaPlaza(v) }
+        with(ClaroColonos) { milpa(v) }
+        with(SenalesPlazaColonos) { puertaDeLaMilpa(v) }
+        with(BestiasColonos) { bestias(v) }
+        with(DelanteColonos) { delante(v) }
+        if (v.clima == Clima.NIEVE) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.35f to v.l.tono(Color(0xFFE8ECF0)).copy(alpha = 0.22f), 1f to Color.Transparent, startY = 0f, endY = 230f), Offset.Zero, Size(ANCHO, 230f))
+        else tiempoQuieto(v.l, v.clima, CamaraColonos.H, m.semilla("tiempo"))
+        grano(Azar(Semilla.de("colonos", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
-    /** El pueblo de siempre: el suelo, las sombras largas en él, las casas y la plaza. */
-    private fun DrawScope.pueblo(v: VistaColonos) {
-        with(PuebloColonos) { suelo(v) }
-        with(CasaColonos) { tierraPisada(v) }
-        with(InviernoColonos) { caminoAlArroyo(v) }
-        with(MuroColonos) { pieOscuro(v) }
-        with(SombrasColonos) { sombrasLargas(v) }
-        with(IncendioColonos) { sueloAlumbrado(v) }
-        with(PuebloColonos) { casas(v) }
-        with(MilpaColonos) { trojeCarroYPozo(v) }
-        with(PlazaColonos) { plaza(v) }
-    }
-
-    override fun seMueve(m: Momento): Boolean = true                             // el humo de las cocinas, la bomba de viento y el arroyo no paran
+    override fun seMueve(m: Momento): Boolean = true                             // la fogata, el humo y el tiempo no paran
 
     override fun DrawScope.viva(m: Momento, reloj: Float) {
-        val v = VistaColonos(m, ligera = true)
-        with(LlanoColonos) { rueda(v, reloj) }
-        with(IncendioColonos) { chispas(v, reloj) }
-        with(PuebloColonos) { humos(v, reloj) }
-        if (!v.encierro) with(PlazaColonos) { vivo(v, reloj) }
-        with(LuzColonos) { vivo(v, reloj) }
-        with(InviernoColonos) { vivo(v, reloj) }
+        val v = MiradaColonos(m, ligera = true)
+        with(ClaroColonos) { fogataViva(v, reloj) }
+        with(EdificiosColonos) { humos(v, reloj) }
+        tiempoVivo(v.l, v.clima, reloj, CamaraColonos.H, m.semilla("tiempo"))
     }
 
     // ---------------------------------------------------------------- El gato
 
-    /** El suelo del gato: la tierra pisada delante del escalón, entre el costal y las calabazas. */
+    /** El suelo del gato: la tierra pisada del patio de Ruth, delante de la punta del escalón y hasta la leña. */
     const val PISO_GATO = 272f
     const val GATO_DESDE = 146f
     const val GATO_HASTA = 266f
 
     /**
      * La luz del gato donde pisa, pareja ([CuadroLab.luzPareja], como en Tierras Antiguas): el matiz del cuadro en su
-     * sitio, más frío en la sombra grande; le da de lado el sol o la luna y, de noche, la bombilla de la plaza, lejos, solo
-     * un filo cálido. **La fogata** le llega según lo lejos que esté de ella ([lumbreDeLaFogata]): del lado del fuego, el filo
+     * sitio, más frío en la sombra de la casa de Ruth ([CamaraColonos.sombraDeLaCasa], la misma que oscurece el patio); le
+     * da de lado el sol o la luna y, de noche, la bombilla de la plaza, lejos, solo un filo cálido. **La fogata** le llega según lo lejos que esté de ella ([lumbreDeLaFogata]): del lado del fuego, el filo
      * cálido y más contraste y, ya dentro de su luz, su calor en el pelo; y, lejos de toda lumbre, **el azul de la noche**
      * (no el pardo gris) **[Diseño propio]**.
      */
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
-        val l = luces(m); val sol = LuzColonos.sol(m, l); val r = sol.rayo
-        val k = LuzColonos.sombraEn(m, l, en)
+        val l = luces(m); val sol = CamaraColonos.sol(l); val r = sol.rayo
+        val pisa = CamaraColonos.enElPatio(en)
+        // En la sombra de la casa si le tapa el lomo (un palmo de alto); sin sol, la luz es pareja.
+        val tarde = !sol.luna && sol.dir.z < -0.05f && sol.fuerza > 0.01f
+        val k = if (tarde && CamaraColonos.sombraDeLaCasa(pisa.x, pisa.z, sol) > 0.2f) 1f else 0f
         val blanco = l.tono(Color.White); val frio = lerp(r.color, Color.White, 0.16f)
         val aqui = lerp(blanco, Color(blanco.red * frio.red, blanco.green * frio.green, blanco.blue * frio.blue), 0.8f * k)
         val astro = (r.fuerza * (1f - k) / 0.6f).coerceIn(0f, 1f)
@@ -471,7 +478,7 @@ internal object EscenaColonos : EscenaVida {
         val calida = bombilla + lumbre; val dela = (calida / (calida + 0.4f * astro + 0.01f)).coerceIn(0f, 0.6f)
         val tibio = lerp(ColorColonos.BOMBILLA, ColorColonos.LUMBRE, (lumbre / (calida + 0.001f)).coerceIn(0f, 1f))
         val filo = lerp(lerp(Color(0xFFFFF0D8), ColorColonos.LUNA, l.noche), tibio, dela)
-        val lat = if (lumbre > 0.5f * maxOf(astro, bombilla)) (if (SitioColonos.FOGATA_EN.x >= en.x) 1f else -1f) else r.lat
+        val lat = if (lumbre > 0.5f * maxOf(astro, bombilla)) (if (CamaraColonos.s(ClaroColonos.FOGATA.x, ClaroColonos.FOGATA.y).x >= en.x) 1f else -1f) else r.lat
         val pareja = CuadroLab.luzPareja(aqui, l.noche, filo, lat, maxOf(astro, bombilla, lumbre), lerp(r.color, ColorColonos.NEGRA, 0.2f))
         val w = (lumbre / 0.45f).coerceIn(0f, 1f); val azul = 0.65f * l.noche * (1f - w)
         if (azul < 0.02f && w < 0.02f) return pareja
@@ -488,17 +495,17 @@ internal object EscenaColonos : EscenaVida {
     }
 
     /**
-     * Cuánto le llega al gato en [en] la lumbre de la fogata, de 0 a 1: la misma luz que la fogata echa en la tierra de la
-     * plaza ([PlazaColonos], su resplandor: un círculo de 4.5 m por su fuerza, que se apaga de la mitad a la orilla), así que
-     * el gato es tan cálido como el suelo que pisa; su fuerza ([HorasColonos.fogata]: grande, llamas, brasas), por lo oscuro
-     * de la noche **[Diseño propio]**.
+     * Cuánto le llega al gato en [en] la lumbre de la fogata, de 0 a 1: la misma que llega a lo que está a esa distancia
+     * del fuego ([MiradaColonos.lumbreEn]: toda hasta los 2 m y nada a los 9), con su fuerza ([HorasColonos.fogata]:
+     * grande, llamas, brasas) y por lo oscuro de la noche. El patio de Ruth queda a unos siete metros: al gato le llega un
+     * filo, no el charco de la plaza **[Diseño propio]**.
      */
     private fun lumbreDeLaFogata(m: Momento, en: Offset, noche: Float): Float {
         val fuerza = when (HorasColonos.fogata(m)) { HorasColonos.Fogata.GRANDE -> 1f; HorasColonos.Fogata.LLAMAS -> 0.75f; HorasColonos.Fogata.BRASAS -> 0.55f; else -> 0f }
         if (fuerza <= 0f || noche <= 0.05f) return 0f
-        val radio = 4.5f * SitioColonos.k(SitioColonos.FOGATA.x, SitioColonos.FOGATA.z) * (0.6f + 0.4f * fuerza)
-        val t = (en - SitioColonos.FOGATA_EN).getDistance() / radio
-        return fuerza * noche * (2f - 2f * t).coerceIn(0f, 1f)
+        val w = CamaraColonos.enElPatio(en)
+        val d = kotlin.math.hypot(w.x - ClaroColonos.FOGATA.x, w.z - ClaroColonos.FOGATA.y)
+        return fuerza * noche * (1f - ((d - 2f) / 7f).coerceIn(0f, 1f))
     }
 
     /** Lo plantado en el suelo del gato: el saco de sal o la caja del día, delante del escalón. */
@@ -509,9 +516,9 @@ internal object EscenaColonos : EscenaVida {
 
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        add(Ancla(TipoAncla.MIRADOR, CasaColonos.ESCALON_ALTO.x, CasaColonos.ESCALON_ALTO.y))   // en el escalón, junto a la puerta
-        // El objeto del día: el chico, sobre el escalón; el grande, apoyado en la lámina, junto a la puerta.
+        add(Ancla(TipoAncla.MIRADOR, CasaColonos.ESCALON_ALTO.x, CasaColonos.ESCALON_ALTO.y))   // en la punta del escalón
+        // El objeto del día: el chico, sobre el escalón; el grande, recostado en el poste del alero.
         add(Ancla(TipoAncla.OBJETO, if (ObjetosColonos.esGrande(m)) CasaColonos.APOYO_GRANDE.x else CasaColonos.SOPORTE_CHICO.x, PISO_GATO))
-        add(Ancla(TipoAncla.ABRIGO, CasaColonos.ABRIGO.x, CasaColonos.ABRIGO.y))               // al pie de la pared, bajo el canal
+        add(Ancla(TipoAncla.ABRIGO, CasaColonos.ABRIGO.x, CasaColonos.ABRIGO.y))               // al pie del escalón, junto al bidón
     }
 }

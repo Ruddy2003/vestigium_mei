@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import io.github.ruddy2003.vestigium.data.OtrasVidas
 import io.github.ruddy2003.vestigium.ui.TemaId
 import io.github.ruddy2003.vestigium.ui.escenas.AnimGato
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraColonos
+import io.github.ruddy2003.vestigium.ui.escenas.ClaroColonos
+import io.github.ruddy2003.vestigium.ui.escenas.EdificiosColonos
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Lugar
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Maiz
@@ -20,8 +23,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.EscenaColonos.Torre
 import io.github.ruddy2003.vestigium.ui.escenas.Gatuno
 import io.github.ruddy2003.vestigium.ui.escenas.HorasColonos
 import io.github.ruddy2003.vestigium.ui.escenas.HorasColonos.Bombilla
-import io.github.ruddy2003.vestigium.ui.escenas.LuzColonos
-import io.github.ruddy2003.vestigium.ui.escenas.LuzColonos.Alto
+import io.github.ruddy2003.vestigium.ui.escenas.MiradaColonos
 import io.github.ruddy2003.vestigium.ui.escenas.Momento
 import io.github.ruddy2003.vestigium.ui.escenas.ObjetosColonos
 import io.github.ruddy2003.vestigium.ui.escenas.TipoAncla
@@ -174,40 +176,68 @@ class EscenaColonosPrueba {
     }
 
     /**
-     * La sombra de la tarde sube (su línea, hora a hora, más arriba en el lienzo) y deja al final solo el tanque de la torre
-     * y la punta de la antena; luego, nada. Por la mañana y a mediodía no hay; con el cielo cubierto, no hay sombra arrojada.
+     * La sombra de la tarde sube (S21: la de la casa de Ruth, con el sol detrás y a la izquierda): de las 16:30 a las 18:00
+     * cubre, hora a hora, más de la plaza que se ve (entre el altillo y el pie del muro), hasta pasar de la mitad; por la
+     * mañana, a mediodía y hasta las 15:00 se queda en el patio (el tejadillo), sin llegar a la plaza. La punta de la antena
+     * se queda con la última luz: está al sol mientras quede algo al sol, hay un rato en que es lo único (el patio y la
+     * fogata ya en sombra), también sin torre (2027), y luego, nada. Con el cielo cubierto, ni sol, ni sombra de la tarde,
+     * ni sombras arrojadas; por la mañana despejada, el sol de enfrente tiende la del muro.
      */
     @Test fun laSombraDeLaTardeSube() {
         val dia = "2029-06-20"
-        fun luz(h: Double) = EscenaColonos.luces(conClima(dia, h, Clima.DESPEJADO))
-        var antes = Float.MAX_VALUE
-        for (h in listOf(16.5, 17.5, 18.5, 19.25)) { val s = LuzColonos.tarde(conClima(dia, h, Clima.DESPEJADO), luz(h)); assertTrue("$h", s.cuanta > 0.1f); val y = s.y(190f); assertTrue("$h", y < antes); antes = y }
-        for (h in listOf(9.0, 11.0, 12.5)) assertEquals("$h", 0f, LuzColonos.tarde(conClima(dia, h, Clima.DESPEJADO), luz(h)).cuanta, 0f)
-        for (h in listOf(13.5, 15.0)) assertEquals("$h", 0f, LuzColonos.tarde(conClima(dia, h, Clima.DESPEJADO), luz(h)).sube, 0f)
-        // Lo alumbrado se va quedando en menos, hasta solo lo alto, y luego nada.
-        var ultimo = Alto.entries.toSet(); var soloLoAlto = false; var nada = false; var h = 15.0
-        while (h <= 21.0) {
-            val a = LuzColonos.alumbrados(conClima(dia, h, Clima.DESPEJADO))
-            assertTrue("$h: $a", ultimo.containsAll(a)); ultimo = a
-            if (a == setOf(Alto.TANQUE, Alto.ANTENA)) soloLoAlto = true
-            if (a.isEmpty()) { assertTrue("$h: se apaga todo antes que lo alto", soloLoAlto); nada = true }
-            h += 1.0 / 30.0
+        fun mirada(d: String, h: Double, clima: Clima = Clima.DESPEJADO) = MiradaColonos(conClima(d, h, clima))
+        fun linea(v: MiradaColonos) = CamaraColonos.lineaDeLaSombra(v.sol) { CamaraColonos.plaza(it) }
+        // Cuánto de la plaza que se ve queda en la sombra de la casa, de 0 a 1 (una rejilla del lienzo).
+        fun enSombra(v: MiradaColonos): Float {
+            var n = 0; var total = 0
+            for (y in 150 until 238 step 2) {
+                val z = CamaraColonos.zDeLaPlaza(y.toFloat()); if (z > 10.6f) continue
+                for (x in 0 until 380 step 6) { total++; if (CamaraColonos.plaza(z) < CamaraColonos.sombraDeLaCasa(CamaraColonos.xEn(x.toFloat(), z), z, v.sol)) n++ }
+            }
+            return n.toFloat() / total
         }
-        assertTrue(soloLoAlto); assertTrue(nada)
-        // Sin torre (2027), la última luz es la de la antena.
-        var antena = false; h = 17.0
-        while (h <= 21.0) { if (LuzColonos.alumbrados(conClima("2027-06-20", h, Clima.DESPEJADO)) == setOf(Alto.ANTENA)) antena = true; h += 1.0 / 30.0 }
-        assertTrue(antena)
-        // Con el cielo cubierto, ni sombra de la tarde, ni sombra del muro, ni sombras arrojadas.
+        var antes = -1f
+        for (h in listOf(16.5, 17.0, 17.5, 18.0)) {
+            val v = mirada(dia, h); assertTrue("$h", v.tarde && v.sol.fuerza > 0.1f)
+            val s = enSombra(v); assertTrue("$h: la sombra no sube ($s, antes $antes)", s > antes); antes = s
+        }
+        assertTrue("a las 18:00 la sombra no llega a media plaza ($antes)", antes > 0.5f)
+        for (h in listOf(9.0, 11.0, 12.5, 13.5, 15.0)) assertEquals("$h: la sombra ya llega a la plaza", 0f, enSombra(mirada(dia, h)), 0f)
+        // Lo alumbrado: el patio, la fogata y la punta de la antena (por lo bajo: el pie del mástil está en el techo).
+        fun alumbrados(d: String, h: Double): Set<String> {
+            val v = mirada(d, h); if (!v.tarde) return emptySet()
+            fun luz(x: Float, y: Float, z: Float) = y > CamaraColonos.sombraDeLaCasa(x, z, v.sol)
+            val f = ClaroColonos.FOGATA; val a = EdificiosColonos.ANTENA
+            return buildSet {
+                if (luz(0.5f, 0.05f, 2f)) add("patio")
+                if (luz(f.x, CamaraColonos.plaza(f.y) + 0.05f, f.y)) add("fogata")
+                if (luz(a.x, CamaraColonos.plaza(a.y) + EdificiosColonos.ANTENA_ALTO, a.y)) add("antena")
+            }
+        }
+        for (d in listOf(dia, "2027-06-20")) {
+            var soloLaAntena = false; var nada = false; var h = 15.0
+            while (h <= 21.0) {
+                val a = alumbrados(d, h)
+                if (a.isNotEmpty()) { assertTrue("$d $h: la antena se apaga antes que lo de abajo ($a)", "antena" in a); assertFalse("$d $h: vuelve la luz ($a)", nada) }
+                if (a == setOf("antena")) soloLaAntena = true
+                if (a.isEmpty()) nada = true
+                h += 1.0 / 30.0
+            }
+            assertTrue("$d: la antena nunca es lo último al sol", soloLaAntena); assertTrue(d, nada)
+        }
+        // La casa tapa el patio por la tarde.
+        for (h in listOf(15.0, 17.5, 18.5)) assertFalse("$h", "patio" in alumbrados(dia, h))
+        // Con el cielo cubierto, ni sol, ni sombra de la tarde, ni sombra del muro, ni sombras arrojadas.
         for (clima in listOf(Clima.LLUVIA, Clima.TORMENTA, Clima.NIEVE, Clima.NIEBLA)) for (hh in listOf(7.0, 13.0, 17.5)) {
-            val m = conClima(dia, hh, clima); val l = EscenaColonos.luces(m)
-            assertEquals("$clima $hh", 0f, LuzColonos.cuantaDeSol(l), 0f)
-            assertEquals("$clima $hh", 0f, LuzColonos.tarde(m, l).cuanta, 0f)
-            assertNull("$clima $hh", LuzColonos.sombraDelMuro(m, LuzColonos.sol(m, l)))
+            val v = mirada(dia, hh, clima)
+            assertEquals("$clima $hh", 0f, v.sol.fuerza, 0f)
+            assertFalse("$clima $hh", v.tarde)
+            assertNull("$clima $hh", linea(v))
+            assertEquals("$clima $hh", -99f, CamaraColonos.sombraDeLaCasa(0.5f, 2f, v.sol), 0f)
         }
-        // Por la mañana despejada, la sombra larga del muro.
-        val m7 = conClima(dia, 7.0, Clima.DESPEJADO); val l7 = EscenaColonos.luces(m7)
-        assertTrue(LuzColonos.sombraDelMuro(m7, LuzColonos.sol(m7, l7)) != null)
+        // Por la mañana despejada, el sol de enfrente (a contraluz del muro): la sombra larga del muro, hacia quien mira.
+        val v7 = mirada(dia, 7.0)
+        assertTrue("${v7.sol.dir.z} ${v7.sol.fuerza}", v7.sol.dir.z > 0.02f && v7.sol.fuerza > 0.3f && !v7.tarde)
     }
 
     /** La nieve en el suelo: nada en verano; la del encierro, entera; con `jauria` y `abren_camino`, aunque el día salga nublado. */
