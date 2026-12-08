@@ -2,42 +2,47 @@ package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.ACERA
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.BORDILLO
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.CRUCE_Z0
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.CRUCE_Z1
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.ENFRENTE
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.FACHADA
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.FONDO_Z
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.ACERA_DER
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.ACERA_IZQ
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.ACERA_TALLER
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.B
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.C
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.CALLE
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.CHAFLAN
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.ESCAPARATE
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.H
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.LINDE
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.IZQ
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.LARGO
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_ARRIBA
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_ENFRENTE
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_DER
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_FRENTE
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.N_TALLER
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.VALLA_BORDILLO
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.VALLA_X0
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.VALLA_Z
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.derecha
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.izquierda
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.p
-import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.trazo
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraNouveau.recortado
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Foco
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.charcoDeLuz
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.haloDeBruma
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.luna
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
-import io.github.ruddy2003.vestigium.ui.escenas.paisaje.reflejoMojado
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombra
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Clima
@@ -46,350 +51,333 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * El suelo de la calle: el empedrado (toda la mitad de abajo) con sus hiladas que fugan, las aceras de losas con su
- * bordillo, la cerca baja del solar y **el charco de la esquina**, el claro del cuadro (hasta el 19 jul 2029); encima, la
- * capa de las sombras que tumba la hora, las luces de la noche en el suelo y el tiempo.
+ * El suelo de la esquina: el empedrado de la plaza y de la calle, **en abanicos** cerca (arcos que se solapan, donde el
+ * brillo manda sobre el dibujo) y liso lejos; la acera del taller, que dobla el chaflán con su **bordillo curvo** y su
+ * arroyo; la de la valla, que dobla la esquina del solar y sigue calle abajo con los árboles; y **el charco de la esquina**,
+ * en el arroyo, que copia el cielo, la valla, el farol y, de noche, la luna (hasta el 19 jul 2029). Encima, la capa de las
+ * sombras que tumba la hora.
  */
 internal object CalleNouveau {
-    private val C = ColorNouveau
+    private val C_ = ColorNouveau
+    private val E = ESCAPARATE
+    private val Q = CHAFLAN
 
-    /** El charco: centro (x, z) en el mundo y sus dos radios, en metros. */
-    val CHARCO = Offset(3.45f, 7.7f)
-    private const val CHARCO_RX = 1.55f
-    private const val CHARCO_RZ = 1.25f
+    // ---------------------------------------------------------------- La planta del suelo
+
+    /** Una curva de Bézier de segundo grado muestreada a mano (de [a] a [b] con control [c]), en la planta. */
+    private fun bezier(a: Offset, c: Offset, b: Offset, n: Int = 8): List<Offset> = List(n + 1) { i ->
+        val t = i / n.toFloat(); val u = 1f - t
+        Offset(u * u * a.x + 2f * u * t * c.x + t * t * b.x, u * u * a.y + 2f * u * t * c.y + t * t * b.y)
+    }
+
+    private fun mas(a: Offset, u: Offset, k: Float) = Offset(a.x + u.x * k, a.y + u.y * k)
+    private val UE = E.u
+    private val UQ = Q.u
+    private val NE = Offset(E.n.x, E.n.z)
+    private val NQ = Offset(Q.n.x, Q.n.z)
+
+    /** El bordillo de la acera del taller, de lejos (calle abajo) a cerca (el chaflán), en la planta. */
+    val BORDILLO_TALLER: List<Offset> = run {
+        val w = ACERA_TALLER
+        // La esquina del chaflán: donde se cruzan las dos líneas del bordillo, redondeada.
+        val k = Offset(B.x + w * (NE.x + NQ.x) / 1.7071f, B.y + w * (NE.y + NQ.y) / 1.7071f)
+        val finE = mas(mas(C, NE, w), UE, 0.6f)
+        val calle = List(12) { i -> val z = 13.2f + i * 9f; Offset(izquierda(z) + ACERA_IZQ / CALLE.y, z) }.reversed()
+        calle + bezier(Offset(-3.8f, 13.2f), Offset(-0.6f, 11.6f), finE) + bezier(mas(k, UE, 1.4f), k, mas(k, UQ, -1.4f)).let { listOf(finE) + it } + listOf(mas(k, UQ, -5f))
+    }
+
+    /** La línea de las casas del lado del taller: el chaflán, la fachada del escaparate, la cara escondida y la fila de la calle. */
+    val CASAS_TALLER: List<Offset> = listOf(Q.en(-3f, 0f).let { Offset(it.x, it.z) }, Offset(Q.o.x, Q.o.y), B, C, IZQ) + List(12) { i -> val z = 13.2f + i * 9f; Offset(izquierda(z), z) }
+
+    /** El bordillo de la acera de la valla y de la de los árboles, de lejos a cerca, en la planta. */
+    val BORDILLO_VALLA: List<Offset> = run {
+        val esquina = Offset(derecha(VALLA_BORDILLO) - ACERA_DER / CALLE.y, VALLA_BORDILLO)
+        val calle = List(12) { i -> val z = 112f - i * 9f; Offset(derecha(z) - ACERA_DER / CALLE.y, z) }
+        calle + bezier(mas(esquina, CALLE, 1.3f), esquina, Offset(esquina.x + 1.3f, VALLA_BORDILLO)) + listOf(Offset(14f, VALLA_BORDILLO))
+    }
+    val CASAS_VALLA: List<Offset> = listOf(Offset(14f, VALLA_Z), Offset(VALLA_X0, VALLA_Z)) + List(12) { i -> val z = 12f + i * 9f; Offset(derecha(z), z) }
+
+    fun planta(puntos: List<Offset>, y: Float): Path = poligono(recortado(puntos.map { V3(it.x, y, it.y) }).map { p(it) })
+
+    /** Todo el suelo que se ve (la plaza y la calle hasta su final), para recortar las sombras. */
+    val SUELO: Path = planta(listOf(Offset(-60f, 1.2f), Offset(60f, 1.2f), Offset(60f, VALLA_Z), Offset(VALLA_X0, VALLA_Z), Offset(derecha(112f), 112f), Offset(izquierda(112f), 112f), IZQ, C, B, Offset(-60f, 3f)), 0f)
 
     // ---------------------------------------------------------------- El suelo
 
     fun DrawScope.suelo(v: MiradaNouveau) {
         val l = v.l; val w = v.mojado
-        // El empedrado: claro y frío al fondo, lo más claro en el cruce, hondo y cálido delante; mojado, negro y con el
-        // cielo encima.
-        val seco = v.cara(C.ADOQUIN, N_ARRIBA, 0f)
-        val lejano = v.cara(C.ADOQUIN, N_ARRIBA, 0.6f)
-        val claro = lerp(seco, l.tono(C.LOSA), 0.35f)
-        val delante = lerp(seco, l.tono(lerp(C.INTERIOR, C.ADOQUIN, 0.4f)), 0.55f)
-        fun moja(c: Color, cielo: Color, k: Float) = lerp(lerp(c, l.tono(C.MOJADO), 0.7f * w), cielo, 0.3f * w * k)
-        drawRect(Brush.verticalGradient(0f to moja(lejano, l.bajo, 1f), 0.1f to moja(lerp(lejano, claro, 0.6f), l.bajo, 0.8f), 0.32f to moja(claro, l.medio, 0.5f),
-            0.62f to moja(lerp(seco, delante, 0.45f), l.medio, 0.3f), 1f to moja(delante, l.alto, 0.1f), startY = H, endY = ALTO), Offset(0f, H - 0.5f), Size(ANCHO, ALTO - H + 0.5f))
-        // El empedrado no es parejo: manchas grandes de desgaste y de humedad, sin borde.
+        // El empedrado: claro y frío al fondo de la calle, lo más claro en la boca de la calle, hondo y cálido delante; mojado,
+        // negro y con el cielo encima.
+        val seco = v.cara(C_.ADOQUIN, N_ARRIBA, 0f)
+        val lejano = v.cara(C_.ADOQUIN, N_ARRIBA, 0.6f)
+        val claro = lerp(seco, l.tono(C_.LOSA), 0.3f)
+        val delante = lerp(seco, l.tono(lerp(C_.INTERIOR, C_.ADOQUIN, 0.45f)), 0.5f)
+        fun moja(c: Color, cielo: Color, k: Float) = lerp(lerp(c, l.tono(C_.MOJADO), 0.7f * w), cielo, 0.3f * w * k)
+        drawRect(Brush.verticalGradient(0f to moja(lejano, l.bajo, 1f), 0.12f to moja(lerp(lejano, claro, 0.6f), l.bajo, 0.8f), 0.32f to moja(claro, l.medio, 0.5f),
+            0.6f to moja(lerp(seco, delante, 0.5f), l.medio, 0.3f), 1f to moja(delante, l.alto, 0.1f), startY = H, endY = ALTO), Offset(0f, H - 0.5f), Size(ANCHO, ALTO - H + 0.5f))
+        // Manchas grandes de desgaste y de humedad, sin borde.
         val az = Azar(Semilla.de("nouveau", "desgaste"))
-        repeat(7) {
-            val q = p(az.entre(1.5f, 9f), 0f, az.entre(5f, 14f)); val kk = CamaraNouveau.k(4f, 9f)
-            val c = if (az.real() < 0.5f) lerp(seco, C.NOCHE, 0.25f) else lerp(seco, l.tono(C.LOSA), 0.5f)
-            mancha(q, az.entre(1.5f, 3f) * kk, az.entre(0.3f, 0.6f) * kk, c, 0.35f)
+        repeat(6) {
+            val q = p(az.entre(-2f, 4f), 0f, az.entre(4f, 10f)); val kk = CamaraNouveau.k(6f)
+            val c = if (az.real() < 0.5f) lerp(seco, C_.NOCHE, 0.25f) else lerp(seco, l.tono(C_.LOSA), 0.5f)
+            mancha(q, az.entre(1.5f, 3f) * kk, az.entre(0.3f, 0.6f) * kk, c, 0.3f)
         }
-        hiladas(v)
-        adoquines(v)
+        abanicos(v)
         aceras(v)
-        cerca(v)
+        if (v.nieve > 0.5f) with(LucesNouveau) { nieveEnElSuelo(v) }
         if (v.metro == EscenaNouveau.Metro.NADA || v.metro == EscenaNouveau.Metro.OBRAS_LEJOS) charco(v)
-        caminoDeOro(v)
-    }
-
-    /** Las hiladas de adoquines: arcos de lado a lado de la calzada, con su comba, juntos delante y nada lejos. */
-    private fun DrawScope.hiladas(v: MiradaNouveau) {
-        val junta = lerp(v.cara(C.ADOQUIN, N_ARRIBA), C.NOCHE, 0.35f)
-        var z = 2.6f
-        while (z < 26f) {
-            val alfa = (0.32f * (1f - (z - 2.6f) / 23f)) * (1f - 0.5f * v.mojado)
-            val trazo = Path()
-            for (i in 0..8) {
-                val x = BORDILLO + (ENFRENTE + 6f - BORDILLO) * i / 8f
-                val u = ((x - 3.95f) / 3.05f).coerceIn(-1.2f, 1.2f)
-                val q = p(x, 0.09f * (1f - u * u).coerceAtLeast(0f), z + 0.25f * u * u)
-                if (i == 0) trazo.moveTo(q.x, q.y) else trazo.lineTo(q.x, q.y)
-            }
-            drawPath(trazo, junta.nv(alfa), style = Stroke(0.7f))
-            z += 0.55f + 0.06f * z
-        }
     }
 
     /**
-     * Los adoquines de cerca, como toques de pincel: cada uno un abombado algo más claro o más oscuro que el de al lado,
-     * con la luz del cielo en el lomo (mucha si está mojado). Se deshacen con la distancia en las hiladas.
+     * Los adoquines de cerca, **en abanicos**: filas de arcos que se solapan (cada abanico, seis arcos de piedras delante,
+     * menos lejos), grandes delante y cada vez más finos, hasta perderse en el liso de lejos. El dibujo (las juntas) es
+     * tenue; lo que manda es **el brillo**: el lomo de cada piedra recoge el cielo (mucho si está mojado, dorado a
+     * contraluz, azul de luna de noche). Una sola pasada por fila: las juntas seguidas y los lomos a trozos.
      */
-    private fun DrawScope.adoquines(v: MiradaNouveau) {
-        val az = Azar(Semilla.de("nouveau", "adoquines"))
-        val base = v.cara(C.ADOQUIN, N_ARRIBA)
-        val claro = lerp(base, v.l.tono(lerp(C.LOSA, Color.White, 0.25f)), 0.5f)
-        val oscuro = lerp(base, C.NOCHE, 0.35f)
-        val lomo = lerp(v.l.bajo, Color.White, 0.3f)
-        val brillo = (0.18f + 0.5f * v.mojado) * (1f - 0.6f * v.noche)
+    private fun DrawScope.abanicos(v: MiradaNouveau) {
+        val base = v.cara(C_.ADOQUIN, N_ARRIBA)
+        val junta = lerp(base, C_.NOCHE, 0.45f)
+        val cielo = lerp(lerp(v.l.bajo, Color.White, 0.25f), C_.LUNA, 0.4f * v.luna)
+        val lomo = if (v.contraluz > 0.05f) lerp(cielo, v.dorado(lerp(v.l.solColor, Color.White, 0.4f)), v.contraluz) else cielo
+        val brillo = (0.13f + 0.2f * v.mojado + 0.18f * v.contraluz) * (1f - 0.3f * v.noche)
+        // El camino de las ruedas: de la boca de la calle a la esquina, el adoquín más pulido (brilla más).
+        val camino = planta(listOf(Offset(-3.2f, 13f), Offset(0.6f, 13f), Offset(2.6f, 5.5f), Offset(1.6f, 2.2f), Offset(-2.6f, 2.2f), Offset(-2.2f, 6f)), 0f)
+        val filas = ArrayList<Triple<Path, Float, Float>>()
+        val ancho = 1.5f; val r = ancho / 2f / sin(1.0f)
         var z = 2.2f; var fila = 0
-        while (z < 12f) {
-            val dz = 0.16f
-            val zc = CamaraNouveau.hondo(3f, z); val alto = CamaraNouveau.F * CamaraNouveau.OJO * dz / (zc * zc)
-            if (alto < 1.1f) break
-            val cruce = z > CRUCE_Z0 - 0.3f && z < CRUCE_Z1 + 0.2f
-            var x = BORDILLO + 0.04f + if (fila % 2 == 0) 0f else 0.11f
-            val tope = if (cruce) 26f else ENFRENTE - 0.04f
-            val fuerza = ((alto - 1.1f) / 4f).coerceIn(0f, 1f)
-            while (x < tope) {
-                val q = p(x + 0.1f, 0f, z + dz / 2f)
-                if (q.x > ANCHO + 6f) break
-                val kk = CamaraNouveau.k(x, z); val ancho = 0.2f * kk
-                val j = az.entre(-1f, 1f)
-                val c = if (j > 0f) claro.nv(0.42f * j * fuerza) else oscuro.nv(0.45f * -j * fuerza)
-                drawRoundRect(c, Offset(q.x - ancho * 0.45f, q.y - alto * 0.42f), Size(ancho * 0.9f, alto * 0.84f), androidx.compose.ui.geometry.CornerRadius(alto * 0.35f))
-                if (az.real() < 0.5f) drawLine(lomo.nv(brillo * fuerza), Offset(q.x - ancho * 0.28f, q.y - alto * 0.3f), Offset(q.x + ancho * 0.2f, q.y - alto * 0.3f), (alto * 0.18f).coerceAtLeast(0.5f), StrokeCap.Round)
-                x += 0.22f
+        while (z < 14f) {
+            val k = CamaraNouveau.k(z)
+            val fuerza = ((k - 16f) / 50f).coerceIn(0f, 1f)
+            if (fuerza <= 0.02f) break
+            val arcos = if (z < 5f) 6 else if (z < 8f) 4 else 3
+            val juntas = Path(); val lomos = Path()
+            val medio = z * 0.76f + 1.5f
+            var x = -medio - (if (fila % 2 == 0) 0f else ancho / 2f)
+            while (x < medio) {
+                for (j in 0 until arcos) {
+                    val rr = r * (1f - 0.62f * j / arcos)
+                    for (i in 0..10) {
+                        val a = -1.0f + 2.0f * i / 10f
+                        val q = p(x + rr * sin(a), 0f, z - r * 0.5f + rr * cos(a))
+                        val t = p(x + (rr - 0.045f) * sin(a), 0f, z - r * 0.5f + (rr - 0.045f) * cos(a))
+                        if (i == 0) { juntas.moveTo(q.x, q.y); lomos.moveTo(t.x, t.y) } else { juntas.lineTo(q.x, q.y); lomos.lineTo(t.x, t.y) }
+                    }
+                }
+                x += ancho
             }
-            z += dz + 0.012f * z; fila++
+            val piedra = 0.11f * k
+            drawPath(juntas, junta.nv(0.26f * fuerza), style = Stroke((0.022f * k).coerceIn(0.4f, 1.4f)))
+            drawPath(lomos, lomo.nv(brillo * fuerza), style = Stroke((0.04f * k).coerceIn(0.5f, 3f), cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(piedra * 0.5f, piedra * 0.5f), fila * 1.7f)))
+            filas += Triple(lomos, k, fuerza)
+            z += 0.62f + 0.02f * z; fila++
+        }
+        clipPath(camino) {
+            for ((i, f) in filas.withIndex()) {
+                val (lomos, k, fuerza) = f; val piedra = 0.11f * k
+                drawPath(lomos, lomo.nv(1.3f * brillo * fuerza), style = Stroke((0.03f * k).coerceIn(0.5f, 2.4f), cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(piedra * 0.3f, piedra * 1.2f), i * 3.1f + piedra)))
+            }
         }
     }
 
-    /** Las aceras: la del taller (de losas, con su bordillo de granito) y las de enfrente, al pie de la valla y del solar. */
+    /** Las aceras de losas, con su bordillo de granito (la cara que mira a la calzada y el filo de arriba) y su arroyo. */
     private fun DrawScope.aceras(v: MiradaNouveau) {
-        val a = ACERA
-        val losa = v.cara(C.LOSA, N_ARRIBA)
-        val nuestra = trazo(V3(FACHADA, a, 1.5f), V3(BORDILLO, a, 1.5f), V3(BORDILLO, a, FONDO_Z), V3(FACHADA, a, FONDO_Z))
-        drawPath(nuestra, Brush.verticalGradient(0f to v.cara(C.LOSA, N_ARRIBA, 0.6f), 0.2f to losa, 1f to lerp(losa, l(v, C.INTERIOR), 0.3f), startY = H, endY = ALTO))
-        // Las juntas de las losas, pocas: tres hilos a lo largo y las de través, cerca.
-        val junta = lerp(losa, C.NOCHE, 0.3f).nv(0.4f)
-        var z = 2f
-        while (z < 14f) { drawLine(junta, p(FACHADA, a, z), p(BORDILLO, a, z), 0.6f); z += 1.1f + 0.08f * z }
-        // El bordillo (su cara no se ve desde esta acera): el filo de arriba, claro, y al pie el arroyo, más oscuro y con agua
-        // si ha llovido.
-        val arroyo = lerp(lerp(v.cara(C.ADOQUIN, N_ARRIBA), C.NOCHE, 0.3f), v.l.tono(C.MOJADO), 0.4f + 0.4f * v.mojado)
-        drawPath(trazo(V3(BORDILLO, 0f, 1.5f), V3(BORDILLO + 0.3f, 0f, 1.5f), V3(BORDILLO + 0.3f, 0f, FONDO_Z), V3(BORDILLO, 0f, FONDO_Z)), arroyo.nv(0.55f))
-        if (v.mojado > 0.2f) drawLine(lerp(v.l.bajo, Color.White, 0.2f).nv(0.35f * v.mojado * (1f - 0.5f * v.noche)), p(BORDILLO + 0.12f, 0f, 1.5f), p(BORDILLO + 0.12f, 0f, FONDO_Z), 0.7f)
-        drawLine(v.cara(lerp(C.PIEDRA, Color.White, 0.2f), N_ARRIBA).nv(0.4f), p(BORDILLO, a, 1.5f), p(BORDILLO, a, FONDO_Z), 0.8f)
-        // Enfrente: la acera de la calle que cruza, al pie de la valla, y la de la calle, al pie del solar.
-        val x1 = 26f
-        val enfrente = poligono(listOf(p(ENFRENTE, a, CRUCE_Z1), p(x1, a, CRUCE_Z1), p(x1, a, VALLA_Z), p(LINDE, a, VALLA_Z), p(LINDE, a, FONDO_Z), p(ENFRENTE, a, FONDO_Z)))
-        drawPath(enfrente, v.cara(C.LOSA, N_ARRIBA, 0.3f))
-        drawPath(trazo(V3(ENFRENTE, 0f, CRUCE_Z1), V3(x1, 0f, CRUCE_Z1), V3(x1, a, CRUCE_Z1), V3(ENFRENTE, a, CRUCE_Z1)), v.cara(C.PIEDRA, N_FRENTE, 0.3f))
-        drawPath(trazo(V3(ENFRENTE, 0f, CRUCE_Z1), V3(ENFRENTE, 0f, FONDO_Z), V3(ENFRENTE, a, FONDO_Z), V3(ENFRENTE, a, CRUCE_Z1)), v.cara(C.PIEDRA, N_ENFRENTE, 0.4f))
+        val losa = v.cara(C_.LOSA, N_ARRIBA)
+        // La del taller: en la sombra de la casa casi todo el día, oscura y cálida delante.
+        val taller = planta(CASAS_TALLER + BORDILLO_TALLER, ACERA)
+        val tibia = lerp(losa, v.l.tono(lerp(C_.INTERIOR, C_.PIEDRA_CALIDA, 0.35f)), 0.3f)
+        drawPath(taller, Brush.verticalGradient(0f to v.cara(C_.LOSA, N_ARRIBA, 0.5f), 0.25f to tibia, 1f to lerp(tibia, v.l.tono(C_.INTERIOR), 0.35f), startY = H, endY = ALTO))
+        // Al pie de la casa, la losa más oscura (la casa le quita cielo).
+        drawPath(CamaraNouveau.trazo(Q.en(-1f, ACERA, 0f), E.en(LARGO, ACERA, 0f), E.en(LARGO, ACERA, 0.9f), E.en(0f, ACERA, 0.9f), Q.en(-1f, ACERA, 0.9f)), lerp(tibia, C_.NOCHE, 0.35f).nv(0.4f))
+        // Las juntas de las losas: unas pocas, de través a la fachada del escaparate.
+        clipPath(taller) {
+            val junta = lerp(losa, C_.NOCHE, 0.3f).nv(0.35f)
+            var s = -1.2f
+            while (s < LARGO + 1f) { drawLine(junta, E.p(s, ACERA, 0f), E.p(s, ACERA, ACERA_TALLER + 0.4f), 0.7f); s += 0.95f }
+            drawLine(junta, E.p(-1.2f, ACERA, 1.3f), E.p(LARGO + 0.5f, ACERA, 1.3f), 0.7f)
+        }
+        // La de la valla y la de los árboles.
+        val valla = planta(CASAS_VALLA + BORDILLO_VALLA, ACERA)
+        drawPath(valla, Brush.verticalGradient(0f to v.cara(C_.LOSA, N_ARRIBA, 0.4f), 1f to v.cara(C_.LOSA, N_ARRIBA, 0.06f), startY = H, endY = 200f))
+        bordillo(v, BORDILLO_TALLER, true)
+        bordillo(v, BORDILLO_VALLA, false)
     }
 
-    private fun l(v: MiradaNouveau, c: Color) = v.l.tono(c)
-
-    /** La cerca vieja del solar, a lo largo de la calle: tablones grises, bajos, que dejan ver el fondo por encima. */
-    private fun DrawScope.cerca(v: MiradaNouveau) {
-        val alto = 2.1f
-        val forma = trazo(V3(LINDE, 0f, VALLA_Z), V3(LINDE, 0f, FONDO_Z - 4f), V3(LINDE, alto, FONDO_Z - 4f), V3(LINDE, alto, VALLA_Z))
-        drawPath(forma, Brush.horizontalGradient(0f to v.cara(C.TABLA_VIEJA, N_ENFRENTE, 0.55f), 1f to v.cara(C.TABLA_VIEJA, N_ENFRENTE, 0.2f), startX = 150f, endX = 268f))
-        drawLine(v.cara(lerp(C.TABLA_VIEJA, Color.White, 0.25f), N_ARRIBA, 0.3f), p(LINDE, alto, VALLA_Z), p(LINDE, alto, FONDO_Z - 4f), 0.8f)
+    /**
+     * Un bordillo: la cara de granito que mira a la calzada (de 0 a [ACERA]), el filo claro de arriba y, al pie, el arroyo
+     * (más oscuro; con agua si ha llovido). [taller]: hacia qué lado queda la calzada.
+     */
+    private fun DrawScope.bordillo(v: MiradaNouveau, linea: List<Offset>, taller: Boolean) {
+        val pts = linea.filter { it.y > 1.3f }
+        if (pts.size < 2) return
+        val granito = lerp(C_.PIEDRA, C_.ADOQUIN, 0.3f)
+        val arroyo = lerp(lerp(v.cara(C_.ADOQUIN, N_ARRIBA), C_.NOCHE, 0.3f), v.l.tono(C_.MOJADO), 0.35f + 0.45f * v.mojado)
+        // La normal hacia la calzada en cada punto (la media de sus dos tramos), para que la tira no se rompa en las curvas.
+        fun normal(i: Int): Offset {
+            val a = pts[maxOf(i - 1, 0)]; val b = pts[minOf(i + 1, pts.size - 1)]
+            val dx = b.x - a.x; val dz = b.y - a.y; val lg = kotlin.math.hypot(dx, dz).coerceAtLeast(1e-3f)
+            return if (taller) Offset(dz / lg, -dx / lg) else Offset(-dz / lg, dx / lg)
+        }
+        // El arroyo, de una pieza; luego la cara del bordillo, de una pieza, con la luz de su tramo de cerca; y el filo de arriba.
+        val g = 0.28f
+        val pie = pts.map { V3(it.x, 0f, it.y) }
+        val fuera = pts.indices.map { i -> val n = normal(i); V3(pts[i].x + n.x * g, 0f, pts[i].y + n.y * g) }
+        val arroyoPts = recortado(pie + fuera.reversed())
+        if (arroyoPts.size >= 3) drawPath(poligono(arroyoPts.map { p(it) }), arroyo.nv(0.6f))
+        val nc = normal(pts.size - 1)
+        drawPath(poligono(pie.map { p(it) } + pts.reversed().map { p(it.x, ACERA, it.y) }), v.cara(granito, V3(nc.x, 0f, nc.y), CamaraNouveau.lejos(pts.last().y)))
+        val filo = v.cara(lerp(granito, Color.White, 0.25f), N_ARRIBA).nv(0.85f)
+        for (i in 0 until pts.size - 1) {
+            val a = pts[i]; val b = pts[i + 1]
+            drawLine(filo, p(a.x, ACERA, a.y), p(b.x, ACERA, b.y), (0.04f * CamaraNouveau.k(b.y)).coerceIn(0.6f, 1.6f), StrokeCap.Round)
+        }
     }
 
     // ---------------------------------------------------------------- El charco
 
-    /**
-     * La forma del charco en el lienzo: un óvalo torcido con un lóbulo hacia la esquina, siempre el mismo; [escala] lo
-     * agranda (para la orilla mojada).
-     */
+    /** El charco, en la planta: en el arroyo de la esquina de la acera de la valla, con un lóbulo hacia quien mira. */
+    private val CHARCO = listOf(Offset(-0.9f, 7.5f), Offset(-0.3f, 8.8f), Offset(0.4f, 8.6f), Offset(0.7f, 7.75f), Offset(1.8f, 7.72f), Offset(3.0f, 7.7f),
+        Offset(3.5f, 6.9f), Offset(3.0f, 5.75f), Offset(2.45f, 4.95f), Offset(1.75f, 5.35f), Offset(0.9f, 5.95f), Offset(-0.3f, 6.4f))
+
+    /** La forma del charco en el lienzo, suavizada; [escala] lo agranda alrededor de su centro (para la orilla mojada). */
     fun formaDelCharco(escala: Float = 1f): Path {
-        val az = Azar(Semilla.de("nouveau", "charco"))
-        val radios = List(14) { az.entre(0.72f, 1.1f) }
-        return poligono(List(48) { i ->
-            val a = i / 48f * 2f * Math.PI.toFloat()
-            val f = i / 48f * 14f; val i0 = f.toInt() % 14; val t = f - f.toInt()
-            val lobulo = 0.42f * kotlin.math.exp(-((a - 3.6f) * (a - 3.6f)) / 0.2f) - 0.22f * kotlin.math.exp(-((a - 1.9f) * (a - 1.9f)) / 0.12f)
-            val r = (radios[i0] * (1f - t) + radios[(i0 + 1) % 14] * t + lobulo + 0.07f * sin(7f * a + 1f) + 0.035f * sin(17f * a)) * escala
-            p(CHARCO.x + CHARCO_RX * r * cos(a) + 0.3f * sin(2f * a), 0f, CHARCO.y + CHARCO_RZ * r * sin(a))
-        })
+        val cx = 1.3f; val cz = 6.9f
+        val pts = ArrayList<V3>()
+        val n = CHARCO.size
+        for (i in 0 until n) {
+            val a = CHARCO[i]; val b = CHARCO[(i + 1) % n]; val c = CHARCO[(i + 2) % n]
+            val m0 = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f); val m1 = Offset((b.x + c.x) / 2f, (b.y + c.y) / 2f)
+            for (q in bezier(m0, b, m1, 4)) pts += V3(cx + (q.x - cx) * escala, 0f, cz + (q.y - cz) * escala)
+        }
+        return poligono(pts.map { p(it) })
     }
 
     /**
-     * El charco de la esquina, «donde siempre hay un charco»: el agua con profundidad. Copia, de lejos a cerca, las casas
-     * del fondo (oscuras), el cielo bajo y el alto (más hondo que el de arriba), y por la derecha el papel de la valla; el
-     * borde mojado, más oscuro. A la tarde, el oro del sol bajo; de noche, los faroles.
+     * El charco de la esquina, «donde siempre hay un charco»: el agua con profundidad. Copia, al revés, lo que tiene detrás:
+     * por la izquierda el cielo de la ranura (claro), en medio las casas de más allá del solar con sus ventanas y los troncos
+     * de los árboles, por la derecha el papel de la valla y el poste del farol; de noche, el farol encendido y **la luna**.
+     * La orilla, el adoquín mojado alrededor. Helado, con nieve.
      */
     private fun DrawScope.charco(v: MiradaNouveau) {
         val l = v.l; val forma = formaDelCharco()
-        val y0 = p(CHARCO.x, 0f, CHARCO.y + CHARCO_RZ * 1.15f).y; val y1 = p(CHARCO.x, 0f, CHARCO.y - CHARCO_RZ * 1.15f).y
-        // La orilla: el adoquín mojado alrededor, más oscuro, sin raya.
-        val humedo = lerp(v.cara(C.ADOQUIN, N_ARRIBA), C.MOJADO, 0.6f)
-        drawPath(formaDelCharco(1.32f), humedo.nv(0.28f))
-        drawPath(formaDelCharco(1.14f), humedo.nv(0.4f))
-        val casas = lerp(lerp(v.cara(C.PIEDRA, N_FRENTE, 0.5f), C.PIZARRA, 0.45f), C.NOCHE, 0.15f)
-        val hondo = lerp(l.alto, C.NOCHE, 0.3f + 0.2f * v.noche)
+        val humedo = lerp(v.cara(C_.ADOQUIN, N_ARRIBA), C_.MOJADO, 0.6f)
+        drawPath(formaDelCharco(1.22f), humedo.nv(0.3f))
+        drawPath(formaDelCharco(1.09f), humedo.nv(0.4f))
         if (v.nieve > 0.5f) {
-            // Helado: un hielo mate, gris azulado, con la nieve en la orilla.
-            drawPath(forma, lerp(l.tono(C.NIEVE), l.medio, 0.45f).nv(0.9f))
-            drawPath(forma, l.tono(C.NIEVE).nv(0.7f), style = Stroke(1.6f))
+            drawPath(forma, lerp(l.tono(C_.NIEVE), l.medio, 0.45f).nv(0.9f))
+            drawPath(forma, l.tono(C_.NIEVE).nv(0.7f), style = Stroke(1.6f))
             return
         }
+        val y0 = 183f; val y1 = 222f
+        val hondo = lerp(l.alto, C_.NOCHE, 0.25f + 0.25f * v.noche)
         clipPath(forma) {
-            drawRect(Brush.verticalGradient(0f to casas, 0.22f to lerp(casas, l.bajo, 0.6f), 0.4f to lerp(l.bajo, Color.White, 0.12f), 0.7f to l.medio, 1f to hondo, startY = y0, endY = y1), Offset(150f, y0 - 2f), Size(170f, y1 - y0 + 4f))
-            // El papel de la valla, roto en el agua.
-            val az = Azar(Semilla.de("nouveau", "reflejo valla"))
-            val tintas = listOf(C.ROJO, C.ORO, C.PRUSIA, C.SALVIA, C.IRIS, C.PAPEL)
-            var x = 262f
-            while (x < 300f) { val wx = az.entre(3f, 7f); drawRect(l.tono(tintas[az.entero(tintas.size)]).nv(0.45f), Offset(x, y0), Size(wx, (y1 - y0) * az.entre(0.4f, 0.9f))); x += wx + 1f }
-            // Las fachadas del fondo, del revés: el borde de allá, oscuro, roto por las ventanas y las chimeneas.
-            val rev = Azar(Semilla.de("nouveau", "reves"))
-            var xr = 170f
-            while (xr < 300f) { val wr = rev.entre(1.2f, 2.6f); drawRect(lerp(casas, C.NOCHE, 0.25f).nv(0.55f), Offset(xr, y0), Size(wr, (y1 - y0) * rev.entre(0.12f, 0.3f))); xr += wr + rev.entre(2f, 6f) }
-            // Los lomos de algunos adoquines que asoman del agua.
-            val isla = Azar(Semilla.de("nouveau", "islas"))
-            val piedra = lerp(v.cara(C.ADOQUIN, N_ARRIBA), C.MOJADO, 0.35f)
-            repeat(7) {
-                val q = p(CHARCO.x + isla.entre(-1.3f, 1.3f) * CHARCO_RX * 0.8f, 0f, CHARCO.y + isla.entre(-0.8f, 0.8f) * CHARCO_RZ)
-                val kk = CamaraNouveau.k(CHARCO.x, CHARCO.y); val w = isla.entre(0.12f, 0.22f) * kk
-                drawOval(piedra.nv(0.8f), Offset(q.x - w / 2f, q.y - w * 0.12f), Size(w, w * 0.28f))
+            // El cielo, al revés: claro junto al borde de allá (el horizonte), hondo hacia acá.
+            drawRect(Brush.verticalGradient(0f to lerp(l.bajo, Color.White, 0.1f), 0.45f to l.medio, 1f to hondo, startY = y0, endY = y1), Offset(150f, y0), Size(170f, y1 - y0))
+            // Las casas de más allá del solar, al revés: la medianera tibia, la crema con sus ventanas.
+            val casas = lerp(v.cara(lerp(C_.PIEDRA_CALIDA, C_.PIEDRA, 0.45f), N_FRENTE, 0.3f), l.medio, 0.25f)
+            drawRect(casas.nv(0.75f), Offset(189f, y0), Size(36f, y1 - y0))
+            drawRect(lerp(casas, C_.CREMA, 0.3f).nv(0.7f), Offset(225f, y0), Size(40f, y1 - y0))
+            val ventanas = lerp(casas, C_.PIZARRA, 0.5f)
+            for (i in 0..2) for (j in 0..1) {
+                val wx = 232f + i * 11f; val wy = y0 + 7f + j * 14f
+                drawRect((if (v.gas > 0.1f && (i + j) % 2 == 0) C_.LAMPARA else ventanas).nv(0.7f), Offset(wx, wy), Size(4f, 6f))
             }
-            // El brillo del cielo en el borde de allá.
-            drawRect(Brush.verticalGradient(0f to lerp(l.bajo, Color.White, 0.35f).nv(0.55f * v.dia), 1f to Color.Transparent, startY = y0, endY = y0 + 5f), Offset(150f, y0), Size(170f, 5f))
+            // Los troncos de los árboles y el poste del farol: rayas oscuras que bajan.
+            for (a in FondoNouveau.ARBOLES) { val x = p(a.x, 0f, a.y).x; drawLine(lerp(v.cara(C_.TRONCO, N_FRENTE, 0.1f), C_.NOCHE, 0.2f).nv(0.8f), Offset(x, y0), Offset(x + 0.5f, y1), 0.26f * CamaraNouveau.k(a.y)) }
+            val f = VallaNouveau.FAROL; val xf = p(f.x, 0f, f.y).x
+            drawLine(lerp(C_.HIERRO_OSC, C_.NOCHE, 0.2f).nv(0.85f), Offset(xf, y0), Offset(xf, y1), 2.6f)
+            // El papel de la valla, al revés y roto.
+            val az = Azar(Semilla.de("nouveau", "reflejo valla"))
+            val tintas = listOf(C_.ROJO, C_.ORO, C_.PRUSIA, C_.SALVIA, C_.IRIS, C_.PAPEL)
+            var x = 266f
+            while (x < 320f) { val wx = az.entre(5f, 10f); drawRect(v.cara(tintas[az.entero(tintas.size)], N_FRENTE, 0.1f, v.gas).nv(0.6f), Offset(x, y0 + 4f), Size(wx, (y1 - y0) * az.entre(0.4f, 0.8f))); x += wx + 1.5f }
+            // De noche: la luz del farol, larga, y la luna.
+            if (v.gas > 0.02f) { mancha(Offset(xf, y0 + 18f), 6f, 20f, C_.GAS, 0.55f * v.gas); drawLine(C_.GAS.nv(0.6f * v.gas), Offset(xf, y0 + 10f), Offset(xf, y1), 1.6f, StrokeCap.Round) }
+            if (v.luna > 0.05f) {
+                val q = l.lunaDelCharco()
+                mancha(q, 12f, 6f, C_.LUNA, 0.35f * v.luna)
+                drawCircle(lerp(C_.LUNA, Color.White, 0.4f).nv(0.9f * v.luna), 4.2f, q)
+            }
+            // El brillo del borde de allá y los lomos de los adoquines que asoman.
+            drawRect(Brush.verticalGradient(0f to lerp(l.bajo, Color.White, 0.4f).nv(0.5f * v.dia), 1f to Color.Transparent, startY = y0, endY = y0 + 8f), Offset(150f, y0), Size(170f, 8f))
+            val isla = Azar(Semilla.de("nouveau", "islas"))
+            val piedra = lerp(v.cara(C_.ADOQUIN, N_ARRIBA), C_.MOJADO, 0.35f)
+            repeat(6) {
+                val q = p(isla.entre(-0.4f, 3.0f), 0f, isla.entre(5.8f, 7.6f)); val kk = CamaraNouveau.k(6.8f); val ww = isla.entre(0.12f, 0.24f) * kk
+                drawOval(piedra.nv(0.75f), Offset(q.x - ww / 2f, q.y - ww * 0.12f), Size(ww, ww * 0.26f))
+            }
             if (v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA) {
-                val r = Azar(v.m.semilla("anillos"))
-                repeat(14) { val c = Offset(r.entre(172f, 290f), r.entre(y0 + 2f, y1 - 2f)); val rr = r.entre(1.5f, 4f); drawOval(lerp(l.bajo, Color.White, 0.3f).nv(0.4f), Offset(c.x - rr, c.y - rr * 0.3f), Size(2f * rr, 0.6f * rr), style = Stroke(0.5f)) }
+                val rr = Azar(v.m.semilla("anillos"))
+                repeat(16) { val c = Offset(rr.entre(165f, 310f), rr.entre(y0 + 4f, y1 - 4f)); val ra = rr.entre(1.5f, 4.5f); drawOval(lerp(l.bajo, Color.White, 0.3f).nv(0.45f), Offset(c.x - ra, c.y - ra * 0.3f), Size(2f * ra, 0.6f * ra), style = Stroke(0.5f)) }
             }
         }
     }
 
-    /**
-     * La tarde: el sol bajo al final de la calle vuelve el empedrado **un camino de luz**, un abanico de brillos bajo el
-     * sol que se abre hacia quien mira; más si está mojado.
-     */
-    private fun DrawScope.caminoDeOro(v: MiradaNouveau) {
-        val k = v.contraluz * (0.75f + 0.25f * v.mojado) * (1f - v.l.nublado)
-        if (k <= 0.02f) return
-        val x = v.l.solX * ANCHO
-        val oro = lerp(v.l.solColor, Color(0xFFFFE2A0), 0.4f)
-        // El resplandor en el suelo bajo el sol, sin bordes: ancho al pie de las casas, que se abre y se apaga hacia acá.
-        mancha(Offset(x, H + 6f), 110f, 16f, oro, 0.5f * k)
-        mancha(Offset(x - 8f, H + 40f), 70f, 36f, oro, 0.22f * k)
-        // Los brillos en el lomo de los adoquines: más juntos bajo el sol, más sueltos a los lados.
-        val az = Azar(Semilla.de("nouveau", "brillos"))
-        repeat(260) {
-            val f = az.real() * az.real(); val y = H + 3f + (ALTO - H - 3f) * f
-            val abre = 4f + 70f * f
-            val dx = (az.real() + az.real() + az.real() - 1.5f) * abre
-            val cerca = 1f - kotlin.math.abs(dx) / (abre * 1.6f)
-            val ancho = 0.8f + 6f * f
-            drawLine(oro.nv(0.55f * k * cerca * (1f - 0.7f * f)), Offset(x + dx - ancho / 2f, y), Offset(x + dx + ancho / 2f, y), 0.6f + 0.8f * f, StrokeCap.Round, blendMode = BlendMode.Screen)
-        }
-    }
+    /** Dónde se ve la luna en el charco: su sitio en el cielo, al revés por el horizonte. */
+    private fun Luces.lunaDelCharco(): Offset { val m = luna(H); return Offset(m.x, 2f * H - m.y) }
 
     // ---------------------------------------------------------------- Las sombras de la hora
 
     /**
-     * Una sola capa de sombras en el suelo: la de la casa del taller y las de su acera (a mediodía, corta, sobre la acera;
-     * por la tarde, a lo largo de la calle), la de la valla y la del farol (por la mañana, largas hacia la izquierda), la de
-     * los árboles y la de la entrada del metro.
+     * Una sola capa de sombras en el suelo, recortada al suelo que se ve: la de la casa del taller y las de la calle, la de
+     * la valla y la cerca, la del farol, la de los árboles, la del carro y la de la entrada del metro.
      */
     fun DrawScope.sombras(v: MiradaNouveau) {
         val s = v.sol
         if (s.fuerza <= 0.02f || s.dir.y <= 0.03f) return
         capaSombra(v.r, 0.85f * (1f - 0.4f * v.mojado)) { c ->
-            // La casa del taller y las de su acera: si el sol está de su otro lado.
-            if (s.dir.x * CamaraNouveau.N_TALLER.x + s.dir.z * CamaraNouveau.N_TALLER.z < 0f) {
-                val tope = 3.5f + 30f * (1f - s.dir.y).coerceIn(0f, 1f) * (1f - s.dir.y)
-                val pies = ArrayList<Offset>(); val puntas = ArrayList<Offset>()
-                var z = 1.5f
-                while (z <= FONDO_Z) {
-                    val alto = if (z < 24f) 20f else 18.5f
-                    pies += p(FACHADA, 0f, z)
-                    puntas += CamaraNouveau.pOjo(s.cae(CamaraNouveau.ojo(FACHADA, alto, z), 0f, tope))
-                    z += if (z < 20f) 1.5f else 6f
+            clipPath(SUELO) {
+                val tope = 4f + 34f * (1f - s.dir.y).coerceIn(0f, 1f) * (1f - s.dir.y)
+                // La casa del taller y las de su lado de la calle (18 m y 14 m); las de la derecha, de más allá del solar.
+                muro(v, CASAS_TALLER.take(5), 18f, tope, c)
+                muro(v, CASAS_TALLER.drop(4), 14f, tope, c)
+                muro(v, listOf(Offset(derecha(SOLAR_Z_), SOLAR_Z_), Offset(derecha(112f), 112f)), 16f, tope, c)
+                // La valla y la cerca: su canto de arriba, tumbado; recortadas a lo que queda delante de ellas.
+                muro(v, listOf(Offset(14f, VALLA_Z), Offset(VALLA_X0, VALLA_Z)), CamaraNouveau.VALLA_ALTO, tope, c)
+                muro(v, listOf(Offset(VALLA_X0, VALLA_Z), Offset(derecha(SOLAR_Z_), SOLAR_Z_)), 2.1f, tope, c)
+                // El farol y los árboles: un palo y una copa.
+                palo(v, VallaNouveau.FAROL.x, VallaNouveau.FAROL.y, 3.9f, 0.16f, c)
+                for (a in FondoNouveau.ARBOLES) {
+                    palo(v, a.x, a.y, 3.1f, 0.3f, c)
+                    if (v.hojas > 0.05f && !s.luna) {
+                        val q0 = s.cae(V3(a.x, 4.0f, a.y), ACERA, 16f); val q1 = s.cae(V3(a.x, 6.6f, a.y), ACERA, 22f)
+                        val ux = (q1.x - q0.x) / 2f; val uz = (q1.z - q0.z) / 2f; val lu = kotlin.math.hypot(ux, uz)
+                        val radio = 1.5f * (0.75f + 0.25f * v.hojas)
+                        val dx = if (lu > 1e-3f) ux / lu else 1f; val dz = if (lu > 1e-3f) uz / lu else 0f
+                        val largo = maxOf(lu + radio * 0.4f, radio)
+                        val mx = (q0.x + q1.x) / 2f; val mz = (q0.z + q1.z) / 2f
+                        val copa = recortado(List(20) { j ->
+                            val th = j / 20f * 6.2832f; val a1 = cos(th) * largo; val b1 = sin(th) * radio
+                            V3(mx + dx * a1 - dz * b1, ACERA, mz + dz * a1 + dx * b1)
+                        })
+                        if (copa.size >= 3) sombra(poligono(copa.map { p(it) }), c.nv(0.4f + 0.4f * v.hojas))
+                    }
                 }
-                sombra(poligono(pies + puntas.reversed()), c)
+                with(CarroNouveau) { sombraDelCarro(v, c) }
+                with(MetroNouveau) { sombraDelMetro(v, c) }
             }
-            // Lo de enfrente, recortado a su suelo: lo que cae detrás de la cerca o de la valla no se ve.
-            val delante = poligono(listOf(Offset(-50f, H - 1f), p(LINDE, ACERA, FONDO_Z - 4f), p(LINDE, ACERA, VALLA_Z), p(CamaraNouveau.VALLA_X1 + 6f, ACERA, VALLA_Z),
-                Offset(ANCHO + 50f, p(CamaraNouveau.VALLA_X1 + 6f, ACERA, VALLA_Z).y), Offset(ANCHO + 50f, ALTO + 50f), Offset(-50f, ALTO + 50f)))
-            clipPath(delante) { enfrente(v, c) }
         }
     }
 
-    /** Las sombras de lo de enfrente: la valla, el farol, los árboles y la entrada del metro. */
-    private fun DrawScope.enfrente(v: MiradaNouveau, c: Color) {
-        val s = v.sol
-        // La valla: su canto de arriba, tumbado.
-        val tv = 6f + 24f * (1f - s.dir.y)
-        val va = CamaraNouveau.ojo(LINDE, CamaraNouveau.VALLA_ALTO, VALLA_Z); val vb = CamaraNouveau.ojo(CamaraNouveau.VALLA_X1, CamaraNouveau.VALLA_ALTO, VALLA_Z)
-        sombra(poligono(listOf(p(LINDE, ACERA, VALLA_Z), p(CamaraNouveau.VALLA_X1, ACERA, VALLA_Z), CamaraNouveau.pOjo(s.cae(vb, ACERA, tv)), CamaraNouveau.pOjo(s.cae(va, ACERA, tv)))), c)
-        // El farol, los árboles: un palo y una copa.
-        palo(v, VallaNouveau.FAROL.x, VallaNouveau.FAROL.y, 3.9f, 0.16f, c)
-        for (a in FondoNouveau.ARBOLES) {
-            palo(v, a.x, a.y, 3.3f, 0.26f, c)
-            if (v.hojas > 0.05f && !s.luna) {
-                // La copa: un óvalo tendido en el suelo, de lo que tumba su pie a lo que tumba su cima, con su escorzo.
-                val q0 = s.cae(CamaraNouveau.ojo(a.x, 3.7f, a.y), ACERA, 16f); val q1 = s.cae(CamaraNouveau.ojo(a.x, 7.2f, a.y), ACERA, 22f)
-                val ux = (q1.x - q0.x) / 2f; val uz = (q1.z - q0.z) / 2f; val lu = kotlin.math.hypot(ux, uz)
-                val radio = 1.6f * (0.7f + 0.3f * v.hojas)
-                val dx = if (lu > 1e-3f) ux / lu else 1f; val dz = if (lu > 1e-3f) uz / lu else 0f
-                val largo = maxOf(lu + radio * 0.4f, radio)
-                val mx = (q0.x + q1.x) / 2f; val mz = (q0.z + q1.z) / 2f
-                sombra(poligono(List(20) { j ->
-                    val th = j / 20f * 6.2832f; val a1 = cos(th) * largo; val b1 = sin(th) * radio
-                    CamaraNouveau.pOjo(V3(mx + dx * a1 - dz * b1, ACERA, mz + dz * a1 + dx * b1))
-                }), c.nv(0.4f + 0.4f * v.hojas))
-            }
-        }
-        with(MetroNouveau) { sombraDelMetro(v, c) }
+    private const val SOLAR_Z_ = CamaraNouveau.SOLAR_Z
+
+    /**
+     * La sombra de un muro de [alto] m que sigue la línea [linea] de la planta: lo que barre su canto de arriba hasta el
+     * suelo, recortado a lo que queda delante de quien mira.
+     */
+    fun DrawScope.muro(v: MiradaNouveau, linea: List<Offset>, alto: Float, tope: Float, c: Color) {
+        val pies = linea.map { V3(it.x, 0f, it.y) }
+        val puntas = linea.map { v.sol.cae(V3(it.x, alto, it.y), 0f, tope) }
+        val pts = recortado(pies + puntas.reversed())
+        if (pts.size >= 3) sombra(poligono(pts.map { p(it) }), c)
     }
 
     /** La sombra de un palo de pie en (x, z), de [alto] m y [grueso] m. */
     fun DrawScope.palo(v: MiradaNouveau, x: Float, z: Float, alto: Float, grueso: Float, c: Color) {
-        val pie = p(x, ACERA, z); val punta = CamaraNouveau.pOjo(v.sol.cae(CamaraNouveau.ojo(x, alto, z), ACERA, 14f))
-        drawLine(c, pie, punta, (grueso * CamaraNouveau.k(x, z)).coerceAtLeast(0.8f), StrokeCap.Round)
-    }
-
-    // ---------------------------------------------------------------- La noche y el tiempo
-
-    /** Los faroles de la calle, hacia el fondo: (x, z). Se encienden «uno a uno» al oscurecer. */
-    private val FAROLES = listOf(Offset(0.55f, 24f), Offset(7.4f, 33f), Offset(0.55f, 46f), Offset(7.4f, 58f), Offset(0.55f, 72f))
-    /** El café de la acera del taller, calle abajo: su escaparate verde. */
-    private val CAFE = Offset(FACHADA, 38f)
-
-    /**
-     * De noche: los charcos de luz del farol de la valla, de los faroles de la calle y del café (el único verde de luz), y,
-     * con el suelo mojado, sus reflejos largos. Con niebla, cada farol es una flor de luz borrosa.
-     */
-    fun DrawScope.luces(v: MiradaNouveau) {
-        val g = v.gas; if (g <= 0.02f) return
-        val az = Azar(Semilla.de("nouveau", "reflejos"))
-        val niebla = v.niebla
-        for ((i, f) in FAROLES.withIndex()) {
-            val enciende = (g * 5f - i * 0.6f).coerceIn(0f, 1f)
-            if (enciende <= 0f) continue
-            val cabeza = p(f.x, 3.6f, f.y); val pie = p(f.x, 0f, f.y); val k = CamaraNouveau.k(f.x, f.y)
-            val foco = Foco(cabeza, C.GAS, 0.9f * enciende, 6f * k)
-            charcoDeLuz(foco, pie, 3.2f * k, 1.1f * k, l(v, C.ADOQUIN), 0.8f)
-            drawCircle(C.GAS.nv(enciende), (0.22f * k).coerceAtLeast(0.7f), cabeza)
-            haloDeBruma(cabeza, (0.9f + 2.5f * niebla) * k, (0.9f + 2.5f * niebla) * k, C.GAS, enciende * (0.6f + 0.8f * niebla))
-            if (v.mojado > 0.1f) reflejoMojado(pie, (H + 40f - pie.y).coerceAtLeast(6f), 1.4f * k, C.GAS, 0.5f * v.mojado * enciende, az)
-        }
-        val cafe = p(CAFE.x + 0.4f, 1.2f, CAFE.y); val kc = CamaraNouveau.k(CAFE.x, CAFE.y)
-        mancha(cafe, 2.4f * kc, 1.4f * kc, C.CAFE, 0.6f * g)
-        mancha(p(CAFE.x + 2.5f, 0f, CAFE.y), 3.4f * kc, 0.9f * kc, C.CAFE, 0.35f * g * (0.6f + 0.6f * v.mojado))
-        if (v.mojado > 0.1f) reflejoMojado(p(CAFE.x + 1.5f, 0f, CAFE.y), 12f, 2f * kc, C.CAFE, 0.45f * v.mojado * g, az)
-        with(VallaNouveau) { luzDelFarol(v) }
-        with(MetroNouveau) { lucesDelMetro(v) }
-    }
-
-    /**
-     * El tiempo en grande: la lluvia pone un velo sobre el fondo; la niebla «se traga los faroles a veinte pasos» y deja
-     * la calle sin final, por capas (lo lejano, casi borrado; lo del cruce, a medias; lo de delante, apenas); la nieve se
-     * queda en las aceras y en los bordillos y se vuelve barro en la calle.
-     */
-    fun DrawScope.tiempo(v: MiradaNouveau) {
-        val l = v.l
-        when (v.clima) {
-            Clima.LLUVIA, Clima.TORMENTA -> {
-                val velo = lerp(l.bruma, l.medio, 0.4f)
-                drawRect(Brush.verticalGradient(0f to velo.nv(0.08f), 0.55f to velo.nv(0.4f), 0.75f to velo.nv(0.2f), 1f to Color.Transparent, startY = 0f, endY = H + 50f), Offset(100f, 0f), Size(ANCHO - 100f, H + 50f))
-            }
-            Clima.NIEBLA -> {
-                val b = l.bruma
-                drawRect(Brush.verticalGradient(0f to b.nv(0.35f), 0.55f to b.nv(0.75f), 0.8f to b.nv(0.5f), 1f to b.nv(0.12f), startY = 20f, endY = 230f), Offset(0f, 20f), Size(ANCHO, 210f))
-                drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.3f to b.nv(0.25f), 1f to b.nv(0.15f), startX = 60f, endX = ANCHO), Offset(60f, 100f), Size(ANCHO - 60f, 110f))
-                val az = Azar(v.m.semilla("bancos"))
-                repeat(6) { mancha(Offset(az.entre(80f, ANCHO), az.entre(H - 20f, H + 50f)), az.entre(70f, 150f), az.entre(8f, 16f), lerp(b, Color.White, 0.2f), 0.4f) }
-            }
-            Clima.NIEVE -> {
-                drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.7f to l.tono(C.NIEVE).nv(0.22f), 1f to Color.Transparent, startY = 0f, endY = H + 40f), Offset(96f, 0f), Size(ANCHO - 96f, H + 40f))
-                val nieve = l.tono(C.NIEVE)
-                // Las aceras blancas y los bordillos; la calle, barro con dos huellas de rueda.
-                drawPath(trazo(V3(FACHADA, ACERA, 1.5f), V3(BORDILLO, ACERA, 1.5f), V3(BORDILLO, ACERA, FONDO_Z), V3(FACHADA, ACERA, FONDO_Z)), nieve.nv(0.75f))
-                drawPath(poligono(listOf(p(ENFRENTE, ACERA, CRUCE_Z1), p(26f, ACERA, CRUCE_Z1), p(26f, ACERA, VALLA_Z), p(LINDE, ACERA, VALLA_Z), p(LINDE, ACERA, FONDO_Z), p(ENFRENTE, ACERA, FONDO_Z))), nieve.nv(0.8f))
-                drawLine(nieve.nv(0.6f), p(BORDILLO + 0.3f, 0f, 1.5f), p(BORDILLO + 0.3f, 0f, FONDO_Z), 2.2f)
-                drawLine(nieve.nv(0.6f), p(ENFRENTE - 0.3f, 0f, CRUCE_Z1 + 0.3f), p(ENFRENTE - 0.3f, 0f, FONDO_Z), 2.2f)
-                for (x in listOf(2.6f, 4.4f)) drawLine(l.tono(C.BARRO).nv(0.4f), p(x, 0f, 2f), p(x, 0f, FONDO_Z), 2.6f)
-            }
-            Clima.DESPEJADO, Clima.NUBES, Clima.VIENTO, Clima.POLVO, Clima.SIN_CLIMA -> Unit
-        }
+        val pie = V3(x, ACERA, z); val punta = v.sol.cae(V3(x, alto, z), ACERA, 14f)
+        val pts = recortado(listOf(pie, punta, punta))
+        if (pts.size < 2) return
+        drawLine(c, p(pts[0]), p(pts[1]), (grueso * CamaraNouveau.k(z)).coerceAtLeast(0.8f), StrokeCap.Round)
     }
 }

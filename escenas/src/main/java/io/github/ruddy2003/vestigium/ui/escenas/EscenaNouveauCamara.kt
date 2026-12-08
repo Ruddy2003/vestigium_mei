@@ -12,87 +12,117 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.vidas.Clima
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Desde dónde se mira la calle del taller (tanda S22) **[Diseño propio]**: de pie en la acera del taller de monsieur
- * Ferrand, a 1,9 m de su fachada, con los ojos a 1,6 m, mirando calle abajo (al oeste) un poco en diagonal por encima del
- * cruce. La calle se va hacia x = [FUGA] y el horizonte queda en y = [H].
+ * Desde dónde se mira la esquina del taller (tanda S22, fase 1b) **[Diseño propio]**: de pie en el adoquín de una plaza
+ * pequeña y torcida, a unos cinco metros de la casa del taller, con los ojos a 1,6 m. Los ejes son los de quien mira, en
+ * metros: x a su derecha, y hacia arriba (0 en el adoquín), z hacia donde mira. El horizonte queda en y = [H].
  *
- * Los ejes del mundo son los de la calle, en metros: x hacia la acera de enfrente (a la derecha), y hacia arriba (0 en el
- * adoquín), z calle abajo. La mirada está girada un poco a la derecha de la calle ([SG], [CG]): por eso la calle fuga a la
- * izquierda del centro y la valla del solar, al otro lado del cruce, se ve casi de frente.
- *
- * La calle, de izquierda a derecha: la fachada del taller ([FACHADA]), su acera hasta el bordillo ([BORDILLO]), la calzada
- * de adoquín hasta la acera de enfrente ([ENFRENTE]) y la cerca del solar ([LINDE]). Por la derecha entra la calle que
- * cruza, de [CRUCE_Z0] a [CRUCE_Z1], con su acera de enfrente hasta la valla de carteles ([VALLA_Z]). La calle acaba en
- * las casas de [FONDO_Z].
+ * La plaza, de izquierda a derecha: la casa del taller, que hace esquina **en chaflán** ([CHAFLAN], de cara a quien
+ * mira, con la puerta) y sigue con **la fachada del escaparate** ([ESCAPARATE], de [B] a [C], en tres cuartos) hasta su
+ * esquina; por detrás de ella sale **la calle** hacia el oeste ([CALLE], que fuga en x ≈ [FUGA]), estrecha y honda como un
+ * cañón: a su izquierda, las casas que siguen a la del taller (retranqueadas, se ven desde lejos); a su derecha, la cerca
+ * vieja del solar y, desde [SOLAR_Z], las casas de más allá del solar. A la derecha de la plaza, **la valla de carteles**
+ * del solar, de cara ([VALLA_Z]). Delante, el empedrado de la plaza, con el charco de la esquina.
  */
 internal object CamaraNouveau {
     const val H = 140f
     const val F = 250f
     const val CX = 190f
     const val OJO = 1.6f
-    const val FUGA = 125f
-    private const val TG = (CX - FUGA) / F
-    val CG: Float = 1f / sqrt(1f + TG * TG)
-    val SG: Float = TG * CG
-
-    const val FACHADA = -1.9f
-    const val BORDILLO = 0.9f
+    /** Dónde fuga la calle de abajo. */
+    const val FUGA = 160f
     const val ACERA = 0.14f
-    const val ENFRENTE = 7.0f
-    const val LINDE = 8.8f
-    const val CRUCE_Z0 = 5.6f
-    const val CRUCE_Z1 = 11.0f
-    const val VALLA_Z = 14.45f
-    const val VALLA_X1 = 19.5f
-    const val VALLA_ALTO = 3.6f
-    const val FONDO_Z = 90f
+
+    // ---------------------------------------------------------------- La planta (x, z) de la esquina
+
+    /** El canto entre el chaflán y la fachada del escaparate. */
+    val B = Offset(-3.42f, 5.5f)
+    /** La esquina de la casa del taller, donde la fachada del escaparate dobla hacia la calle (y deja de verse). */
+    val C = Offset(-2.12f, 9.0f)
+    /** La fachada del escaparate, de [B] a [C]: mira a la plaza, en tres cuartos. */
+    val ESCAPARATE = Plano(B, unidad(C.x - B.x, C.y - B.y))
+    /** El largo de la fachada del escaparate. */
+    val LARGO = hypot(C.x - B.x, C.y - B.y)
+    /** El chaflán: 2 m, 45° más a la izquierda que la fachada, casi de cara; acaba en [B]. */
+    val CHAFLAN: Plano = run {
+        val a = kotlin.math.atan2(ESCAPARATE.u.y, ESCAPARATE.u.x) - Math.PI.toFloat() / 4f
+        val u = Offset(cos(a), sin(a))
+        Plano(Offset(B.x - 2f * u.x, B.y - 2f * u.y), u)
+    }
+    const val CHAFLAN_LARGO = 2f
+
+    /** La dirección de la calle, calle abajo. */
+    val CALLE = unidad((FUGA - CX) / F, 1f)
+    /** Un punto de la línea de las casas de la izquierda de la calle (las que siguen a la del taller). */
+    val IZQ = Offset(-5.0f, 11f)
+    /** Dónde acaba el solar, calle abajo, y empiezan las casas de la derecha. */
+    const val SOLAR_Z = 35f
+
+    /** La valla, de cara, de [VALLA_X0] (su esquina con la calle) a [VALLA_X1]; su alto, desde el adoquín. */
+    const val VALLA_Z = 9.8f
+    const val VALLA_X0 = 2.95f
+    const val VALLA_X1 = 9.8f
+    const val VALLA_ALTO = 2.75f
+    /** El bordillo de la acera de la valla. */
+    const val VALLA_BORDILLO = 7.9f
+    /** El ancho de la acera de la derecha de la calle (la de los árboles) y la del taller. */
+    const val ACERA_DER = 2.2f
+    const val ACERA_TALLER = 2.6f
+    const val ACERA_IZQ = 1.4f
+
+    /** La x de la línea de la derecha de la calle (la cerca del solar, las casas) a la profundidad [z]. */
+    fun derecha(z: Float): Float = VALLA_X0 + (z - VALLA_Z) * CALLE.x / CALLE.y
+    /** La x de la línea de las casas de la izquierda de la calle a la profundidad [z]. */
+    fun izquierda(z: Float): Float = IZQ.x + (z - IZQ.y) * CALLE.x / CALLE.y
 
     // ---------------------------------------------------------------- La proyección
 
-    /** El punto del mundo (x, y, z) en los ejes de quien mira (x a su derecha, z hacia donde mira). */
-    fun ojo(x: Float, y: Float, z: Float): V3 = V3(x * CG - z * SG, y, z * CG + x * SG)
-
-    /** Un vector del mundo (una normal, una dirección) en los ejes de quien mira. */
-    fun giro(v: V3): V3 = V3(v.x * CG - v.z * SG, v.y, v.z * CG + v.x * SG)
-
-    /** El punto (x, y, z) del mundo en el lienzo. */
-    fun p(x: Float, y: Float, z: Float): Offset = pOjo(ojo(x, y, z))
+    fun p(x: Float, y: Float, z: Float): Offset { val zz = z.coerceAtLeast(0.2f); return Offset(CX + F * x / zz, H + F * (OJO - y) / zz) }
     fun p(v: V3): Offset = p(v.x, v.y, v.z)
 
-    /** Un punto en los ejes de quien mira, en el lienzo. */
-    fun pOjo(q: V3): Offset { val zz = q.z.coerceAtLeast(0.2f); return Offset(CX + F * q.x / zz, H + F * (OJO - q.y) / zz) }
+    /** Cuántas unidades del lienzo mide un metro a la profundidad [z]. */
+    fun k(z: Float): Float = F / z.coerceAtLeast(0.2f)
 
-    /** La profundidad, desde quien mira, del punto (x, ·, z) del mundo. */
-    fun hondo(x: Float, z: Float): Float = (z * CG + x * SG).coerceAtLeast(0.2f)
-
-    /** Cuántas unidades del lienzo mide un metro en el punto (x, ·, z) del mundo. */
-    fun k(x: Float, z: Float): Float = F / hondo(x, z)
-
-    /** Lo lejos que está el punto, de 0 (aquí) a 1 (más allá del fondo de la calle), para la bruma. */
-    fun lejos(x: Float, z: Float): Float = (hondo(x, z) / 160f).coerceIn(0f, 1f)
+    /** Lo lejos que está algo a la profundidad [z], de 0 (aquí) a 1 (el final de la calle), para la bruma. */
+    fun lejos(z: Float): Float = (z / 160f).coerceIn(0f, 1f)
 
     /** Un polígono del mundo en el lienzo. */
     fun trazo(vararg puntos: V3): Path = poligono(puntos.map { p(it) })
 
-    /** El punto del adoquín (y = 0) que se ve en [en] del lienzo, en el mundo. */
+    /** El punto del suelo a la altura [alto] que se ve en [en] del lienzo. */
     fun enElSuelo(en: Offset, alto: Float = 0f): V3 {
-        val zc = F * (OJO - alto) / (en.y - H).coerceAtLeast(0.5f); val xc = (en.x - CX) * zc / F
-        return V3(xc * CG + zc * SG, alto, zc * CG - xc * SG)
+        val z = F * (OJO - alto) / (en.y - H).coerceAtLeast(0.5f)
+        return V3((en.x - CX) * z / F, alto, z)
     }
+
+    /** Un polígono del suelo (o de algo plano a una altura) recortado a z ≥ [corte], para que no pase por detrás de quien mira. */
+    fun recortado(puntos: List<V3>, corte: Float = 1.2f): List<V3> {
+        if (puntos.isEmpty()) return puntos
+        val fuera = ArrayList<V3>()
+        for (i in puntos.indices) {
+            val a = puntos[i]; val b = puntos[(i + 1) % puntos.size]
+            val aDentro = a.z >= corte; val bDentro = b.z >= corte
+            if (aDentro) fuera += a
+            if (aDentro != bDentro) { val t = (corte - a.z) / (b.z - a.z); fuera += V3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, corte) }
+        }
+        return fuera
+    }
+
+    private fun unidad(x: Float, z: Float): Offset { val l = hypot(x, z); return Offset(x / l, z / l) }
 
     // ---------------------------------------------------------------- El sol y la luna
 
-    /** La luz que tumba las sombras: [dir], hacia ella, en los ejes de quien mira; [fuerza], de 0 a 1. */
+    /** La luz que tumba las sombras: [dir], hacia ella; [fuerza], de 0 a 1. */
     class Sol(val dir: V3, val rayo: Rayo, val luna: Boolean, val fuerza: Float) {
-        /** De −1 (de espaldas a la luz) a 1 (de cara), para una cara con la normal [n] (en los ejes de quien mira). */
+        /** De −1 (de espaldas a la luz) a 1 (de cara), para una cara con la normal [n]. */
         fun t(n: V3): Float = (((n.x * dir.x + n.y * dir.y + n.z * dir.z) - 0.06f) / 0.8f).coerceIn(-1f, 1f)
 
-        /** Dónde cae, en el suelo a la altura [suelo], la sombra del punto [q] (en los ejes de quien mira), sin pasar de [tope] m. */
+        /** Dónde cae, en el suelo a la altura [suelo], la sombra del punto [q], sin pasar de [tope] m. */
         fun cae(q: V3, suelo: Float, tope: Float = 40f): V3 {
             val t = ((q.y - suelo) / dir.y.coerceAtLeast(0.05f))
             val horiz = sqrt(dir.x * dir.x + dir.z * dir.z) * t
@@ -102,14 +132,15 @@ internal object CamaraNouveau {
     }
 
     /**
-     * Hacia dónde está el sol respecto de quien mira, en grados (0 delante, positivo a la derecha) **[Aproximación]**.
-     * Como en el cuadro pintado del motor, sale por la derecha (por encima del solar): a las siete la luz cruza la calle de
-     * derecha a izquierda y enciende la fachada del taller; pasa por la espalda a media mañana, y a mediodía viene de lo alto
-     * y de la izquierda (el taller, en su sombra; la valla, a pleno sol); por la tarde baja **al final de la calle**, a
-     * contraluz, donde el motor pone su disco.
+     * Hacia dónde está el sol respecto de quien mira, en grados (0 delante, positivo a la derecha) **[Aproximación]**. Sale
+     * por la derecha, por encima del solar: a las siete la luz rasante enciende la fachada del escaparate; pasa por la
+     * espalda a media mañana; a mediodía viene de lo alto y de la izquierda (la valla, a pleno sol; el taller, en su
+     * sombra); a media tarde, de la izquierda, y la sombra de la casa cruza la plaza; y baja **al final de la calle**, donde
+     * el motor pone su disco.
      */
     fun rumbo(h: Float): Float = tramo(h, RUMBO)
-    private val RUMBO = listOf(5.6f to 40f, 7f to 52f, 9f to 105f, 11f to 175f, 13f to 222f, 15f to 285f, 16.5f to 325f, 17.5f to 348f, 19.5f to 352f, 20.4f to 354f)
+    private val RUMBO = listOf(5.6f to 60f, 7f to 72f, 9f to 115f, 11f to 175f, 13f to 222f, 15f to 280f, 16f to 305f, 17f to 320f,
+        17.5f to 327f, 18.5f to 340f, 19.5f to 347f, 20.4f to 346f)
 
     private fun tramo(h: Float, t: List<Pair<Float, Float>>): Float {
         if (h <= t.first().first) return t.first().second
@@ -156,20 +187,42 @@ internal object CamaraNouveau {
             fuerza = fuerza, color = color, contraste = contraste)
     }
 
-    // ---------------------------------------------------------------- Las normales, en los ejes de quien mira
+    // ---------------------------------------------------------------- Las normales
 
-    /** La fachada del taller y las casas de su acera: miran a la calle. */
-    val N_TALLER = giro(V3(1f, 0f, 0f))
-    /** Lo que mira calle arriba, hacia quien mira: la valla, las casas del fondo, la jamba de la puerta. */
-    val N_FRENTE = giro(V3(0f, 0f, -1f))
-    /** Lo que mira a la calle desde la acera de enfrente (la cerca del solar). */
-    val N_ENFRENTE = giro(V3(-1f, 0f, 0f))
+    /** La fachada del escaparate. */
+    val N_TALLER: V3 get() = ESCAPARATE.n
+    /** El chaflán, de cara. */
+    val N_CHAFLAN: V3 get() = CHAFLAN.n
+    /** Lo que mira a quien mira: la valla, las casas de más allá del solar, el final de la calle. */
+    val N_FRENTE = V3(0f, 0f, -1f)
+    /** Las casas de la izquierda de la calle: miran a la calle (a la derecha). */
+    val N_IZQ = V3(CALLE.y, 0f, -CALLE.x)
+    /** Las casas y la cerca de la derecha de la calle: miran a la calle (a la izquierda). */
+    val N_DER = V3(-CALLE.y, 0f, CALLE.x)
     /** Lo que mira al cielo. */
     val N_ARRIBA = V3(0f, 1f, 0f)
 }
 
 /**
- * Lo que se calcula una vez por dibujo con la cámara de la calle: las luces, el sol, lo de la ficha y cómo se pinta una
+ * Una pared vertical en la planta: empieza en [o] (x, z) y sigue por [u] (unitario). Sus puntos se dan como [s] a lo largo,
+ * y de alto y [d] hacia fuera (por la normal [n], hacia la calle).
+ */
+internal class Plano(val o: Offset, val u: Offset) {
+    val n = V3(u.y, 0f, -u.x)
+    fun en(s: Float, y: Float, d: Float = 0f): V3 = V3(o.x + u.x * s + n.x * d, y, o.y + u.y * s + n.z * d)
+    fun p(s: Float, y: Float, d: Float = 0f): Offset = CamaraNouveau.p(en(s, y, d))
+    /** Un rectángulo de la pared, de [s0] a [s1] y de [y0] a [y1], a [d] de ella. */
+    fun caja(s0: Float, s1: Float, y0: Float, y1: Float, d: Float = 0f): Path = CamaraNouveau.trazo(en(s0, y0, d), en(s1, y0, d), en(s1, y1, d), en(s0, y1, d))
+    /** Un rectángulo que sale de la pared (en el plano de [s]): de [d0] a [d1] hacia fuera, de [y0] a [y1]. */
+    fun canto(s: Float, d0: Float, d1: Float, y0: Float, y1: Float): Path = CamaraNouveau.trazo(en(s, y0, d0), en(s, y0, d1), en(s, y1, d1), en(s, y1, d0))
+    /** Un rectángulo horizontal a la altura [y], de [s0] a [s1] y de [d0] a [d1]. */
+    fun losa(s0: Float, s1: Float, d0: Float, d1: Float, y: Float): Path = CamaraNouveau.trazo(en(s0, y, d0), en(s1, y, d0), en(s1, y, d1), en(s0, y, d1))
+    /** La profundidad del punto [s] de la pared. */
+    fun z(s: Float, d: Float = 0f): Float = o.y + u.y * s + n.z * d
+}
+
+/**
+ * Lo que se calcula una vez por dibujo con la cámara de la esquina: las luces, el sol, lo de la ficha y cómo se pinta una
  * cara según hacia dónde mira. [ligera] para la parte viva.
  */
 internal class MiradaNouveau(val m: Momento, ligera: Boolean = false) {
@@ -188,6 +241,8 @@ internal class MiradaNouveau(val m: Momento, ligera: Boolean = false) {
     val nieve = if (clima == Clima.NIEVE) 1f else 0f
     val gas: Float = HorasNouveau.gas(m)
     val ligera = ligera
+    /** La luna, de 0 a 1 (para su reflejo en el charco). */
+    val luna: Float = CamaraNouveau.luna(l)
 
     /** La tarde: el sol bajo, delante, al final de la calle; de 0 a 1. */
     val contraluz: Float = if (sol.luna || sol.dir.z < 0.3f) 0f else ((0.8f - sol.dir.y) / 0.4f).coerceIn(0f, 1f) * (sol.fuerza * 1.6f).coerceAtMost(1f) * ((sol.dir.z - 0.3f) / 0.4f).coerceIn(0f, 1f)
@@ -196,9 +251,9 @@ internal class MiradaNouveau(val m: Momento, ligera: Boolean = false) {
     val manana: Float = if (sol.luna || sol.dir.x < 0.3f) 0f else ((0.5f - sol.dir.y) / 0.3f).coerceIn(0f, 1f) * (sol.fuerza * 1.6f).coerceAtMost(1f)
 
     /**
-     * El color de una cara con la normal [n] (en los ejes de quien mira): su lado de luz o de sombra con el sol de hoy, la
-     * bruma por [lejos] y, de noche, la luz de gas que le llega ([calida]). La sombra de día lleva el rebote cálido de la
-     * piedra; a contraluz, lo que mira al sol bajo se dora.
+     * El color de una cara con la normal [n]: su lado de luz o de sombra con el sol de hoy, la bruma por [lejos] y, de
+     * noche, la luz de gas que le llega ([calida]). La sombra de día lleva el rebote cálido de la piedra; a contraluz, lo
+     * que mira al sol bajo se dora.
      */
     fun cara(c: Color, n: V3, lejos: Float = 0f, calida: Float = 0f, enSombra: Boolean = false): Color {
         val t = if (enSombra) -0.55f else sol.t(n)

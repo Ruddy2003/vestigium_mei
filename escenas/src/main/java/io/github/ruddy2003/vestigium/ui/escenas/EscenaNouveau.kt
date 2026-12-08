@@ -63,15 +63,18 @@ internal object ColorNouveau {
 
 /**
  * Art nouveau: el mundo de Marguerite, aprendiz en el taller de litografía de monsieur Ferrand, en París, de 1898 a 1902
- * (tanda S22). **Un solo cuadro:** la calle del taller vista desde su acera, calle abajo hacia el oeste, en diagonal por
- * encima del cruce. A la izquierda, la casa del taller con su escaparate y su puerta; en medio, el cruce de adoquines con
- * el charco de la esquina (y, desde el 19 jul 2029, la entrada del metro en su sitio); a la derecha, al otro lado del
- * cruce, la valla de carteles del solar con su farol de gas; al fondo, las casas que cierran la calle y, detrás, el mar
- * de tejados de cinc; arriba, el cielo de París. Sin personas: el oficio se cuenta con el papel.
+ * (tanda S22). **Un solo cuadro:** la esquina del taller vista desde el adoquín de una plaza pequeña y torcida (fase 1b).
+ * A la izquierda, la casa del taller en tres cuartos: el chaflán con la puerta y su escalón, y el escaparate con el cartel
+ * que se seca colgado de un cordel, el rótulo y el balcón; en medio, la boca de la calle, que se cierra como un cañón hacia
+ * el oeste (por su ranura, el cielo de la tarde, dos capas de tejados de cinc y la puesta de sol), con dos plátanos en la
+ * acera de la derecha y la esquina de adoquines con el charco (y, desde el 19 jul 2029, la entrada del metro en su sitio);
+ * a la derecha, de cara, la valla de carteles del solar con su farol de gas; abajo a la derecha, el carro de mano del
+ * taller con su carga. Sin personas: el oficio se cuenta con el papel.
  *
  * Los planos, cada uno en su archivo: desde dónde se mira y la luz ([CamaraNouveau], [MiradaNouveau]); el cielo, el fondo
- * de la calle y los árboles ([FondoNouveau]); el empedrado, las aceras, el charco y las sombras ([CalleNouveau]); la
- * entrada del metro por fechas ([MetroNouveau]); la valla y el farol ([VallaNouveau]); la casa del taller ([TallerNouveau]).
+ * de la calle, la cerca y los árboles ([FondoNouveau]); el empedrado, las aceras, el charco y las sombras ([CalleNouveau]);
+ * la entrada del metro por fechas ([MetroNouveau]); la valla y el farol ([VallaNouveau]); la casa del taller
+ * ([TallerNouveau]); el carro ([CarroNouveau]); las luces de la noche, el tiempo y los velos de la niebla ([LucesNouveau]).
  *
  * **Fase 1 (las manchas):** las masas con la luz de cada hora, el mal tiempo en grande y la entrada del metro en sus
  * formas. Lo de los días del cuento, los estados y los objetos van en la fase 2.
@@ -79,7 +82,7 @@ internal object ColorNouveau {
 internal object EscenaNouveau : EscenaVida {
     override val vidas = listOf("litografa")
 
-    /** La franja del fondo del teléfono: el cruce con el charco (o la entrada del metro) y el fondo de la calle. */
+    /** La franja del fondo del teléfono: la esquina con el charco (o la entrada del metro) y la boca de la calle. */
     override val franjaFondo: Float get() = 0.52f
 
     // ---------------------------------------------------------------- Lo que cambia por fechas
@@ -133,21 +136,27 @@ internal object EscenaNouveau : EscenaVida {
     // ---------------------------------------------------------------- El cuadro
 
     /**
-     * El cuadro por planos, de lo lejano a lo cercano: el cielo, el fondo de la calle en tres capas y las casas de la acera
-     * del taller ([FondoNouveau]); el empedrado con el charco ([CalleNouveau]); los árboles; las sombras en el suelo; la
-     * entrada del metro ([MetroNouveau]); la valla y el farol ([VallaNouveau]); la casa del taller ([TallerNouveau]); las
-     * luces de la noche en el suelo; el tiempo y el grano.
+     * El cuadro por planos, de lo lejano a lo cercano: el cielo; el empedrado con las aceras y el charco ([CalleNouveau],
+     * antes que el fondo porque las casas de la calle se asientan en él); el fondo de la calle, la cerca del solar y el
+     * camino de oro de la tarde; el primer velo de la niebla; las sombras en el suelo; los árboles y el segundo velo; la
+     * entrada del metro, la valla y el farol, y el tercer velo; la casa del taller y el carro, nítidos; las luces de la
+     * noche, el tiempo y el grano.
      */
     override fun DrawScope.quieta(m: Momento) {
         val v = MiradaNouveau(m)
-        with(FondoNouveau) { cielo(v); lejos(v); acera(v) }
+        with(FondoNouveau) { cielo(v) }
         with(CalleNouveau) { suelo(v) }
-        with(FondoNouveau) { arboles(v) }
+        with(FondoNouveau) { lejos(v); cerca(v) }
+        with(LucesNouveau) { caminoDeOro(v); velo(v, 0) }
         with(CalleNouveau) { sombras(v) }
+        with(FondoNouveau) { arboles(v) }
+        with(LucesNouveau) { velo(v, 1) }
         with(MetroNouveau) { metro(v) }
         with(VallaNouveau) { valla(v); farol(v) }
+        with(LucesNouveau) { velo(v, 2) }
         with(TallerNouveau) { taller(v) }
-        with(CalleNouveau) { luces(v); tiempo(v) }
+        with(CarroNouveau) { carro(v) }
+        with(LucesNouveau) { luces(v); tiempo(v) }
         grano(Azar(Semilla.de("nouveau", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
@@ -160,14 +169,14 @@ internal object EscenaNouveau : EscenaVida {
 
     // ---------------------------------------------------------------- El gato y los objetos (fase 1: los sitios)
 
-    /** El suelo del gato: las losas de la acera del taller, delante de quien mira. */
+    /** El suelo del gato: el adoquín de delante, entre la acera del taller y el carro. */
     const val PISO_GATO = 268f
     const val GATO_DESDE = 60f
-    const val GATO_HASTA = 196f
+    const val GATO_HASTA = 200f
 
     override fun anclas(m: Momento): List<Ancla> = buildList {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
-        // El objeto del día: el chico, en el umbral de la puerta; el grande, apoyado en su jamba (fase 2: con sus nombres).
+        // El objeto del día: el chico, en el escalón de la puerta; el grande, en el carro (fase 2: con sus nombres).
         add(Ancla(TipoAncla.OBJETO, TallerNouveau.UMBRAL.x, TallerNouveau.UMBRAL.y))
         add(Ancla(TipoAncla.ABRIGO, TallerNouveau.ABRIGO.x, TallerNouveau.ABRIGO.y))
     }
