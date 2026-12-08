@@ -38,11 +38,15 @@ internal object MurallaGalia {
     fun DrawScope.muralla(v: VistaGalia) {
         val obra = EscenaGalia.obraDeLaMuralla(v.m)
         val hecha = TRAMO_DESDE + (TRAMO_HASTA - TRAMO_DESDE) * obra           // hasta dónde llega la muralla entera
-        val cara = v.cara(C.PIEDRA, MesetaGalia.N_MURO, LEJOS)
+        // Con la cara en sombra (a contraluz), la muralla es un solo tono continuo: pardo gris frío, un punto más oscuro que
+        // el cantil, con las vigas apenas insinuadas; el canto de arriba lo pone tibio `canto` de la meseta.
+        val enSombra = v.contraluz.coerceIn(0f, 1f)
+        val pardo = lerp(v.cara(lerp(lerp(C.ROCA, C.BARRO, 0.3f), C.PIEDRA, 0.15f), V3(0f, 0.2f, -1f), LEJOS), Color(0xFF2E3038), 0.12f)
+        val cara = lerp(v.cara(C.PIEDRA, MesetaGalia.N_MURO, LEJOS), pardo, enSombra)
         val nueva = v.cara(MADERA_NUEVA, MesetaGalia.N_MURO, LEJOS)
         val tabla = v.cara(lerp(MADERA_NUEVA, C.MADERA, 0.5f), MesetaGalia.N_MURO, LEJOS)
-        val arriba = v.cara(C.PIEDRA, MesetaGalia.N_ARRIBA, LEJOS)
-        val testa = v.cara(lerp(C.MADERA, C.ROCA, 0.3f), V3(0f, -0.2f, -1f), LEJOS)
+        val arriba = lerp(v.cara(C.PIEDRA, MesetaGalia.N_ARRIBA, LEJOS), Color(0xFFE6CFA0), 0.35f * enSombra)
+        val testa = lerp(v.cara(lerp(C.MADERA, C.ROCA, 0.3f), V3(0f, -0.2f, -1f), LEJOS), cara, 0.6f * enSombra)
         fun alto(x: Float) = if (x <= hecha || obra >= 0.999f) MURO else MURO * 0.45f
         val xs = (0..48).map { -6f + 200f * it / 48f }
         // La banda de la muralla (o del terraplén, donde aún no está).

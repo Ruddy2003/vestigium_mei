@@ -226,8 +226,9 @@ internal object MesetaGalia {
     }
 
     /**
-     * La roca bajo la muralla: un cantil gris cálido hecho de planos (unos de cara a la izquierda, otros a la derecha, otros
-     * de frente), con el remate claro arriba y el pedregal al pie.
+     * La roca bajo la muralla: un cantil gris cálido hecho de planos de anchos y altos distintos, alguno inclinado (unos de
+     * cara a la izquierda, otros a la derecha, otros de frente), con juntas sueltas que no forman rejilla, el remate claro
+     * arriba y el pedregal al pie. A contraluz los planos se acercan al tono del fondo: la roca en sombra es casi una sola.
      */
     private fun DrawScope.roca(v: VistaGalia) {
         val az = Azar(Semilla.de("galia", "roca"))
@@ -238,19 +239,37 @@ internal object MesetaGalia {
         val xs = (0..40).map { -6f + 200f * it / 40f }
         drawPath(poligono(xs.map { Offset(it, borde(it) + hondo(it) - 1f) } + xs.reversed().map { Offset(it, borde(it) + hondo(it) + 5.5f + 1.5f * kotlin.math.sin(it / 7f)) }), pedregal)
         repeat(46) { val x = az.entre(-4f, 192f); drawCircle(v.cara(roca, normales[az.entero(3)], LEJOS), az.entre(0.5f, 1.1f), Offset(x, borde(x) + hondo(x) + az.entre(1f, 5f))) }
-        // Los planos del cantil.
+        // El fondo de la roca, continuo; encima, los planos.
+        val fondo = v.cara(roca, V3(0f, 0.2f, -1f), LEJOS)
+        drawPath(poligono(xs.map { Offset(it, borde(it)) } + xs.reversed().map { Offset(it, borde(it) + hondo(it) * 0.97f) }),
+            Brush.verticalGradient(0f to fondo, 1f to lerp(fondo, C.SOMBRA, 0.18f), startY = 66f, endY = 88f))
+        val junta = lerp(v.cara(roca, V3(-0.8f, -0.2f, -0.5f), LEJOS), fondo, 0.5f * v.contraluz)
+        // Cada plano, más claro arriba y más frío y oscuro abajo, donde la roca se mete bajo el saliente.
+        fun plano(x: Float, x1: Float, a0: Float, a1: Float, p0: Float, p1: Float, tuerce: Float, n: V3) {
+            val cc = lerp(v.cara(roca, n, LEJOS), fondo, 0.65f * v.contraluz)
+            drawPath(poligono(Offset(x, a0), Offset(x1, a1), Offset(x1 + tuerce, p1), Offset(x + tuerce * 0.5f, p0)),
+                Brush.verticalGradient(0f to lerp(cc, Color.White, 0.05f), 1f to lerp(cc, C.SOMBRA, 0.28f), startY = minOf(a0, a1), endY = maxOf(p0, p1)))
+            // El filo de abajo, donde el plano sobresale y echa su sombrita.
+            drawLine(junta.copy(alpha = 0.55f), Offset(x + tuerce * 0.5f, p0), Offset(x1 + tuerce, p1), 0.6f)
+        }
         var x = -6f
         while (x < 194f) {
-            val w = az.entre(5f, 11f); val x1 = minOf(x + w, 194f)
+            val w = az.entre(4f, 14f); val x1 = minOf(x + w, 194f)
             val n = normales[az.entero(3)]
-            val pie0 = borde(x) + hondo(x) * az.entre(0.85f, 1.05f); val pie1 = borde(x1) + hondo(x1) * az.entre(0.85f, 1.05f)
-            // Cada plano, más claro arriba y más frío y oscuro abajo, donde la roca se mete bajo el saliente.
-            val cc = v.cara(roca, n, LEJOS)
-            drawPath(poligono(Offset(x, borde(x)), Offset(x1, borde(x1)), Offset(x1 + az.entre(-1.5f, 1.5f), pie1), Offset(x, pie0)),
-                Brush.verticalGradient(0f to lerp(cc, Color.White, 0.06f), 1f to lerp(cc, C.SOMBRA, 0.24f), startY = borde(x), endY = maxOf(pie0, pie1)))
-            // Una grieta oscura entre plano y plano.
-            drawLine(v.cara(roca, V3(-0.8f, -0.2f, -0.5f), LEJOS), Offset(x1, borde(x1) + 1f), Offset(x1, pie1 - 1f), 0.5f)
-            x = x1
+            val a0 = borde(x) + hondo(x) * az.entre(0f, 0.25f); val a1 = borde(x1) + hondo(x1) * az.entre(0f, 0.25f)
+            val p0 = borde(x) + hondo(x) * az.entre(0.55f, 1.02f); val p1 = borde(x1) + hondo(x1) * az.entre(0.55f, 1.02f)
+            val tuerce = az.entre(-3f, 3f)
+            plano(x, x1, a0, a1, p0, p1, tuerce, n)
+            // Una junta, no siempre, torcida y sin llegar de punta a punta.
+            if (az.entre(0f, 1f) < 0.6f) drawLine(junta, Offset(x1, a1 + 0.8f), Offset(x1 + tuerce * 0.8f, a1 + (p1 - a1) * az.entre(0.45f, 0.9f)), 0.5f)
+            x = if (x1 >= 194f) 194f else x1 - az.entre(0f, 1.8f)
+        }
+        // Unos planos chicos y torcidos abajo, que rompen la hilera.
+        repeat(9) {
+            val px = az.entre(-4f, 186f); val w = az.entre(3f, 7f)
+            val a = borde(px) + hondo(px) * az.entre(0.45f, 0.7f)
+            val p = borde(px) + hondo(px) * az.entre(0.85f, 1.02f)
+            plano(px, px + w, a + az.entre(-1.5f, 1.5f), a + az.entre(-1.5f, 1.5f), p, p + az.entre(-1f, 1f), az.entre(-2f, 2f), normales[az.entero(3)])
         }
         drawPath(curva(xs.map { Offset(it, borde(it) + 1f) }), v.cara(lerp(roca, C.PIEDRA, 0.4f), V3(0f, 1f, -0.3f), LEJOS), style = Stroke(1f))
         // La roca del hombro, que baja un poco por el flanco.
