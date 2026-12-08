@@ -9,7 +9,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.curva
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.vidas.Azar
@@ -115,29 +117,37 @@ internal object CosasGalia {
     fun DrawScope.manto(v: VistaGalia) {
         if (EscenaGalia.Senal.MANTO_Y_HOZ !in EscenaGalia.senales(v.m)) return
         val c = EscenaGalia.MANTO
-        val forma = poligono(listOf(c + Offset(-21f, -3.5f), c + Offset(-4f, -5f), c + Offset(19f, -4f), c + Offset(23f, 5f), c + Offset(2f, 7f), c + Offset(-24f, 6f)))
+        // El manto tendido en el suelo: blando, de borde ondulado, sin canto; dos pliegues en sombra y la orla.
+        val borde = listOf(Offset(-24f, -3f), Offset(-10f, -5.5f), Offset(6f, -4.5f), Offset(21f, -5f), Offset(25.5f, 1f), Offset(22f, 6f), Offset(6f, 7.5f), Offset(-8f, 6.5f), Offset(-25f, 7f), Offset(-27.5f, 2f)).map { c + it }
+        val forma = curva(borde + borde.first())
         val arriba = v.cara(LINO, V3(0f, 1f, -0.2f)); val pliegue = v.cara(LINO, V3(0.3f, 0.2f, -0.9f))
+        // La sombra de contacto, que lo despega del suelo (y de la nieve).
+        drawOval(lerp(v.caraEnSombra(C.TIERRA_OSC, V3(0f, 1f, -0.2f)), Color(0xFF1C1814), 0.3f).copy(alpha = 0.6f), c + Offset(-27f, 2.5f), Size(54f, 7.5f))
         drawPath(forma, arriba)
-        drawLine(pliegue, c + Offset(-12f, -3f), c + Offset(-15f, 5.5f), 1.2f, StrokeCap.Round)
-        drawLine(pliegue, c + Offset(8f, -3.5f), c + Offset(11f, 6f), 1f, StrokeCap.Round)
-        drawPath(poligono(listOf(c + Offset(-24f, 6f), c + Offset(2f, 7f), c + Offset(23f, 5f), c + Offset(22f, 6.5f), c + Offset(2f, 8.5f), c + Offset(-23f, 7.4f))), v.cara(LINO, V3(0f, -0.2f, -1f)))
+        clipPath(forma) {
+            drawPath(poligono(c + Offset(-14f, -6f), c + Offset(-9f, -6f), c + Offset(-11f, 8f), c + Offset(-18f, 8f)), pliegue.copy(alpha = 0.7f))
+            drawPath(poligono(c + Offset(9f, -6f), c + Offset(13f, -6f), c + Offset(16f, 8f), c + Offset(10f, 8f)), pliegue.copy(alpha = 0.5f))
+            // La orla tejida, roja de rubia, cerca del borde de delante [Diseño propio].
+            drawPath(curva(listOf(Offset(-27f, 4.4f), Offset(-8f, 4.2f), Offset(6f, 5.4f), Offset(24f, 3.4f)).map { c + it }), v.cara(Color(0xFF9A3A2A), V3(0f, 0.9f, -0.4f)), style = Stroke(1.3f))
+        }
         // El manojo de muérdago: ramitas en horquilla con sus hojas en pares y las bayas.
         val az = Azar(Semilla.de("galia", "manojo"))
         val hoja = v.cara(C.MUERDAGO, V3(-0.2f, 0.9f, -0.3f)); val hojaSombra = v.cara(C.MUERDAGO, V3(0.4f, -0.2f, -0.8f))
         val centro = c + Offset(-6f, -0.5f)
-        repeat(9) {
-            val a = az.entre(-2.8f, -0.3f); val largo = az.entre(3f, 5.5f)
+        drawOval(hojaSombra.copy(alpha = 0.8f), centro + Offset(-8f, -2.5f), Size(15f, 5f))
+        repeat(14) {
+            val a = az.entre(-3f, -0.15f); val largo = az.entre(4f, 7.5f)
             val punta = centro + Offset(cos(a) * largo * 1.4f, sin(a) * largo * 0.6f)
-            drawLine(lerp(hojaSombra, C.MADERA, 0.3f), centro, punta, 0.5f)
-            drawOval(if (it % 3 == 0) hojaSombra else hoja, Offset(punta.x - 1.6f, punta.y - 0.8f), Size(3.2f, 1.5f))
+            drawLine(lerp(hojaSombra, C.MADERA, 0.3f), centro, punta, 0.6f)
+            drawOval(if (it % 3 == 0) hojaSombra else hoja, Offset(punta.x - 2.2f, punta.y - 1f), Size(4.4f, 2f))
         }
-        repeat(6) { drawCircle(lerp(LINO, Color.White, 0.5f), 0.7f, centro + Offset(az.entre(-5f, 4f), az.entre(-2.5f, 0.5f))) }
+        repeat(8) { drawCircle(lerp(LINO, Color.White, 0.5f), 0.8f, centro + Offset(az.entre(-6f, 5f), az.entre(-3f, 0.5f))) }
         // La hoz pequeña y dorada: la hoja en media luna y el mango corto.
-        val hoz = c + Offset(10f, 1f)
-        val fuera = (0..10).map { i -> val a = 3.4f + 2.6f * i / 10f; hoz + Offset(cos(a) * 4.6f, sin(a) * 2.4f) }
-        val dentro = (10 downTo 0).map { i -> val a = 3.6f + 2.2f * i / 10f; hoz + Offset(cos(a) * 3.4f + 0.5f, sin(a) * 1.6f + 0.2f) }
+        val hoz = c + Offset(12f, 1f)
+        val fuera = (0..10).map { i -> val a = 3.4f + 2.6f * i / 10f; hoz + Offset(cos(a) * 6f, sin(a) * 3.1f) }
+        val dentro = (10 downTo 0).map { i -> val a = 3.6f + 2.2f * i / 10f; hoz + Offset(cos(a) * 4.4f + 0.6f, sin(a) * 2.1f + 0.3f) }
         drawPath(poligono(fuera + dentro), Brush.horizontalGradient(listOf(v.cara(ORO, V3(-0.4f, 0.9f, -0.2f)), lerp(v.cara(ORO, V3(0f, 1f, 0f)), Color.White, 0.3f), v.cara(ORO, V3(0.6f, 0.2f, -0.6f))), hoz.x - 5f, hoz.x + 5f))
-        drawLine(v.cara(C.MADERA, V3(0f, 0.8f, -0.6f)), fuera.last(), fuera.last() + Offset(3.6f, 1.4f), 1.1f, StrokeCap.Round)
+        drawLine(v.cara(C.MADERA, V3(0f, 0.8f, -0.6f)), fuera.last(), fuera.last() + Offset(4.6f, 1.8f), 1.4f, StrokeCap.Round)
     }
 
     /** El muérdago de 2030 se corta lejos: el manto blanco, chico, al pie de otro roble, en el borde del prado. */

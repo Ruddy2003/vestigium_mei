@@ -191,7 +191,8 @@ internal object RobleGalia {
         val luz = v.cara(lerp(C.MUERDAGO, Color(0xFFE6E2A0), 0.25f), V3(v.sol.dir.x, 0.7f, v.sol.dir.z))
         val az = Azar(Semilla.de("galia", "muerdago"))
         val forma = RobledalGalia.silueta(q, r * 1.1f, r, az, 5, 1.2f)
-        val corte = if (cortada(v)) poligono(Offset(q.x - r * 1.6f, q.y + r * 0.1f), Offset(q.x + r * 0.2f, q.y + r * 1.6f), Offset(q.x - r * 1.6f, q.y + r * 1.6f)) else null
+        // Cortada: se fue la mitad de abajo de la mata; queda la de arriba con el canto claro de los tallos.
+        val corte = if (cortada(v)) poligono(Offset(q.x - r * 1.6f, q.y - r * 0.35f), Offset(q.x + r * 1.6f, q.y + r * 0.05f), Offset(q.x + r * 1.6f, q.y + r * 1.6f), Offset(q.x - r * 1.6f, q.y + r * 1.6f)) else null
         val dibujo = { drawPath(forma, sombra)
             clipPath(forma) {
                 drawPath(RobledalGalia.silueta(q + Offset(v.sol.dir.x * r * 0.25f, -r * 0.25f), r * 0.82f, r * 0.7f, az, 4, 0.9f), medio)
@@ -204,7 +205,7 @@ internal object RobleGalia {
         else {
             clipPath(corte, androidx.compose.ui.graphics.ClipOp.Difference) { dibujo() }
             // Lo cortado: el canto claro de los tallos.
-            drawLine(lerp(C.MUERDAGO, Color(0xFFF0EAC0), 0.6f), Offset(q.x - r * 0.9f, q.y + r * 0.82f), Offset(q.x - r * 0.15f, q.y + r * 1.0f), 1.3f, StrokeCap.Round)
+            drawLine(lerp(C.MUERDAGO, Color(0xFFF0EAC0), 0.6f), Offset(q.x - r * 0.95f, q.y - r * 0.3f), Offset(q.x + r * 0.95f, q.y - r * 0.06f), 1.4f, StrokeCap.Round)
         }
     }
 

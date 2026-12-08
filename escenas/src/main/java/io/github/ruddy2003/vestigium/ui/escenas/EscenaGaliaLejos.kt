@@ -184,7 +184,7 @@ internal object LejosGalia {
         Estacion.PRIMAVERA -> lerp(C.PASTO, C.MUERDAGO, 0.25f)
         Estacion.VERANO -> C.PASTO
         Estacion.OTONO -> lerp(C.PASTO, C.PAJA_VIEJA, 0.45f)
-        Estacion.INVIERNO -> lerp(C.PASTO, C.ROCA, 0.4f)
+        Estacion.INVIERNO -> lerp(lerp(C.PASTO, C.PAJA_VIEJA, 0.35f), C.ROCA, 0.35f)            // el pasto de invierno, pardo y apagado
         Estacion.SECAS, Estacion.LLUVIAS, Estacion.INUNDACION, Estacion.SIEMBRA, Estacion.COSECHA, Estacion.NINGUNA -> C.PASTO
     }
 
@@ -291,10 +291,7 @@ internal object LejosGalia {
                 val x = az.entre(220f, 380f); val y = az.entre(H + 6f, H + 34f); val w = az.entre(20f, 46f) * (0.4f + (y - H) / 40f)
                 mancha(Offset(x, y), w, w * 0.18f, c, 0.85f * nubes)
             }
-            if (tarde > 0.02f) {
-                val largo = 70f + 120f * tarde
-                drawPath(poligono(listOf(Offset(196f, H - 2f), Offset(196f + largo * 0.55f, H + 2f), Offset(200f + largo, H + 30f), Offset(210f + largo, H + 90f), Offset(150f, H + 90f))), c.copy(alpha = (0.5f + 0.5f * tarde).coerceIn(0f, 1f)))
-            }
+            if (tarde > 0.02f) drawPath(poligono(v.sombraDeLaMeseta(H + 0.5f, 210f, 140f)), c)
         }
     }
 

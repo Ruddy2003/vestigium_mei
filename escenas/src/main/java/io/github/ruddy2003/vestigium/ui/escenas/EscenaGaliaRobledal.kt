@@ -75,10 +75,7 @@ internal object RobledalGalia {
     /** La sombra larga de la meseta, que por la tarde entra en el prado (una capa de sombra). */
     private fun DrawScope.sombraDeLaTarde(v: VistaGalia) {
         if (v.tarde <= 0.02f) return
-        val arriba = v.bordeDeLaSombra(150f); val abajo = v.bordeDeLaSombra(202f)
-        capaSombra(v.r) { c ->
-            drawPath(poligono(listOf(Offset(140f, 146f), Offset(arriba, 146f), Offset(arriba - 6f, 170f), Offset(abajo + 4f, 186f), Offset(abajo, 206f), Offset(140f, 206f))), c)
-        }
+        capaSombra(v.r) { c -> drawPath(poligono(v.sombraDeLaMeseta(146f, 206f, 140f)), c) }
     }
 
     /** El bosque por dentro, bajo las copas del borde: una banda de sombra con los cinco troncos claros contra ella. */

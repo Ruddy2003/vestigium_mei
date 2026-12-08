@@ -168,6 +168,8 @@ internal class VistaGalia(val m: Momento, val ligera: Boolean = false) {
     val marca: Float = 0.3f + 0.7f * sol.fuerza
     /** Las lumbres encendidas, de 0 a 1: de noche, y algo al anochecer. */
     val lumbres: Float = ((noche - 0.25f) / 0.5f).coerceIn(0f, 1f)
+    /** La luz que sale por la puerta de la escuela: la de las lumbres, salvo el día de luto, con la puerta cerrada. */
+    val puerta: Float = if (EscenaGalia.cabanaCerrada(m)) 0f else lumbres
 
     /** El color de una cara con la normal [n] (en el mundo) y el color propio [c], a [lejos]. */
     fun cara(c: Color, n: V3, lejos: Float = 0f): Color {
@@ -186,10 +188,32 @@ internal class VistaGalia(val m: Momento, val ligera: Boolean = false) {
     }
 
     /**
-     * Hasta dónde llega, en el prado del pie (a la altura [y] del lienzo), la sombra de la meseta por la tarde: lo que queda
-     * a la izquierda de esa x está en sombra. Sin tarde, nada (−999).
+     * Hasta dónde llega por la tarde la sombra de la meseta a la altura [y] del lienzo: lo que queda a la izquierda de esa x
+     * está en sombra. En el prado del pie (desde y = 150) se tiende hacia la derecha tanto más cuanto más baja el sol; más
+     * allá, en la llanura, se angosta hacia el horizonte hasta el pie del flanco. Sin tarde, nada (−999).
      */
-    fun bordeDeLaSombra(y: Float): Float = if (tarde <= 0.02f) -999f else 150f + (40f + 170f * tarde) * (1f - 0.25f * ((y - 150f) / 52f).coerceIn(0f, 1f))
+    fun bordeDeLaSombra(y: Float): Float {
+        if (tarde <= 0.02f) return -999f
+        val prado = 150f + (40f + 170f * tarde) * (1f - 0.25f * ((y - 150f) / 52f).coerceIn(0f, 1f))
+        if (y >= 150f) return prado
+        val pie = flancoEn(y) + 3f
+        val t = ((y - CamaraGalia.H) / (150f - CamaraGalia.H)).coerceIn(0f, 1f).pow(0.8f)
+        return pie + (prado - pie) * t
+    }
+
+    /** La x del flanco derecho de la meseta a la altura [y]. */
+    private fun flancoEn(y: Float): Float {
+        val f = MesetaGalia.FLANCO
+        val i = f.indexOfLast { it.y <= y }.coerceIn(0, f.size - 2)
+        val a = f[i]; val b = f[i + 1]
+        return a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y)).coerceIn(0f, 1f)
+    }
+
+    /** La sombra de la meseta entre las alturas [desde] y [hasta]: de [izq] hasta su borde (los puntos del polígono). */
+    fun sombraDeLaMeseta(desde: Float, hasta: Float, izq: Float): List<Offset> {
+        val n = 14
+        return listOf(Offset(izq, desde)) + (0..n).map { i -> val y = desde + (hasta - desde) * i / n; Offset(bordeDeLaSombra(y), y) } + Offset(izq, hasta)
+    }
 
     /** El mismo color, alumbrado por una lumbre con fuerza [k] (de 0 a 1). */
     fun alumbrado(base: Color, propio: Color, k: Float): Color {

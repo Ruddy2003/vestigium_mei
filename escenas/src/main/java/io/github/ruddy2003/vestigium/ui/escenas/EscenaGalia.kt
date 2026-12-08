@@ -1,10 +1,13 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.data.OtrasVidas
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
@@ -335,6 +338,12 @@ internal object EscenaGalia : EscenaVida {
      * ([ClaroGalia]) con su capa de sombras; los animales ([BestiasGalia]); la cabaña ([CabanaGalia]); las cosas de los
      * días del cuento ([CosasGalia]); el roble del marco ([RobleGalia]); el tiempo y el grano.
      */
+    /** La claridad lechosa de un día de nieve sobre lo lejano: sube hacia el horizonte y se desvanece antes del claro. */
+    private fun DrawScope.veloDeNieve(v: VistaGalia) {
+        val leche = v.l.tono(Color(0xFFE8EDF2))
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to leche.copy(alpha = 0.3f), 1f to Color.Transparent, startY = 0f, endY = 212f), Offset.Zero, Size(ANCHO, 212f))
+    }
+
     override fun DrawScope.quieta(m: Momento) {
         val v = VistaGalia(m)
         with(LejosGalia) { cielo(v); montes(v); llanura(v) }
@@ -343,19 +352,21 @@ internal object EscenaGalia : EscenaVida {
         with(MesetaGalia) { meseta(v) }
         with(RobledalGalia) { robledal(v) }
         with(NieblaGalia) { velo(v, NieblaGalia.Plano.ROBLEDAL) }
+        // El tiempo borra lo lejano y lo de en medio; lo cercano (el claro, la cabaña, la yegua y el roble) queda nítido.
+        when (v.clima) {
+            Clima.NIEBLA -> Unit                                                 // la pone NieblaGalia, por capas
+            Clima.NIEVE -> veloDeNieve(v)
+            Clima.DESPEJADO, Clima.NUBES, Clima.LLUVIA, Clima.TORMENTA, Clima.VIENTO, Clima.POLVO, Clima.SIN_CLIMA ->
+                tiempoQuieto(v.l, v.clima, CamaraGalia.H, m.semilla("tiempo"))
+        }
         with(ClaroGalia) { suelo(v); manantial(v) }
         with(CosasGalia) { enElSuelo(v) }
-        with(ClaroGalia) { sombras(v) }
+        with(ClaroGalia) { sombras(v); helechos(v) }
         with(BestiasGalia) { vacas(v); montura(v) }
         with(CabanaGalia) { cabana(v) }
         with(ClaroGalia) { lumbre(v) }
         with(CosasGalia) { manto(v) }
         with(RobleGalia) { roble(v) }
-        when (v.clima) {
-            Clima.NIEBLA -> Unit                                                 // la pone NieblaGalia, por capas
-            Clima.DESPEJADO, Clima.NUBES, Clima.LLUVIA, Clima.TORMENTA, Clima.NIEVE, Clima.VIENTO, Clima.POLVO, Clima.SIN_CLIMA ->
-                tiempoQuieto(v.l, v.clima, CamaraGalia.H, m.semilla("tiempo"))
-        }
         with(ClaroGalia) { mojado(v) }
         grano(Azar(Semilla.de("galia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
@@ -389,7 +400,7 @@ internal object EscenaGalia : EscenaVida {
     /** Donde se sube a mirar: la piedra grande de atrás de la poza, la del musgo (pisa en su lomo). */
     val MIRADOR = Offset(207f, 230f)
     /** El manto del día del muérdago, al pie del roble: dónde está su centro (dentro del suelo del gato, para que no lo pise). */
-    val MANTO = Offset(66f, 272f)
+    val MANTO = Offset(90f, 265f)
 
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val l = luces(m); val sol = CamaraGalia.sol(l)

@@ -135,7 +135,7 @@ internal object MesetaGalia {
 
     /** Los taludes de los bancales, en sombra, con su seto de matas en el canto. */
     private fun DrawScope.taludes(v: VistaGalia, pasto: Color) {
-        val talud = lerp(v.cara(lerp(pasto, C.ROBLE, 0.35f), N_TALUD, LEJOS), C.SOMBRA, 0.12f)
+        val talud = lerp(lerp(v.cara(lerp(pasto, C.ROBLE, 0.35f), N_TALUD, LEJOS), C.SOMBRA, 0.12f), v.cara(lerp(C.NIEVE, C.ROCA, 0.45f), N_TALUD, LEJOS), 0.65f * v.nieve)
         val seto = v.cara(lerp(C.ROBLE, Color(0xFF1E2A1A), 0.2f), V3(0f, 0.3f, -1f), LEJOS)
         val az = Azar(Semilla.de("galia", "setos"))
         for (canto in CANTOS) {
@@ -146,13 +146,25 @@ internal object MesetaGalia {
         }
     }
 
-    /** El camino: una rampa larga, de abajo a la derecha hasta la puerta, con el corte del talud debajo. */
+    /**
+     * El camino: una rampa larga que sube en curva por la cara, de abajo a la derecha hasta la puerta, más ancha abajo
+     * (más cerca), del color de la tierra pisada apenas más claro que el pasto, con el corte del talud debajo.
+     */
     private fun DrawScope.camino(v: VistaGalia) {
-        val a = Offset(250f, 160f); val b = Offset(PUERTA_X + 2f, borde(PUERTA_X) + 2f)
-        val suelo = v.cara(lerp(C.BARRO, C.PIEDRA, 0.45f), V3(0f, 0.9f, -0.4f), LEJOS)
-        val corte = v.cara(C.BARRO, V3(0f, 0f, -1f), LEJOS)
-        drawPath(poligono(a + Offset(0f, 1.8f), b + Offset(0f, 0.7f), b + Offset(0f, 1.4f), a + Offset(0f, 3.2f)), corte)
-        drawPath(poligono(a + Offset(0f, -1.8f), b + Offset(0f, -0.7f), b + Offset(0f, 0.7f), a + Offset(0f, 1.8f)), suelo)
+        val a = Offset(252f, 161f); val c1 = Offset(222f, 152f); val c2 = Offset(174f, 104f); val b = Offset(PUERTA_X + 2f, borde(PUERTA_X) + 2f)
+        val n = 16
+        val eje = (0..n).map { i ->
+            val t = i / n.toFloat(); val u = 1f - t
+            a * (u * u * u) + c1 * (3f * u * u * t) + c2 * (3f * u * t * t) + b * (t * t * t)
+        }
+        val ancho = (0..n).map { i -> 4.4f - 2.8f * i / n }
+        val suelo = v.cara(lerp(lerp(C.BARRO, C.PIEDRA, 0.4f), pastoDe(v), 0.3f), V3(0f, 0.9f, -0.4f), LEJOS)
+        val corte = v.cara(lerp(C.BARRO, C.TIERRA_OSC, 0.3f), V3(0f, 0f, -1f), LEJOS)
+        drawPath(poligono(eje.mapIndexed { i, p -> p + Offset(0f, ancho[i] * 0.4f) } + eje.reversed().mapIndexed { j, p -> p + Offset(0f, ancho[n - j] * 0.85f) }), corte)
+        drawPath(poligono(eje.mapIndexed { i, p -> p + Offset(0f, -ancho[i] * 0.5f) } + eje.reversed().mapIndexed { j, p -> p + Offset(0f, ancho[n - j] * 0.4f) }), suelo)
+        // Las rodadas, apenas: dos líneas más oscuras en la mitad de abajo.
+        val rodada = lerp(suelo, corte, 0.35f)
+        drawPath(curva(eje.take(9).map { it + Offset(0f, -0.6f) }), rodada, style = Stroke(0.4f))
     }
 
     /**
@@ -227,6 +239,8 @@ internal object MesetaGalia {
                 )
             }
             for ((forma, n) in caras) cara(forma, n)
+            // El alero: la sombra que la paja echa sobre la pared, justo encima de la muralla.
+            drawLine(lerp(v.caraEnSombra(paja, V3(0f, -0.6f, -0.8f), LEJOS), C.SOMBRA, 0.35f), Offset(x - w * 0.5f, y0 - 0.2f), Offset(x + w * 0.5f, y0 - 1f), 1.6f)
             if (casa.forma == Forma.TRES_CUARTOS_DOS) {
                 // El hastial: el triángulo de zarzo con el canto de la paja encima.
                 val hastial = poligono(Offset(x - w / 2f, y0 + 0.5f), Offset(x - w * 0.12f, y0), Offset(x - w * 0.24f, y0 - h))
@@ -240,7 +254,8 @@ internal object MesetaGalia {
             // Las pasadas de la paja, de arriba abajo, sobre la cara grande.
             val pasada = v.cara(C.PAJA_VIEJA, V3(0f, 0.2f, -1f), LEJOS).copy(alpha = 0.45f)
             clipPath(caras.last().first) { repeat(7) { val px = x + az.entre(-w * 0.45f, w * 0.45f); drawLine(pasada, Offset(px, y0 - h), Offset(px + (px - x) * 0.25f, y0), 0.5f) } }
-            if (casa.humea) drawCircle(v.alumbrado(Color(0xFF2E2620), C.PAJA, 0.8f * v.lumbres), 1.1f, Offset(x + w * 0.06f, y0 - h + 1.2f))
+            // El humero: una raja oscura bajo la cumbrera, por donde sale el humo.
+            if (casa.humea) drawLine(v.alumbrado(lerp(paja, Color(0xFF2E2620), 0.6f), C.PAJA, 0.8f * v.lumbres), Offset(x - 1.2f, y0 - h + 1.3f), Offset(x + 1.6f, y0 - h + 1.1f), 0.9f, StrokeCap.Round)
         }
     }
 

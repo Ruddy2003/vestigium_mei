@@ -49,7 +49,7 @@ internal object ClaroGalia {
 
     /** La losa del objeto chico: la cara de arriba (cuatro esquinas) y lo alto del canto. */
     val LOSA = listOf(Offset(158f, 253.5f), Offset(190f, 251.5f), Offset(197f, 257.5f), Offset(160f, 261f))
-    private const val CANTO_LOSA = 3.2f
+    private const val CANTO_LOSA = 4f
 
     /** Las ofrendas, juntas detrás de la poza a la derecha: estacas (x, pie, alto, ancho). */
     private val ESTACAS = listOf(listOf(255f, 233f, 14f, 2.4f), listOf(261f, 231.5f, 19f, 2.9f), listOf(267.5f, 232.5f, 12f, 2.2f), listOf(274f, 234f, 16f, 2.6f))
@@ -64,7 +64,7 @@ internal object ClaroGalia {
     // ---------------------------------------------------------------- El suelo
 
     fun DrawScope.suelo(v: VistaGalia) {
-        val pasto = lerp(LejosGalia.pastoDe(v), C.BARRO, 0.45f)
+        val pasto = lerp(lerp(LejosGalia.pastoDe(v), C.BARRO, 0.45f), Color(0xFF9A6A3A), 0.18f)          // la tierra, cálida
         val forma = curva(BORDE, 292f)
         val lejos = v.cara(lerp(pasto, C.TIERRA_OSC, 0.42f), V3(0f, 0.6f, -0.8f), 0.05f)
         val cerca = v.cara(lerp(pasto, C.TIERRA_OSC, 0.88f), V3(0f, 0.55f, -0.83f))
@@ -93,10 +93,13 @@ internal object ClaroGalia {
         val l = v.l
         // La orilla: tierra mojada alrededor, baja delante.
         drawPath(curva(AGUA.map { POZA + (it - POZA) * 1.14f } + AGUA.first().let { POZA + (it - POZA) * 1.14f }), v.cara(lerp(C.TIERRA_OSC, C.BARRO, 0.2f), V3(0f, 1f, -0.2f)))
-        // El hilo de agua que se va entre las dos piedras chicas, abajo a la derecha.
-        val hilo = curva(listOf(Offset(276f, 250f), Offset(292f, 258f), Offset(310f, 270f), Offset(326f, 284f), Offset(334f, 293f)))
-        drawPath(hilo, v.cara(C.TIERRA_OSC, V3(0f, 1f, -0.2f)), style = Stroke(5f, cap = StrokeCap.Round))
-        drawPath(hilo, lerp(lerp(l.medio, l.alto, 0.5f), v.cara(C.AGUA, V3(0f, 1f, 0f)), 0.45f), style = Stroke(1.7f, cap = StrokeCap.Round))
+        // El hilo de agua que sale entre las dos piedras chicas y se pierde en la hierba, abajo a la derecha.
+        val de = Offset(277f, 251f); val a = Offset(309f, 286f)
+        val hilo = curva(listOf(de, Offset(289f, 257f), Offset(298f, 265f), Offset(304f, 274f), a))
+        val lecho = v.cara(lerp(C.TIERRA_OSC, Color(0xFF1C1814), 0.2f), V3(0f, 1f, -0.2f))
+        drawPath(hilo, Brush.linearGradient(listOf(lecho, lecho.copy(alpha = 0f)), de, a), style = Stroke(4.6f, cap = StrokeCap.Round))
+        val brilla = lerp(lerp(l.medio, l.alto, 0.5f), v.cara(C.AGUA, V3(0f, 1f, 0f)), 0.45f)
+        drawPath(hilo, Brush.linearGradient(listOf(brilla, brilla.copy(alpha = 0.5f), brilla.copy(alpha = 0f)), de, a), style = Stroke(1.3f, cap = StrokeCap.Round))
         ofrendas(v)
         agua(v)
         for (r in ROCAS) roca(v, r)
@@ -128,7 +131,7 @@ internal object ClaroGalia {
                 else mancha(Offset(POZA.x, POZA.y - 2f), 22f, 3f, lerp(l.alto, C.LUNA, 0.3f), 0.35f)
             }
             // La lumbre de la cabaña se copia en la orilla de la derecha.
-            if (v.lumbres > 0.02f) mancha(Offset(POZA.x + 28f, POZA.y - 1f), 10f, 2.4f, C.LUMBRE, 0.6f * v.lumbres)
+            if (v.puerta > 0.02f) mancha(Offset(POZA.x + 28f, POZA.y - 1f), 10f, 2.4f, C.LUMBRE, 0.6f * v.puerta)
         }
     }
 
@@ -144,7 +147,7 @@ internal object ClaroGalia {
             if (r.musgo) drawPath(RobledalGalia.silueta(r.c + Offset(-r.w * 0.2f, -r.h * 0.42f), r.w * 0.36f, r.h * 0.28f, az, 3, 0.6f, 16), v.cara(C.MUSGO, V3(-0.2f, 1f, -0.2f)))
             drawLine(lerp(sombra, Color(0xFF1C1814), 0.4f), Offset(r.c.x - r.w / 2f, r.c.y + r.h * 0.44f), Offset(r.c.x + r.w / 2f, r.c.y + r.h * 0.44f), 1.6f)
         }
-        if (v.lumbres > 0.02f && r.c.x > 240f) drawPath(forma, C.LUMBRE.copy(alpha = 0.32f * v.lumbres))
+        if (v.puerta > 0.02f && r.c.x > 240f) drawPath(forma, C.LUMBRE.copy(alpha = 0.32f * v.puerta))
         if (v.nieve > 0.02f) drawPath(RobledalGalia.silueta(r.c + Offset(0f, -r.h * 0.3f), r.w * 0.42f, r.h * 0.22f, az, 3, 0f, 16), v.cara(C.NIEVE, V3(0f, 1f, -0.2f)).copy(alpha = v.nieve))
     }
 
@@ -161,20 +164,74 @@ internal object ClaroGalia {
         drawPath(poligono(Offset(278f, 235f), Offset(285f, 235.5f), Offset(281f, 221f), Offset(276f, 221.5f)), v.cara(madera, V3(0.2f, 0.4f, -0.9f)))
     }
 
-    /** La losa: una piedra plana en perspectiva, con la cara de arriba clara y su canto en sombra. */
+    /**
+     * La losa: una piedra plana y gruesa, gastada, en perspectiva: la cara de arriba con el borde redondeado e irregular, el
+     * canto de delante en sombra y más hondo en medio, una grieta, dos manchas de liquen y el filo de luz donde se gasta.
+     */
     private fun DrawScope.losa(v: VistaGalia) {
-        val piedra = lerp(lerp(C.PIEDRA, C.ROCA, 0.5f), C.BARRO, 0.12f)
+        val piedra = lerp(lerp(C.PIEDRA, C.ROCA, 0.62f), C.BARRO, 0.1f)
         val (a, b, c, d) = LOSA
-        drawPath(poligono(d, c, c + Offset(0f, CANTO_LOSA), d + Offset(0.5f, CANTO_LOSA)), v.cara(piedra, V3(0f, -0.1f, -1f)))
-        drawPath(poligono(b, c, c + Offset(0f, CANTO_LOSA), b + Offset(0f, CANTO_LOSA * 0.6f)), v.cara(piedra, V3(0.9f, 0f, -0.3f)))
-        // La cara de arriba, con las esquinas gastadas, y un liquen claro.
-        val cara = poligono(listOf(a + Offset(1.5f, 0.2f), (a + b) / 2f + Offset(0f, -0.8f), b + Offset(-1.5f, 0f), b + Offset(1f, 1.2f), c + Offset(0f, -1f), (c + d) / 2f + Offset(0f, 0.4f), d + Offset(1.2f, 0f), d + Offset(-1f, -1.6f)))
-        drawPath(cara, Brush.linearGradient(listOf(v.cara(piedra, V3(0f, 1f, -0.15f)), v.cara(piedra, V3(0f, 0.7f, -0.7f))), a, c))
-        drawOval(v.cara(lerp(piedra, C.MUERDAGO, 0.3f), V3(0f, 1f, -0.2f)).copy(alpha = 0.6f), Offset(a.x + 6f, a.y + 1.5f), Size(7f, 2.2f))
-        drawLine(v.cara(lerp(piedra, Color.White, 0.15f), V3(0f, 1f, -0.4f)), d + Offset(1f, 0f), c + Offset(0f, -0.8f), 0.7f)
+        fun en(p: Offset, q: Offset, t: Float) = p + (q - p) * t
+        val borde = listOf(a + Offset(2f, -0.2f), en(a, b, 0.35f) + Offset(0f, -1f), en(a, b, 0.72f) + Offset(0f, -0.5f), b + Offset(-1.2f, 0.3f), b + Offset(1.4f, 2.4f),
+            c + Offset(-0.8f, -0.6f), en(d, c, 0.6f) + Offset(0f, 0.5f), en(d, c, 0.22f) + Offset(0f, 0.1f), d + Offset(1.2f, -0.4f), d + Offset(-0.4f, -3f))
+        // El canto de delante: del borde de abajo de la cara hacia abajo, más hondo en medio.
+        val delante = listOf(d + Offset(-0.4f, -3f), d + Offset(1.2f, -0.4f), en(d, c, 0.22f) + Offset(0f, 0.1f), en(d, c, 0.6f) + Offset(0f, 0.5f), c + Offset(-0.8f, -0.6f), b + Offset(1.4f, 2.4f))
+        val abajo = listOf(b + Offset(1.8f, 2.4f + CANTO_LOSA * 0.5f), c + Offset(0f, CANTO_LOSA * 0.8f), en(d, c, 0.6f) + Offset(0f, CANTO_LOSA + 1f), en(d, c, 0.22f) + Offset(0f, CANTO_LOSA + 0.8f), d + Offset(0.6f, CANTO_LOSA * 0.7f), d + Offset(-0.8f, -1.2f))
+        drawPath(curva(delante + abajo + delante.first()), Brush.verticalGradient(listOf(v.cara(piedra, V3(0.2f, -0.1f, -1f)), lerp(v.cara(piedra, V3(0f, -0.4f, -0.9f)), Color(0xFF1C1814), 0.3f)), d.y - 1f, d.y + CANTO_LOSA + 1f))
+        val cara = curva(borde + borde.first())
+        drawPath(cara, Brush.linearGradient(listOf(v.cara(piedra, V3(0f, 1f, -0.15f)), v.cara(lerp(piedra, C.ROCA, 0.2f), V3(0f, 0.75f, -0.66f))), a, c))
+        clipPath(cara) {
+            val liquen = v.cara(lerp(lerp(piedra, C.MUERDAGO, 0.4f), Color(0xFFC8B870), 0.25f), V3(0f, 1f, -0.2f))
+            drawOval(liquen.copy(alpha = 0.7f), Offset(a.x + 4f, a.y + 0.8f), Size(8f, 2.6f))
+            drawOval(liquen.copy(alpha = 0.55f), Offset(b.x - 9f, b.y + 1.6f), Size(5f, 1.8f))
+            drawPath(curva(listOf(en(a, b, 0.55f) + Offset(0f, 0.5f), en(a, b, 0.58f) + Offset(1f, 3f), en(d, c, 0.5f) + Offset(2f, -1.5f))), v.cara(piedra, V3(0f, -0.5f, -0.8f)), style = Stroke(0.5f))
+        }
+        drawPath(curva(delante), v.cara(lerp(piedra, Color.White, 0.18f), V3(0f, 1f, -0.4f)), style = Stroke(0.7f))
         // De noche, la lumbre de la puerta le da en el canto.
-        if (v.lumbres > 0.02f) drawLine(C.LUMBRE.copy(alpha = 0.55f * v.lumbres), b + Offset(0f, 0.6f), c + Offset(0f, 1.5f), 1.4f)
-        if (v.nieve > 0.02f) drawPath(poligono(a, b, c, d), v.cara(C.NIEVE, V3(0f, 1f, -0.2f)).copy(alpha = 0.9f * v.nieve))
+        if (v.puerta > 0.02f) drawLine(C.LUMBRE.copy(alpha = 0.55f * v.puerta), b + Offset(1.4f, 2.6f), c + Offset(0f, 1.5f), 1.4f)
+        if (v.nieve > 0.02f) drawPath(cara, v.cara(C.NIEVE, V3(0f, 1f, -0.2f)).copy(alpha = 0.9f * v.nieve))
+    }
+
+    // ---------------------------------------------------------------- Los helechos del primer plano
+
+    /**
+     * Una mata de helechos en la esquina de abajo a la derecha, al pie de la cabaña, que cierra el cuadro por ese lado: unas
+     * frondas que salen del pie, suben y se doblan, con sus pinnas; las de atrás en sombra, las de delante con el lado de la
+     * luz. Verdes en primavera y verano, color de óxido en otoño, pardas y secas en invierno.
+     */
+    fun DrawScope.helechos(v: VistaGalia) {
+        val verde = when (v.estacion) {
+            Estacion.OTONO -> Color(0xFF9A5A2A)
+            Estacion.INVIERNO -> Color(0xFF7A604A)
+            Estacion.PRIMAVERA, Estacion.VERANO, Estacion.SECAS, Estacion.LLUVIAS, Estacion.INUNDACION, Estacion.SIEMBRA, Estacion.COSECHA, Estacion.NINGUNA -> lerp(C.ROBLE, C.MUERDAGO, 0.4f)
+        }
+        val az = Azar(Semilla.de("galia", "helechos"))
+        val luz = v.cara(verde, V3(v.sol.dir.x * 0.5f, 0.8f, -0.4f)); val sombra = lerp(v.cara(verde, V3(0f, -0.2f, -1f)), C.TIERRA_OSC, 0.35f)
+        for ((pie, k) in listOf(Offset(364f, 289f) to 32f, Offset(340f, 290f) to 22f)) {
+            for (atras in listOf(true, false)) for (i in 0 until 4) {
+                val ang = (if (atras) -2.45f else -2.25f) + i * (if (atras) 0.55f else 0.5f) + az.entre(-0.08f, 0.08f)
+                val largo = k * az.entre(0.75f, 1.05f) * (if (atras) 0.9f else 1f)
+                fronda(pie + Offset(az.entre(-3f, 3f), 0f), ang, largo, if (atras) sombra else lerp(sombra, luz, 0.5f + 0.5f * (i / 3f)), if (atras) sombra else luz)
+            }
+        }
+        if (v.nieve > 0.02f) drawOval(v.cara(C.NIEVE, V3(0f, 1f, -0.3f)).copy(alpha = 0.8f * v.nieve), Offset(334f, 284f), Size(46f, 7f))
+    }
+
+    /** Una fronda: el raquis que sale con el ángulo [ang], se dobla al final, y sus pinnas a los dos lados, cada vez más chicas. */
+    private fun DrawScope.fronda(pie: Offset, ang: Float, largo: Float, color: Color, filo: Color) {
+        val n = 9
+        val eje = (0..n).map { j -> val t = j / n.toFloat(); pie + Offset(cos(ang) * largo * t, sin(ang) * largo * t + t * t * 0.3f * largo) }
+        drawPath(curva(eje), color, style = Stroke(0.8f, cap = StrokeCap.Round))
+        for (j in 1 until n) {
+            val p = eje[j]; val d = eje[j + 1] - eje[j - 1]
+            val ld = kotlin.math.sqrt(d.x * d.x + d.y * d.y).coerceAtLeast(1e-3f)
+            val u = Offset(d.x / ld, d.y / ld); val nor = Offset(-u.y, u.x)
+            val t = j / n.toFloat(); val l = largo * 0.2f * (1f - t * 0.75f)
+            for (lado in listOf(-1f, 1f)) {
+                val punta = p + nor * (l * lado) + u * (l * 0.55f) + Offset(0f, l * 0.25f)
+                drawPath(poligono(p - u * (l * 0.16f), punta, p + u * (l * 0.22f)), if (lado < 0f) filo else color)
+            }
+        }
     }
 
     // ---------------------------------------------------------------- Las sombras del claro (una capa)
@@ -264,10 +321,11 @@ internal object ClaroGalia {
         val brillo = lerp(lerp(l.medio, l.alto, 0.4f), Color.White, 0.15f)
         val az = Azar(v.m.semilla("charcos"))
         // Los charcos en la tierra pisada (de la puerta a la losa y al roble), tendidos.
-        for (q in listOf(Offset(296f, 262f), Offset(262f, 270f), Offset(214f, 271f), Offset(150f, 273f), Offset(104f, 278f))) {
-            val w = az.entre(10f, 18f) * (0.7f + (q.y - 250f) / 60f)
-            drawOval(lerp(C.TIERRA_OSC, brillo, 0.5f).copy(alpha = 0.75f), Offset(q.x - w / 2f, q.y - w * 0.09f), Size(w, w * 0.18f))
-            drawLine(brillo.copy(alpha = 0.7f), Offset(q.x - w * 0.3f, q.y - w * 0.03f), Offset(q.x + w * 0.2f, q.y - w * 0.04f), 0.7f)
+        for (q in listOf(Offset(298f, 261f), Offset(255f, 273f), Offset(208f, 268f), Offset(146f, 276f), Offset(96f, 282f))) {
+            val w = az.entre(9f, 20f) * (0.7f + (q.y - 250f) / 60f)
+            val charco = curva(listOf(Offset(-0.5f, 0f), Offset(-0.2f, -0.1f), Offset(0.3f, -0.08f), Offset(0.5f, 0.02f), Offset(0.1f, 0.1f), Offset(-0.4f, 0.08f), Offset(-0.5f, 0f)).map { q + Offset(it.x * w, it.y * w * az.entre(0.8f, 1.2f)) })
+            drawPath(charco, lerp(lerp(C.TIERRA_OSC, Color(0xFF1C1814), 0.3f), brillo, 0.28f).copy(alpha = 0.85f))
+            drawLine(brillo.copy(alpha = 0.55f), Offset(q.x - w * 0.25f, q.y - w * 0.04f), Offset(q.x + w * 0.15f, q.y - w * 0.05f), 0.5f)
         }
         // Los anillos de las gotas en la poza.
         val anillo = lerp(brillo, Color.White, 0.2f).copy(alpha = 0.6f)
