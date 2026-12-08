@@ -45,16 +45,21 @@ internal object LucesNouveau {
         if (k <= 0.02f) return
         val x = (v.l.solX * ANCHO).coerceIn(140f, 200f)
         val oro = lerp(v.l.solColor, Color(0xFFFFE2A0), 0.4f)
-        mancha(Offset(x, H + 8f), 40f, 7f, oro, 0.5f * k)
-        mancha(Offset(x + 14f, H + 38f), 60f, 24f, oro, 0.2f * k)
-        val az = Azar(Semilla.de("nouveau", "brillos"))
-        repeat(200) {
-            val f = az.real() * az.real(); val y = H + 6f + (ALTO - H - 6f) * f
-            val abre = 4f + 80f * f
-            val dx = (az.real() + az.real() + az.real() - 1.5f) * abre + 50f * f
-            val cerca = 1f - kotlin.math.abs(dx - 50f * f) / (abre * 1.6f)
-            val ancho = 0.8f + 6f * f
-            drawLine(oro.nv(0.55f * k * cerca * (1f - 0.7f * f)), Offset(x + dx - ancho / 2f, y), Offset(x + dx + ancho / 2f, y), 0.6f + 0.8f * f, StrokeCap.Round, blendMode = BlendMode.Screen)
+        // Solo donde da el sol: en el adoquín en sombra, ningún brillo.
+        with(CalleNouveau) {
+            alSol(v) {
+                mancha(Offset(x, H + 8f), 40f, 7f, oro, 0.5f * k)
+                mancha(Offset(x + 14f, H + 38f), 60f, 24f, oro, 0.16f * k)
+                val az = Azar(Semilla.de("nouveau", "brillos"))
+                repeat(160) {
+                    val f = az.real() * az.real(); val y = H + 6f + (ALTO - H - 6f) * f
+                    val abre = 4f + 80f * f
+                    val dx = (az.real() + az.real() + az.real() - 1.5f) * abre + 50f * f
+                    val cerca = 1f - kotlin.math.abs(dx - 50f * f) / (abre * 1.6f)
+                    val ancho = 0.8f + 6f * f
+                    drawLine(oro.nv(0.45f * k * cerca * (1f - 0.75f * f)), Offset(x + dx - ancho / 2f, y), Offset(x + dx + ancho / 2f, y), 0.6f + 0.8f * f, StrokeCap.Round, blendMode = BlendMode.Screen)
+                }
+            }
         }
     }
 

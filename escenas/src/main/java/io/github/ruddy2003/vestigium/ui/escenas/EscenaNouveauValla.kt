@@ -92,6 +92,28 @@ internal object VallaNouveau {
         if (v.nieve > 0.5f) drawLine(v.l.tono(C.NIEVE), p(VALLA_X0, VALLA_ALTO + 0.06f, z), p(VALLA_X1, VALLA_ALTO + 0.06f, z), 2.2f, StrokeCap.Round)
     }
 
+    /** Con el suelo mojado, el reflejo largo de cada cartel grande en la tinta de su fondo, roto por el adoquín. */
+    fun DrawScope.reflejoDeCarteles(v: MiradaNouveau, fuerza: Float) {
+        if (fuerza <= 0.02f) return
+        val az = Azar(Semilla.de("nouveau", "reflejo carteles")); val k = CamaraNouveau.k(VALLA_Z)
+        for (c in GRANDES) {
+            val col = v.cara(fondo(c.motivo), N_FRENTE, CamaraNouveau.lejos(VALLA_Z))
+            val x = (c.x0 + c.x1) / 2f
+            val a = CalleNouveau.espejo(V3(x, c.y0, VALLA_Z), ACERA); val b = CalleNouveau.espejo(V3(x, c.y1, VALLA_Z), ACERA)
+            with(CalleNouveau) { estela(a, (c.x1 - c.x0) * 0.8f * k, (b.y - a.y) * 1.2f, col, 0.42f * fuerza, az) }
+        }
+    }
+
+    /** La tinta de fondo de cada cartel (la que se ve de lejos y en su reflejo). */
+    private fun fondo(m: Motivo): Color = when (m) {
+        Motivo.PERFIL -> C.MALVA
+        Motivo.BICICLETA -> C.AMARILLO
+        Motivo.TAZA -> C.ROJO
+        Motivo.IRIS -> C.PAPEL
+        Motivo.BOTELLA -> C.SALVIA
+        Motivo.TEATRO -> C.PRUSIA
+    }
+
     /** Lo que queda de los carteles de antes: capas de papel desvaído que asoman entre los de ahora. */
     private fun DrawScope.papelViejo(v: MiradaNouveau, z: Float, lejos: Float) {
         val az = Azar(Semilla.de("nouveau", "papel viejo"))
