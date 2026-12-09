@@ -3344,4 +3344,18 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("mercaderes", "2030-06-03", listOf(13.0)),                 // vuelven los mercaderes de Italia: el carro de ánforas en el arranque del camino, y el potro bayo en lugar de la yegua
         Triple("invierno", "2027-02-08", listOf(13.0, 21.0)),             // un invierno, nevando: la ladera blanca, los techos de la meseta como montañas de nieve con humo, los montes blancos y, de noche, la lumbre de la escuela en la nieve
     ),
+    // Marguerite (Art nouveau, tanda S22): la esquina del taller de litografía en París, con el escaparate y su cartel, el cañón de la calle, la valla de carteles y la esquina, donde crece la entrada del metro; la Exposición de 1900, variante de la misma calle.
+    "litografa" to listOf(
+        Triple("taller", "2027-05-13", HORAS_CUADRO),                     // un día normal de primavera, despejado y con nubes: la esquina con su charco, sin obras, el libro de las flores en el cajón de resmas y, de noche, el gas del farol sobre los carteles, el verde del café y la luna
+        Triple("dibujo_lluvia", "2030-07-08", listOf(13.0, 21.0)),        // el cuadro de la ficha: la entrada del metro bajo la lluvia, con sus faroles encendidos todo el día, el taller con la lámpara hasta las diez y los reflejos largos en el adoquín negro
+        Triple("prensa", "2028-08-21", listOf(13.0)),                     // llega la prensa de vapor: el carro con la caja de tablas y su caballo delante de la puerta, en lugar del carro de mano, y el delantal en el cajón
+        Triple("cerca_de_obra", "2028-12-01", listOf(13.0)),              // las obras del metro en la esquina: la cerca baja de tablas con su puerta entreabierta, el montón de tierra amarilla, la carretilla y el farolillo de obra
+        Triple("exposicion", "2029-05-20", listOf(13.0, 21.0)),           // la calle de la Exposición: banderolas de lado a lado, la valla llena de carteles nuevos, la torre lejos y chica y, de noche, el resplandor del oeste
+        Triple("electricidad", "2029-06-09", listOf(21.0)),               // la noche del Palacio de la Electricidad: el resplandor más fuerte y de colores y los haces de los reflectores sobre los tejados
+        Triple("barandilla", "2029-07-19", listOf(13.0)),                 // abre el metro, bajo la lluvia: la barandilla verde recién puesta alrededor de la escalera, con los adoquines que sobraron, y la piedra en la jamba
+        Triple("faroles", "2030-03-18", listOf(21.0)),                    // los candelabros recién puestos, encendidos al anochecer bajo la lluvia, con la escalera de los que los montaron
+        Triple("nieve", "2030-01-30", listOf(13.0)),                      // la nieve menuda en las cornisas y el barro en la calle, el taller con las lámparas encendidas todo el día y el paraguas sobre la postal
+        Triple("niebla", "2030-11-16", listOf(7.0)),                      // la niebla amarillenta por capas: el fondo de la calle desaparece y cada farol, el de gas y los del metro, es una flor de luz borrosa
+        Triple("otono", "2027-10-31", listOf(13.0)),                      // un otoño con lluvia: las hojas de los plátanos, doradas, pegadas al adoquín mojado
+    ),
 )

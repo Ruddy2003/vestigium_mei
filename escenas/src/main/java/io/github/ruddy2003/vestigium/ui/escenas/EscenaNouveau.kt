@@ -85,7 +85,13 @@ internal object ColorNouveau {
 internal object EscenaNouveau : EscenaVida {
     override val vidas = listOf("litografa")
 
-    /** La franja del fondo del teléfono: la esquina con el charco (o la entrada del metro) y la boca de la calle. */
+    /**
+     * La franja del fondo del teléfono ([franjaFondo]), un poco a la derecha del centro (en un teléfono de 1080 × 2400, de
+     * x 134 a 262): la boca de la calle con el cañón y su cielo del oeste, el plátano grande, la esquina con el charco (o
+     * la cerca de obra, o la entrada del metro con sus dos candelabros, que queda en el medio) y, en el borde de la
+     * derecha, el farol de gas. La casa del taller, el cajón del objeto, la valla y el carro, que son el marco, quedan
+     * fuera; el suelo del gato, a medias. Con 0.5 el farol se queda fuera y asoma el canto verde del escaparate.
+     */
     override val franjaFondo: Float get() = 0.52f
 
     // ---------------------------------------------------------------- Dónde está la calle
