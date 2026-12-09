@@ -1,0 +1,80 @@
+EscenaUrssPrueba > laNeveraLlegaSuDia STARTED
+
+EscenaUrssPrueba > laNieveNoContradiceAlCuento STARTED
+
+EscenaUrssPrueba > laCasaDeCadaDiaYLasCajasDeLaMudanza STARTED
+
+EscenaUrssPrueba > elCuadroSeDibujaEnTodosSusCasos STARTED
+
+EscenaUrssPrueba > laManchaDeSolCaminaConLaHora STARTED
+
+EscenaUrssPrueba > elGatoTieneSueloLuzYSusSitios STARTED
+
+EscenaUrssPrueba > estaDondeDiceElCalendario STARTED
+
+EscenaUrssPrueba > deNocheHayDosLuces STARTED
+
+EscenaUrssPrueba > loEncendidoSigueElHorario STARTED
+
+EscenaUrssPrueba > losDiasSenaladosSeVenSuDia STARTED
+
+EscenaVaporPrueba > ningunDiaElCuadroContradiceALaFicha STARTED
+
+EscenaVaporPrueba > elViaductoSubeConSuArcoYConLosCortesDelCuento STARTED
+
+EscenaVaporPrueba > laLuzDelLugarEsValidaATodasHorasConTodoTiempo STARTED
+
+EscenaVaporPrueba > elVientoSoplaHaciaLaIzquierdaYElVendavalSeNota STARTED
+
+EscenaVaporPrueba > losDiasSenaladosSeVen STARTED
+
+EscenaVaporPrueba > laEscenaEsLaDelFogonero STARTED
+
+EscenaVaporPrueba > elCuadroQuietoSoloCambiaConElSelloYLaParteVivaSiempreSeMueve STARTED
+
+EscenaVaporPrueba > llevaLaMaquinaViejaHastaElDiaQueLesDanLaNueva STARTED
+
+EscenaVaporPrueba > elFuegoYLaFaenaSiguenElTurnoDeDoceHoras STARTED
+
+EscenaVaporPrueba > elGatoTieneSueloLuzYSusAnclasATodasHoras STARTED
+
+EscenaVaporPrueba > laNocheDeLaNevadaLaMaquinaNoEstaEnElDeposito STARTED
+
+EscenaVaporPrueba > estaDeBajaUnMesYAlFinalEsMaquinista STARTED
+
+EscenasPrueba > deNocheSeEnciendenLasLucesYDeDiaNo STARTED
+
+EscenasPrueba > elSolCruzaElCuadroYEnElEclipseSeVe STARTED
+
+EscenasPrueba > conDosPersonajesSeAlternanUnDiaCadaUno STARTED
+
+EscenasPrueba > laNaveDeDemeasEstaDondeDiceElCuento STARTED
+
+EscenasPrueba > lasAnclasDelGatoCabenEnElCuadro STARTED
+
+EscenasPrueba > elCuadroDeHoyCuentaLoMismoQueElCuentoTodosLosDias STARTED
+
+EscenasPrueba > laLuzEsValidaATodasHorasConTodoTiempo STARTED
+
+EscenasPrueba > elUltimoCuadroSeRecuerdaYNoSeConfundeConOtro STARTED
+
+EscenasPrueba > elCuadroDeHoySaleSoloDondeHayEscenaYConElGatoEnSuCuadro STARTED
+
+EscenasPrueba > laLuzCambiaPocoAPoco STARTED
+
+EscenasPrueba > elCuadroQuietoSoloCambiaCadaVeinteMinutosOAlCambiarDeTramo STARTED
+
+EscenasPrueba > cadaEscenaTieneSuBanderitaSuPersonajeYSuCalendario STARTED
+
+EscenasPrueba > enNingunDiaElCuadroContradiceALaFicha STARTED
+
+EstanciaPrueba > laManchaSeMueveConLaHoraYPorLaOtraParedSaleEnEspejo STARTED
+
+EstanciaPrueba > elSolEntraComoEnLaCapilla STARTED
+
+EstanciaPrueba > llevaLosPuntosAlLienzoComoLaCapilla STARTED
+See the Paparazzi report at: file:///home/runner/work/vestigium_mei/vestigium_mei/escenas/build/reports/paparazzi/debug/index.html
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796779654973.json
+
+BUILD SUCCESSFUL in 29m 12s
+164 actionable tasks: 47 executed, 117 up-to-date

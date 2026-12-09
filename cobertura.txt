@@ -1,0 +1,5 @@
+mapOf(
+    "cuadro_banderita" to setOf("frente", "psicodelia"),
+    "cuadro_escena" to setOf("frente", "psicodelia"),
+    "cuadro_gato" to setOf("frente", "psicodelia"),
+)
