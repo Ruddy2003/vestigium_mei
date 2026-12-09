@@ -1,6 +1,7 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.cilindro
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.colorSombra
+import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.contacto
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.mojado
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.nieveEncima
 import io.github.ruddy2003.vestigium.ui.escenas.DibujoObjNouveau.sombraEnPlano
@@ -40,8 +42,8 @@ import kotlin.math.sin
  * la luna; mojado con lluvia y con su nieve en los cantos.
  *
  * Con lluvia o nieve, lo de papel (y el lazo en su papel de seda) no se queda a la intemperie: **el paraguas del taller,
- * abierto encima**, recostado en el canto de atrás del cajón, lo tapa; su borde de delante no pasa del pie del objeto, así
- * que no lo esconde ([paraguas]).
+ * abierto encima**, lo tapa: el puño, en la acera, arrimado a la esquina de atrás del cajón, y el bastón recostado en el
+ * canto de atrás de la tapa; su borde de delante no pasa del pie del objeto, así que no lo esconde ([paraguas]).
  */
 internal object CajonNouveau {
     private val K = ColorObjNouveau
@@ -218,6 +220,7 @@ internal object CajonNouveau {
             drawCircle(lerp(hierro, Color.White, 0.25f), (0.005f * k).coerceAtLeast(0.4f), m.q(x - sg * 0.016f, -0.014f, -MZ - 0.009f))
         }
         pliego(L, if (paraguas) 0.3f * agua else agua) // bajo el paraguas, el pliego casi seco
+        if (paraguas) sombraDelParaguas(L)
         nieveEncima(L, m.q(-MX, 0.006f, -MZ - 0.006f), m.q(MX, 0.006f, -MZ - 0.006f), 0.02f * k)
         nieveEncima(L, m.q(MX + 0.005f, 0.006f, -MZ), m.q(MX + 0.005f, 0.006f, MZ), 0.016f * k)
         // Con lluvia: las gotas en el canto de la tapa.
@@ -271,15 +274,70 @@ internal object CajonNouveau {
 
     /** El paraguas: el centro de la copa (detrás y encima del cajón), hacia dónde sube su eje y su radio. */
     private val COPA = V3(-0.02f, 0.7f, 0.34f)
-    private val EJE = norma(V3(0.12f, 1f, -0.32f))
+    /**
+     * El eje de la copa: ladeado hacia la izquierda como el bastón, que sube desde el puño ([PUNO]) recostado en el canto de
+     * atrás de la tapa; hacia quien mira, lo mismo que antes, para que se vea la copa por fuera (S22, cierre).
+     */
+    private val EJE = norma(V3(-0.4f, 1f, -0.32f))
     private const val RADIO = 0.37f
     private const val HONDO = 0.12f
+    /** El puño del bastón: su curva toca la acera junto a la esquina de atrás y a la derecha del cajón, fuera del suelo del gato. */
+    private const val CURVA = 0.045f
+    private val PUNO = V3(0.38f, -ALTO + CURVA, 0.25f)
 
     /**
-     * El paraguas negro del taller, abierto encima de lo de papel los días de lluvia o nieve: ocho gajos de tela con su
-     * varilla, el borde en festón, la contera arriba y el puño de madera, que baja detrás del cajón. Su borde de delante
-     * queda sobre el pie del objeto: lo tapa de la lluvia sin taparlo a la vista. Mojado, con su brillo y las gotas que
-     * caen de las puntas; con nieve, su capa encima. Va antes que el cajón y que el objeto: está detrás de los dos.
+     * El bastón con su puño: del pie de la copa baja, recostado en el canto de atrás de la tapa (el cajón tapa lo de detrás),
+     * hasta el puño de madera, que hace su curva en la acera junto a la esquina del cajón; con su sombra de contacto. Va
+     * antes que la copa y que el cajón: los dos lo tapan donde están delante.
+     */
+    private fun DrawScope.baston(L: LuzObjNouveau) {
+        val m = MARCO; val k = CamaraNouveau.k(m.en(PUNO).z)
+        val madera = K.MADERA_OSC
+        // La sombra de contacto del puño en la acera.
+        contacto(L, m.q(PUNO.x + CURVA, -ALTO, PUNO.z), 0.07f * k, 0.02f * k, 0.55f)
+        val g = (0.024f * k).coerceAtLeast(0.9f)
+        val arriba = m.q(COPA - EJE * 0.04f); val abajo = m.q(PUNO)
+        drawLine(L.c(madera, m.n(V3(0.3f, 0f, -1f))), arriba, abajo, g, StrokeCap.Round)
+        // El canto de luz del bastón, del lado de la luz que manda.
+        val luz = lerp(L.c(madera, L.principal), Color.White, 0.18f).a(0.7f)
+        val lado = if (CamaraNouveau.p(m.en(PUNO) + L.principal).x >= abajo.x) 0.3f * g else -0.3f * g
+        drawLine(luz, Offset(arriba.x + lado, arriba.y), Offset(abajo.x + lado, abajo.y), (0.35f * g).coerceAtLeast(0.4f), StrokeCap.Round)
+        // El puño: una curva de madera torneada que baja a la acera y vuelve a subir, hacia la derecha.
+        val curva = Path().apply {
+            for (i in 0..10) {
+                val t = i / 10f * 3.1416f
+                val q = m.q(PUNO + V3(CURVA * (1f - cos(t)), -CURVA * sin(t), 0f))
+                if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y)
+            }
+        }
+        drawPath(curva, L.c(madera, m.n(V3(0.2f, 0.4f, -1f))), style = Stroke(g * 1.15f, cap = StrokeCap.Round))
+        drawPath(curva, luz.a(0.45f), style = Stroke((0.35f * g).coerceAtLeast(0.4f), cap = StrokeCap.Round))
+        // El regatón de latón, en la punta de la curva.
+        drawCircle(L.liso(K.LATON, m.n(V3(0f, 1f, -1f)), 1f), (0.6f * g).coerceAtLeast(0.5f), m.q(PUNO + V3(2f * CURVA, 0f, 0f)))
+    }
+
+    /**
+     * La sombra del paraguas en lo que tapa: con el cielo cubierto no hay sombra arrojada, pero la copa le quita el cielo al
+     * pliego, al rollo y a lo de encima, que quedan más oscuros justo debajo, con el borde blando (S22, cierre).
+     */
+    private fun DrawScope.sombraDelParaguas(L: LuzObjNouveau) {
+        val m = MARCO
+        val centro = m.q(COPA.x - 0.02f, PLIEGO + ROLLO_R, (COPA.z - 0.12f).coerceAtMost(MZ))
+        val radio = RADIO * m.k * 1.05f
+        val zona = poligono(listOf(m.q(-MX, PLIEGO, -MZ - 0.012f), m.q(MX, PLIEGO, -MZ - 0.012f), m.q(MX, PLIEGO, MZ),
+            m.q(MX, PLIEGO + 2f * ROLLO_R + 0.01f, MZ), m.q(-MX, PLIEGO + 2f * ROLLO_R + 0.01f, MZ), m.q(-MX, PLIEGO, MZ)))
+        val col = lerp(colorSombra(L), C.NOCHE, 0.2f)
+        clipPath(zona) {
+            drawOval(Brush.radialGradient(listOf(col.a(0.42f), col.a(0.22f), col.a(0f)), centro, radio), Offset(centro.x - radio, centro.y - 0.55f * radio), Size(2f * radio, 1.1f * radio), blendMode = BlendMode.Multiply)
+        }
+    }
+
+    /**
+     * El paraguas negro del taller, abierto encima de lo de papel los días de lluvia o nieve, dejado ahí: ocho gajos de tela
+     * con su varilla, el borde en festón, la contera arriba y el bastón con su puño ([baston]), que baja detrás del cajón,
+     * recostado en el canto de la tapa, hasta la acera. Su borde de delante queda sobre el pie del objeto: lo tapa de la
+     * lluvia sin taparlo a la vista; debajo, su sombra ([sombraDelParaguas]). Mojado, con su brillo y las gotas que caen
+     * de las puntas; con nieve, su capa encima. Va antes que el cajón y que el objeto: está detrás de los dos.
      */
     private fun DrawScope.paraguas(L: LuzObjNouveau) {
         val m = MARCO; val k = CamaraNouveau.k(m.en(COPA).z)
@@ -289,8 +347,8 @@ internal object CajonNouveau {
         val puntas = List(8) { i -> val t = (i + 0.5f) / 8f * 6.2832f; centroBorde + e1 * (RADIO * cos(t)) + e2 * (RADIO * sin(t)) }
         val tela = lerp(C.NOCHE, C.PIZARRA, 0.25f)
         val agua = mojado(L)
-        // El puño y el palo, detrás del cajón (lo que asoma).
-        drawLine(L.c(K.MADERA_OSC, V3(0f, 0f, -1f)), m.q(COPA - EJE * 0.05f), m.q(COPA - EJE * 0.95f), (0.016f * k).coerceAtLeast(0.7f), StrokeCap.Round)
+        // El bastón y el puño: suben de la acera, junto a la esquina de atrás del cajón, a la copa.
+        baston(L)
         // Los gajos, de atrás adelante: la cara de fuera (la que se ve desde arriba), cada uno con su luz.
         val gajos = (0 until 8).map { i ->
             val a = puntas[i]; val b = puntas[(i + 1) % 8]

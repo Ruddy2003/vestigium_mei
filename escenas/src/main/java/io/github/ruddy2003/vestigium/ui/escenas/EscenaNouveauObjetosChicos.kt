@@ -1,6 +1,7 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -171,7 +172,8 @@ internal object ChicosNouveau {
     /**
      * El lápiz litográfico, «negro y graso», en su portalápiz de latón con su anillo, tendido con la punta recién afilada
      * apoyada en el rollo; delante, la navaja abierta (el mango de asta, la virola de latón y la hoja con su brillo) y las
-     * dos virutas negras del afilado, rizadas, con el polvo. Agrandados 3,2 veces.
+     * dos virutas negras del afilado, rizadas, con el polvo. Agrandados 3,2 veces. De noche se perdía contra el pliego (S22,
+     * cierre): lleva su sombra a todo lo largo, un brillo en el latón y un filo de luz en la mina.
      */
     private fun DrawScope.lapiz(L: LuzObjNouveau, m: MarcoObjNouveau) {
         val dir = norma(V3(0.86f, 0.13f, 0.5f))
@@ -180,6 +182,9 @@ internal object ChicosNouveau {
         contacto(L, m.q(a(0.06f)), 0.07f * m.k, 0.008f * m.k, 0.55f)
         val pts = listOf(a(0f), a(0.162f), a(0.162f) - V3(0f, a(0.162f).y, 0f), a(0f) - V3(0f, a(0f).y, 0f)).map { m.en(it) }
         sombraEnElPliego(L, pts)
+        // Su sombra en el pliego, a todo lo largo y del lado de quien mira: sin sol, la que lo despega del papel.
+        val hondo = lerp(L.c(C.INTERIOR, m.n(0f, 1f, 0f)), C.NOCHE, 0.35f).a(0.25f + 0.35f * L.noche)
+        drawLine(hondo, m.q(a(0.004f).x, 0.001f, a(0.004f).z - 0.012f), m.q(a(0.155f).x, 0.001f, a(0.155f).z - 0.012f), (0.014f * m.k).coerceAtLeast(1f), StrokeCap.Round, blendMode = BlendMode.Multiply)
         // Las dos virutas negras, rizadas, y el polvo del afilado, delante de la punta.
         val viruta = L.c(K.GRASO, m.n(0f, 1f, -0.3f))
         for ((x, z) in listOf(0.05f to -0.045f, 0.085f to -0.03f)) {
@@ -194,6 +199,14 @@ internal object ChicosNouveau {
         cilindro(L, m, a(0.072f), a(0.082f), 0.0105f, lerp(K.LATON, C.TRONCO, 0.2f), liso = 1f)
         cilindro(L, m, a(0.104f), a(0.138f), 0.0068f, K.GRASO, liso = 0.7f, dureza = 10f)
         cilindro(L, m, a(0.138f), a(0.162f), 0.0068f, lerp(K.GRASO, C.PIZARRA, 0.3f), rb = 0.0014f, liso = 0.5f, dureza = 10f)
+        if (L.noche > 0.05f) {
+            // De noche: el brillo del latón a lo largo, del lado de arriba, y el filo de la mina, con la luz que llega.
+            val luz = L.colorBrillo
+            val arriba = V3(0f, 0.0072f, -0.003f)
+            drawLine(luz.a(0.62f * L.noche), m.q(a(0.012f) + arriba), m.q(a(0.098f) + arriba), (0.003f * m.k).coerceAtLeast(0.7f), StrokeCap.Round)
+            drawCircle(luz.a(0.75f * L.noche), (0.004f * m.k).coerceAtLeast(0.6f), m.q(a(0.077f) + V3(0f, 0.0095f, -0.003f)))
+            drawLine(lerp(luz, C.PIZARRA, 0.35f).a(0.5f * L.noche), m.q(a(0.106f) + V3(0f, 0.0058f, -0.002f)), m.q(a(0.15f) + V3(0f, 0.004f, -0.002f)), (0.002f * m.k).coerceAtLeast(0.5f), StrokeCap.Round)
+        }
         // La navaja: el mango de asta con su virola, y la hoja de acero, de canto hacia quien mira.
         caja(L, m, -0.06f, 0.012f, 0f, 0.014f, -0.07f, -0.06f, K.MADERA_OSC, lerp(K.MADERA_OSC, C.INTERIOR, 0.2f))
         caja(L, m, 0.012f, 0.021f, 0f, 0.014f, -0.07f, -0.06f, K.LATON)

@@ -205,8 +205,11 @@ internal object TallerNouveau {
 
     /**
      * El brazo de hierro del que cuelga la banderita, arriba a la izquierda, contra la piedra del chaflán: la placa
-     * clavada, la barra con su punta enroscada y la cartela de látigo que la sostiene, con su sombra en la piedra. Deja
-     * libre el sitio de la banderita (x 14 a 40, y 14 a 54).
+     * clavada, la barra con su punta enroscada y la cartela de látigo que la sostiene, con su sombra en la piedra. La
+     * banderita va en x 14 a 40 e y 0 a 40 (`VistaEscena.kt`: 14 de margen a la izquierda, ninguno arriba), así que **la
+     * barra (y 12,6) y sus dos anillas (x 17 y 37) cruzan su recuadro a propósito**: el pliego de la banderita
+     * (`BanderitaNouveau.kt`) cuelga de esta barra con sus pinzas y tapa las anillas; la cartela asoma a su izquierda. Si
+     * se mueve la barra, el pliego queda colgado del aire.
      */
     private fun DrawScope.brazo(v: MiradaNouveau) {
         val hierro = v.cara(C.HIERRO_OSC, N_CHAFLAN, 0f, 0.3f * v.gas)

@@ -349,7 +349,15 @@ internal object MetroNouveau {
             EscenaNouveau.Metro.NADA, EscenaNouveau.Metro.OBRAS_LEJOS -> Unit
             EscenaNouveau.Metro.OBRAS_ESQUINA -> with(CalleNouveau) {
                 val x0 = X0 - 0.3f; val x1 = X1 + 0.4f; val z0 = Z0 - 0.3f; val z1 = Z1 + 0.3f
-                muro(v, listOf(Offset(x0, z0), Offset(x1, z0), Offset(x1, z1), Offset(x0, z1), Offset(x0, z0)), 1.5f, 8f, c)
+                if (!v.sol.luna) muro(v, listOf(Offset(x0, z0), Offset(x1, z0), Offset(x1, z1), Offset(x0, z1), Offset(x0, z0)), 1.5f, 8f, c)
+                else {
+                    // La de la luna, más corta y de borde blando (S22, cierre): cuatro pasadas que se alargan, se ensanchan y se
+                    // aclaran, en vez de un trapecio duro que cruzaba media plaza.
+                    for ((i, a) in listOf(0.5f, 0.3f, 0.25f, 0.2f).withIndex()) {
+                        val e = 0.15f * i
+                        muroBlando(v, listOf(Offset(x0 - e, z0 - e), Offset(x1 + e, z0 - e), Offset(x1 + e, z1), Offset(x0 - e, z1), Offset(x0 - e, z0 - e)), 1.5f, 1.2f + 0.8f * i, c.nv(a))
+                    }
+                }
             }
             EscenaNouveau.Metro.BARANDILLA, EscenaNouveau.Metro.FAROLES -> with(CalleNouveau) {
                 val s = v.sol

@@ -427,6 +427,11 @@ internal object CalleNouveau {
         muroForma(v, linea, alto, tope)?.let { sombra(it, c) }
     }
 
+    /** Como [muro], pero sin el filo de penumbra: para sombras de borde blando hechas de varias pasadas que se aclaran. */
+    fun DrawScope.muroBlando(v: MiradaNouveau, linea: List<Offset>, alto: Float, tope: Float, c: Color) {
+        muroForma(v, linea, alto, tope)?.let { drawPath(it, c) }
+    }
+
     private fun muroForma(v: MiradaNouveau, linea: List<Offset>, alto: Float, tope: Float): Path? {
         val pies = linea.map { V3(it.x, 0f, it.y) }
         val puntas = linea.map { v.sol.cae(V3(it.x, alto, it.y), 0f, tope) }

@@ -283,7 +283,8 @@ internal object EscenaNouveau : EscenaVida {
      * dos luces** (como en Colonos): del lado de la lumbre que más le llega según su sitio en el suelo (la lámpara del
      * escaparate si está encendida, a su izquierda; el farol de la valla, calle adentro a la derecha; desde 2030, los faroles
      * del metro), el filo cálido del gas y más contraste; y lo demás, **el azul de la luna**, sin oscurecerlo **[Diseño
-     * propio]**.
+     * propio]**. El gas, un punto más fuerte que al principio (S22, cierre: el gato quedaba gris y apagado). Con nieve en el
+     * suelo, su sombra en ella, más honda y más fría, para que se despegue del blanco (el color del gato no se toca).
      */
     override fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val v = MiradaNouveau(m, ligera = true); val l = v.l; val r = v.r
@@ -295,9 +296,10 @@ internal object EscenaNouveau : EscenaVida {
         val farol = V3(VallaNouveau.FAROL.x, VallaNouveau.FAROL_ALTO - 0.3f, VallaNouveau.FAROL.y)
         val candelabros = V3(0.8f, 3.7f, 9.0f)
         val lampara = 0.85f * HorasNouveau.lampara(m) * cuanto(ventana, 1.5f, 7f)
-        val gas = 0.75f * v.gas * cuanto(farol, 4f, 11f)
+        val gas = 0.95f * v.gas * cuanto(farol, 4f, 11f)
         val metro = 0.6f * v.farolMetro * cuanto(candelabros, 4f, 11f)
         val calida = (lampara + gas + metro).coerceAtMost(1f)
+        val enLaNieve = sombraEnLaNieve(v, r)
         val manda = listOf(ventana to lampara, farol to gas, candelabros to metro).maxByOrNull { it.second }!!.first
         val astro = (r.fuerza / 0.6f).coerceIn(0f, 1f)
         val dela = (calida / (calida + 0.4f * astro + 0.01f)).coerceIn(0f, 0.7f)
@@ -307,17 +309,28 @@ internal object EscenaNouveau : EscenaVida {
         val pareja = CuadroLab.luzPareja(l.tono(Color.White), l.noche, filo, lat, maxOf(astro, calida), r.color)
         // Del otro lado, la luna: lo que no alumbra el gas se va al azul de la noche (con la misma luz, sin oscurecerlo).
         val azul = 0.6f * l.noche * (1f - 0.5f * dela)
-        if (azul < 0.02f && dela < 0.02f) return pareja
+        if (azul < 0.02f && dela < 0.02f) return if (enLaNieve == null) pareja else LuzGato(enLaNieve(pareja.rayo), pareja.noche, pareja.brillo, pareja.tono)
         val q = pareja.rayo
-        val rayo = Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, q.fuerza, q.color, (q.contraste + 0.25f * dela).coerceAtMost(1f))
+        val rayo = Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, q.fuerza, q.color, (q.contraste + 0.25f * dela).coerceAtMost(1f)).let { enLaNieve?.invoke(it) ?: it }
         // El lado del gas, con su color (no el crema del día); cerca del farol, el pelo entero un punto más tibio.
         val brillo = lerp(pareja.brillo, lerp(tibio, Color.White, 0.25f), dela)
-        val calor = 0.12f * ((dela - 0.35f) / 0.35f).coerceIn(0f, 1f)
+        // De noche, un punto más de calor en el pelo cerca de las luces (S22, cierre); de día, como estaba.
+        val calor = 0.12f * ((dela - 0.35f) / 0.35f).coerceIn(0f, 1f) + 0.14f * l.noche * ((dela - 0.3f) / 0.35f).coerceIn(0f, 1f)
         return LuzGato(rayo, pareja.noche, brillo) { c ->
             val t = pareja.tono(c); val y = 0.3f * t.red + 0.59f * t.green + 0.11f * t.blue
             val fria = lerp(t, Color(minOf(1f, y * 0.8f), minOf(1f, y * 0.98f), minOf(1f, y * 1.25f), t.alpha), azul)
             lerp(fria, Color(minOf(1f, fria.red * 1.18f), minOf(1f, fria.green * tibio.green * 1.06f), fria.blue * tibio.blue, fria.alpha), calor)
         }
+    }
+
+    /**
+     * Con nieve, la sombra del gato en el suelo (la del motor, que sale del [Rayo]): más honda y de un gris azul, para que
+     * el crema del gato se despegue del blanco (S22, cierre). Sin nieve, null: la de siempre.
+     */
+    private fun sombraEnLaNieve(v: MiradaNouveau, r: Rayo): ((Rayo) -> Rayo)? {
+        if (v.nieve < 0.5f) return null
+        val honda = lerp(lerp(r.color, Color(0xFF55607E), 0.55f), ColorNouveau.NOCHE, 0.15f * v.noche)
+        return { q -> Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, maxOf(q.fuerza, 0.6f), honda, q.contraste) }
     }
 
     override fun estorbos(m: Momento): List<Float> = emptyList()
