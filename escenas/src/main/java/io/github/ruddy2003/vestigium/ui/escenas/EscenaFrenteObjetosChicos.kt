@@ -128,12 +128,12 @@ internal object ChicosFrente {
         drawLine(clara, a.q(-0.058f, 0.0335f), a.q(0.012f, 0.0335f), 0.7f)
         // Las perforaciones de los controles, en tres filas.
         val hueco = L.c(C.TINTA, n); for ((i, fila) in listOf("110101101", "011010110", "101100101").withIndex()) for ((j, c) in fila.withIndex()) if (c == '1') drawPath(poligono(a.caja(-0.0565f + 0.0075f * j, 0.0215f - 0.0085f * i, -0.053f + 0.0075f * j, 0.0275f - 0.0085f * i)), hueco)
-        // El sello de la Prefectura: el aro entre dos barras, en bronce, con las puntas de su cinta.
+        // El sello de la Prefectura: el aro entre dos barras de lado a lado, como en los estandartes, en bronce, con las puntas de su cinta.
         val o = Offset(0.0345f, 0.0325f); for ((x, y) in listOf(-0.013f to -0.004f, 0.002f to -0.002f)) drawPath(poligono(a.q(o.x + x, o.y), a.q(o.x + x + 0.011f, o.y), a.q(o.x + x + 0.0125f, y), a.q(o.x + x + 0.006f, y + 0.006f), a.q(o.x + x - 0.0005f, y)), L.c(lerp(K.TRAPO_ROJO, C.TINTA, if (x < 0f) 0.2f else 0f), n))
         fun sello(r: Float, c: Color, z: Float) = drawPath(poligono(PlanoObjFrente(m, V3(0f, 0f, z), X, Y, FRENTE).disco(o.x, o.y, r)), c)
         sello(0.0232f, L.c(lerp(C.BRONCE, C.TINTA, 0.6f), n), -0.0006f); sello(0.0222f, L.liso(K.LATON, m.n(V3(0.3f, 0.5f, -0.8f)), 0.8f), -0.0025f)
         val b = PlanoObjFrente(m, V3(o.x, o.y, -0.0027f), X, Y, FRENTE); val g = L.c(lerp(C.BRONCE, C.TINTA, 0.55f), n)
-        trazo(b.disco(0f, 0f, 0.0096f).let { it + it[0] }, g, 1.5f); for (y in listOf(-0.0145f, 0.0145f)) drawLine(g, b.q(-0.0105f, y), b.q(0.0105f, y), 1.4f, StrokeCap.Butt); trazo(b.arco(0f, 0f, 0.0214f, 20f, 125f), L.colorBrillo.copy(alpha = 0.7f), 0.9f)
+        trazo(b.disco(0f, 0f, 0.0074f).let { it + it[0] }, g, 1.2f); for (y in listOf(-0.0125f, 0.0125f)) drawLine(g, b.q(-0.0183f, y), b.q(0.0183f, y), 1.1f, StrokeCap.Butt); trazo(b.arco(0f, 0f, 0.0214f, 20f, 125f), L.colorBrillo.copy(alpha = 0.7f), 0.9f)
         trazo(listOf(a.q(-w, h - 0.016f), a.q(-w + 0.016f, h), a.q(w - 0.004f, h)), PiezasObjFrente.filo(L, m, carton, 0.7f), 0.7f)
         drawPath(poligono(a.q(w, h - 0.014f), a.q(w - 0.012f, h), a.q(w - 0.0125f, h - 0.0135f)), L.c(lerp(carton, C.OXIDO_HONDO, 0.22f), n))
     }
