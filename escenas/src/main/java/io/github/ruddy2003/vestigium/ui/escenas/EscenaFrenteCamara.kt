@@ -46,6 +46,8 @@ internal object ColorFrente {
     val MARMOL = Color(0xFFF6F3EB)
     val BRONCE = Color(0xFFA9814A)
     val TINTA = Color(0xFF12181A)
+    /** La nieve de Halde, que «se pone gris antes de llegar al suelo». */
+    val NIEVE = Color(0xFFDDE0E3)
     /** Las sombras: azul violeta apagado; el rebote del polvo rojo las entibia. */
     val SOMBRA = Color(0xFF8583A8)
 }
@@ -104,6 +106,16 @@ internal object CamaraFrente {
 
     /** Una dirección de la grada ([t] hacia la popa, [u] a la derecha, [v] hacia arriba) en los ejes de quien mira. */
     fun dir(t: Float, u: Float, v: Float): V3 = V3(GRADA_X * t + GRADA_Z * u, v, GRADA_Z * t - GRADA_X * u)
+
+    fun porPunto(a: V3, b: V3): Float = a.x * b.x + a.y * b.y + a.z * b.z
+    fun unidad(a: V3): V3 { val n = sqrt(porPunto(a, a)).coerceAtLeast(1e-5f); return a * (1f / n) }
+
+    /** La normal de la cara que pasa por [a], [b] y [c], hacia el lado de [fuera] (una dirección). */
+    fun normalDe(a: V3, b: V3, c: V3, fuera: V3): V3 {
+        val u = b - a; val w = c - a
+        val n = unidad(V3(u.y * w.z - u.z * w.y, u.z * w.x - u.x * w.z, u.x * w.y - u.y * w.x))
+        return if (porPunto(n, fuera) < 0f) n * -1f else n
+    }
 
     /** Si una cara que pasa por [a] con la normal [n] mira hacia los ojos. */
     fun seVe(a: V3, n: V3): Boolean = n.x * -a.x + n.y * (OJO - a.y) + n.z * -a.z > 0f
@@ -180,13 +192,30 @@ internal class VistaFrente(val m: Momento) {
     val dia = (1f - noche * 1.4f).coerceIn(0f, 1f)
     val clima: Clima = m.ficha.clima
     val casco = CascoFrente.estado(m.arco("casco"))
-    val radar = m.arco("radar")
-    val relojeria = m.arco("relojeria")
-    val crucero = m.arco("crucero") > 0.5f
+    val radar = EscenaFrente.radar(m)
+    val relojeria = EscenaFrente.relojeria(m)
+    val crucero = EscenaFrente.crucero(m)
+    val patrulleras = EscenaFrente.patrulleras(m)
+    val estacionEncendida = radar == EscenaFrente.Radar.ENCENDIDA
+
+    /** El puerto parado: la noche del golpe no se enciende nada, ni en las grúas ni en el barrio. */
+    val apagado = m.con("golpe")
+    val nieve: Float = EscenaFrente.nieveEnElSuelo(m)
+    val ventanaDeTadeo = EscenaFrente.ventanaDeTadeo(m) && noche > 0.3f
+
+    /** Qué parte de las ventanas del barrio está encendida. */
+    val ventanas: Float = if (noche > 0.3f) EscenaFrente.ventanasDelBarrio(m) else 0f
+
+    /** La Oficina selló la puerta del taller: mientras Tadeo está escondido. */
+    val sellado = m.estado == "escondido"
+    val mojado: Float = when (clima) { Clima.LLUVIA, Clima.TORMENTA -> 1f; Clima.NIEBLA -> 0.5f; Clima.NIEVE -> 0.3f; else -> 0f }
     val p = Pincel(l, r)
 
     /** Las dos luces de la noche: el reflector frío del desguace, en lo alto de la grúa, contra el casco; y el ámbar del banco. */
-    val focos: List<FocoFrente> = if (noche < 0.05f) emptyList() else listOf(REFLECTOR, LAMPARA, ANDAMIO)
+    val focos: List<FocoFrente> = when { noche < 0.05f -> emptyList(); apagado -> listOf(LAMPARA); else -> listOf(REFLECTOR, LAMPARA, ANDAMIO) }
+
+    /** El color [c] de algo que mira al cielo, con la nieve que tenga encima ([cuanta], de 0 a 1). */
+    fun nevado(c: Color, cuanta: Float = nieve): Color = if (cuanta <= 0.02f) c else lerp(c, ColorFrente.NIEVE, 0.9f * cuanta)
 
     /**
      * El color de una cara [c] con la normal [n] que está en [en]: su luz o su sombra con el sol de hoy, la bruma de lo
@@ -223,7 +252,7 @@ internal class VistaFrente(val m: Momento) {
 
     companion object {
         val REFLECTOR = FocoFrente(V3(4.4f, 7.5f, 12f), Color(0xFFCDF3E4), 1.45f, 24f)
-        val LAMPARA = FocoFrente(V3(2.4f, 1.9f, 6.6f), Color(0xFFFFC060), 0.62f, 2.1f)
+        val LAMPARA = FocoFrente(V3(2.9f, 1.8f, 6.7f), Color(0xFFFFC060), 0.62f, 2.1f)
         val ANDAMIO = FocoFrente(V3(1.5f, 4.5f, 34f), Color(0xFFFFB25A), 0.6f, 6f)
 
         fun gris(c: Color): Color { val g = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue; return Color(g, g, g, c.alpha) }

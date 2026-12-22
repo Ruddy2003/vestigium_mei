@@ -1,0 +1,111 @@
+package io.github.ruddy2003.vestigium.ui.escenas
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Las formas con que se arma el puerto de Halde: cajas, cilindros de pie y prismas de ocho caras (los cascos), en metros y
+ * con la cámara de [CamaraFrente]. Cada cara pide su color a [VistaFrente.cara], con su lado de luz y su lado de sombra.
+ */
+internal object FormasFrente {
+    val ARRIBA = V3(0f, 1f, 0f)
+    val FRENTE = V3(0f, 0f, -1f)
+    val IZQUIERDA = V3(-1f, 0f, 0f)
+    val DERECHA = V3(1f, 0f, 0f)
+
+    /** Una caja de lados rectos, de [x0] a [x1], de [z0] (cerca) a [z1] y de [y0] a [y1]: la tapa, el lado que se ve y el frente. */
+    fun DrawScope.caja(v: VistaFrente, x0: Float, x1: Float, z0: Float, z1: Float, y0: Float, y1: Float, c: Color, tapa: Color = c, lejos: Float = CamaraFrente.lejos(z0), nieve: Float = v.nieve) {
+        val en = V3((x0 + x1) / 2f, (y0 + y1) / 2f, z0)
+        if (y1 < CamaraFrente.OJO) drawPath(poligono(p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1)), v.cara(v.nevado(tapa, nieve), ARRIBA, V3(en.x, y1, z0), lejos))
+        if (x0 > 0f) drawPath(poligono(p(x0, y0, z0), p(x0, y1, z0), p(x0, y1, z1), p(x0, y0, z1)), v.cara(c, IZQUIERDA, V3(x0, en.y, z0), lejos))
+        if (x1 < 0f) drawPath(poligono(p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1)), v.cara(c, DERECHA, V3(x1, en.y, z0), lejos))
+        drawPath(poligono(p(x0, y0, z0), p(x1, y0, z0), p(x1, y1, z0), p(x0, y1, z0)), v.cara(c, V3(0f, 0.1f, -1f), en, lejos))
+    }
+
+    /** Los colores de un cuerpo redondo que está en [en], de su lado izquierdo al derecho: luz, propio y sombra según el sol. */
+    fun redondo(v: VistaFrente, c: Color, en: V3): List<Color> {
+        val iz = v.cara(c, V3(-0.9f, 0.1f, -0.42f), en); val med = v.cara(c, V3(0f, 0.15f, -0.98f), en); val der = v.cara(c, V3(0.9f, 0.1f, -0.42f), en)
+        return listOf(lerp(iz, med, 0.15f), lerp(iz, med, 0.7f), lerp(med, der, 0.55f), der)
+    }
+
+    /** Un cilindro de pie: centro en ([x], [z]), radio [r], de [y0] a [y1], con su tapa si se ve desde arriba. */
+    fun DrawScope.cilindro(v: VistaFrente, x: Float, z: Float, r: Float, y0: Float, y1: Float, c: Color, tapa: Color = c) {
+        fun aro(y: Float) = (0..16).map { val a = Math.PI * 2.0 * it / 16.0; p(x + r * cos(a).toFloat(), y, z + r * sin(a).toFloat()) }
+        val abajo = aro(y0); val arriba = aro(y1); val en = V3(x, (y0 + y1) / 2f, z)
+        val izq = p(x - r, y0, z).x; val der = p(x + r, y0, z).x
+        drawPath(poligono(envolvente(abajo + arriba)), Brush.horizontalGradient(redondo(v, c, en), izq, der))
+        if (y1 < CamaraFrente.OJO) drawPath(poligono(arriba), v.cara(v.nevado(tapa, v.nieve), ARRIBA, V3(x, y1, z)))
+    }
+
+    /** El lugar y el rumbo de una nave: su [centro], hacia dónde apunta la proa ([rumbo], en grados desde el fondo) y cuántos metros mide cada unidad ([e]). */
+    class Marco(private val centro: V3, rumbo: Float, val e: Float = 1f) {
+        private val s = sin(Math.toRadians(rumbo.toDouble())).toFloat()
+        private val c = cos(Math.toRadians(rumbo.toDouble())).toFloat()
+        val eje = V3(s, 0f, c)
+        val lado = V3(c, 0f, -s)
+        fun q(t: Float, u: Float, h: Float): V3 = V3(centro.x + (s * t + c * u) * e, centro.y + h * e, centro.z + (c * t - s * u) * e)
+        fun d(t: Float, u: Float, h: Float): V3 = V3(s * t + c * u, h, c * t - s * u)
+    }
+
+    /** Un corte de un casco: a [t] del centro (hacia la proa), media manga [w], de [bajo] a [alto]. */
+    class Corte(val t: Float, val w: Float, val bajo: Float, val alto: Float)
+
+    /** La sección de ocho lados de las naves del Directorio: (parte de la media manga, parte del alto), en redondo. */
+    val OCHO = listOf(Offset(-0.7f, 1f), Offset(0.7f, 1f), Offset(1f, 0.74f), Offset(1f, 0.26f), Offset(0.7f, 0f), Offset(-0.7f, 0f), Offset(-1f, 0.26f), Offset(-1f, 0.74f))
+
+    private fun esquina(m: Marco, c: Corte, i: Int): V3 { val s = OCHO[i % 8]; return m.q(c.t, s.x * c.w, c.bajo + (c.alto - c.bajo) * s.y) }
+
+    /** Un prisma de ocho caras entre los cortes [a] y [b], con la tapa de cada punta si se ve. [color] da el propio de cada cara. */
+    fun DrawScope.prisma(v: VistaFrente, m: Marco, a: Corte, b: Corte, lejos: Float, tapas: Boolean = true, color: (Int) -> Color) {
+        val medio = (esquina(m, a, 0) + esquina(m, b, 4) + esquina(m, a, 4) + esquina(m, b, 0)) * 0.25f
+        for (i in 0 until 8) {
+            val q = listOf(esquina(m, a, i), esquina(m, b, i), esquina(m, b, i + 1), esquina(m, a, i + 1)); val en = (q[0] + q[2]) * 0.5f
+            val n = CamaraFrente.normalDe(q[0], q[1], q[2], en - medio)
+            if (!CamaraFrente.seVe(en, n)) continue
+            val k = v.cara(color(i), n, en, lejos); val f = poligono(p(q[0]), p(q[1]), p(q[2]), p(q[3]))
+            drawPath(f, k); drawPath(f, k, style = Stroke(0.35f))
+        }
+        if (tapas) for ((c, s) in listOf(a to (if (a.t < b.t) -1f else 1f), b to (if (b.t < a.t) -1f else 1f))) {
+            val n = m.d(s, 0f, 0f); val en = m.q(c.t, 0f, (c.bajo + c.alto) / 2f)
+            if (CamaraFrente.seVe(en, n)) drawPath(poligono((0 until 8).map { p(esquina(m, c, it)) }), v.cara(color(2), n, en, lejos))
+        }
+    }
+
+    /** El trazo de una cara del prisma, para pintar ventanas o franjas en su costado: el punto a [t] y [y] (parte del alto) por el [lado]. */
+    fun costado(m: Marco, t: Float, w: Float, bajo: Float, alto: Float, y: Float, lado: Float): Offset = p(m.q(t, w * lado * 1.01f, bajo + (alto - bajo) * y))
+
+    /** Un aro alrededor del eje de una nave: a [t] del centro, a la altura [h] de su eje, con sus radios y su [ancho]. */
+    class Aro(val t: Float, val h: Float, val fuera: Float, val dentro: Float, val ancho: Float)
+
+    /**
+     * Medio [aro]: la mitad de allá ([cerca] falso), que se pinta antes que el casco y enseña su cara de dentro, o la de acá,
+     * que pasa por delante y enseña la de fuera. Así el casco queda dentro del aro.
+     */
+    fun DrawScope.medioAro(v: VistaFrente, m: Marco, aro: Aro, cerca: Boolean, color: Color, lejos: Float) {
+        val o = m.q(aro.t, 0f, aro.h); val ojo = V3(0f, CamaraFrente.OJO, 0f) - o
+        val hacia = kotlin.math.atan2(CamaraFrente.porPunto(ojo, V3(0f, 1f, 0f)), CamaraFrente.porPunto(ojo, m.lado))
+        val g0 = hacia + if (cerca) 0f else Math.PI.toFloat()
+        val s = if (CamaraFrente.porPunto(ojo, m.eje) > 0f) 1f else -1f                // la punta del aro que mira hacia aquí
+        val pasos = 14
+        fun q(k: Int, r: Float, t: Float): Offset { val g = g0 - Math.PI.toFloat() / 2f * 1.02f + Math.PI.toFloat() * 1.02f * k / pasos; return p(m.q(aro.t + t, cos(g) * r, aro.h + sin(g) * r)) }
+        fun normal(k: Int, signo: Float): V3 { val g = g0 - Math.PI.toFloat() / 2f + Math.PI.toFloat() * k / pasos; return m.d(0f, cos(g) * signo, sin(g) * signo) }
+        val media = aro.ancho / 2f; val r = if (cerca) aro.fuera else aro.dentro; val signo = if (cerca) 1f else -1f
+        val banda = (0..pasos).map { q(it, r, media * s) } + (pasos downTo 0).map { q(it, r, -media * s) }
+        val a = q(0, r, 0f); val b = q(pasos, r, 0f)
+        drawPath(poligono(banda), Brush.linearGradient(listOf(1, pasos / 2, pasos - 1).map { v.cara(if (cerca) color else lerp(color, ColorFrente.HIERRO, 0.35f), normal(it, signo), o, lejos) }, a, b))
+        val canto = (0..pasos).map { q(it, aro.fuera, media * s) } + (pasos downTo 0).map { q(it, aro.dentro, media * s) }
+        drawPath(poligono(canto), v.cara(lerp(color, ColorFrente.HUESO, 0.18f), m.d(s, 0f, 0f), o, lejos))
+    }
+
+    /** Un trazo por varios puntos del mundo. */
+    fun trazo(puntos: List<V3>): Path = Path().apply { puntos.forEachIndexed { i, q -> val o = p(q); if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
+}
