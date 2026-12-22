@@ -239,7 +239,7 @@ internal class VistaFrente(val m: Momento) {
     }
 
     /** Cuánto dora la luz tendida de las primeras y las últimas horas, de 0 a 1. */
-    private val rasante: Float = if (sol.luna) 0f else (1f - sol.dir.y / 0.42f).coerceIn(0f, 1f) * (sol.fuerza * 2.4f).coerceIn(0f, 1f)
+    val rasante: Float = if (sol.luna) 0f else (1f - sol.dir.y / 0.42f).coerceIn(0f, 1f) * (sol.fuerza * 2.4f).coerceIn(0f, 1f)
 
     /** Lo que mira al sol bajo toma su color: así, al amanecer y al atardecer, lo que manda sigue siendo lo más claro. */
     private fun dorada(base: Color, c: Color, t: Float, lejos: Float): Color {

@@ -187,20 +187,21 @@ internal object PatioFrente {
             addPath(poligono(q(t0, s, 0.8f), q(t0 + g * 2f, s, 0.8f), q(t1 + g * 2f, -s, 0.8f), q(t1, -s, 0.8f))) }
     }
 
-    /** Las sombras arrojadas en el patio: la del casco, la del pórtico, la celosía de la grúa que enmarca y las de lo de cerca, en una sola capa. */
+    /** Las sombras arrojadas en el patio: la del casco, la celosía de la grúa que enmarca, las de lo de cerca y la del cobertizo, en una sola capa. */
     fun DrawScope.sombras(v: VistaFrente) {
         val s = v.sol
         fun tumba(puntos: List<V3>, c: Color) = sombra(poligono(envolvente(puntos.map { p(V3(it.x, 0f, it.z)) } + puntos.map { p(s.cae(it)) })), c)
         // Recortada al patio: una capa del cuadro entero pesa el doble.
         clipRect(0f, 146f, ANCHO, ALTO) {
-            capaSombra(v.r, if (v.r.fuerza > 0.06f) maxOf(0.95f, 0.5f / v.r.fuerza) else 0.95f) { c ->
+            capaSombra(v.r, if (v.r.fuerza > 0.06f) maxOf(0.95f, (0.5f + 0.2f * v.rasante) / v.r.fuerza) else 0.95f) { c ->
                 if (v.casco.chapa > 0.3f) tumba(listOf(eje(0f, -1.9f, 5f), eje(0f, 1.9f, 5f), eje(2.6f, 3f, 6.1f), eje(2.6f, -3f, 6.1f), eje(CascoFrente.LARGO, 3.3f, 6.6f), eje(CascoFrente.LARGO, -3.3f, 6.6f)), c)
                 for (q in CercaFrente.BULTOS) tumba(q, c)
                 // El mástil y el brazo de la grúa: larga y tendida a las siete, corta y hacia la grada a mediodía.
                 val g = CercaFrente.GRUA; val hombro = V3(g.x, 5.6f, g.z); val punta = V3(CamaraFrente.xEn(246f, g.z), 6.9f, g.z)
                 clipPath(poligono(hueco()), ClipOp.Difference) { sombra(escalera(v, g, V3(g.x, 7.4f, g.z), V3(0.2f, 0f, 0.95f), 7), c); sombra(escalera(v, hombro, punta, V3(0f, 0.3f, 0.5f), 6), c) }
-                // El cobertizo alto que queda a la espalda deja los pies en la sombra.
-                sombra(poligono(listOf(Offset(-6f, 240f), Offset(120f, 243f), Offset(120f, 249f), Offset(388f, 256f), Offset(388f, 292f), Offset(-6f, 292f))), c)
+                // El cobertizo alto que queda a la espalda deja los pies en la sombra; con el sol de frente o de lado, se retira.
+                val tapa = if (s.luna) 1f else (-s.dir.z / 0.24f).coerceIn(0f, 1f); val y = 62f * (1f - tapa)
+                if (tapa > 0.05f) sombra(poligono(listOf(Offset(-6f, 240f + y), Offset(120f, 243f + y), Offset(120f, 249f + y), Offset(388f, 256f + y), Offset(388f, 298f), Offset(-6f, 298f))), c)
             }
         }
     }
