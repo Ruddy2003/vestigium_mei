@@ -238,10 +238,12 @@ internal class VistaFrente(val m: Momento) {
      */
     fun cara(c: Color, n: V3, en: V3, lejos: Float = CamaraFrente.lejos(en.z), enSombra: Boolean = false): Color {
         val propio = if (noche > 0.05f) lerp(c, gris(c), 0.35f * noche) else c
-        val t = if (enSombra) -0.7f else sol.t(n).let { if (tarde > 0f && en.z < 9.6f && en.y < 4f) it + (-0.45f - it) * 0.85f * tarde else it }
+        // El hierro y lo negro no se doran como la chapa clara: con el sol bajo siguen oscuros.
+        val toma = if (rasante > 0f) 1f - (rasante * 2.6f).coerceIn(0f, 1f) * (1f - ((gris(c).red - 0.12f) / 0.34f).coerceIn(0f, 1f)) else 1f
+        val t = if (enSombra) -0.7f else (sol.t(n).let { if (it > 0f) it * toma else it }).let { if (tarde > 0f && en.z < 9.6f && en.y < 4f) it + (-0.45f - it) * 0.85f * tarde else it }
         val base = p.por(propio, t, lejos)
         val tibia = if (dia > 0f) lerp(base, l.tono(lerp(c, ColorFrente.POLVO, 0.6f), lejos), 0.12f * dia * (if (enSombra) 1f else (-t).coerceIn(0f, 1f))) else base
-        return encendida(if (rasante > 0f) dorada(tibia, c, t, lejos) else tibia, c, n, en)
+        return encendida(if (rasante > 0f) dorada(tibia, c, t * toma, lejos) else tibia, c, n, en)
     }
 
     /** Cuánto dora la luz tendida de las primeras y las últimas horas, de 0 a 1. */
