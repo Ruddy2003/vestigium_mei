@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.xEn
@@ -30,7 +31,8 @@ internal object CercaFrente {
     private val C = ColorFrente
     private val CIELO = FormasFrente.ARRIBA
 
-    val GRUA = V3(xEn(374f, 8.4f), 0f, 8.4f)
+    /** El pie de la grúa: algo lejos, para que su sombra cruce las losas del borde, que es donde se ve. */
+    val GRUA = V3(xEn(374f, 10.5f), 0f, 10.5f)
 
     private const val BANCO_Z0 = 6f
     private const val BANCO_Z1 = 7.2f
@@ -40,6 +42,9 @@ internal object CercaFrente {
 
     /** El sitio del objeto del día: el centro del tablero, despejado. */
     val TABLERO: Offset get() = p((BANCO_X0 + BANCO_X1) / 2f - 0.28f, BANCO_ALTO, 6.5f)
+
+    /** Lo alto del bidón, donde se sienta el gato a mirar. */
+    val ALTO_DEL_BIDON: Offset get() = p(xEn(98f, 6.9f), 0.88f, 6.9f)
 
     /** Lo de cerca que echa sombra, por sus puntos de arriba. */
     val BULTOS: List<List<V3>> = listOf(
@@ -51,15 +56,22 @@ internal object CercaFrente {
 
     /** La parte de abajo del patio, en la sombra del cobertizo que queda a la espalda: el primer plano, oscuro y cálido. */
     fun DrawScope.penumbra(v: VistaFrente) {
-        val c = lerp(C.OXIDO_HONDO, C.TINTA, 0.6f)
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.3f * v.dia + 0.05f), c.copy(alpha = 0.52f * v.dia + 0.1f)), 206f, ALTO), Offset(0f, 206f), Size(ANCHO, ALTO - 206f))
+        val c = lerp(lerp(C.OXIDO_HONDO, C.TINTA, 0.6f), C.SOMBRA, 0.4f * v.nieve); val k = 1f - 0.45f * v.nieve
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.3f * v.dia * k + 0.05f), c.copy(alpha = 0.52f * v.dia * k + 0.1f)), 206f, ALTO), Offset(0f, 206f), Size(ANCHO, ALTO - 206f))
     }
 
     fun DrawScope.cosas(v: VistaFrente) { mastil(v); trozo(v); bombonas(v); bidon(v); manguera(v); pila(v); banco(v); lampara(v); velo(v) }
 
     /** Lo de aquí vale menos que el patio: un velo cálido, por igual, de los pies hasta el borde de la dársena. */
     private fun DrawScope.velo(v: VistaFrente) {
-        val c = lerp(C.OXIDO_HONDO, C.TINTA, 0.75f); drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f * v.dia), c.copy(alpha = 0.24f * v.dia)), 176f, 226f), Offset(0f, 176f), Size(ANCHO, ALTO - 176f))
+        val c = lerp(C.OXIDO_HONDO, C.TINTA, 0.75f); drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f * v.dia * (1f - 0.6f * v.nieve)), c.copy(alpha = 0.24f * v.dia * (1f - 0.6f * v.nieve))), 176f, 226f), Offset(0f, 176f), Size(ANCHO, ALTO - 176f))
+    }
+
+    /** La nieve posada en un canto: una cinta blanca, más gorda en medio, por los puntos dados. */
+    fun DrawScope.cornisa(v: VistaFrente, puntos: List<Offset>, grueso: Float) {
+        if (v.nieve < 0.12f) return
+        val g = grueso * v.nieve; val f = Path().apply { puntos.forEachIndexed { i, q -> if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }; val c = v.piso(C.NIEVE, 8f)
+        drawPath(f, lerp(c, C.SOMBRA, 0.45f), style = Stroke(g * 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)); translate(0f, -g * 0.4f) { drawPath(f, c, style = Stroke(g, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
     }
 
     private fun contacto(v: VistaFrente) = lerp(v.l.tono(C.OXIDO_HONDO), C.TINTA, 0.7f)
@@ -98,6 +110,8 @@ internal object CercaFrente {
             for ((x, y, l) in listOf(Triple(28f, 184f, 34f), Triple(44f, 196f, 16f), Triple(52f, 214f, 26f), Triple(66f, 213f, 18f), Triple(12f, 231f, 20f), Triple(33f, 231f, 16f))) drawPath(poligono(Offset(x, y), Offset(x + 4.6f, y), Offset(x + 3f, y + l), Offset(x + 1.6f, y + l)), Brush.verticalGradient(listOf(lerp(oxido, C.OXIDO, 0.45f).copy(alpha = 0.85f), oxido.copy(alpha = 0.1f)), y, y + l))
             for (i in 0..7) drawCircle(junta, 0.8f, Offset(36f, 176f + 8f * i)); for (i in 0..5) drawCircle(junta, 0.8f, Offset(43.6f, 200f + 8f * i))
         }
+        cornisa(v, listOf(Offset(-6f, 167f), Offset(12f, 171f), Offset(28f, 179.4f)), 4.6f); cornisa(v, listOf(Offset(34f, 183f), Offset(48f, 192f), Offset(60f, 206f)), 4.2f); cornisa(v, listOf(Offset(67f, 211f), Offset(76f, 219f)), 3.4f)
+        for ((x, y) in listOf(21f to 135.4f, 44f to 146.4f, 84.6f to 177.4f)) cornisa(v, listOf(Offset(x - 1.4f, y), Offset(x + 3.4f, y + 0.4f)), 3f)
     }
 
     // ---------------------------------------------------------------- La chapa cortada, el bidón y el soplete
@@ -136,6 +150,7 @@ internal object CercaFrente {
             drawPath(f, Brush.horizontalGradient(FormasFrente.redondo(v, c, en), o.x - w, o.x + w)); drawRect(v.cara(C.HUESO_VIEJO, V3(0.3f, 0f, -0.9f), en), Offset(o.x - w, o.y - alto + 9f), Size(2f * w, 4f))
             drawRect(v.cara(C.HIERRO, V3(0.3f, 0.5f, -0.8f), en), Offset(o.x - 2f, o.y - alto - 8f), Size(4f, 5.4f)); drawLine(v.cara(C.BRONCE, CIELO, en), Offset(o.x - 4f, o.y - alto - 7.6f), Offset(o.x + 4f, o.y - alto - 7.6f), 1.8f, StrokeCap.Round)
         }
+        for ((x, h) in listOf(117f to 1.2f, 128f to 1.3f)) { val q = p(xEn(x, z), h, z); cornisa(v, listOf(q + Offset(-4f, -0.4f), q + Offset(0f, -3f), q + Offset(4f, -0.4f)), 2.6f) }
         val banda = v.cara(C.HIERRO, V3(0.3f, 0.5f, -0.8f), V3(-1.4f, 0.6f, z)); val y = p(0f, 0.55f, z).y; drawLine(banda, Offset(110f, y), Offset(135f, y), 2.2f)
     }
 
@@ -179,11 +194,12 @@ internal object CercaFrente {
         drawLine(hierro, Offset(368f, 146f), Offset(334f, 143f), 2.4f, StrokeCap.Round); drawLine(hierro, Offset(367f, 158f), Offset(350f, 144.4f), 1.6f); drawLine(hierro, Offset(o.x, 143f), o, 1.2f)
         val f = Path().apply { moveTo(o.x - 2.6f, o.y - 2f); lineTo(o.x + 2.6f, o.y - 2f); lineTo(o.x + 3f, o.y + 1f); cubicTo(o.x + 9f, o.y + 3f, o.x + 12f, o.y + 7f, o.x + 12.6f, o.y + 11f); lineTo(o.x - 12.6f, o.y + 11f); cubicTo(o.x - 12f, o.y + 7f, o.x - 9f, o.y + 3f, o.x - 3f, o.y + 1f); close() }
         drawPath(f, Brush.horizontalGradient(FormasFrente.redondo(v, lerp(C.HIERRO_CLARO, C.HIERRO, 0.2f), en), o.x - 12f, o.x + 12f)); val boca = Offset(o.x - 12.6f, o.y + 9f)
-        drawOval(if (v.noche > 0.2f) lerp(C.VENTANA, Color.White, 0.45f) else lerp(v.l.tono(C.HUESO_VIEJO), C.TINTA, 0.45f), boca, Size(25.2f, 4.6f))
-        if (v.noche > 0.2f) {
-            mancha(o + Offset(0f, 18f), 44f, 34f, C.AMBAR, 0.5f * v.noche)
-            drawPath(poligono(o + Offset(-12f, 12f), o + Offset(12f, 12f), o + Offset(46f, 58f), o + Offset(-56f, 58f)), Brush.verticalGradient(listOf(C.VENTANA.copy(alpha = 0.34f * v.noche), Color.Transparent), o.y + 12f, o.y + 60f))
-            mancha(Offset(318f, 210f), 66f, 8f, C.VENTANA, 0.45f * v.noche); mancha(Offset(248f, 266f), 70f, 14f, C.AMBAR, 0.3f * v.noche)
+        val luz = v.lumbre > 0.2f
+        drawOval(if (luz) lerp(C.VENTANA, Color.White, 0.45f) else lerp(v.l.tono(C.HUESO_VIEJO), C.TINTA, 0.45f), boca, Size(25.2f, 4.6f))
+        if (luz) {
+            mancha(o + Offset(0f, 18f), 44f, 34f, C.AMBAR, 0.5f * v.lumbre)
+            drawPath(poligono(o + Offset(-12f, 12f), o + Offset(12f, 12f), o + Offset(46f, 58f), o + Offset(-56f, 58f)), Brush.verticalGradient(listOf(C.VENTANA.copy(alpha = 0.34f * v.lumbre), Color.Transparent), o.y + 12f, o.y + 60f))
+            mancha(Offset(318f, 210f), 66f, 8f, C.VENTANA, 0.45f * v.lumbre); mancha(Offset(248f, 266f), 70f, 14f, C.AMBAR, 0.3f * v.lumbre)
         }
     }
 
@@ -202,15 +218,15 @@ internal object CercaFrente {
     /** El mástil de la grúa, en el borde derecho, con su zapata de hormigón: el banco le tapa el pie. */
     private fun DrawScope.mastil(v: VistaFrente) {
         val en = V3(GRUA.x, 3f, GRUA.z); val pie = p(GRUA)
-        val luz = v.cara(lerp(C.HIERRO, C.HIERRO_CLARO, 0.5f), V3(-0.4f, 0.2f, -0.9f), en); val som = v.cara(C.HIERRO, V3(-0.6f, 0f, -0.7f), en)
-        caja(v, GRUA.x - 0.55f, GRUA.x + 0.6f, GRUA.z - 0.45f, GRUA.z + 0.4f, 0f, 0.32f, lerp(C.HORMIGON, C.TIERRA, 0.4f))
+        val luz = lerp(v.cara(lerp(C.HIERRO, C.HIERRO_CLARO, 0.5f), V3(-0.4f, 0.2f, -0.9f), en), v.l.tono(C.HIERRO), 0.45f); val som = v.cara(C.HIERRO, V3(-0.6f, 0f, -0.7f), en)
+        caja(v, GRUA.x - 0.55f, GRUA.x + 0.6f, GRUA.z - 0.45f, GRUA.z + 0.4f, 0f, 0.32f, lerp(lerp(C.HORMIGON, C.TIERRA, 0.4f), C.TINTA, 0.85f * v.noche))   // el reflector le cae encima: sin apagarla, sería lo más claro
         celosia(pie + Offset(0f, -10f), Offset(372f, -6f), 21f, 11, luz, som, 4.6f)
     }
 
     /** El brazo que cruza la esquina de arriba, con su gancho y el reflector. */
     fun DrawScope.grua(v: VistaFrente) {
         val en = V3(GRUA.x, 3f, GRUA.z)
-        val luz = v.cara(lerp(C.HIERRO, C.HIERRO_CLARO, 0.5f), V3(-0.4f, 0.2f, -0.9f), en); val som = v.cara(C.HIERRO, V3(-0.6f, 0f, -0.7f), en)
+        val luz = lerp(v.cara(lerp(C.HIERRO, C.HIERRO_CLARO, 0.5f), V3(-0.4f, 0.2f, -0.9f), en), v.l.tono(C.HIERRO), 0.45f); val som = v.cara(C.HIERRO, V3(-0.6f, 0f, -0.7f), en)
         celosia(Offset(376f, 26f), Offset(246f, -16f), 15f, 8, luz, som, 3.8f)
         if (v.nieve > 0.25f) drawLine(v.l.tono(C.NIEVE), Offset(376f, 17f), Offset(300f, -7.6f), 2.4f * v.nieve)
         val x = 346f; drawLine(som, Offset(x, 14f), Offset(x, 34f), 1.3f)

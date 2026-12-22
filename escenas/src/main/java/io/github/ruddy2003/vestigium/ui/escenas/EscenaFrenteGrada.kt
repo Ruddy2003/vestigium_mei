@@ -1,5 +1,6 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -10,6 +11,8 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Lo que no se mueve de su sitio en la grada, haya o no casco: la losa con sus raíles, los **picaderos** de madera, la
@@ -97,12 +100,25 @@ internal object GradaFrente {
         drawLine(som, p(eje(PORTICO_T - 0.85f, u, 4.6f)), p(eje(PORTICO_T + 0.85f, u, 4.6f)), 0.28f * CamaraFrente.k(arriba.z))
     }
 
+    /** La manga de viento, en la punta del pórtico: caída en calma, tendida cuando sopla. */
+    private fun DrawScope.manga(v: VistaFrente) {
+        val o = p(eje(PORTICO_T, PORTICO_U - 0.6f, PORTICO_ALTO + 0.4f)); val a = o + Offset(0f, -13f); drawLine(hierro(v, eje(PORTICO_T, PORTICO_U, 12f), 0.4f), o, a, 1.2f)
+        val w = v.m.viento; val g = Math.toRadians((84.0 - 92.0 * w).coerceIn(-6.0, 84.0)); val d = Offset(-cos(g).toFloat(), sin(g).toFloat()); val n = Offset(-d.y, d.x); val largo = 15f
+        fun r(t: Float) = 3f - 1.5f * t
+        for (i in 0..4) { val t0 = i / 5f; val t1 = (i + 1) / 5f; val b = a + d * (largo * t0); val e = a + d * (largo * t1)
+            drawPath(poligono(b - n * r(t0), e - n * r(t1), e + n * r(t1), b + n * r(t0)), v.cara(if (i % 2 == 0) C.OXIDO else C.HUESO, CamaraFrente.dir(-0.8f, 0.4f, 0.3f), eje(PORTICO_T, PORTICO_U, 12f))) }
+    }
+
+    /** Un punto de la viga del pórtico: a [u] metros del eje, [h] metros por debajo (o por encima) de su canto de abajo. */
+    fun enLaViga(u: Float, h: Float) = p(eje(PORTICO_T - 0.6f, u, PORTICO_ALTO - 0.5f + h))
+
     /** La viga del pórtico con su pata de este lado, el carro y el gancho con sus cadenas. */
     private fun DrawScope.portico(v: VistaFrente) {
         val a = -PORTICO_U - 0.7f; val b = PORTICO_U + 0.55f; val h0 = PORTICO_ALTO - 0.5f; val h1 = PORTICO_ALTO + 0.5f; val t = PORTICO_T - 0.5f
         fun q(u: Float, h: Float) = p(eje(t, u, h))
         pata(v, PORTICO_U)
         drawPath(poligono(q(a, h0), q(b, h0), q(b, h1), q(a, h1)), hierro(v, eje(t, 0f, h1), 0.2f)); drawLine(if (v.nieve > 0.3f) v.l.tono(C.NIEVE) else hierro(v, eje(t, 0f, h1), 0.8f), q(a, h1), q(b, h1), 1f)
+        manga(v)
         val u = 1.2f
         drawPath(poligono(q(u - 0.7f, h0 - 0.6f), q(u + 0.7f, h0 - 0.6f), q(u + 0.7f, h0 + 0.1f), q(u - 0.7f, h0 + 0.1f)), hierro(v, eje(t, u, h0), 0f))
         drawLine(hierro(v, eje(t, u, h0)), q(u, h0 - 0.5f), q(u, 8.2f), 0.8f); drawCircle(hierro(v, eje(t, u, 9f)), 1.5f, q(u, 8.1f))

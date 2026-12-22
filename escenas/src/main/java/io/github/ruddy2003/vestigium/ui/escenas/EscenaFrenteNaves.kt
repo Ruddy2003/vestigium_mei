@@ -33,9 +33,10 @@ internal object NavesFrente {
     private val ARO_CRUCERO = Aro(150f, 0f, 92f, 81f, 30f)
 
     /** El crucero, visto desde abajo: la panza en sombra con sus hangares, el costado aclarado por el aire y el anillo entero. */
-    fun DrawScope.crucero(v: VistaFrente) {
-        val m = CRUCERO; val lejos = 0.62f; val l = LARGO_CRUCERO / 2f
-        val chapa = lerp(C.HUESO_VIEJO, C.CHAPA, 0.55f)
+    fun DrawScope.crucero(v: VistaFrente, m: Marco = CRUCERO, aire: Float = 0.62f) {
+        val lejos = aire * (1f - 0.72f * v.noche)                                       // de noche es una silueta negra que tapa las estrellas
+        val l = LARGO_CRUCERO / 2f
+        val chapa = lerp(lerp(C.HUESO_VIEJO, C.CHAPA, 0.55f), C.HIERRO, 0.55f * v.noche)
         fun color(i: Int) = when (i) { 3, 4 -> lerp(chapa, C.HIERRO_CLARO, 0.6f); 5 -> lerp(chapa, C.HIERRO_CLARO, 0.45f); else -> chapa }
         medioAro(v, m, ARO_CRUCERO, false, lerp(chapa, C.HIERRO_CLARO, 0.35f), lejos)
         // De la popa a la proa: el bloque de motores, el cuerpo, la cabeza; y el puente escalonado encima.
@@ -56,7 +57,7 @@ internal object NavesFrente {
         if (de_noche) {
             for (g in 0 until 10) { val a = Math.PI * 2 * g / 10; val q = p(m.q(ARO_CRUCERO.t + 15f, (ARO_CRUCERO.fuera * kotlin.math.cos(a)).toFloat(), (ARO_CRUCERO.fuera * kotlin.math.sin(a)).toFloat())); mancha(q, 3f, 3f, C.AMBAR, 0.5f * v.noche); drawCircle(C.VENTANA, 0.6f, q) }
             val proa = p(m.q(l, 0f, -4f)); mancha(proa, 7f, 7f, C.PILOTO_ROJO, 0.6f * v.noche); drawCircle(C.PILOTO_ROJO, 1.3f, proa)
-            val panza = p(m.q(-20f, 0f, -26f)); mancha(panza, 60f, 7f, C.VIDRIO, 0.22f * v.noche)
+            val panza = p(m.q(-20f, 0f, -26f)); mancha(panza, 60f * m.e, 7f, C.VIDRIO, 0.3f * v.noche)
         }
     }
 
@@ -91,6 +92,7 @@ internal object NavesFrente {
 
     /** Las patrulleras de hoy: cuántas, según lo ocupado que está el puerto, siempre lejos y arriba. Con el crucero, a sus lados. */
     fun DrawScope.patrulleras(v: VistaFrente) {
+        if (EscenaFrente.Senal.FORMACION in v.senales) return                          // hoy van en formación
         val az = v.m.azar("patrulleras"); val puestos = if (v.crucero) listOf(RONDA[0], RONDA[3]) else RONDA
         for ((i, s) in puestos.take(v.patrulleras).withIndex()) { val corre = (az.entero(200) - 100) / 100f; patrullera(v, Marco(s.first + V3(14f * corre, 5f * corre, 0f), s.second), 0.42f, detalle = i == 0) }
     }

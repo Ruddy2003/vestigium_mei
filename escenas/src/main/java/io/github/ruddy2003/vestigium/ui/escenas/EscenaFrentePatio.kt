@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -17,11 +18,14 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.agua
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.capaSombra
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.reflejoMojado
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.reflejoRoto
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.sombra
 import io.github.ruddy2003.vestigium.vidas.Azar
+import io.github.ruddy2003.vestigium.vidas.Clima
 import io.github.ruddy2003.vestigium.vidas.Semilla
 
 /**
@@ -33,7 +37,7 @@ internal object PatioFrente {
     private val C = ColorFrente
 
     /** El borde de la dársena: paralelo a la grada, a [BORDE] metros de su eje, y de frente a [CERCA] metros de quien mira. */
-    private const val BORDE = 9.4f
+    const val BORDE = 9.4f
     private const val CERCA = 13f
     private const val FIN = 27.5f
 
@@ -46,7 +50,7 @@ internal object PatioFrente {
     // ---------------------------------------------------------------- El suelo
 
     fun DrawScope.suelo(v: VistaFrente) {
-        val lejos = v.piso(v.nevado(lerp(C.POLVO, C.HORMIGON, 0.4f)), 50f); val medio = v.piso(v.nevado(lerp(C.POLVO, C.TIERRA, 0.3f)), 16f); val cerca = v.piso(v.nevado(lerp(C.TIERRA, C.OXIDO_HONDO, 0.45f), v.nieve * 0.8f), 7f)
+        val lejos = v.piso(v.nevado(lerp(C.POLVO, C.HORMIGON, 0.4f)), 50f); val medio = v.piso(v.nevado(lerp(C.POLVO, C.TIERRA, 0.3f)), 16f); val cerca = v.piso(v.nevado(lerp(C.TIERRA, C.OXIDO_HONDO, 0.45f), v.nieve * 0.95f), 7f)
         val alto = p(0f, 0f, 58f).y; val tinta = v.l.tono(C.TINTA)
         drawPath(poligono(listOf(Offset(-4f, alto + 0.8f), Offset(120f, alto - 0.6f), Offset(ANCHO + 4f, alto - 0.4f), Offset(ANCHO + 4f, ALTO + 4f), Offset(-4f, ALTO + 4f))),
             Brush.verticalGradient(0f to lejos, 0.3f to medio, 0.56f to lerp(medio, cerca, 0.6f), 0.78f to cerca, 1f to lerp(cerca, tinta, 0.3f), startY = alto, endY = ALTO))
@@ -59,7 +63,7 @@ internal object PatioFrente {
         }
         val az = Azar(Semilla.de("frente", "suelo"))
         // El aceite: manchas grandes y pocas, más hondas cuanto más cerca.
-        for ((x, y, w) in listOf(Triple(70f, 208f, 40f), Triple(196f, 209f, 34f), Triple(150f, 246f, 58f), Triple(252f, 274f, 74f), Triple(40f, 274f, 60f), Triple(330f, 226f, 40f))) mancha(Offset(x, y), w, w * 0.16f, aceite, 0.5f)
+        for ((x, y, w) in listOf(Triple(70f, 208f, 40f), Triple(196f, 209f, 34f), Triple(150f, 246f, 58f), Triple(252f, 274f, 74f), Triple(40f, 274f, 60f), Triple(330f, 226f, 40f))) mancha(Offset(x, y), w, w * 0.16f, aceite, 0.5f * (1f - 0.75f * v.nieve))
         // Terrones y virutas de metal, solo de cerca.
         repeat(26) { val q = Offset(az.entero(372) + 4f, 214f + az.entero(66)); val k = (q.y - 128f) / 130f; drawLine((if (it % 3 == 0) claro else aceite).copy(alpha = 0.7f), q, q + Offset((2f + az.entero(4)) * k, (az.entero(10) - 5) / 8f), 1.3f * k, StrokeCap.Round) }
     }
@@ -91,6 +95,24 @@ internal object PatioFrente {
             mancha(Offset(214f, 224f), 14f, 2.6f, C.VIDRIO, 0.22f * v.dia); mancha(Offset(202f, 229f), 12f, 2f, C.OXIDO, 0.3f * v.dia)
             if (v.noche > 0.3f && !v.apagado) mancha(Offset(210f, 224f), 22f, 5f, VistaFrente.REFLECTOR.color, 0.55f * v.noche)
         }
+    }
+
+    /** El suelo mojado: la chapa de agua que refleja el cielo a trechos, y lo claro y lo encendido, boca abajo y roto. */
+    fun DrawScope.mojado(v: VistaFrente) {
+        val w = v.mojado; if (w < 0.2f) return
+        val az = Azar(Semilla.de("frente", "mojado")); val cielo = lerp(v.l.bajo, v.l.medio, 0.4f)
+        for ((x, y, a) in listOf(Triple(92f, 172f, 60f), Triple(206f, 166f, 44f), Triple(130f, 186f, 70f), Triple(60f, 204f, 64f), Triple(286f, 201f, 80f), Triple(176f, 208f, 60f), Triple(128f, 252f, 54f), Triple(196f, 262f, 70f), Triple(90f, 268f, 40f))) mancha(Offset(x, y), a, a * 0.075f, cielo, 0.6f * w)
+        val hueso = v.cara(C.HUESO_VIEJO, CamaraFrente.DERECHA, eje(8f, 3f, 4f))
+        if (v.casco.chapa > 0.3f) for ((x, y, a) in listOf(Triple(44f, 170f, 40f), Triple(110f, 164f, 36f), Triple(170f, 156f, 30f))) reflejoMojado(Offset(x, y), 26f, a, hueso, 0.34f * w, az)
+        reflejoMojado(Offset(118f, 246f), 16f, 9f, v.cara(C.OXIDO, FormasFrente.FRENTE, V3(-1.4f, 0.6f, 7.4f)), 0.4f * w, az); reflejoMojado(Offset(250f, 272f), 12f, 12f, v.cara(C.TIERRA, FormasFrente.FRENTE, V3(1f, 0.4f, 6f)), 0.4f * w, az)
+        if (v.noche > 0.3f) reflejoMojado(Offset(226f, 256f), 26f, 40f, C.AMBAR, 0.34f * w * v.noche, az)
+    }
+
+    /** Los bancos de niebla que se quedan en la dársena y entre los picaderos, por delante del casco. */
+    fun DrawScope.niebla(v: VistaFrente) {
+        if (v.clima != Clima.NIEBLA) return
+        val az = v.m.azar("niebla"); val c = lerp(v.l.bruma, Color.White, 0.2f)
+        for ((x, y, w) in listOf(Triple(60f, 152f, 120f), Triple(190f, 160f, 110f), Triple(300f, 170f, 120f), Triple(120f, 186f, 130f))) mancha(Offset(x + az.entre(-24f, 24f), y + az.entre(-5f, 5f)), w, 13f, c, 0.5f)
     }
 
     // ---------------------------------------------------------------- La vía
@@ -172,8 +194,8 @@ internal object PatioFrente {
             if (v.casco.chapa > 0.3f) tumba(listOf(eje(0f, -1.9f, 5f), eje(0f, 1.9f, 5f), eje(2.6f, 3f, 6.1f), eje(2.6f, -3f, 6.1f), eje(CascoFrente.LARGO, 3.3f, 6.6f), eje(CascoFrente.LARGO, -3.3f, 6.6f)), c)
             for (q in CercaFrente.BULTOS) tumba(q, c)
             // El mástil y el brazo de la grúa: larga y tendida a las siete, corta y hacia la grada a mediodía.
-            val g = CercaFrente.GRUA; val hombro = V3(g.x, 5f, g.z); val punta = V3(CamaraFrente.xEn(246f, g.z), 6.1f, g.z)
-            sombra(escalera(v, g, V3(g.x, 6.8f, g.z), V3(0.2f, 0f, 1.05f), 7), c); sombra(escalera(v, hombro, punta, V3(0f, 0.3f, 0.6f), 6), c)
+            val g = CercaFrente.GRUA; val hombro = V3(g.x, 5.6f, g.z); val punta = V3(CamaraFrente.xEn(246f, g.z), 6.9f, g.z)
+            clipPath(poligono(hueco()), ClipOp.Difference) { sombra(escalera(v, g, V3(g.x, 7.4f, g.z), V3(0.2f, 0f, 0.95f), 7), c); sombra(escalera(v, hombro, punta, V3(0f, 0.3f, 0.5f), 6), c) }
             // El cobertizo alto que queda a la espalda deja los pies en la sombra.
             sombra(poligono(listOf(Offset(-6f, 240f), Offset(120f, 243f), Offset(120f, 249f), Offset(388f, 256f), Offset(388f, 292f), Offset(-6f, 292f))), c)
         }

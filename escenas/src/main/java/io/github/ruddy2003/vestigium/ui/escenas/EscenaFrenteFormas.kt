@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -104,6 +105,17 @@ internal object FormasFrente {
         drawPath(poligono(banda), Brush.linearGradient(listOf(1, pasos / 2, pasos - 1).map { v.cara(if (cerca) color else lerp(color, ColorFrente.HIERRO, 0.35f), normal(it, signo), o, lejos) }, a, b))
         val canto = (0..pasos).map { q(it, aro.fuera, media * s) } + (pasos downTo 0).map { q(it, aro.dentro, media * s) }
         drawPath(poligono(canto), v.cara(lerp(color, ColorFrente.HUESO, 0.18f), m.d(s, 0f, 0f), o, lejos))
+    }
+
+    /**
+     * El emblema de la red (el de todo el tema, `TrazosFrente.emblemaRed`), pintado en cualquier plano: [en] lleva un punto del
+     * círculo de radio 1 al lienzo. El aro, roto arriba a la derecha; la célula, en el centro; y la chispa de tres trazos.
+     */
+    fun DrawScope.emblema(en: (Float, Float) -> Offset, color: Color, grueso: Float) {
+        fun q(g: Double, r: Float): Offset { val a = Math.toRadians(g); return en((r * cos(a)).toFloat(), (r * sin(a)).toFloat()) }
+        drawPath(Path().apply { for (i in 0..30) { val o = q(80.0 + 300.0 * i / 30, 1f); if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }, color, style = Stroke(grueso, cap = StrokeCap.Round))
+        drawCircle(color, grueso * 1.05f, en(0f, 0f))
+        for ((g, r) in listOf(68.0 to 1.16f, 50.0 to 1.42f, 32.0 to 1.16f)) drawLine(color, q(g, 0.44f), q(g, r), grueso, StrokeCap.Round)
     }
 
     /** Un trazo por varios puntos del mundo. */

@@ -200,7 +200,11 @@ internal class VistaFrente(val m: Momento) {
 
     /** El puerto parado: la noche del golpe no se enciende nada, ni en las grúas ni en el barrio. */
     val apagado = m.con("golpe")
-    val nieve: Float = EscenaFrente.nieveEnElSuelo(m)
+    val nieve: Float by lazy(LazyThreadSafetyMode.NONE) { EscenaFrente.nieveEnElSuelo(m) }
+
+    /** Lo que pone el calendario hoy, y cuántas chispas de la red hay pintadas. */
+    val senales: Set<EscenaFrente.Senal> = EscenaFrente.senales(m)
+    val pintadas: Int = EscenaFrente.pintadas(m)
     val ventanaDeTadeo = EscenaFrente.ventanaDeTadeo(m) && noche > 0.3f
 
     /** Qué parte de las ventanas del barrio está encendida. */
@@ -211,8 +215,14 @@ internal class VistaFrente(val m: Momento) {
     val mojado: Float = when (clima) { Clima.LLUVIA, Clima.TORMENTA -> 1f; Clima.NIEBLA -> 0.5f; Clima.NIEVE -> 0.3f; else -> 0f }
     val p = Pincel(l, r)
 
+    /** La lámpara del banco: apagada mientras él no está (escondido, o arriba en la Cresta). La noche del golpe es la única luz del puerto. */
+    val lampara: Boolean = EscenaFrente.lampara(m)
+
+    /** Cuánto alumbra la lámpara del banco: de noche, toda; y con el día cerrado de lluvia, tormenta o niebla, también se enciende. */
+    val lumbre: Float = if (!lampara) 0f else maxOf(noche, when (clima) { Clima.TORMENTA -> 0.6f; Clima.LLUVIA, Clima.NIEBLA -> 0.42f; else -> 0f })
+
     /** Las dos luces de la noche: el reflector frío del desguace, en lo alto de la grúa, contra el casco; y el ámbar del banco. */
-    val focos: List<FocoFrente> = when { noche < 0.05f -> emptyList(); apagado -> listOf(LAMPARA); else -> listOf(REFLECTOR, LAMPARA, ANDAMIO) }
+    val focos: List<FocoFrente> = when { noche < 0.05f -> emptyList(); else -> listOfNotNull(REFLECTOR.takeUnless { apagado }, LAMPARA.takeIf { lampara }, ANDAMIO.takeUnless { apagado }) }
 
     /** El color [c] de algo que mira al cielo, con la nieve que tenga encima ([cuanta], de 0 a 1). */
     fun nevado(c: Color, cuanta: Float = nieve): Color = if (cuanta <= 0.02f) c else lerp(c, ColorFrente.NIEVE, 0.9f * cuanta)
@@ -225,7 +235,17 @@ internal class VistaFrente(val m: Momento) {
         val propio = if (noche > 0.05f) lerp(c, gris(c), 0.35f * noche) else c
         val base = p.por(propio, if (enSombra) -0.7f else sol.t(n), lejos)
         val tibia = if (dia > 0f) lerp(base, l.tono(lerp(c, ColorFrente.POLVO, 0.6f), lejos), 0.12f * dia * (if (enSombra) 1f else (-sol.t(n)).coerceIn(0f, 1f))) else base
-        return encendida(tibia, c, n, en)
+        return encendida(if (rasante > 0f) dorada(tibia, c, if (enSombra) 0f else sol.t(n), lejos) else tibia, c, n, en)
+    }
+
+    /** Cuánto dora la luz tendida de las primeras y las últimas horas, de 0 a 1. */
+    private val rasante: Float = if (sol.luna) 0f else (1f - sol.dir.y / 0.42f).coerceIn(0f, 1f) * (sol.fuerza * 2.4f).coerceIn(0f, 1f)
+
+    /** Lo que mira al sol bajo toma su color: así, al amanecer y al atardecer, lo que manda sigue siendo lo más claro. */
+    private fun dorada(base: Color, c: Color, t: Float, lejos: Float): Color {
+        if (t <= 0f) return base
+        val s = l.solColor; val oro = Color((c.red * s.red * 1.12f).coerceAtMost(1f), (c.green * s.green * 1.12f).coerceAtMost(1f), (c.blue * s.blue * 1.12f).coerceAtMost(1f))
+        return lerp(base, lerp(oro, l.bruma, 0.7f * lejos), 0.6f * rasante * t).copy(alpha = base.alpha)
     }
 
     /** El color de un suelo: el del cielo, sin los focos (sus charcos de luz se pintan aparte). */

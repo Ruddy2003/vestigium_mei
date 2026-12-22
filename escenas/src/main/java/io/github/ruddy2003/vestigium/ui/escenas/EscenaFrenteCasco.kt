@@ -91,8 +91,11 @@ internal object CascoFrente {
     private fun puesta(k: Plancha, chapa: Float): Boolean = chapa >= 0.999f || chapa > 0f && k.turno < 0.1f + 0.9f * chapa
     private fun puesta(t: Float, i: Int, chapa: Float): Boolean = DE_ACA.lastOrNull { it.i == i && it.a.t <= t && it.b.t >= t }?.let { puesta(it, chapa) } ?: false
 
-    /** Dónde corta hoy Tadeo: el canto de la próxima plancha que toca quitar, o la compuerta con el casco recién llegado. */
-    fun corte(e: Estado): V3? = if (e.chapa <= 0.02f) null else DE_ACA.filter { it.i in 1..3 && puesta(it, e.chapa) }.maxByOrNull { it.turno }?.let { (it.q[1] + it.q[2]) * 0.5f }
+    /** Dónde corta hoy Tadeo: el canto de la próxima plancha que toca quitar que no tape el anillo; sin planchas, una costilla o la quilla. */
+    fun corte(e: Estado): V3 {
+        val k = if (e.chapa <= 0.02f) null else DE_ACA.filter { it.i in 1..3 && it.a.t < 13f && (it.b.t < 6.9f || it.a.t > 9f) && puesta(it, e.chapa) }.maxByOrNull { it.turno }
+        return k?.let { (it.q[1] + it.q[2]) * 0.5f } ?: eje(6.4f, 2f, 2.7f)
+    }
 
     /** El color de una plancha: hueso arriba, hueso viejo a media altura y la panza de óxido; ninguna igual a la de al lado. */
     private fun propio(k: Plancha): Color {
@@ -107,7 +110,7 @@ internal object CascoFrente {
         for (k in DE_ACA) {
             if (k.a.t >= 14.4f != motor || !puesta(k, e.chapa)) continue
             val color = v.cara(propio(k), k.n, k.centro); val f = k.forma()
-            drawPath(f, if (k.i == 1) v.cara(v.nevado(propio(k), v.nieve * 0.5f), k.n, k.centro) else color); drawPath(f, color, style = Stroke(0.4f))
+            drawPath(f, if (k.i <= 1) v.cara(v.nevado(propio(k), v.nieve * (if (k.i == 0) 1f else 0.45f)), k.n, k.centro) else color); drawPath(f, color, style = Stroke(0.4f))
             juntas.moveTo(p(k.q[0])); juntas.lineTo(p(k.q[1])); juntas.lineTo(p(k.q[2]))
             if (k.i in 2..4 && k.a.t > 0f) chorrea(k, chorros, cortos)
         }
@@ -216,6 +219,7 @@ internal object CascoFrente {
         }
         val canto = (0..pasos).map { p(anillo(g(it), FUERA, 0f, baja(it))) } + (pasos downTo 0).map { p(anillo(g(it), DENTRO, 0f, baja(it))) }
         val o = anillo((desde + hasta) / 2f, FUERA, 0f); drawPath(poligono(canto), v.cara(lerp(C.HUESO, C.HUESO_VIEJO, 0.5f), CamaraFrente.dir(-1f, 0f, 0f), o))
+        if (v.nieve > 0.12f && hasta > 40f && desde < 150f) with(CercaFrente) { val g0 = maxOf(desde, 44f); val g1 = minOf(hasta, 136f); if (g1 > g0 + 6f) cornisa(v, (0..6).map { val g = g0 + (g1 - g0) * it / 6f; p(anillo(g, FUERA, 0.4f, cae * (g - desde) / (hasta - desde))) }, 3f) }
         val junta = lerp(v.cara(color, CamaraFrente.DERECHA, o), v.l.tono(C.OXIDO_HONDO), 0.65f)
         var j = (desde / 30f).toInt() * 30f; while (j <= hasta) { if (j > desde + 2f && j < hasta - 2f) { drawLine(junta, p(anillo(j, DENTRO, 0f)), p(anillo(j, FUERA, 0f)), 0.8f); if (cos(j * PI / 180) > -0.2) drawLine(junta, p(anillo(j, FUERA, 0f)), p(anillo(j, FUERA, ARO_ANCHO)), 0.7f) }; j += 30f }
         // El corte del soplete: el metal, negro de óxido, y su filo vivo.
