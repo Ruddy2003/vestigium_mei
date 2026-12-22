@@ -3358,4 +3358,18 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("niebla", "2030-11-16", listOf(7.0)),                      // la niebla amarillenta por capas: el fondo de la calle desaparece y cada farol, el de gas y los del metro, es una flor de luz borrosa
         Triple("otono", "2027-10-31", listOf(13.0)),                      // un otoño con lluvia: las hojas de los plátanos, doradas, pegadas al adoquín mojado
     ),
+    // Tadeo (Frente exterior, tanda S23): el puerto de Halde desde el suelo del desguace, con el casco del año en su grada, que se va cortando de marzo a febrero, la dársena, el barrio de ladrillo y la Cresta; no es la cabina de la nave (decisión del autor del 22 dic 2026).
+    "agente_red" to listOf(
+        Triple("puerto", "2029-03-23", HORAS_CUADRO),                     // un día normal, despejado: el casco recién llegado, casi entero, la linterna en el banco y, de noche, el reflector frío de la grúa contra el casco, la lámpara del banco y el radar de la Cresta
+        Triple("ventana", "2029-03-23", listOf(18.67, 23.5)),             // el mismo día al atardecer, con el último sol en el casco y el patio en sombra, y en la ventana de transmisión: el barrio a oscuras y encendida solo la ventana de Tadeo, sobre el taller
+        Triple("casi_comido", "2029-02-15", listOf(13.0)),                // el casco del año, casi comido: las costillas y la quilla sobre los picaderos, y un objeto grande (la carta estelar, que cae por el canto del banco)
+        Triple("crucero", "2030-07-20", listOf(13.0, 21.0)),              // el crucero de anillo encima del puerto, con los registros: los camiones de la Oficina y las vallas y, de noche, sus luces
+        Triple("toque", "2028-09-17", listOf(22.5)),                      // el toque de queda: ni una ventana, las vallas con sus luces y los reflectores, que barren el cielo
+        Triple("redada", "2029-10-02", listOf(13.0)),                     // la redada: arde la relojería, con su humo y los camiones; Tadeo, escondido
+        Triple("escondido", "2029-10-08", listOf(23.5)),                  // «escondido»: a la hora de la ventana de transmisión, la suya a oscuras, el taller cerrado y sellado y la lámpara del banco apagada; la relojería, el hueco quemado
+        Triple("golpe", "2031-06-29", listOf(21.0)),                      // la noche del golpe: el puerto parado y a oscuras, el radar ciego, la sábana con la chispa colgada del pórtico y una sola luz, la del banco
+        Triple("lamparas", "2028-04-18", listOf(21.0)),                   // la noche de las lámparas: las filas de luces en el barrio y en la dársena, las del pórtico, y la chaqueta colgada de la esquina del banco
+        Triple("lluvia", "2028-05-11", listOf(13.0)),                     // un día de lluvia: la lámpara del banco encendida, el suelo con reflejos y la chaqueta, que se moja
+        Triple("nieve", "2028-12-20", listOf(13.0)),                      // la nieve: el casco en las costillas, los montes y las chapas blancos y la campana de vidrio que guarda el cartucho
+    ),
 )

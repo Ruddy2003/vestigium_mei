@@ -861,7 +861,9 @@ Todos heredan las 13 animaciones comunes y la reacción al ánimo. Lo propio de 
   - 23–2 trabajo «la ventana de transmisión y la misión de la noche»
 - **`inspiracion`:** «Inspirado en *Andor*, de Star Wars: un ladrón al que recluta una red clandestina. El mundo, los nombres y la gente son inventados.» Hay precedente: la vida de Distopía dice «Inspirado en el mundo de 1984, de George Orwell».
 
-**Tadeo viaja mucho y su cuadro es la cabina de su nave** (pedido del autor del 15 nov 2026). La primera versión de su vida (Tadeo, «Cobre», ladrón de piezas del puerto de Halde, ya escrita en `AnioG9.kt` y `PiezasTadeo.kt`) casi no salía de su puerto. Se rehace así:
+**Decisión del autor (22 dic 2026): el cuadro de Frente exterior es el puerto de Halde, no la cabina de la nave.** Lo que sigue, hasta «Se distingue de», queda **descartado** y se conserva solo como registro: ni la cabina, ni los mundos por el parabrisas, ni Tadeo de piloto correo; su vida se queda como está escrita en `AnioG9.kt` y `PiezasTadeo.kt`. El cuadro está hecho: tanda S23 (`docs/historia/informes/S23.md`).
+
+**Tadeo viaja mucho y su cuadro es la cabina de su nave** (pedido del autor del 15 nov 2026; descartado el 22 dic 2026). La primera versión de su vida (Tadeo, «Cobre», ladrón de piezas del puerto de Halde, ya escrita en `AnioG9.kt` y `PiezasTadeo.kt`) casi no salía de su puerto. Se rehace así:
 - **Su oficio:** de ladrón de piezas pasa a **piloto correo de la red**, en un carguero viejo. Viaja de mundo en mundo casi todo el año, y cada temporada recorre varias rutas. Se conservan los hechos grandes de sus cinco temporadas: el reclutamiento, las primeras misiones, la caída de Odila, la fuga del Hondo y el golpe contra la estación de radar.
 - **El cuadro:** el interior de la cabina, con los controles (consolas, palancas, pilotos, pantallas redondas) y un **parabrisas muy amplio**, casi de pared a pared, por el que se ve el mundo donde está o al que llega ese día. Funciona como el camino de la Ruta de la Seda, que cambia de paisaje según el arco `ruta`: aquí la ficha del día dice en qué mundo está (un estado o un arco por mundo), y el parabrisas lo pinta.
 - **Los mundos, muy distintos entre sí.** El autor pidió inspirarse en la variedad de mundos de Star Wars sin copiarlos: los tipos de mundo son del género, y cada uno lleva su forma propia.
@@ -1273,6 +1275,7 @@ Las creencias son reales: el alma no muere y pasa a otro cuerpo, por eso los gue
 **Cuadro (para la fila).**
 - Una calle de casas victorianas al atardecer, con la niebla entrando y una o dos casas pintadas entre las grises.
 - Una sala de baile con las luces líquidas proyectadas.
+- **Decisión del autor (22 dic 2026):** la sala de baile va **como cuadro propio**, no como una ventana vista desde la calle; la calle (Page) es el lugar principal. Sigue pendiente: es el único tema del lote 10 sin cuadro.
 
 **Se distingue de:**
 - **Ciudad neón:** ciencia ficción y letreros, frente a formas orgánicas.

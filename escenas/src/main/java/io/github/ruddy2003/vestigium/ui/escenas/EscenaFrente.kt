@@ -28,7 +28,12 @@ import java.time.LocalDate
 object EscenaFrente : EscenaVida {
     override val vidas = listOf("agente_red")
 
-    /** La franja del fondo del teléfono ([franjaFondo]): el anillo y el corte del casco, el pórtico y la manguera, con cielo limpio arriba para el reloj. */
+    /**
+     * La franja del fondo del teléfono ([franjaFondo]), casi en el centro (en un teléfono de 1080 × 2400, de x 115 a 243): el
+     * anillo y el corte del casco, el pórtico, la punta del muelle con el mercado detrás y, abajo, las bombonas y la manguera,
+     * con cielo limpio arriba para el reloj. Comprobada con los objetos y el gato: el gato quieto cae entero dentro; el banco
+     * y el objeto del día quedan fuera (desde 0.56 el objeto entraría cortado).
+     */
     override val franjaFondo: Float get() = 0.47f
 
     // ---------------------------------------------------------------- Los arcos

@@ -164,7 +164,7 @@ Además, el autor notó que **algunas notificaciones no suenan**: hay que revisa
 
 ## Para quien dibuje los cuadros de Psicodelia y de Frente exterior
 
-Los dos temas nuevos que todavía no tienen cuadro en «Otras vidas» son **Psicodelia** (`psicodelia`; David, dibujante de carteles, San Francisco, 1965–1969) y **Frente exterior** (`frente`, el del espía; Tadeo, ladrón de piezas y agente de la red, en el puerto de Halde). Esto es lo que necesita quien los dibuje.
+**Frente exterior ya está hecho** (`frente`; Tadeo, en el puerto de Halde): es la tanda S23, del 22 dic 2026 (`docs/historia/informes/S23.md`). **Queda solo Psicodelia** (`psicodelia`; David, dibujante de carteles, San Francisco, 1965–1969). Esto es lo que necesita quien la dibuje; lo que se dice abajo de Frente exterior queda como estaba, por si se retoca.
 
 **Dónde está el código.** En `main`, desde el 17 nov 2026 (antes estaba en la rama `ccr-ca31af2d-ua0p3j`). Desde el 30 nov 2026 (en la rama `ccr-e50e410b-nuv2vd`, y en `main` cuando se mezcle), en módulos: las rutas cortas de abajo son dentro del paquete; el dibujo (`ui/escenas/**` y `paisaje/`) está en `escenas/src/main/java/io/github/ruddy2003/vestigium/` (`TemaId`, que salió de `ui/Tema.kt` a `ui/TemaId.kt`, está desde dic 2026 en `base/src/main/java/io/github/ruddy2003/vestigium/`), y las vidas (`vidas/**`, `data/OtrasVidas.kt`) en `vidas/src/main/java/io/github/ruddy2003/vestigium/`. `GatoCuadro.kt` y lo de pantalla del cuadro (`VistaEscena.kt`, `CuadroDelDia.kt`, `CuadroCompleto.kt`, `AmbienteCuadro.kt`, `CuentoReglas.kt`) siguen en `app/`. Un cuadro nuevo va en `escenas/` y no puede usar nada de la app (ver `docs/diseno/ESCENAS.md`, sección 0).
 
@@ -175,9 +175,10 @@ Los dos temas nuevos que todavía no tienen cuadro en «Otras vidas» son **Psic
 4. La historia de cada personaje, que es lo que el cuadro tiene que contar:
    - David: `vidas/anios/AnioG9.kt` (busca el comentario «Lo que el cuadro tiene que mostrar»: ahí están todas las claves de escena) y `vidas/piezas/PiezasDavid.kt`.
    - Tadeo: `vidas/piezas/PiezasTadeo.kt` y su año, también en `vidas/anios/AnioG9.kt` (busca `agente_red` y su comentario «Lo que el cuadro tiene que mostrar»).
-5. Un cuadro reciente como modelo de código: `ui/escenas/EscenaNeon.kt` o `EscenaVapor*.kt`, y `ui/escenas/EscenaVida.kt` (`Momento`: la hora, `m.hacer`, `m.con("clave")`).
+5. Un cuadro reciente como modelo de código: `ui/escenas/EscenaNeon.kt` o `EscenaVapor*.kt` (o los más recientes, hechos con el método de los exteriores: `EscenaNouveau*.kt`, una calle, y `EscenaFrente*.kt`), y `ui/escenas/EscenaVida.kt` (`Momento`: la hora, `m.hacer`, `m.con("clave")`).
 
 **Lo propio de Psicodelia:**
+- **Son dos cuadros (decisión del autor, 22 dic 2026):** la calle Page es el lugar principal, y **la sala de baile va como cuadro propio**, no como una ventana vista desde la calle.
 - **El cuadro no lee la cara ni la intensidad del tema.** La cara y la intensidad dependen de la hora y de lo que anota la persona; el cuadro cuenta la vida de David. Lo que cambia el cuadro son las claves de su día.
 - **Dos claves nuevas, ya escritas en el calendario** (y vigiladas por pruebas): `humo`, los viernes por la noche (marihuana: de 20 a 4 h, una bruma baja y tibia, las luces un poco más vivas; cambio leve) y `noche_tinta`, las noches de LSD y de hongos (de 20 a 4 h **el cuadro entero pasa a la manera del cartel**: tres tintas planas, bandas que fluyen desde las luces de la pared, el registro corrido). El comentario de `AnioG9.kt` describe qué cambia en cada una y en qué se distinguen el LSD y los hongos.
 - **Anotado por el autor para después:** que cada sustancia cambie la escena de una forma distinta, intentando reproducir visualmente su efecto. Los textos de esas noches en `PiezasDavid.kt` ya lo describen con detalle; el cuadro puede apoyarse en ellos.
