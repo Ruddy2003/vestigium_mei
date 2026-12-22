@@ -113,7 +113,7 @@ class EscenaFrentePrueba {
             estados += m.estado
             val esperada = m.estado.isEmpty() && !m.con("golpe") && (h == 23 || h < 2)
             assertEquals("$d a las $h", esperada, EscenaFrente.ventanaDeTadeo(m))
-            if (m.estado.isNotEmpty()) { assertFalse(d.toString(), EscenaFrente.lampara(m)); assertFalse(d.toString(), EscenaFrente.cortando(m)) }
+            if (m.estado.isNotEmpty()) { assertFalse(d.toString(), EscenaFrente.lampara(m)); assertFalse(d.toString(), EscenaFrente.tallerEncendido(m)); assertFalse(d.toString(), EscenaFrente.cortando(m)) }
         }
         assertEquals(setOf("", "cresta", "escondido"), estados)
     }
@@ -129,6 +129,7 @@ class EscenaFrentePrueba {
     @Test fun lasVentanasDelBarrio() {
         assertEquals(0f, EscenaFrente.ventanasDelBarrio(momento("2028-09-10", 22.5)), 0f); assertTrue(EscenaFrente.ventanasDelBarrio(momento("2028-09-10", 21.0)) > 0.5f)
         assertEquals(0f, EscenaFrente.ventanasDelBarrio(momento("2031-06-29", 21.0)), 0f); assertTrue(VistaFrente(momento("2031-06-29", 21.0)).apagado)
+        assertTrue(EscenaFrente.tallerEncendido(momento("2029-03-23", 21.0))); assertFalse(EscenaFrente.tallerEncendido(momento("2031-06-29", 21.0)))
         assertTrue(EscenaFrente.ventanasDelBarrio(momento("2029-03-23", 21.0)) > EscenaFrente.ventanasDelBarrio(momento("2029-03-23", 23.5)))
     }
 

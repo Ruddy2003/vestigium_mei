@@ -202,7 +202,7 @@ internal object PuebloFrente {
         if (luz) { mancha(VENTANA_DE_TADEO, 20f, 16f, C.VENTANA, 0.7f * v.noche); mancha(VENTANA_DE_TADEO + Offset(0f, 1f), 7f, 6f, Color.White, 0.3f * v.noche) }
         muros(v, c, C.LADRILLO_HONDO, C.CHAPA)
         // El portón, abierto a medias: dentro, el motor colgado; la hoja verde corrida a un lado, y encima la rueda del oficio.
-        val a = c.f(0.36f, 0.84f); val b = c.f(0.8f, 0f); val dentro = v.ventanas > 0.3f && !v.apagado && !v.sellado
+        val a = c.f(0.36f, 0.84f); val b = c.f(0.8f, 0f); val dentro = v.taller
         drawRect(v.cara(C.HIERRO, FRENTE, en), a - Offset(1f, 1.4f), Size(b.x - a.x + 14f, 1.8f)); drawRect(lerp(v.l.tono(Color(0xFF241F1F), 0.08f), C.AMBAR, if (dentro) 0.8f * v.noche else 0f), a, Size(b.x - a.x, b.y - a.y))
         val motor = v.l.tono(if (v.noche > 0.3f && dentro) lerp(C.OXIDO_HONDO, C.TINTA, 0.4f) else lerp(C.HIERRO_CLARO, C.TINTA, 0.35f)); drawLine(motor, Offset(a.x + 9f, a.y), Offset(a.x + 9f, a.y + 6f), 0.8f); drawRoundRect(motor, Offset(a.x + 4f, a.y + 6f), Size(11f, 6.4f), CornerRadius(1.6f)); drawRect(motor, Offset(a.x + 6f, a.y + 4.8f), Size(6f, 1.6f))
         val x0 = if (v.sellado) a.x - 0.4f else b.x - 5f; val ancho = if (v.sellado) b.x - a.x + 0.8f else 15f; val hoja = v.cara(C.HIERRO_CLARO, FRENTE, en)

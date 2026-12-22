@@ -102,6 +102,9 @@ object EscenaFrente : EscenaVida {
         else -> 0.62f
     }
 
+    /** El taller de Abel, con luz dentro mientras el barrio está despierto; cerrado y a oscuras los días escondido y los de la Cresta. */
+    fun tallerEncendido(m: Momento): Boolean = m.estado.isEmpty() && ventanasDelBarrio(m) > 0.3f
+
     /** Si están cortando ahora en la grada: a las horas del turno, con él en el desguace. El día que llega el casco, el de los caídos y el del golpe, no. */
     fun cortando(m: Momento): Boolean = m.hacer == OtrasVidas.Hacer.TRABAJO && m.estado.isEmpty() && !m.con("golpe") && !m.con("casco") && !hoyEs(m, "caidos")
 

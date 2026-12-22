@@ -212,6 +212,7 @@ internal class VistaFrente(val m: Momento) {
 
     /** La Oficina selló la puerta del taller: mientras Tadeo está escondido. */
     val sellado = m.estado == "escondido"
+    val taller = noche > 0.3f && EscenaFrente.tallerEncendido(m)
     val mojado: Float = when (clima) { Clima.LLUVIA, Clima.TORMENTA -> 1f; Clima.NIEBLA -> 0.5f; Clima.NIEVE -> 0.3f; else -> 0f }
     val p = Pincel(l, r)
 
