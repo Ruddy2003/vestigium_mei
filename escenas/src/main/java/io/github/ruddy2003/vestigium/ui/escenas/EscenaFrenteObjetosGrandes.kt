@@ -152,17 +152,20 @@ internal object GrandesFrente {
 
     // ---------------------------------------------------------------- El soplete
 
-    /** El soplete: la lanza de cobre con sus dos tubos, sus llaves y su boquilla, apoyada en un ladrillo; las gafas de soldar; y las dos mangueras, que bajan por la esquina del banco hasta el rollo del suelo. */
+    /** El soplete: la lanza de cobre con sus dos tubos, sus llaves y su boquilla, apoyada en dos ladrillos; las gafas de soldar; y las dos mangueras, que bajan por la esquina del banco hasta el rollo del suelo. */
     private fun DrawScope.soplete(L: LuzObjFrente, m: MarcoObjFrente) {
-        val a = V3(-0.3f, 0.03f, -0.03f); val b = V3(0.27f, 0.116f, 0.03f); fun s(t: Float) = a + (b - a) * t
-        sombra(L, esquinas(m, 0.12f, 0.25f, 0f, 0.056f, -0.02f, 0.07f)); sombra(L, listOf(m.en(s(0f)), m.en(s(1f)), m.en(V3(-0.3f, 0f, -0.05f)), m.en(V3(0.1f, 0f, 0f)), m.en(V3(0.31f, 0.16f, 0.03f))))
+        val a = V3(-0.3f, 0.03f, -0.03f); val b = V3(0.27f, 0.172f, 0.03f); fun s(t: Float) = a + (b - a) * t
+        sombra(L, esquinas(m, 0.12f, 0.25f, 0f, 0.11f, -0.02f, 0.07f)); sombra(L, listOf(m.en(s(0f)), m.en(s(1f)), m.en(V3(-0.3f, 0f, -0.05f)), m.en(V3(0.1f, 0f, 0f)), m.en(V3(0.31f, 0.21f, 0.03f))))
         // Las mangueras: la roja es la que ya cruza el patio; la otra, la del oxígeno. Las dos salen del rollo del suelo.
         val cola = m.q(s(0f)); val negra = lerp(L.v.l.tono(C.HIERRO), C.TINTA, 0.35f); val roja = L.v.cara(C.OXIDO, V3(0f, 0.8f, -0.5f), V3(1f, 0.6f, 6f)); val verde = L.v.cara(lerp(C.HIERRO_CLARO, C.CHAPA, 0.4f), V3(0f, 0.8f, -0.5f), V3(1f, 0.6f, 6f))
         for ((i, c) in listOf(verde, roja).withIndex()) { val d = 3.4f * i
             val f = Path().apply { moveTo(cola.x + 1f, cola.y - 1.2f + 2f * i); cubicTo(cola.x - 9f, cola.y - 1f + 2f * i, 241f + d, 207f + d * 0.4f, 234f + d, 214f); cubicTo(227f + d, 221f, 233f + d * 0.7f, 232f, 231f + d * 0.5f, 239f); cubicTo(230f + d * 0.4f, 243f, 227f, 244f + d * 0.4f, 222f, 243f + d * 0.5f) }
-            drawPath(f, C.TINTA.copy(alpha = 0.4f), style = Stroke(5f, cap = StrokeCap.Round)); drawPath(f, negra, style = Stroke(3.6f, cap = StrokeCap.Round)); drawPath(f, c, style = Stroke(1.7f, cap = StrokeCap.Round)) }
-        // El ladrillo refractario.
-        caja(L, m, 0.12f, 0.25f, 0f, 0.078f, -0.02f, 0.07f, lerp(C.LADRILLO_CLARO, C.HUESO_VIEJO, 0.45f)); drawOval(L.c(C.TINTA, Y).copy(alpha = 0.5f), m.q(0.19f, 0.0782f, 0.03f) + Offset(-3.6f, -0.9f), Size(7.2f, 1.8f))
+            drawPath(f, C.TINTA.copy(alpha = 0.4f), style = Stroke(5f, cap = StrokeCap.Round)); drawPath(f, negra, style = Stroke(3.6f, cap = StrokeCap.Round)); drawPath(f, c, style = Stroke(1.7f, cap = StrokeCap.Round))
+            // El filo de la lámpara del banco, por arriba: entero en el tablero, y se apaga según bajan.
+            if (L.lampara > 0.05f) translate(0.7f, -0.8f) { drawPath(f, Brush.verticalGradient(0f to C.VENTANA.copy(alpha = 0.85f * L.lampara), 0.35f to C.VENTANA.copy(alpha = 0.6f * L.lampara), 1f to C.VENTANA.copy(alpha = 0.14f * L.lampara), startY = 205f, endY = 246f), style = Stroke(0.9f, cap = StrokeCap.Round)) } }
+        // Los dos ladrillos refractarios, el de arriba un poco corrido.
+        val barro = lerp(C.LADRILLO_CLARO, C.HUESO_VIEJO, 0.45f)
+        caja(L, m, 0.105f, 0.255f, 0f, 0.056f, -0.02f, 0.07f, lerp(barro, C.OXIDO_HONDO, 0.22f)); caja(L, m, 0.122f, 0.243f, 0.056f, 0.116f, -0.012f, 0.066f, barro); drawOval(L.c(C.TINTA, Y).copy(alpha = 0.5f), m.q(0.185f, 0.1162f, 0.03f) + Offset(-3.6f, -0.9f), Size(7.2f, 1.8f))
         // La lanza: el mango con sus anillos, el cuerpo de las llaves, los dos tubos y la palanca.
         val mango = lerp(K.BAQUELITA, C.OXIDO_HONDO, 0.45f); val arr = V3(0f, 0.019f, 0f)
         for (d in listOf(arr * -1f, arr)) cilindro(L, m, s(0.36f) + d, s(0.97f) + d * 0.8f, 0.013f, K.COBRE, brillo = 1f, dureza = 8f)
@@ -171,14 +174,14 @@ internal object GrandesFrente {
         trazo(listOf(m.q(s(0.37f) + V3(0f, 0.034f, 0f)), m.q(s(0.31f) + V3(0f, 0.05f, 0f)), m.q(s(0.06f) + V3(0f, 0.055f, 0f))), L.liso(K.CROMO, V3(0.1f, 0.8f, -0.6f), 0.9f), 1.5f)
         for ((t, y, c) in listOf(Triple(0.355f, 0.052f, K.TRAPO_ROJO), Triple(0.44f, -0.045f, C.HIERRO_CLARO))) { val o = m.q(s(t) + V3(0f, y, -0.02f)); drawLine(L.c(K.LATON, FRENTE), m.q(s(t)), o, 1.6f); drawCircle(L.c(C.TINTA, FRENTE), 3.1f, o); drawCircle(L.liso(c, V3(0.2f, 0.5f, -0.85f), 0.6f), 2.5f, o); drawCircle(L.c(lerp(c, C.TINTA, 0.55f), FRENTE), 0.9f, o) }
         // La cabeza y la boquilla, vuelta hacia arriba y ennegrecida.
-        val c = s(1f); val z = V3(0.335f, 0.21f, 0.035f); val med = c + (z - c) * 0.42f
+        val c = s(1f); val z = V3(0.33f, 0.272f, 0.035f); val med = c + (z - c) * 0.42f
         cilindro(L, m, s(0.93f), c + V3(0.008f, 0f, 0f), 0.026f, K.LATON, brillo = 0.9f, dureza = 9f); cilindro(L, m, c - V3(0f, 0.01f, 0f), med, 0.026f, K.LATON, brillo = 0.9f, dureza = 9f); cilindro(L, m, med, c + (z - c) * 0.84f, 0.022f, K.COBRE, rb = 0.016f, brillo = 1f, dureza = 8f); cilindro(L, m, c + (z - c) * 0.84f, z, 0.0145f, lerp(K.COBRE, C.TINTA, 0.7f), rb = 0.011f, brillo = 0.4f)
         // Las gafas de soldar, delante del ladrillo.
         val g = MarcoObjFrente(V3(2.13f, ObjetosFrente.ALTO, 6.13f), 0.25f, 3f, 0.35f); sombra(L, esquinas(g, -0.066f, 0.066f, 0f, 0.05f, -0.01f, 0.02f)); val cuero = lerp(C.OXIDO_HONDO, C.TINTA, 0.35f)
         val correa = listOf(g.q(0.062f, 0.028f, 0f), g.q(0.09f, 0.022f, 0.03f), g.q(0.08f, 0.012f, 0.07f), g.q(0.02f, 0.008f, 0.08f)); trazo(correa, L.c(C.TINTA, Y), 2.6f); trazo(correa, L.c(cuero, Y), 1.6f)
         conGrueso(L, g, listOf(Offset(-0.064f, 0.008f), Offset(-0.05f, 0f), Offset(-0.016f, 0.002f), Offset(-0.006f, 0.016f), Offset(0.006f, 0.016f), Offset(0.016f, 0.002f), Offset(0.05f, 0f), Offset(0.064f, 0.008f), Offset(0.064f, 0.044f), Offset(0.05f, 0.053f), Offset(-0.05f, 0.053f), Offset(-0.064f, 0.044f)), 0f, 0.02f, cuero, lerp(cuero, C.TINTA, 0.3f))
         for (x in listOf(-0.034f, 0.034f)) { val o = V3(x, 0.027f, 0f); cilindro(L, g, o, o + V3(0f, 0f, -0.012f), 0.0265f, K.CROMO, brillo = 0.9f, dureza = 7f); val h = PlanoObjFrente(g, o + V3(0f, 0f, -0.0125f), X, Y, FRENTE); drawPath(poligono(h.disco(0f, 0f, 0.0205f)), L.c(lerp(C.HIERRO, C.TINTA, 0.55f), g.n(FRENTE))); trazo(h.arco(0f, 0f, 0.0145f, 100f, 170f), lerp(L.colorBrillo, C.VIDRIO, 0.35f).copy(alpha = 0.85f), 1f) }
-        nieve(L, listOf(m.q(0.13f, 0.079f, 0.03f), m.q(0.24f, 0.079f, 0.03f)), 2f); nieve(L, listOf(m.q(s(0.02f) + V3(0f, 0.029f, 0f)), m.q(s(0.28f) + V3(0f, 0.029f, 0f))), 1.8f); nieve(L, listOf(g.q(-0.05f, 0.054f, 0f), g.q(0.04f, 0.054f, 0f)), 1.6f)
+        nieve(L, listOf(m.q(0.13f, 0.117f, 0.03f), m.q(0.235f, 0.117f, 0.03f)), 2f); nieve(L, listOf(m.q(s(0.02f) + V3(0f, 0.029f, 0f)), m.q(s(0.28f) + V3(0f, 0.029f, 0f))), 1.8f); nieve(L, listOf(g.q(-0.05f, 0.054f, 0f), g.q(0.04f, 0.054f, 0f)), 1.6f)
         gotas(L, listOf(m.q(s(0.5f) + V3(0f, -0.026f, 0f)), m.q(s(0.2f) + V3(0f, -0.028f, 0f)), m.q(s(0.8f) + V3(0f, -0.026f, 0f))))
     }
 

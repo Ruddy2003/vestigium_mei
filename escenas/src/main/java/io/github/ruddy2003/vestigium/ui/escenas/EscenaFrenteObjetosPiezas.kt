@@ -134,7 +134,8 @@ internal object PiezasObjFrente {
         val v = L.v; val alto = ObjetosFrente.ALTO; val hondo = lerp(C.SOMBRA, C.TINTA, 0.35f)
         fun tumba(k: Float, cae: (V3) -> V3) { if (k > 0.03f) drawPath(poligono(envolvente((bulto + bulto.map(cae)).map { val q = if (it.y > alto + 0.001f) V3(it.x, alto, it.z) else it; p(q) })), hondo.copy(alpha = k.coerceIn(0f, 0.8f)), blendMode = BlendMode.Multiply) }
         clipPath(tabla()) {
-            tumba((if (v.sol.luna) 0.5f else 0.72f) * v.sol.fuerza) { v.sol.cae(it, alto, 1.5f) }
+            // A última hora el banco está en la sombra del cobertizo: la del sol casi se deshace y queda la de contacto.
+            tumba((if (v.sol.luna) 0.5f else 0.72f) * v.sol.fuerza * (1f - 0.65f * v.tarde)) { v.sol.cae(it, alto, 1.5f) }
             val o = LuzObjFrente.LAMPARA
             tumba(0.78f * L.lampara) { q -> val t = ((o.y - alto) / (o.y - q.y).coerceAtLeast(0.2f)).coerceAtMost(2.1f); V3(o.x + (q.x - o.x) * t, alto, o.z + (q.z - o.z) * t) }
         }

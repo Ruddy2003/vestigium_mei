@@ -61,54 +61,56 @@ internal object ChicosFrente {
 
     // ---------------------------------------------------------------- El cartucho
 
-    /** El cartucho de datos: un bloque de plástico hueso con su etiqueta, su muesca y los contactos abajo, recostado en otro. */
+    /** El cartucho de datos: un bloque de baquelita verde petróleo, casi negra, con su etiqueta clara, su muesca y los contactos abajo, recostado en otro. */
     private fun DrawScope.cartucho(L: LuzObjFrente, m: MarcoObjFrente) {
-        val c = K.PLASTICO; val otro = m.otro(0.03f, 0f, 0.05f, -0.7f); val g = 0.034f; val gris = lerp(C.HIERRO_CLARO, C.HIERRO, 0.35f)
+        val c = lerp(K.PETROLEO, K.BAQUELITA, 0.35f); val otro = m.otro(0.03f, 0f, 0.05f, -0.7f); val g = 0.034f; val rojizo = lerp(C.OXIDO, K.BAQUELITA, 0.35f)
         sombra(L, esquinas(m, -0.085f, 0.085f, 0f, 0.12f, 0f, g) + esquinas(otro, -0.085f, 0.085f, 0f, 0.036f, 0f, 0.12f))
-        // El de debajo, tendido: uno gris, con su franja.
-        caja(L, otro, -0.085f, 0.085f, 0f, 0.036f, 0f, 0.12f, gris, lerp(gris, C.HUESO_VIEJO, 0.2f))
+        // El de debajo, tendido: uno rojizo, con su franja.
+        caja(L, otro, -0.085f, 0.085f, 0f, 0.036f, 0f, 0.12f, rojizo, lerp(rojizo, C.HUESO_VIEJO, 0.2f))
         drawPath(poligono(plano(otro, -0.0004f).caja(-0.062f, 0.009f, 0.066f, 0.026f)), L.c(C.AMBAR, otro.n(FRENTE)))
-        val f = listOf(Offset(-0.079f, 0f), Offset(0.079f, 0f), Offset(0.085f, 0.006f), Offset(0.085f, 0.114f), Offset(0.079f, 0.12f), Offset(0.066f, 0.12f), Offset(0.066f, 0.092f), Offset(0.04f, 0.092f), Offset(0.04f, 0.12f), Offset(-0.079f, 0.12f), Offset(-0.085f, 0.114f), Offset(-0.085f, 0.006f))
-        conGrueso(L, m, f, 0f, g, c, lerp(c, C.HUESO_VIEJO, 0.35f), brillo = 0.25f)
-        val n = m.n(FRENTE); val a = plano(m, -0.0004f); val tinta = L.c(K.PETROLEO, n); val hondo = L.c(lerp(c, C.TINTA, 0.5f), n)
+        val f = listOf(Offset(-0.079f, 0f), Offset(0.079f, 0f), Offset(0.085f, 0.006f), Offset(0.085f, 0.114f), Offset(0.079f, 0.12f), Offset(0.068f, 0.12f), Offset(0.068f, 0.088f), Offset(0.036f, 0.088f), Offset(0.036f, 0.12f), Offset(-0.079f, 0.12f), Offset(-0.085f, 0.114f), Offset(-0.085f, 0.006f))
+        conGrueso(L, m, f, 0f, g, c, lerp(c, C.HUESO_VIEJO, 0.22f), brillo = 0.4f)
+        val n = m.n(FRENTE); val a = plano(m, -0.0004f); val tinta = L.c(K.PETROLEO, n); val hondo = L.c(lerp(c, C.TINTA, 0.5f), n); val resalte = L.c(lerp(c, C.HUESO_VIEJO, 0.4f), n)
         // La etiqueta, metida en su rebajo, con su franja y sus renglones.
         drawPath(poligono(a.caja(-0.074f, 0.034f, 0.03f, 0.112f)), hondo); drawPath(poligono(a.caja(-0.071f, 0.034f, 0.03f, 0.1095f)), L.c(K.PAPEL, n))
         drawPath(poligono(a.caja(-0.071f, 0.088f, 0.03f, 0.1095f)), L.c(C.OXIDO, n))
         for ((y, x) in listOf(0.075f to 0.018f, 0.062f to -0.004f, 0.049f to 0.012f)) drawLine(tinta, a.q(-0.063f, y), a.q(x, y), 1.2f, StrokeCap.Butt)
         // El agarre, a la derecha, y la ventana de la cinta, abajo, con sus contactos.
-        for (i in 0..4) drawLine(hondo, a.q(0.042f, 0.036f + 0.0105f * i), a.q(0.076f, 0.036f + 0.0105f * i), 0.9f)
+        for (i in 0..3) drawLine(resalte, a.q(0.042f, 0.036f + 0.0125f * i), a.q(0.076f, 0.036f + 0.0125f * i), 1f)
         drawPath(poligono(a.caja(-0.062f, 0f, 0.056f, 0.0235f)), L.c(C.TINTA, n)); for (i in 0..6) drawPath(poligono(a.caja(-0.056f + 0.0162f * i, 0f, -0.0475f + 0.0162f * i, 0.0155f)), L.liso(K.LATON, n, 0.9f))
-        trazo(listOf(a.q(-0.084f, 0.113f), a.q(-0.078f, 0.1195f), a.q(0.0395f, 0.1195f)), PiezasObjFrente.filo(L, m, c, 0.8f), 0.8f); trazo(listOf(a.q(0.0665f, 0.1195f), a.q(0.079f, 0.1195f), a.q(0.0845f, 0.113f)), PiezasObjFrente.filo(L, m, c, 0.8f), 0.8f)
+        trazo(listOf(a.q(-0.084f, 0.113f), a.q(-0.078f, 0.1195f), a.q(0.0355f, 0.1195f)), PiezasObjFrente.filo(L, m, c, 0.8f), 0.8f); trazo(listOf(a.q(0.0685f, 0.1195f), a.q(0.079f, 0.1195f), a.q(0.0845f, 0.113f)), PiezasObjFrente.filo(L, m, c, 0.8f), 0.8f)
     }
 
     // ---------------------------------------------------------------- La llave de cifrado
 
-    /** La llave de cifrado: la tira de papel fino con sus columnas de signos, enrollada en un lápiz; la punta suelta cae por el canto del banco. */
+    /** La llave de cifrado: la tira de papel fino con sus columnas de signos, enrollada en un lápiz; la punta suelta cae por el canto del banco (bajo la campana, el lápiz se recuesta en la caja de cerillas, para que la tira cuelgue delante). */
     private fun DrawScope.llave(L: LuzObjFrente, m: MarcoObjFrente) {
-        val punta = V3(-0.078f, 0.006f, -0.012f); val cola = V3(0.074f, 0.0275f, 0.012f); val eje = CamaraFrente.unidad(cola - punta)
+        val tapado = L.tapado; val punta = if (tapado) V3(-0.068f, 0.006f, -0.012f) else V3(-0.078f, 0.006f, -0.012f); val cola = if (tapado) V3(0.048f, 0.102f, 0.01f) else V3(0.074f, 0.0275f, 0.012f); val eje = CamaraFrente.unidad(cola - punta)
         fun s(t: Float) = punta + (cola - punta) * t
-        val r = 0.0066f; val rollo = 0.0128f
-        sombra(L, esquinas(m, 0.028f, 0.086f, 0f, 0.02f, -0.01f, 0.032f) + listOf(m.en(punta), m.en(cola), m.en(V3(-0.02f, 0f, -0.01f)), m.en(V3(0.03f, 0f, 0f))))
+        val r = 0.0066f; val rollo = 0.0152f
+        sombra(L, (if (tapado) esquinas(m, 0.002f, 0.056f, 0f, 0.042f, -0.006f, 0.013f) else esquinas(m, 0.028f, 0.086f, 0f, 0.02f, -0.01f, 0.032f)) + listOf(m.en(punta), m.en(cola), m.en(V3(-0.02f, 0f, -0.01f)), m.en(V3(0.03f, 0f, 0f))))
         // La caja de cerillas donde descansa el lápiz, y un fósforo.
-        caja(L, m, 0.03f, 0.084f, 0f, 0.019f, -0.012f, 0.03f, lerp(C.OXIDO_HONDO, C.TINTA, 0.35f), C.OXIDO, lerp(C.HUESO_VIEJO, C.OXIDO_HONDO, 0.3f))
-        cara(L, m, listOf(V3(0.04f, 0.0193f, -0.008f), V3(0.074f, 0.0193f, -0.008f), V3(0.074f, 0.0193f, 0.026f), V3(0.04f, 0.0193f, 0.026f)), Y, K.PAPEL)
-        if (!L.tapado) { val z = m.q(0.062f, 0.002f, -0.04f); val w = m.q(0.1f, 0.002f, -0.028f); drawLine(L.c(K.MADERA, Y), z, w, 1.1f); drawCircle(L.c(K.TRAPO_ROJO, Y), 1.3f, z) }
+        if (tapado) { caja(L, m, 0.002f, 0.056f, 0f, 0.042f, -0.006f, 0.013f, C.OXIDO, lerp(C.OXIDO_HONDO, C.TINTA, 0.35f), lerp(C.HUESO_VIEJO, C.OXIDO_HONDO, 0.3f)); cara(L, m, listOf(V3(0.036f, 0.007f, -0.0062f), V3(0.051f, 0.007f, -0.0062f), V3(0.051f, 0.035f, -0.0062f), V3(0.036f, 0.035f, -0.0062f)), FRENTE, K.PAPEL) }
+        else caja(L, m, 0.03f, 0.084f, 0f, 0.019f, -0.012f, 0.03f, lerp(C.OXIDO_HONDO, C.TINTA, 0.35f), C.OXIDO, lerp(C.HUESO_VIEJO, C.OXIDO_HONDO, 0.3f))
+        if (!tapado) cara(L, m, listOf(V3(0.04f, 0.0193f, -0.008f), V3(0.074f, 0.0193f, -0.008f), V3(0.074f, 0.0193f, 0.026f), V3(0.04f, 0.0193f, 0.026f)), Y, K.PAPEL)
+        if (!tapado) { val z = m.q(0.062f, 0.002f, -0.04f); val w = m.q(0.1f, 0.002f, -0.028f); drawLine(L.c(K.MADERA, Y), z, w, 1.1f); drawCircle(L.c(K.TRAPO_ROJO, Y), 1.3f, z) }
         // El lápiz: la mina, la madera afilada, el esmalte y su casquillo.
         cilindro(L, m, s(0.13f), s(0.9f), r, C.AMBAR, brillo = 0.7f); cilindro(L, m, s(0.9f), s(0.94f), r * 1.06f, K.CROMO, brillo = 0.9f); cilindro(L, m, s(0.94f), s(1f), r, K.TRAPO_ROJO, brillo = 0.3f)
         cilindro(L, m, s(0.045f), s(0.135f), r * 0.32f, K.MADERA, rb = r, conTapa = false); cilindro(L, m, s(0f), s(0.05f), r * 0.05f, C.TINTA, rb = r * 0.36f, conTapa = false)
         // La punta suelta de la tira: baja del rollo, cruza el tablero y cuelga por el canto.
-        val o = s(0.43f); val ancho = eje * 0.0155f; val borde = (ObjetosFrente.TABLA[0].z - m.o.z) / m.tam - 0.0016f
-        // Debajo de la campana no cuelga: se enrosca en la bandeja.
-        val ps = if (L.tapado) curva(listOf(o + V3(0f, -0.004f, -rollo), V3(o.x - 0.002f, 0.004f, -0.03f), V3(o.x - 0.003f, 0.0016f, -0.045f), V3(o.x - 0.003f, 0.004f, -0.056f), V3(o.x - 0.002f, 0.013f, -0.058f), V3(o.x - 0.001f, 0.019f, -0.051f), V3(o.x, 0.015f, -0.045f)), 6)
+        val medio = if (tapado) 0.66f else 0.46f; val o = s(medio - 0.02f); val ancho = if (tapado) V3(0.0165f, 0f, 0.003f) else eje * 0.0225f; val borde = (ObjetosFrente.TABLA[0].z - m.o.z) / m.tam - 0.0016f
+        // Debajo de la campana baja por delante de la caja y se enrosca en la bandeja.
+        val ps = if (tapado) curva(listOf(o + V3(0f, -0.004f, -rollo), V3(o.x - 0.002f, 0.046f, -0.021f), V3(o.x - 0.005f, 0.026f, -0.022f), V3(o.x - 0.008f, 0.009f, -0.028f), V3(o.x - 0.009f, 0.003f, -0.042f), V3(o.x - 0.009f, 0.009f, -0.054f), V3(o.x - 0.008f, 0.017f, -0.05f)), 6)
         else curva(listOf(o + V3(0f, -0.004f, -rollo), V3(o.x - 0.003f, 0.004f, -0.032f), V3(o.x - 0.005f, 0.0018f, -0.055f), V3(o.x - 0.006f, 0.0016f, borde + 0.006f), V3(o.x - 0.006f, -0.006f, borde - 0.002f), V3(o.x - 0.004f, -0.03f, borde - 0.006f), V3(o.x - 0.002f, -0.055f, borde - 0.002f), V3(o.x - 0.001f, -0.068f, borde - 0.012f), V3(o.x, -0.062f, borde - 0.02f)), 6)
         val en = cinta(L, m, ps, V3(ancho.x, 0f, ancho.z), K.PAPEL, lerp(K.PAPEL, C.HUESO_VIEJO, 0.4f)); val tinta = L.v.l.tono(K.PETROLEO).copy(alpha = 0.85f)
-        fun signos(t: Float, cuantos: List<Float>) { for (q in cuantos) drawLine(tinta, en(t, q - 0.1f), en(t, q + 0.12f), 0.9f, StrokeCap.Butt) }
-        for (i in 0..(if (L.tapado) 3 else 6)) signos((if (L.tapado) 0.3f else 0.5f) + (if (L.tapado) 0.12f else 0.055f) * i, if (i % 3 == 1) listOf(-0.66f, -0.22f, 0.66f) else listOf(-0.66f, -0.22f, 0.22f, 0.66f))
+        // Los signos: rayas largas y cortas, para que se lea cinta de telégrafo.
+        fun signos(t: Float, cuantos: List<Pair<Float, Float>>) { for ((q, w) in cuantos) drawLine(tinta, en(t, q - w), en(t, q + w), 1.1f, StrokeCap.Butt) }
+        for (i in 0..(if (tapado) 5 else 7)) signos((if (tapado) 0.14f else 0.44f) + (if (tapado) 0.09f else 0.057f) * i, when (i % 3) { 0 -> listOf(-0.62f to 0.12f, -0.02f to 0.28f, 0.62f to 0.12f); 1 -> listOf(-0.5f to 0.26f, 0.16f to 0.1f, 0.6f to 0.14f); else -> listOf(-0.64f to 0.1f, -0.24f to 0.1f, 0.4f to 0.32f) })
         // Las vueltas en el lápiz.
-        cilindro(L, m, s(0.3f), s(0.66f), rollo, K.PAPEL, brillo = 0.1f)
-        val radio = rollo * m.k; val junta = L.c(lerp(K.PAPEL, C.TINTA, 0.42f), V3(0f, 0.3f, -0.95f)); val sig = L.c(K.PETROLEO, V3(0f, 0.3f, -0.95f))
-        for (i in 0..4) { val a = m.q(s(0.335f + 0.072f * i)); val b = m.q(s(0.305f + 0.072f * i)); drawLine(junta, a + Offset(0f, -radio * 0.92f), b + Offset(0f, radio * 0.92f), 0.7f)
-            if (i < 4) for (d in listOf(-0.35f, 0.25f)) { val q = m.q(s(0.352f + 0.072f * i)) + Offset(0f, radio * d); drawLine(sig, q, q + Offset(1.4f, -0.3f), 0.8f) } }
+        cilindro(L, m, s(medio - 0.2f), s(medio + 0.2f), rollo, K.PAPEL, brillo = 0.1f)
+        val radio = rollo * m.k; val u = (m.q(cola) - m.q(punta)).let { it / it.getDistance() }; val w = Offset(-u.y, u.x); val junta = L.c(lerp(K.PAPEL, C.TINTA, 0.42f), V3(0f, 0.3f, -0.95f)); val sig = L.c(K.PETROLEO, V3(0f, 0.3f, -0.95f))
+        for (i in 0..4) { val a = m.q(s(medio - 0.16f + 0.08f * i)); val b = m.q(s(medio - 0.194f + 0.08f * i)); drawLine(junta, a - w * (radio * 0.92f), b + w * (radio * 0.92f), 0.8f)
+            if (i < 4) for (d in listOf(-0.42f, 0.02f, 0.46f)) { val q = m.q(s(medio - 0.148f + 0.08f * i)) + w * (radio * d); drawLine(sig, q, q + u * 1.8f, 1.1f, StrokeCap.Butt) } }
     }
 
     // ---------------------------------------------------------------- La credencial

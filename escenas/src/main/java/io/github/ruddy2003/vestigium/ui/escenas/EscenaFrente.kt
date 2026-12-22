@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.data.OtrasVidas
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Rayo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoQuieto
 import io.github.ruddy2003.vestigium.vidas.Azar
@@ -163,6 +164,9 @@ object EscenaFrente : EscenaVida {
     /** Dónde está el rollo de la manguera ([CercaFrente]), en el suelo del gato. */
     private const val ROLLO_X = 222f
 
+    /** Dónde se guarece el gato cuando llueve: debajo del banco, a la derecha de la chaqueta que algunos días cuelga de la esquina (de 236 a 282). */
+    private const val ABRIGO_X = 304f
+
     /**
      * Los sitios del gato: el patio; encima del bidón, que es alto y está libre; el objeto del día, en el banco (él se queda al
      * pie); a cubierto, bajo el tablero; y, la Noche Larga, al lado del bidón que arde.
@@ -171,7 +175,7 @@ object EscenaFrente : EscenaVida {
         add(Ancla(TipoAncla.SUELO, GATO_DESDE, PISO_GATO, hasta = GATO_HASTA))
         add(Ancla(TipoAncla.MIRADOR, CercaFrente.ALTO_DEL_BIDON.x, CercaFrente.ALTO_DEL_BIDON.y))
         add(Ancla(TipoAncla.OBJETO, CercaFrente.TABLERO.x, PISO_GATO))
-        add(Ancla(TipoAncla.ABRIGO, 262f, 270f))
+        add(Ancla(TipoAncla.ABRIGO, ABRIGO_X, 270f))
         if (m.con("hogueras")) add(Ancla(TipoAncla.FUEGO, 206f, PISO_GATO, hasta = DiasFrente.FUEGO.x))
         if (m.con("fiesta")) add(Ancla(TipoAncla.ADORNO, 304f, PISO_GATO))
     }
@@ -195,8 +199,10 @@ object EscenaFrente : EscenaVida {
         if (l.noche < 0.02f) return luz
         // De noche el suelo del patio es casi negro y el gato, gris: el reflector le sube el pelo un punto (S23, el gato del
         // tema), y la lámpara del banco le da su ámbar, más cuanto más cerca.
-        val cerca = maxOf(banco, fuego); val alza = 1f + l.noche * (0.22f + 0.3f * cerca)
-        return LuzGato(luz.rayo, luz.noche, lerp(luz.brillo, lerp(ColorFrente.VENTANA, Color.White, 0.15f), 0.9f * cerca)) { c ->
+        // La grupa y la cola, que dan la espalda a la lámpara, se quedan con el relleno frío del reflector: menos contraste de lado a lado.
+        val cerca = maxOf(banco, fuego); val alza = 1f + l.noche * (0.28f + 0.3f * cerca); val q = luz.rayo
+        val rayo = Rayo(q.dia, q.lat, q.cot, q.tan, q.ax, q.ay, q.fuerza, q.color, q.contraste * (1f - 0.75f * l.noche))
+        return LuzGato(rayo, luz.noche, lerp(luz.brillo, lerp(ColorFrente.VENTANA, Color.White, 0.15f), 0.9f * cerca)) { c ->
             val t = luz.tono(c); val w = 0.55f * cerca * l.noche
             Color((t.red * alza * (1f + 0.55f * w)).coerceAtMost(1f), (t.green * alza * (1f + 0.1f * w)).coerceAtMost(1f), (t.blue * alza * (1f - 0.5f * w)).coerceAtMost(1f), t.alpha)
         }

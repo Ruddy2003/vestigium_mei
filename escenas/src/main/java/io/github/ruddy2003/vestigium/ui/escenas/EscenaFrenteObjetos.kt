@@ -106,6 +106,8 @@ internal class LuzObjFrente(val v: VistaFrente, val en: V3, val tapado: Boolean)
         val propio = if (mojado > 0.05f) lerp(c, ColorFrente.TINTA, 0.22f * mojado) else c
         var r = v.cara(propio, n, en, 0f)
         if (v.dia > 0.05f) r = lerp(r, VELO, 0.07f * v.dia).copy(alpha = c.alpha)
+        // Al atardecer el patio está en sombra, pero el cielo encendido le da de lleno al banco: el objeto sube un punto y se despega.
+        if (v.tarde > 0.02f) r = lerp(r, v.l.tono(lerp(c, ColorFrente.POLVO, 0.18f)), v.tarde * (0.16f + 0.3f * n.y.coerceAtLeast(0f)))
         if (frio > 0.02f) r = lerp(r, helada(propio), (frio * CamaraFrente.porPunto(n, FRIO).coerceAtLeast(0f)).coerceIn(0f, 1f))
         if (lampara > 0.02f) r = lerp(r, encendido(propio), (lampara * (0.16f + 0.84f * CamaraFrente.porPunto(n, hl).coerceAtLeast(0f)) * 0.86f).coerceIn(0f, 0.86f))
         return r.copy(alpha = c.alpha)
@@ -179,7 +181,6 @@ internal object ColorObjFrente {
     val CROMO = Color(0xFFB9B6AE)
     val LATON = lerp(C.BRONCE, C.AMBAR, 0.42f)
     val COBRE = lerp(C.OXIDO, C.LADRILLO_CLARO, 0.4f)
-    val PLASTICO = lerp(C.HUESO, C.HUESO_VIEJO, 0.2f)
     val PAPEL = lerp(C.HUESO, Color.White, 0.18f)
     val CARTON = lerp(C.HUESO, C.HUESO_VIEJO, 0.45f)
     val PETROLEO = lerp(C.HIERRO, C.AGUA_HONDA, 0.45f)
