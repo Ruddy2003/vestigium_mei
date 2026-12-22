@@ -96,12 +96,13 @@ class EscenaFrenteObjetosPrueba {
         pide()
         for (o in ObjetosFrente.TODOS) for (h in HORAS) {
             val px = pintar { with(ObjetosFrente) { objeto(VistaFrente(conObjeto(DIAS[0], h, o))) } }
-            var x0 = 999; var y0 = 999; var x1 = -1; var y1 = -1; var n = 0; var gato = 0
-            for (y in 0 until px.height) for (x in 0 until px.width) if (px[x, y].alpha > 0.6f) { n++; x0 = minOf(x0, x); y0 = minOf(y0, y); x1 = maxOf(x1, x); y1 = maxOf(y1, y); if (x < EscenaFrente.GATO_HASTA && y > EscenaFrente.PISO_GATO - 15f) gato++ }
+            var x0 = 999; var y0 = 999; var x1 = -1; var y1 = -1; var n = 0; var gato = 0; var lampara = 0
+            for (y in 0 until px.height) for (x in 0 until px.width) if (px[x, y].alpha > 0.6f) { n++; x0 = minOf(x0, x); y0 = minOf(y0, y); x1 = maxOf(x1, x); y1 = maxOf(y1, y); if (x < EscenaFrente.GATO_HASTA && y > EscenaFrente.PISO_GATO - 15f) gato++; if (x in 322..352 && y in 150..172) lampara++ }
             val donde = "$o a las $h ($x0..$x1 × $y0..$y1, $n puntos)"
             assertTrue("no se pinta: $donde", n > 0)
             assertTrue("muy chico para leerse a 380 px: $donde", maxOf(x1 - x0, y1 - y0) >= 38 && minOf(x1 - x0, y1 - y0) >= 20 && n >= 500)
-            assertTrue("se sale del banco: $donde", x0 >= (if (o == "soplete") 218 else 227) && x1 <= 330 && y0 >= 144 && y1 <= 264)
+            assertTrue("se sale del banco: $donde", x0 >= (if (o == "soplete") 218 else 227) && x1 <= 345 && y0 >= 144 && y1 <= 264)
+            assertEquals("toca la campana de la lámpara: $donde", 0, lampara)
             assertEquals("pisa el suelo del gato: $donde", 0, gato)
         }
     }
