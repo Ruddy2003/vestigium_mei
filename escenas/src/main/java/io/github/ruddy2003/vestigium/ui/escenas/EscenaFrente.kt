@@ -143,6 +143,7 @@ object EscenaFrente : EscenaVida {
         with(DiasFrente) { enElPortico(v); enLaGrada(v); enLaDarsena(v) }
         with(PatioFrente) { niebla(v) }
         with(CercaFrente) { penumbra(v); cosas(v) }
+        with(ObjetosFrente) { objeto(v) }
         with(DiasFrente) { deCerca(v) }
         with(CercaFrente) { grua(v) }
         grano(Azar(Semilla.de("frente", "grano")), 0.6f + 0.4f * v.r.dia)
