@@ -78,7 +78,7 @@ fun pelajeDe(tema: TemaId): Pelaje? = when (tema) {
     TemaId.ANTIGUAS -> PELAJE_ANTIGUAS
     TemaId.CUEVA -> PELAJE_CUEVA
     TemaId.BASICO -> null           // Básico: sin cuadro
-    TemaId.FRENTE -> null           // lote 10: su cuadro va después de S19
+    TemaId.FRENTE -> PELAJE_FRENTE
     TemaId.ARCONTES -> PELAJE_ARCONTES
     TemaId.GALIA -> PELAJE_GALIA
     TemaId.NOUVEAU -> PELAJE_NOUVEAU
