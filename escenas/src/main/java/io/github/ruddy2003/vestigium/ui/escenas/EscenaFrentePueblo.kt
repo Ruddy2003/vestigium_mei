@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.xEn
@@ -132,7 +133,7 @@ internal object PuebloFrente {
      */
     private fun DrawScope.relojeria(v: VistaFrente) {
         val quemada = v.relojeria == EscenaFrente.Relojeria.QUEMADA; val radios = v.relojeria == EscenaFrente.Relojeria.RADIOS; val entera = !quemada && !radios
-        val c = Cuerpo(277f, 300f, Z, 9f, 0f, 8.6f); val en = c.en; val muro = if (entera) C.LADRILLO_CLARO else lerp(C.LADRILLO_CLARO, C.TINTA, if (quemada) 0.55f else 0.4f)
+        val c = Cuerpo(277f, 300f, Z, 9f, 0f, 8.6f); val en = c.en; val muro = if (entera) C.LADRILLO_CLARO else lerp(C.LADRILLO_CLARO, C.TINTA, if (quemada) 0.55f else 0.24f)
         val a = c.f(0f, 1f); val b = c.f(1f, 1f); val e = (b.x - a.x) / 6f; val h = 3f; val color = v.cara(muro, FRENTE, en)
         if (entera) {
             drawPath(poligono(listOf(a, a + Offset(e, 0f), a + Offset(e, -h), a + Offset(2f * e, -h), a + Offset(2f * e, -2f * h), b + Offset(-2f * e, -2f * h), b + Offset(-2f * e, -h), b + Offset(-e, -h), b + Offset(-e, 0f), b)), color)
@@ -145,7 +146,14 @@ internal object PuebloFrente {
             val hueco = c.f(0f, 1f); drawPath(poligono(listOf(hueco + Offset(0f, 0f), hueco + Offset(0f, 14f), Offset(b.x, hueco.y + 14f), Offset(b.x, hueco.y), hueco + Offset(4.8f * e, 1f), hueco + Offset(3.9f * e, 7f), hueco + Offset(2.1f * e, 5f))), color)
             // Las vigas quemadas, a la vista contra el cielo; con Lis, dos tablas claras clavadas encima.
             val viga = v.l.tono(lerp(C.TINTA, C.OXIDO_HONDO, 0.25f), 0.06f); for ((x, d) in listOf(1.6f to 1.5f, 3f to -1f, 4.4f to 0.6f)) drawLine(viga, a + Offset(x * e, 8f), a + Offset(x * e + d, -5f), 1.5f)
-            if (radios) for (k in 0..2) drawLine(v.cara(lerp(C.HUESO_VIEJO, C.POLVO, 0.4f), FRENTE, en), a + Offset(0.2f * e, 3.2f + 3.4f * k), a + Offset(5.8f * e, 2f + 3.4f * k), 2f)
+            if (radios) {
+                for (k in 0..2) drawLine(v.cara(lerp(C.HUESO_VIEJO, C.POLVO, 0.4f), FRENTE, en), a + Offset(0.2f * e, 3.2f + 3.4f * k), a + Offset(5.8f * e, 2f + 3.4f * k), 2f)
+                // La antena del taller de radios: dos palos y tres hilos, por encima de los tejados.
+                val palo = v.cara(C.HIERRO, CamaraFrente.dir(-0.6f, 0.3f, 0.3f), en); val p0 = a + Offset(0.5f * e, -13f); val p1 = b + Offset(-0.5f * e, -15f)
+                drawLine(palo, a + Offset(0.5f * e, 4f), p0, 1.3f); drawLine(palo, b + Offset(-0.5f * e, 4f), p1, 1.3f)
+                for (k in 0..2) { val o0 = p0 + Offset(0f, 0.6f + 2.4f * k); val o1 = p1 + Offset(0f, 0.6f + 2.4f * k); drawPath(Path().apply { moveTo(o0.x, o0.y); cubicTo(o0.x + 6f, o0.y + 1.6f, o1.x - 6f, o1.y + 1.6f, o1.x, o1.y) }, palo, style = Stroke(0.7f)) }
+                drawLine(palo, (p0 + p1) / 2f + Offset(0f, 6f), a + Offset(3f * e, 9f), 0.7f)
+            }
         }
         // La tienda: el escaparate ancho, con su toldo verde petróleo; quemada, el hueco negro con el tizne que sube.
         val s = c.f(0.1f, 0.32f); val t = c.f(0.9f, 0.02f); val abierta = v.ventanas > 0.3f && !v.apagado
@@ -155,7 +163,8 @@ internal object PuebloFrente {
         if (quemada) { val sello = c.f(0.36f, 0.24f); drawRect(v.cara(C.MARMOL, FRENTE, en), sello, Size(5f, 5.4f)); drawCircle(v.cara(C.PILOTO_ROJO, FRENTE, en), 1.2f, sello + Offset(2.5f, 3f)); drawLine(v.l.tono(C.HUESO_VIEJO), s + Offset(-1f, 2f), Offset(t.x, t.y - 3f), 1.1f); drawLine(v.l.tono(C.HUESO_VIEJO), Offset(t.x + 0.5f, s.y + 2f), Offset(s.x, t.y - 3f), 1.1f) }
         if (radios) {
             // El puesto de Lis: las tablas nuevas, el rótulo pintado a mano (sin letras: una radio) y la bombilla.
-            val tabla = v.cara(lerp(C.HUESO_VIEJO, C.POLVO, 0.3f), FRENTE, en); drawRect(tabla, s + Offset(-1f, -3.6f), Size(t.x - s.x + 2f, 4.6f)); drawRect(v.cara(C.OXIDO, FRENTE, en), s + Offset(5f, -2.6f), Size(5f, 2.8f)); drawCircle(tabla, 0.8f, s + Offset(7f, -1.2f)); drawRect(tabla, Offset(s.x, t.y - 4f), Size(t.x - s.x, 1.6f))
+            val tabla = v.cara(lerp(C.HUESO_VIEJO, C.POLVO, 0.3f), FRENTE, en); drawRect(tabla, s + Offset(-1f, -6.4f), Size(t.x - s.x + 2f, 7.4f)); val m = Offset((s.x + t.x) / 2f, s.y - 2.8f); val caja = v.cara(C.OXIDO, FRENTE, en)
+            drawRect(caja, m + Offset(-5f, -2.4f), Size(10f, 5f)); drawCircle(tabla, 1.5f, m + Offset(-2.4f, 0.1f)); for (k in 0..2) drawLine(tabla, m + Offset(1f, -1.2f + 1.2f * k), m + Offset(3.8f, -1.2f + 1.2f * k), 0.6f); drawLine(caja, m + Offset(4f, -2f), m + Offset(6.6f, -5.4f), 0.8f); drawRect(tabla, Offset(s.x, t.y - 4f), Size(t.x - s.x, 1.6f))
             if (v.noche > 0.2f && abierta) { val q = Offset((s.x + t.x) / 2f + 3f, s.y + 3f); mancha(q, 13f, 11f, C.VENTANA, 0.7f * v.noche); drawCircle(Color(0xFFFFF0C8), 1.2f, q) }
         }
         if (!radios) for (i in 0..1) ventana(v, c, 0.13f + 0.5f * i, 0.42f, 0.22f, 0.15f, entera && i == 0 && v.ventanas > 0.3f)

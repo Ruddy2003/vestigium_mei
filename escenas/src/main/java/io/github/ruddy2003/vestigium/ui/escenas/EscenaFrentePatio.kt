@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.eje
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
@@ -53,7 +54,7 @@ internal object PatioFrente {
         val lejos = v.piso(v.nevado(lerp(C.POLVO, C.HORMIGON, 0.4f)), 50f); val medio = v.piso(v.nevado(lerp(C.POLVO, C.TIERRA, 0.3f)), 16f); val cerca = v.piso(v.nevado(lerp(C.TIERRA, C.OXIDO_HONDO, 0.45f), v.nieve * 0.95f), 7f)
         val alto = p(0f, 0f, 58f).y; val tinta = v.l.tono(C.TINTA)
         drawPath(poligono(listOf(Offset(-4f, alto + 0.8f), Offset(120f, alto - 0.6f), Offset(ANCHO + 4f, alto - 0.4f), Offset(ANCHO + 4f, ALTO + 4f), Offset(-4f, ALTO + 4f))),
-            Brush.verticalGradient(0f to lejos, 0.3f to medio, 0.56f to lerp(medio, cerca, 0.6f), 0.78f to cerca, 1f to lerp(cerca, tinta, 0.3f), startY = alto, endY = ALTO))
+            Brush.verticalGradient(0f to lejos, 0.3f to medio, 0.56f to lerp(medio, cerca, 0.6f), 0.78f to lerp(cerca, tinta, 0.07f * v.noche), 1f to lerp(cerca, tinta, 0.3f + 0.08f * v.noche), startY = alto, endY = ALTO))
         val aceite = lerp(v.l.tono(C.OXIDO_HONDO), tinta, 0.5f); val claro = v.piso(v.nevado(lerp(C.POLVO, C.HUESO_VIEJO, 0.25f)), 10f)
         // Las rodadas del camión, hacia la grada: dos surcos hondos con su lomo claro.
         for (u in listOf(5.7f, 7.5f)) {
@@ -190,14 +191,17 @@ internal object PatioFrente {
     fun DrawScope.sombras(v: VistaFrente) {
         val s = v.sol
         fun tumba(puntos: List<V3>, c: Color) = sombra(poligono(envolvente(puntos.map { p(V3(it.x, 0f, it.z)) } + puntos.map { p(s.cae(it)) })), c)
-        capaSombra(v.r, if (v.r.fuerza > 0.06f) maxOf(0.95f, 0.5f / v.r.fuerza) else 0.95f) { c ->
-            if (v.casco.chapa > 0.3f) tumba(listOf(eje(0f, -1.9f, 5f), eje(0f, 1.9f, 5f), eje(2.6f, 3f, 6.1f), eje(2.6f, -3f, 6.1f), eje(CascoFrente.LARGO, 3.3f, 6.6f), eje(CascoFrente.LARGO, -3.3f, 6.6f)), c)
-            for (q in CercaFrente.BULTOS) tumba(q, c)
-            // El mástil y el brazo de la grúa: larga y tendida a las siete, corta y hacia la grada a mediodía.
-            val g = CercaFrente.GRUA; val hombro = V3(g.x, 5.6f, g.z); val punta = V3(CamaraFrente.xEn(246f, g.z), 6.9f, g.z)
-            clipPath(poligono(hueco()), ClipOp.Difference) { sombra(escalera(v, g, V3(g.x, 7.4f, g.z), V3(0.2f, 0f, 0.95f), 7), c); sombra(escalera(v, hombro, punta, V3(0f, 0.3f, 0.5f), 6), c) }
-            // El cobertizo alto que queda a la espalda deja los pies en la sombra.
-            sombra(poligono(listOf(Offset(-6f, 240f), Offset(120f, 243f), Offset(120f, 249f), Offset(388f, 256f), Offset(388f, 292f), Offset(-6f, 292f))), c)
+        // Recortada al patio: una capa del cuadro entero pesa el doble.
+        clipRect(0f, 146f, ANCHO, ALTO) {
+            capaSombra(v.r, if (v.r.fuerza > 0.06f) maxOf(0.95f, 0.5f / v.r.fuerza) else 0.95f) { c ->
+                if (v.casco.chapa > 0.3f) tumba(listOf(eje(0f, -1.9f, 5f), eje(0f, 1.9f, 5f), eje(2.6f, 3f, 6.1f), eje(2.6f, -3f, 6.1f), eje(CascoFrente.LARGO, 3.3f, 6.6f), eje(CascoFrente.LARGO, -3.3f, 6.6f)), c)
+                for (q in CercaFrente.BULTOS) tumba(q, c)
+                // El mástil y el brazo de la grúa: larga y tendida a las siete, corta y hacia la grada a mediodía.
+                val g = CercaFrente.GRUA; val hombro = V3(g.x, 5.6f, g.z); val punta = V3(CamaraFrente.xEn(246f, g.z), 6.9f, g.z)
+                clipPath(poligono(hueco()), ClipOp.Difference) { sombra(escalera(v, g, V3(g.x, 7.4f, g.z), V3(0.2f, 0f, 0.95f), 7), c); sombra(escalera(v, hombro, punta, V3(0f, 0.3f, 0.5f), 6), c) }
+                // El cobertizo alto que queda a la espalda deja los pies en la sombra.
+                sombra(poligono(listOf(Offset(-6f, 240f), Offset(120f, 243f), Offset(120f, 249f), Offset(388f, 256f), Offset(388f, 292f), Offset(-6f, 292f))), c)
+            }
         }
     }
 }

@@ -56,6 +56,7 @@ internal object CercaFrente {
 
     /** La parte de abajo del patio, en la sombra del cobertizo que queda a la espalda: el primer plano, oscuro y cálido. */
     fun DrawScope.penumbra(v: VistaFrente) {
+        if (v.dia < 0.06f) return                                                        // de noche ya la lleva el suelo en su color
         val c = lerp(lerp(C.OXIDO_HONDO, C.TINTA, 0.6f), C.SOMBRA, 0.4f * v.nieve); val k = 1f - 0.45f * v.nieve
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.3f * v.dia * k + 0.05f), c.copy(alpha = 0.52f * v.dia * k + 0.1f)), 206f, ALTO), Offset(0f, 206f), Size(ANCHO, ALTO - 206f))
     }
@@ -64,6 +65,7 @@ internal object CercaFrente {
 
     /** Lo de aquí vale menos que el patio: un velo cálido, por igual, de los pies hasta el borde de la dársena. */
     private fun DrawScope.velo(v: VistaFrente) {
+        if (v.dia < 0.06f) return
         val c = lerp(C.OXIDO_HONDO, C.TINTA, 0.75f); drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f * v.dia * (1f - 0.6f * v.nieve)), c.copy(alpha = 0.24f * v.dia * (1f - 0.6f * v.nieve))), 176f, 226f), Offset(0f, 176f), Size(ANCHO, ALTO - 176f))
     }
 

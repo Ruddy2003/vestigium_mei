@@ -95,7 +95,11 @@ internal object DiasFrente {
         if (Senal.CAMIONES in s) for ((x, k) in listOf(228f to 1, 268f to 1, 318f to -1)) camion(v, x, k)
         if (Senal.HOGUERAS in s) for (q in FUEGOS_LEJOS) { drawPath(poligono(q + Offset(-4f, 0f), q + Offset(4f, 0f), q + Offset(2.6f, -4f), q + Offset(-2.6f, -4f)), v.l.tono(C.HIERRO, 0.05f)); mancha(q + Offset(0f, 2f), 22f, 4f, C.AMBAR, 0.5f * v.noche) }
         if (Senal.FILA_DE_LAMPARAS in s && v.noche > 0.2f) for (i in 0..17) { val q = Offset(221f + 8.1f * i + sin(i * 2.3f) * 1.6f, 138.4f + sin(i * 1.7f) * 0.9f); mancha(q, 5f, 4.4f, C.AMBAR, 0.6f * v.noche); drawCircle(lerp(C.VENTANA, Color.White, 0.3f), 1.1f, q, alpha = v.noche) }
-        for (k in listOf(PINTADAS[2], PINTADAS[4])) if (k.turno < v.pintadas) with(FormasFrente) { emblema({ a, b -> k.en + Offset(a * k.r, -b * k.r) }, v.cara(C.HUESO, FRENTE, V3(20f, 2f, 70f)), 1.1f) }
+        for (k in listOf(PINTADAS[2], PINTADAS[4])) if (k.turno < v.pintadas) with(FormasFrente) {
+            // Con el taller de radios abierto, la chispa sube al muro y deja ver el rótulo.
+            val o = if (k.turno == 4 && v.relojeria == EscenaFrente.Relojeria.RADIOS) k.en + Offset(-5.6f, -15f) else k.en
+            emblema({ a, b -> o + Offset(a * k.r * 0.9f, -b * k.r * 0.9f) }, v.cara(C.HUESO, FRENTE, V3(20f, 2f, 70f)), 1.1f)
+        }
     }
 
     /** Una cuerda con faroles: apagados de día; de noche, cada uno con su halo. */
@@ -177,7 +181,14 @@ internal object DiasFrente {
             dibujo { x, y -> q(u0 + (u1 - u0) * (0.5f + 0.5f * x), -largo * (0.45f - 0.45f * y)) }
         }
         if (Senal.ESTANDARTES in s) for (u in listOf(-1.7f, 2.1f)) tela(u, u + 1.7f, 4.4f, C.MARMOL) { f -> val c = v.cara(C.BRONCE, CamaraFrente.dir(-1f, 0f, 0f), eje(17f, u, 8f)); val o = f(0f, 0.2f); drawCircle(c, 4f, o, style = Stroke(1.8f)); drawLine(c, f(-1f, -0.66f), f(1f, -0.66f), 1.8f); drawLine(c, f(-1f, 0.86f), f(1f, 0.86f), 1.8f); drawLine(c, f(-1f, 1f), f(-1f, -1f), 0.8f); drawLine(c, f(1f, 1f), f(1f, -1f), 0.8f) }
-        if (Senal.CRESPONES in s) for (u in listOf(-1.7f, 2.2f)) tela(u, u + 1.1f, 5.4f, lerp(C.TINTA, C.HIERRO, 0.25f))
+        if (Senal.CRESPONES in s) {
+            // El crespón: tela negra en tres ondas por toda la viga, con una caída en cada nudo.
+            val negro = v.cara(lerp(C.TINTA, C.HIERRO, 0.3f), CamaraFrente.dir(-0.95f, 0.1f, 0.3f), eje(17f, 0f, 8f)); val pliegue = lerp(negro, v.l.tono(C.HIERRO_CLARO), 0.4f); val nudos = listOf(-4.5f, -1.45f, 1.6f, 4.65f)
+            for (i in 0..2) { val u0 = nudos[i]; val u1 = nudos[i + 1]; val w = u1 - u0
+                fun onda(baja: Float) = Path().apply { val o = q(u0, 0.1f); val z = q(u1, 0.1f); val c0 = q(u0 + w * 0.22f, -baja); val c1 = q(u1 - w * 0.22f, -baja); moveTo(o.x, o.y); cubicTo(c0.x, c0.y, c1.x, c1.y, z.x, z.y) }
+                drawPath(onda(3.1f).apply { close() }, negro); for (h in listOf(1f, 1.9f)) drawPath(onda(h), pliegue, style = Stroke(0.8f)) }
+            for (u in nudos) { val d = if (u < -4f || u > 4f) 3.6f else 2.4f; drawPath(poligono(listOf(q(u - 0.18f, 0.2f), q(u + 0.18f, 0.2f), q(u + 0.52f, -d), q(u + 0.05f, -d + 0.5f), q(u - 0.52f, -d + 0.15f))), negro); drawLine(pliegue, q(u, -0.3f), q(u - 0.1f, -d + 0.7f), 0.8f) }
+        }
         if (Senal.SABANA in s) tela(-1.6f, 3.6f, 4.6f, C.HUESO) { f -> with(FormasFrente) { emblema({ a, b -> f(0.52f * a, 0.05f + 0.7f * b) }, lerp(v.cara(C.OXIDO, CamaraFrente.dir(-1f, 0f, 0f), eje(17f, 0f, 8f)), C.OXIDO, 0.3f * v.noche), 2.6f) } }
         if (Senal.FAROLILLOS in s || Senal.LAMPARAS in s) for ((i, u) in listOf(-0.9f, 0.7f, 2.3f, 3.9f).withIndex()) { drawLine(v.l.tono(C.HIERRO), q(u, 0f), q(u, -0.7f), 0.7f); farol(v, q(u, -0.7f), 2.9f, if (Senal.LAMPARAS in s) C.AMBAR else COLORES[i % 4]) }
     }
@@ -227,7 +238,7 @@ internal object DiasFrente {
     private fun DrawScope.farolDeMina(v: VistaFrente, pie: Offset) {
         val laton = v.cara(C.BRONCE, FRENTE, V3(-1.7f, 1f, 6.9f)); val luz = v.noche > 0.2f
         if (luz) mancha(pie + Offset(0f, -8f), 26f, 22f, C.AMBAR, 0.65f * v.noche)
-        drawRect(laton, pie + Offset(-5f, -4f), Size(10f, 4f)); drawRect(if (luz) C.VENTANA else v.l.tono(lerp(C.VIDRIO, C.HUESO, 0.5f)), pie + Offset(-3.6f, -12f), Size(7.2f, 8f)); for (x in listOf(-3.8f, 3f)) drawRect(laton, pie + Offset(x, -12f), Size(0.9f, 8f))
+        drawRect(laton, pie + Offset(-5f, -4f), Size(10f, 4f)); drawRect(if (luz) C.VENTANA else v.l.tono(lerp(C.VIDRIO, C.HIERRO, 0.45f)), pie + Offset(-3.6f, -12f), Size(7.2f, 8f)); for (x in listOf(-3.8f, 3f)) drawRect(laton, pie + Offset(x, -12f), Size(0.9f, 8f))
         drawPath(poligono(pie + Offset(-5f, -12f), pie + Offset(5f, -12f), pie + Offset(2.6f, -16f), pie + Offset(-2.6f, -16f)), laton); drawArc(laton, 180f, 180f, false, pie + Offset(-4f, -22f), Size(8f, 10f), style = Stroke(1.1f))
     }
 }
