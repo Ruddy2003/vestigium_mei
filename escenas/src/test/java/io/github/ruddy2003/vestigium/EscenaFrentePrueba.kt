@@ -152,7 +152,7 @@ class EscenaFrentePrueba {
             assertTrue(d.toString(), anclas.any { it.tipo == TipoAncla.MIRADOR } && anclas.any { it.tipo == TipoAncla.ABRIGO } && anclas.any { it.tipo == TipoAncla.OBJETO })
             assertTrue(d.toString(), anclas.all { it.x in 0f..ANCHO && it.hasta in 0f..ANCHO && it.y in 0f..ALTO })
             assertEquals(d.toString(), m.con("hogueras"), anclas.any { it.tipo == TipoAncla.FUEGO })
-            assertEquals(d.toString(), m.con("hogueras"), EscenaFrente.estorbos(m).isNotEmpty())
+            assertEquals(d.toString(), m.con("hogueras"), EscenaFrente.estorbos(m).size > 1)
         }
         for (h in listOf(2.0, 7.0, 13.0, 21.0)) { val luz = EscenaFrente.luzDelGato(momento("2029-12-21", h), Offset(180f, 264f)); assertTrue(luz.noche in 0f..1f); assertTrue(luz.tono(Color.White).red > 0.2f) }
     }

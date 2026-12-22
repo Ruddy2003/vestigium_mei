@@ -79,7 +79,7 @@ fun banderitaHistoria(tema: TemaId): Banderita? = when (tema) {
     TemaId.ANTIGUAS -> BanderitaAntiguas
     TemaId.CUEVA -> BanderitaCueva
     TemaId.BASICO -> null           // Básico: sin cuadro
-    TemaId.FRENTE -> null           // lote 10: su cuadro va después de S19
+    TemaId.FRENTE -> BanderitaFrente
     TemaId.ARCONTES -> BanderitaArcontes
     TemaId.GALIA -> BanderitaGalia
     TemaId.NOUVEAU -> BanderitaNouveau

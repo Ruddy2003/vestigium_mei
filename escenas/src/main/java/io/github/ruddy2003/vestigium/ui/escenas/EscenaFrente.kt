@@ -159,6 +159,8 @@ object EscenaFrente : EscenaVida {
     const val PISO_GATO = 264f
     const val GATO_DESDE = 120f
     const val GATO_HASTA = 234f
+    /** Dónde está el rollo de la manguera ([CercaFrente]), en el suelo del gato. */
+    private const val ROLLO_X = 222f
 
     /**
      * Los sitios del gato: el patio; encima del bidón, que es alto y está libre; el objeto del día, en el banco (él se queda al
@@ -173,8 +175,8 @@ object EscenaFrente : EscenaVida {
         if (m.con("fiesta")) add(Ancla(TipoAncla.ADORNO, 304f, PISO_GATO))
     }
 
-    /** El bidón que arde la Noche Larga queda en su camino. */
-    override fun estorbos(m: Momento): List<Float> = if (m.con("hogueras")) listOf(DiasFrente.FUEGO.x) else emptyList()
+    /** El rollo de la manguera, que así el gato quieto se sienta a su lado y deja ver el charco; y la Noche Larga, el bidón que arde. */
+    override fun estorbos(m: Momento): List<Float> = listOf(ROLLO_X) + if (m.con("hogueras")) listOf(DiasFrente.FUEGO.x) else emptyList()
 
     /**
      * La luz del gato: pareja, en la sombra del cobertizo que cubre el primer plano; de día le da de lado el cielo por donde
@@ -188,6 +190,14 @@ object EscenaFrente : EscenaVida {
         val calida = maxOf(banco * 0.7f, fuego); val astro = 0.45f * sol.fuerza
         val filo = lerp(lerp(Color(0xFFFFF0D8), ColorFrente.VIDRIO, 0.5f * l.noche), ColorFrente.VENTANA, (calida * 1.6f).coerceIn(0f, 1f))
         val lat = if (fuego > maxOf(banco * 0.7f, astro)) (if (en.x < DiasFrente.FUEGO.x) 1f else -1f) else if (banco > 0.1f) 1f else r.lat
-        return CuadroLab.luzPareja(aqui, l.noche, filo, lat, maxOf(calida, astro), lerp(r.color, ColorFrente.TINTA, 0.25f))
+        val luz = CuadroLab.luzPareja(aqui, l.noche, filo, lat, maxOf(calida, astro), lerp(r.color, ColorFrente.TINTA, 0.25f))
+        if (l.noche < 0.02f) return luz
+        // De noche el suelo del patio es casi negro y el gato, gris: el reflector le sube el pelo un punto (S23, el gato del
+        // tema), y la lámpara del banco le da su ámbar, más cuanto más cerca.
+        val cerca = maxOf(banco, fuego); val alza = 1f + l.noche * (0.22f + 0.3f * cerca)
+        return LuzGato(luz.rayo, luz.noche, lerp(luz.brillo, lerp(ColorFrente.VENTANA, Color.White, 0.15f), 0.9f * cerca)) { c ->
+            val t = luz.tono(c); val w = 0.55f * cerca * l.noche
+            Color((t.red * alza * (1f + 0.55f * w)).coerceAtMost(1f), (t.green * alza * (1f + 0.1f * w)).coerceAtMost(1f), (t.blue * alza * (1f - 0.5f * w)).coerceAtMost(1f), t.alpha)
+        }
     }
 }
