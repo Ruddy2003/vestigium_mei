@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
+import io.github.ruddy2003.vestigium.vidas.Azar
+import io.github.ruddy2003.vestigium.vidas.Semilla
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -39,12 +42,18 @@ internal object FormasFrente {
     }
 
     /** Un cilindro de pie: centro en ([x], [z]), radio [r], de [y0] a [y1], con su tapa si se ve desde arriba. */
-    fun DrawScope.cilindro(v: VistaFrente, x: Float, z: Float, r: Float, y0: Float, y1: Float, c: Color, tapa: Color = c) {
+    fun DrawScope.cilindro(v: VistaFrente, x: Float, z: Float, r: Float, y0: Float, y1: Float, c: Color, tapa: Color = c, nieve: Float = v.nieve) {
         fun aro(y: Float) = (0..16).map { val a = Math.PI * 2.0 * it / 16.0; p(x + r * cos(a).toFloat(), y, z + r * sin(a).toFloat()) }
         val abajo = aro(y0); val arriba = aro(y1); val en = V3(x, (y0 + y1) / 2f, z)
         val izq = p(x - r, y0, z).x; val der = p(x + r, y0, z).x
         drawPath(poligono(envolvente(abajo + arriba)), Brush.horizontalGradient(redondo(v, c, en), izq, der))
-        if (y1 < CamaraFrente.OJO) drawPath(poligono(arriba), v.cara(v.nevado(tapa, v.nieve), ARRIBA, V3(x, y1, z)))
+        if (y1 < CamaraFrente.OJO) drawPath(poligono(arriba), v.cara(v.nevado(tapa, nieve), ARRIBA, V3(x, y1, z)))
+    }
+
+    /** Una faja pintada alrededor de un cilindro: solo la cara de acá, sin tapa. */
+    fun DrawScope.faja(v: VistaFrente, x: Float, z: Float, r: Float, y0: Float, y1: Float, c: Color) {
+        fun aro(y: Float) = (0..10).map { val a = Math.PI + Math.PI * it / 10.0; p(x + r * cos(a).toFloat(), y, z + r * sin(a).toFloat()) }
+        drawPath(poligono(aro(y0) + aro(y1).reversed()), Brush.horizontalGradient(redondo(v, c, V3(x, (y0 + y1) / 2f, z)), p(x - r, y0, z).x, p(x + r, y0, z).x))
     }
 
     /** El lugar y el rumbo de una nave: su [centro], hacia dónde apunta la proa ([rumbo], en grados desde el fondo) y cuántos metros mide cada unidad ([e]). */
@@ -66,18 +75,18 @@ internal object FormasFrente {
     private fun esquina(m: Marco, c: Corte, i: Int): V3 { val s = OCHO[i % 8]; return m.q(c.t, s.x * c.w, c.bajo + (c.alto - c.bajo) * s.y) }
 
     /** Un prisma de ocho caras entre los cortes [a] y [b], con la tapa de cada punta si se ve. [color] da el propio de cada cara. */
-    fun DrawScope.prisma(v: VistaFrente, m: Marco, a: Corte, b: Corte, lejos: Float, tapas: Boolean = true, color: (Int) -> Color) {
+    fun DrawScope.prisma(v: VistaFrente, m: Marco, a: Corte, b: Corte, lejos: Float, tapas: Boolean = true, cara: ((Color, V3, V3) -> Color)? = null, color: (Int) -> Color) {
         val medio = (esquina(m, a, 0) + esquina(m, b, 4) + esquina(m, a, 4) + esquina(m, b, 0)) * 0.25f
         for (i in 0 until 8) {
             val q = listOf(esquina(m, a, i), esquina(m, b, i), esquina(m, b, i + 1), esquina(m, a, i + 1)); val en = (q[0] + q[2]) * 0.5f
             val n = CamaraFrente.normalDe(q[0], q[1], q[2], en - medio)
             if (!CamaraFrente.seVe(en, n)) continue
-            val k = v.cara(color(i), n, en, lejos); val f = poligono(p(q[0]), p(q[1]), p(q[2]), p(q[3]))
+            val k = cara?.invoke(color(i), n, en) ?: v.cara(color(i), n, en, lejos); val f = poligono(p(q[0]), p(q[1]), p(q[2]), p(q[3]))
             drawPath(f, k); drawPath(f, k, style = Stroke(0.35f))
         }
         if (tapas) for ((c, s) in listOf(a to (if (a.t < b.t) -1f else 1f), b to (if (b.t < a.t) -1f else 1f))) {
             val n = m.d(s, 0f, 0f); val en = m.q(c.t, 0f, (c.bajo + c.alto) / 2f)
-            if (CamaraFrente.seVe(en, n)) drawPath(poligono((0 until 8).map { p(esquina(m, c, it)) }), v.cara(color(2), n, en, lejos))
+            if (CamaraFrente.seVe(en, n)) drawPath(poligono((0 until 8).map { p(esquina(m, c, it)) }), cara?.invoke(color(2), n, en) ?: v.cara(color(2), n, en, lejos))
         }
     }
 
@@ -91,7 +100,8 @@ internal object FormasFrente {
      * Medio [aro]: la mitad de allá ([cerca] falso), que se pinta antes que el casco y enseña su cara de dentro, o la de acá,
      * que pasa por delante y enseña la de fuera. Así el casco queda dentro del aro.
      */
-    fun DrawScope.medioAro(v: VistaFrente, m: Marco, aro: Aro, cerca: Boolean, color: Color, lejos: Float) {
+    fun DrawScope.medioAro(v: VistaFrente, m: Marco, aro: Aro, cerca: Boolean, color: Color, lejos: Float, cara: ((Color, V3, V3) -> Color)? = null) {
+        fun tono(c: Color, n: V3, en: V3) = cara?.invoke(c, n, en) ?: v.cara(c, n, en, lejos)
         val o = m.q(aro.t, 0f, aro.h); val ojo = V3(0f, CamaraFrente.OJO, 0f) - o
         val hacia = kotlin.math.atan2(CamaraFrente.porPunto(ojo, V3(0f, 1f, 0f)), CamaraFrente.porPunto(ojo, m.lado))
         val g0 = hacia + if (cerca) 0f else Math.PI.toFloat()
@@ -102,9 +112,9 @@ internal object FormasFrente {
         val media = aro.ancho / 2f; val r = if (cerca) aro.fuera else aro.dentro; val signo = if (cerca) 1f else -1f
         val banda = (0..pasos).map { q(it, r, media * s) } + (pasos downTo 0).map { q(it, r, -media * s) }
         val a = q(0, r, 0f); val b = q(pasos, r, 0f)
-        drawPath(poligono(banda), Brush.linearGradient(listOf(1, pasos / 2, pasos - 1).map { v.cara(if (cerca) color else lerp(color, ColorFrente.HIERRO, 0.35f), normal(it, signo), o, lejos) }, a, b))
+        drawPath(poligono(banda), Brush.linearGradient(listOf(1, pasos / 2, pasos - 1).map { tono(if (cerca) color else lerp(color, ColorFrente.HIERRO, 0.35f), normal(it, signo), o) }, a, b))
         val canto = (0..pasos).map { q(it, aro.fuera, media * s) } + (pasos downTo 0).map { q(it, aro.dentro, media * s) }
-        drawPath(poligono(canto), v.cara(lerp(color, ColorFrente.HUESO, 0.18f), m.d(s, 0f, 0f), o, lejos))
+        drawPath(poligono(canto), tono(lerp(color, ColorFrente.HUESO, 0.18f), m.d(s, 0f, 0f), o))
     }
 
     /**
@@ -116,6 +126,23 @@ internal object FormasFrente {
         drawPath(Path().apply { for (i in 0..30) { val o = q(80.0 + 300.0 * i / 30, 1f); if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }, color, style = Stroke(grueso, cap = StrokeCap.Round))
         drawCircle(color, grueso * 1.05f, en(0f, 0f))
         for ((g, r) in listOf(68.0 to 1.16f, 50.0 to 1.42f, 32.0 to 1.16f)) drawLine(color, q(g, 0.44f), q(g, r), grueso, StrokeCap.Round)
+    }
+
+    /**
+     * La chispa pintada de noche y de prisa: el mismo dibujo que [emblema], pero de brocha seca: el aro tiembla, engorda y se
+     * queda sin pintura, y [chorros] gotas se escurren hacia abajo. Se tiene que encontrar al mirar, no saltar a la vista.
+     */
+    fun DrawScope.chispa(en: (Float, Float) -> Offset, color: Color, grueso: Float, chorros: Int = 1) {
+        val az = Azar(Semilla.de("frente", "chispa pintada")); val pasos = 18; val e = 0.5f * (en(1f, 0f) - en(-1f, 0f)).getDistance()
+        fun q(g: Double, r: Float): Offset { val a = Math.toRadians(g); return en((r * cos(a)).toFloat(), (r * sin(a)).toFloat()) }
+        // El aro, de una pasada: una cinta de ancho desigual; al final, la brocha ya va seca y se parte en dos pelos.
+        val radios = (0..pasos).map { 1f + az.entre(-0.06f, 0.06f) }; val anchos = (0..pasos).map { grueso / e * az.entre(0.38f, 0.68f) * (1f - 0.35f * it / pasos) }
+        fun g(i: Int) = 88.0 + 292.0 * i / pasos
+        fun cinta(de: Int, a: Int, d0: Float, d1: Float) = drawPath(Path().apply { for (i in de..a) { val o = q(g(i), radios[i] + anchos[i] * d1); if (i == de) moveTo(o.x, o.y) else lineTo(o.x, o.y) }; for (i in a downTo de) { val o = q(g(i), radios[i] + anchos[i] * d0); lineTo(o.x, o.y) }; close() }, color)
+        cinta(0, 13, -1f, 1f); cinta(13, pasos, 0.35f, 1f); cinta(13, pasos - 1, -0.9f, -0.2f)
+        drawCircle(color, grueso * 0.8f, en(0.05f, -0.04f))
+        for ((g, r, w) in listOf(Triple(70.0, 1.1f, 0.8f), Triple(49.0, 1.4f, 1.1f), Triple(30.0, 1.12f, 0.7f))) drawLine(color, q(g, 0.46f), q(g, r), grueso * w, StrokeCap.Round)
+        for ((a, l) in listOf(-0.42f to 0.8f, 0.3f to 0.5f, -0.05f to 1.1f).take(chorros)) drawLine(color.copy(alpha = color.alpha * 0.75f), en(a, -0.9f), en(a, -0.9f - l), grueso * 0.5f, StrokeCap.Round)
     }
 
     /** Un trazo por varios puntos del mundo. */

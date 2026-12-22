@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
 import io.github.ruddy2003.vestigium.ui.escenas.FormasFrente.Marco
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.agua
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.astros
@@ -40,9 +41,18 @@ internal object LejosFrente {
 
     // ---------------------------------------------------------------- El cielo
 
+    /**
+     * Las luces del cielo sin el disco del sol, por la tarde: la luz viene de la espalda ([CamaraFrente.rumbo]) y un sol pintado
+     * delante la contradiría. A última hora queda solo su resplandor, tendido en el horizonte.
+     */
+    private fun sinDisco(v: VistaFrente): Luces {
+        val l = v.l; if (v.sol.luna || v.sol.dir.z > -0.2f || l.solAltura > 1.05f || l.solAltura < -0.06f) return l
+        return Luces(l.alto, l.medio, l.bajo, l.ambiente, l.bruma, l.brumaFuerza, l.solX, -0.07f, l.solColor, l.solFuerza * v.tarde, l.lunaX, l.lunaAltura, l.estrellas, l.noche, l.nublado, l.eclipse)
+    }
+
     fun DrawScope.cielo(v: VistaFrente) {
         cielo(v.l, H, Semilla.de("frente", "cielo"))
-        astros(v.l, H, v.m.semilla("astros"))
+        astros(sinDisco(v), H, v.m.semilla("astros"))
         if (v.clima == Clima.DESPEJADO || v.clima == Clima.NUBES) cumulos(v) else nubes(v.l, H, v.clima, v.m.semilla("nubes"))
     }
 
@@ -68,7 +78,8 @@ internal object LejosFrente {
     fun DrawScope.nubesDelCrucero(v: VistaFrente) {
         if (v.clima != Clima.DESPEJADO && v.clima != Clima.NUBES && v.clima != Clima.VIENTO) return
         val az = v.m.azar("nubes del crucero")
-        nube(v.l, 176f + az.entre(-6f, 6f), 66f, 58f, az, 0.05f, 0.42f); nube(v.l, 292f + az.entre(-6f, 4f), 40f, 40f, az, 0.05f, 0.5f, 0.8f)
+        val carga = if (v.clima == Clima.NUBES) 0.25f else 0.05f
+        nube(v.l, 196f + az.entre(-6f, 6f), 41f, 52f, az, carga, 0.42f, 0.8f); nube(v.l, 306f + az.entre(-6f, 4f), 70f, 50f, az, carga, 0.5f, 0.9f)
     }
 
     // ---------------------------------------------------------------- La Cresta

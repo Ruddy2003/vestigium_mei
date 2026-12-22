@@ -48,6 +48,7 @@ internal object ColorFrente {
     val TINTA = Color(0xFF12181A)
     /** La nieve de Halde, que «se pone gris antes de llegar al suelo». */
     val NIEVE = Color(0xFFDDE0E3)
+    val NIEVE_EN_SOMBRA = Color(0xFF7686AE)
     /** Las sombras: azul violeta apagado; el rebote del polvo rojo las entibia. */
     val SOMBRA = Color(0xFF8583A8)
 }
@@ -136,12 +137,12 @@ internal object CamaraFrente {
         }
     }
 
-    private val RUMBOS = listOf(5f to 80f, 7f to 88f, 13f to 122f, 16f to 200f, 19.4f to 275f, 21f to 285f)
+    private val RUMBOS = listOf(5f to 80f, 7f to 88f, 13f to 122f, 16f to 164f, 18.7f to 188f, 21f to 206f)
 
     /**
      * De dónde viene la luz del sol, en grados desde el fondo (positivo, a la derecha) **[Aproximación]**: por la mañana,
      * de la derecha; a mediodía, de la derecha y de la espalda, de lleno en el costado del casco; por la tarde, de la
-     * izquierda. El disco va por donde lo ponen las [Luces], como en todas las escenas.
+     * espalda y algo de la izquierda, para que el último sol se quede en el casco y el patio caiga en sombra. El disco va por donde lo ponen las [Luces], como en todas las escenas.
      */
     fun rumbo(h: Float): Float {
         val i = RUMBOS.indexOfLast { it.first <= h }.coerceIn(0, RUMBOS.size - 2)
@@ -225,8 +226,11 @@ internal class VistaFrente(val m: Momento) {
     /** Las dos luces de la noche: el reflector frío del desguace, en lo alto de la grúa, contra el casco; y el ámbar del banco. */
     val focos: List<FocoFrente> = when { noche < 0.05f -> emptyList(); else -> listOfNotNull(REFLECTOR.takeUnless { apagado }, LAMPARA.takeIf { lampara }, ANDAMIO.takeUnless { apagado }) }
 
+    /** El color de la nieve: de noche, el azul claro de la nieve en sombra, que no compite con las luces. */
+    val blanca: Color = lerp(ColorFrente.NIEVE, ColorFrente.NIEVE_EN_SOMBRA, noche)
+
     /** El color [c] de algo que mira al cielo, con la nieve que tenga encima ([cuanta], de 0 a 1). */
-    fun nevado(c: Color, cuanta: Float = nieve): Color = if (cuanta <= 0.02f) c else lerp(c, ColorFrente.NIEVE, 0.9f * cuanta)
+    fun nevado(c: Color, cuanta: Float = nieve): Color = if (cuanta <= 0.02f) c else lerp(c, blanca, 0.9f * cuanta)
 
     /**
      * El color de una cara [c] con la normal [n] que está en [en]: su luz o su sombra con el sol de hoy, la bruma de lo
@@ -234,13 +238,17 @@ internal class VistaFrente(val m: Momento) {
      */
     fun cara(c: Color, n: V3, en: V3, lejos: Float = CamaraFrente.lejos(en.z), enSombra: Boolean = false): Color {
         val propio = if (noche > 0.05f) lerp(c, gris(c), 0.35f * noche) else c
-        val base = p.por(propio, if (enSombra) -0.7f else sol.t(n), lejos)
-        val tibia = if (dia > 0f) lerp(base, l.tono(lerp(c, ColorFrente.POLVO, 0.6f), lejos), 0.12f * dia * (if (enSombra) 1f else (-sol.t(n)).coerceIn(0f, 1f))) else base
-        return encendida(if (rasante > 0f) dorada(tibia, c, if (enSombra) 0f else sol.t(n), lejos) else tibia, c, n, en)
+        val t = if (enSombra) -0.7f else sol.t(n).let { if (tarde > 0f && en.z < 9.6f && en.y < 4f) it + (-0.45f - it) * 0.85f * tarde else it }
+        val base = p.por(propio, t, lejos)
+        val tibia = if (dia > 0f) lerp(base, l.tono(lerp(c, ColorFrente.POLVO, 0.6f), lejos), 0.12f * dia * (if (enSombra) 1f else (-t).coerceIn(0f, 1f))) else base
+        return encendida(if (rasante > 0f) dorada(tibia, c, t, lejos) else tibia, c, n, en)
     }
 
     /** Cuánto dora la luz tendida de las primeras y las últimas horas, de 0 a 1. */
     val rasante: Float = if (sol.luna) 0f else (1f - sol.dir.y / 0.42f).coerceIn(0f, 1f) * (sol.fuerza * 2.4f).coerceIn(0f, 1f)
+
+    /** Cuánto ha subido por el patio la sombra del cobertizo de la espalda, a última hora: 1, hasta el borde de la dársena. */
+    val tarde: Float = if (sol.luna) 0f else (rasante * 2.6f).coerceIn(0f, 1f) * (-sol.dir.z / 0.24f).coerceIn(0f, 1f)
 
     /** Lo que mira al sol bajo toma su color: así, al amanecer y al atardecer, lo que manda sigue siendo lo más claro. */
     private fun dorada(base: Color, c: Color, t: Float, lejos: Float): Color {

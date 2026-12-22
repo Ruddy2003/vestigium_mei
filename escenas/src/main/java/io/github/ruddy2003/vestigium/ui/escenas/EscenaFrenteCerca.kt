@@ -16,6 +16,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.p
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraFrente.xEn
 import io.github.ruddy2003.vestigium.ui.escenas.FormasFrente.caja
 import io.github.ruddy2003.vestigium.ui.escenas.FormasFrente.cilindro
+import io.github.ruddy2003.vestigium.ui.escenas.FormasFrente.faja
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ALTO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.ANCHO
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
@@ -66,13 +67,14 @@ internal object CercaFrente {
     /** Lo de aquí vale menos que el patio: un velo cálido, por igual, de los pies hasta el borde de la dársena. */
     private fun DrawScope.velo(v: VistaFrente) {
         if (v.dia < 0.06f) return
-        val c = lerp(C.OXIDO_HONDO, C.TINTA, 0.75f); drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f * v.dia * (1f - 0.6f * v.nieve)), c.copy(alpha = 0.24f * v.dia * (1f - 0.6f * v.nieve))), 176f, 226f), Offset(0f, 176f), Size(ANCHO, ALTO - 176f))
+        val c = lerp(lerp(C.OXIDO_HONDO, C.TINTA, 0.75f), Color(0xFF2B2440), 0.6f * v.tarde); val k = v.dia * (1f - 0.6f * v.nieve)
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = (0.2f + 0.12f * v.tarde) * k), c.copy(alpha = (0.24f + 0.12f * v.tarde) * k)), 176f, 226f), Offset(0f, 176f), Size(ANCHO, ALTO - 176f))
     }
 
     /** La nieve posada en un canto: una cinta blanca, más gorda en medio, por los puntos dados. */
     fun DrawScope.cornisa(v: VistaFrente, puntos: List<Offset>, grueso: Float) {
         if (v.nieve < 0.12f) return
-        val g = grueso * v.nieve; val f = Path().apply { puntos.forEachIndexed { i, q -> if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }; val c = v.piso(C.NIEVE, 8f)
+        val g = grueso * v.nieve; val f = Path().apply { puntos.forEachIndexed { i, q -> if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }; val c = v.piso(v.blanca, 8f)
         drawPath(f, lerp(c, C.SOMBRA, 0.45f), style = Stroke(g * 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)); translate(0f, -g * 0.4f) { drawPath(f, c, style = Stroke(g, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
     }
 
@@ -136,7 +138,7 @@ internal object CercaFrente {
         val z = 6.9f; val x = xEn(98f, z); val r = 0.29f; val c = lerp(C.HIERRO_CLARO, C.HIERRO, 0.25f); val en = V3(x, 0.5f, z); val pie = p(x, 0f, z)
         drawOval(contacto(v).copy(alpha = 0.75f), pie + Offset(-18f, -4f), Size(36f, 9f))
         cilindro(v, x, z, r, 0f, 0.88f, c, lerp(c, C.OXIDO_HONDO, 0.5f))
-        cilindro(v, x, z, r * 1.01f, 0.52f, 0.7f, C.OXIDO, C.OXIDO)
+        faja(v, x, z, r * 1.01f, 0.5f, 0.74f, C.OXIDO)
         val aro = v.cara(C.CHAPA, V3(0.3f, 0.4f, -0.8f), en); val w = r * CamaraFrente.k(z)
         for (y in listOf(0.02f, 0.3f, 0.86f)) { val o = p(x, y, z); drawPath(Path().apply { moveTo(o.x - w - 0.6f, o.y); val c = o.y + 3.2f * (CamaraFrente.OJO - y) / 2f; cubicTo(o.x - w * 0.6f, c, o.x + w * 0.6f, c, o.x + w + 0.6f, o.y) }, aro, style = Stroke(1.5f)) }
         val t = p(x, 0.88f, z); drawOval(v.l.tono(C.TINTA), t + Offset(-7f, -1.8f), Size(6f, 2.6f))
@@ -178,7 +180,7 @@ internal object CercaFrente {
         caja(v, x0 + 0.2f, x1, z0 + 0.3f, z1 - 0.1f, 0.2f, 0.27f, lerp(madera, C.TINTA, 0.25f), nieve = 0f)
         caja(v, x0 + 0.52f, x0 + 1.14f, z0 + 0.36f, z0 + 0.8f, 0.27f, 0.6f, lerp(C.HIERRO_CLARO, C.HIERRO, 0.45f), nieve = 0f)
         val asa = v.cara(C.BRONCE, V3(0f, 0.3f, -0.9f), V3(1.4f, 0.5f, 6.4f)); val q = p(x0 + 0.83f, 0.46f, z0 + 0.36f); drawLine(asa, q + Offset(-6f, 0f), q + Offset(6f, 0f), 1.6f, StrokeCap.Round)
-        for ((x, r) in listOf(1.42f to 0.13f, 1.7f to 0.1f, 1.92f to 0.14f)) cilindro(v, x0 + x, z0 + 0.55f, r, 0.27f, 0.27f + r * 2.1f, if (r > 0.12f) C.OXIDO else C.HUESO_VIEJO, C.TINTA)
+        for ((x, r) in listOf(1.42f to 0.13f, 1.7f to 0.1f, 1.92f to 0.14f)) cilindro(v, x0 + x, z0 + 0.55f, r, 0.27f, 0.27f + r * 2.1f, if (r > 0.12f) C.OXIDO else C.HUESO_VIEJO, C.TINTA, 0f)
         for (x in listOf(x0 + 0.06f, x1 - 0.62f)) caja(v, x, x + 0.2f, z0 + 0.04f, z0 + 0.24f, 0f, alto - g, madera, nieve = 0f)
         drawLine(v.cara(lerp(madera, C.TINTA, 0.3f), FormasFrente.FRENTE, V3(1f, 0.3f, z0)), p(x0 + 0.2f, 0.12f, z0 + 0.1f), p(x1 - 0.5f, 0.12f, z0 + 0.1f), 4f)
         caja(v, x0, x1, z0, z1, alto - g, alto, madera, lerp(madera, C.HUESO_VIEJO, 0.32f), nieve = v.nieve * 0.55f)
@@ -221,7 +223,7 @@ internal object CercaFrente {
     private fun DrawScope.mastil(v: VistaFrente) {
         val en = V3(GRUA.x, 3f, GRUA.z); val pie = p(GRUA)
         val luz = lerp(v.cara(lerp(C.HIERRO, C.HIERRO_CLARO, 0.5f), V3(-0.4f, 0.2f, -0.9f), en), v.l.tono(C.HIERRO), 0.45f); val som = v.cara(C.HIERRO, V3(-0.6f, 0f, -0.7f), en)
-        caja(v, GRUA.x - 0.55f, GRUA.x + 0.6f, GRUA.z - 0.45f, GRUA.z + 0.4f, 0f, 0.32f, lerp(lerp(C.HORMIGON, C.TIERRA, 0.4f), C.TINTA, 0.85f * v.noche))   // el reflector le cae encima: sin apagarla, sería lo más claro
+        caja(v, GRUA.x - 0.55f, GRUA.x + 0.6f, GRUA.z - 0.45f, GRUA.z + 0.4f, 0f, 0.32f, lerp(lerp(C.HORMIGON, C.TIERRA, 0.4f), C.TINTA, 0.85f * v.noche), nieve = v.nieve * (1f - 0.75f * v.noche))   // el reflector le cae encima: sin apagarla, sería lo más claro
         celosia(pie + Offset(0f, -10f), Offset(372f, -6f), 21f, 11, luz, som, 4.6f)
     }
 
@@ -230,7 +232,7 @@ internal object CercaFrente {
         val en = V3(GRUA.x, 3f, GRUA.z)
         val luz = lerp(v.cara(lerp(C.HIERRO, C.HIERRO_CLARO, 0.5f), V3(-0.4f, 0.2f, -0.9f), en), v.l.tono(C.HIERRO), 0.45f); val som = v.cara(C.HIERRO, V3(-0.6f, 0f, -0.7f), en)
         celosia(Offset(376f, 26f), Offset(246f, -16f), 15f, 8, luz, som, 3.8f)
-        if (v.nieve > 0.25f) drawLine(v.l.tono(C.NIEVE), Offset(376f, 17f), Offset(300f, -7.6f), 2.4f * v.nieve)
+        if (v.nieve > 0.25f) drawLine(v.l.tono(v.blanca), Offset(376f, 17f), Offset(300f, -7.6f), 2.4f * v.nieve)
         val x = 346f; drawLine(som, Offset(x, 14f), Offset(x, 34f), 1.3f)
         drawRect(som, Offset(x - 4f, 32f), Size(8f, 6f)); drawRect(luz, Offset(x - 4f, 32f), Size(8f, 1.6f))
         drawPath(Path().apply { moveTo(x, 38f); lineTo(x, 41f); cubicTo(x + 6f, 42f, x + 5f, 50f, x - 0.5f, 49.6f); cubicTo(x - 4f, 49.4f, x - 4.6f, 46.6f, x - 4.4f, 45f) }, som, style = Stroke(2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))

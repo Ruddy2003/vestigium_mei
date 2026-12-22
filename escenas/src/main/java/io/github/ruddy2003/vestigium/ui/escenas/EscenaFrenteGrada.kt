@@ -117,7 +117,7 @@ internal object GradaFrente {
         val a = -PORTICO_U - 0.7f; val b = PORTICO_U + 0.55f; val h0 = PORTICO_ALTO - 0.5f; val h1 = PORTICO_ALTO + 0.5f; val t = PORTICO_T - 0.5f
         fun q(u: Float, h: Float) = p(eje(t, u, h))
         pata(v, PORTICO_U)
-        drawPath(poligono(q(a, h0), q(b, h0), q(b, h1), q(a, h1)), hierro(v, eje(t, 0f, h1), 0.2f)); drawLine(if (v.nieve > 0.3f) v.l.tono(C.NIEVE) else hierro(v, eje(t, 0f, h1), 0.8f), q(a, h1), q(b, h1), 1f)
+        drawPath(poligono(q(a, h0), q(b, h0), q(b, h1), q(a, h1)), hierro(v, eje(t, 0f, h1), 0.2f)); drawLine(if (v.nieve > 0.3f) v.l.tono(v.blanca) else hierro(v, eje(t, 0f, h1), 0.8f), q(a, h1), q(b, h1), 1f)
         manga(v)
         val u = 1.2f
         drawPath(poligono(q(u - 0.7f, h0 - 0.6f), q(u + 0.7f, h0 - 0.6f), q(u + 0.7f, h0 + 0.1f), q(u - 0.7f, h0 + 0.1f)), hierro(v, eje(t, u, h0), 0f))

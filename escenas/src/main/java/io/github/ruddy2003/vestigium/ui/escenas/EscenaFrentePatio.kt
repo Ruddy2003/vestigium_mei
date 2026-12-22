@@ -173,7 +173,7 @@ internal object PatioFrente {
         val luz = v.noche > 0.3f && !v.apagado
         drawPath(poligono(q(-8.4f, 11f), q(-8f, 14.4f), q(2.6f, 14.4f), q(3.2f, 11f)), if (luz) lerp(C.VENTANA, C.AMBAR, 0.4f) else v.l.tono(Color(0xFF2F3A3A)))
         drawPath(poligono(q(8f, 6.6f), q(8.6f, 15f), q(13f, 15f), q(13.4f, 6.8f)), oxido); drawRect(negro, q(8.4f, 16.6f), Size(4.8f, 2.6f))
-        if (v.nieve > 0.2f) { drawLine(v.l.tono(C.NIEVE), q(-9f, 16.4f), q(4f, 16.4f), 1.6f * v.nieve); drawLine(v.l.tono(C.NIEVE), q(-26f, 9.2f), q(-13f, 7.4f), 1.2f * v.nieve) }
+        if (v.nieve > 0.2f) { drawLine(v.l.tono(v.blanca), q(-9f, 16.4f), q(4f, 16.4f), 1.6f * v.nieve); drawLine(v.l.tono(v.blanca), q(-26f, 9.2f), q(-13f, 7.4f), 1.2f * v.nieve) }
         if (luz) { mancha(q(-3f, 12f), 14f, 9f, C.AMBAR, 0.4f * v.noche); reflejoRoto(o.x - 8f, o.x + 3f, o.y + 1f, 13f, C.AMBAR, 0.55f * v.noche, az) }
     }
 
@@ -200,7 +200,7 @@ internal object PatioFrente {
                 val g = CercaFrente.GRUA; val hombro = V3(g.x, 5.6f, g.z); val punta = V3(CamaraFrente.xEn(246f, g.z), 6.9f, g.z)
                 clipPath(poligono(hueco()), ClipOp.Difference) { sombra(escalera(v, g, V3(g.x, 7.4f, g.z), V3(0.2f, 0f, 0.95f), 7), c); sombra(escalera(v, hombro, punta, V3(0f, 0.3f, 0.5f), 6), c) }
                 // El cobertizo alto que queda a la espalda deja los pies en la sombra; con el sol de frente o de lado, se retira.
-                val tapa = if (s.luna) 1f else (-s.dir.z / 0.24f).coerceIn(0f, 1f); val y = 62f * (1f - tapa)
+                val tapa = if (s.luna) 1f else (-s.dir.z / 0.24f).coerceIn(0f, 1f); val y = 62f * (1f - tapa) - 41f * v.tarde
                 if (tapa > 0.05f) sombra(poligono(listOf(Offset(-6f, 240f + y), Offset(120f, 243f + y), Offset(120f, 249f + y), Offset(388f, 256f + y), Offset(388f, 298f), Offset(-6f, 298f))), c)
             }
         }

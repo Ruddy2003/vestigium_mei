@@ -49,8 +49,8 @@ internal object DiasFrente {
             patrullera(v, m, 0.14f, detalle = true)
         }
         if (Senal.CONVOY in v.senales) for ((i, q) in listOf(Offset(134f, 13f), Offset(114f, 23f), Offset(90f, 34f), Offset(62f, 48f), Offset(28f, 66f)).withIndex()) {
-            val m = Marco(alla(q.x, q.y, 430f - 62f * i), 96f); val cola = p(m.q(-15.5f, 0f, 3f))
-            estelaDeMotor(v, cola, cola + Offset(-9f - 2.4f * i, 5f + 1.3f * i), if (v.noche > 0.3f) C.AMBAR else lerp(v.l.medio, C.HUESO, 0.5f)); carguero(v, m, 0.42f - 0.05f * i)
+            val m = Marco(alla(q.x, q.y, 470f - 60f * i), 104f); val cola = p(m.q(-17f, 0f, 2.6f))
+            estelaDeMotor(v, cola, cola + Offset(-9f - 2.4f * i, 5f + 1.3f * i), if (v.noche > 0.3f) C.AMBAR else lerp(v.l.medio, C.HUESO, 0.5f)); carguero(v, m, 0.62f - 0.06f * i)
         }
         if (Senal.DESPEDIDA in v.senales) {
             val m = Marco(alla(292f, 25f, 1500f), 118f, 0.5f)
@@ -98,7 +98,7 @@ internal object DiasFrente {
         for (k in listOf(PINTADAS[2], PINTADAS[4])) if (k.turno < v.pintadas) with(FormasFrente) {
             // Con el taller de radios abierto, la chispa sube al muro y deja ver el rótulo.
             val o = if (k.turno == 4 && v.relojeria == EscenaFrente.Relojeria.RADIOS) k.en + Offset(-5.6f, -15f) else k.en
-            emblema({ a, b -> o + Offset(a * k.r * 0.9f, -b * k.r * 0.9f) }, v.cara(C.HUESO, FRENTE, V3(20f, 2f, 70f)), 1.1f)
+            chispa({ a, b -> o + Offset(a * k.r * 0.72f, -b * k.r * 0.72f) }, pintura(v, FRENTE, V3(20f, 2f, 70f), 0.75f, alumbrada = k.turno == 4 && v.ventanas > 0.3f), 0.8f)
         }
     }
 
@@ -146,18 +146,21 @@ internal object DiasFrente {
     // ---------------------------------------------------------------- Las pintadas
 
     /** Una pintada de la red: se ve si hay más de [turno] ([EscenaFrente.pintadas]). */
+    /** La pintura de las chispas: hueso sucio de brocha seca, que deja ver lo de debajo. De noche casi no se ve, salvo si le da una luz ([alumbrada]). */
+    private fun pintura(v: VistaFrente, n: V3, en: V3, cuanta: Float = 0.7f, alumbrada: Boolean = false): Color =
+        v.cara(lerp(C.HUESO_VIEJO, C.POLVO, 0.22f), n, en).copy(alpha = cuanta * (1f - (if (alumbrada) 0.15f else 0.6f) * v.noche))
+
     private class Pintada(val turno: Int, val en: Offset, val r: Float)
-    private val PINTADAS = listOf(Pintada(0, Offset.Zero, 0.5f), Pintada(1, Offset(56f, 209f), 6f), Pintada(2, Offset(357.4f, 111f), 3.4f), Pintada(3, Offset(99f, 224f), 5f), Pintada(4, Offset(288.6f, 125.4f), 4f))
+    private val PINTADAS = listOf(Pintada(0, Offset.Zero, 0.5f), Pintada(1, Offset(55.6f, 206f), 4.8f), Pintada(2, Offset(357.4f, 111f), 3.4f), Pintada(3, Offset(99f, 224f), 3.6f), Pintada(4, Offset(288.6f, 125.4f), 4f))
 
     /** La grande, «de lado a lado» en el muro del muelle, blanca, y la primera chorrea el día que amanece. */
     fun DrawScope.enElMuro(v: VistaFrente) = with(FormasFrente) {
         if (Senal.FILA_DE_LAMPARAS in v.senales && v.noche > 0.2f) { val az = Azar(Semilla.de("frente", "fila en el agua")); for (i in 0..8) reflejoRoto(236f + 14f * i, 238.4f + 14f * i, 150f, 15f, C.AMBAR, 0.6f * v.noche, az, 0.8f) }
-        val pintura = lerp(C.HUESO, Color.White, 0.3f); val fresca = Senal.PINTADA_NUEVA in v.senales
-        fun color(z: Float) = lerp(v.cara(pintura, CamaraFrente.dir(0f, 0.3f, 0.95f), V3(0f, 0f, z)), v.l.tono(pintura), 0.3f)
         if (v.pintadas > 0) {
-            fun q(a: Float, b: Float) = p(eje(4.6f + 1.2f * a, PatioFrente.BORDE + 0.02f, -0.62f + 0.34f * b))
-            emblema(::q, color(20f), 1.9f)
-            if (fresca) for ((a, l) in listOf(-0.7f to 0.5f, -0.2f to 0.8f, 0.5f to 0.4f)) drawLine(color(20f), q(a, -0.8f), q(a, -0.8f - l), 1f, StrokeCap.Round)
+            // En la cara del cantil, en su perspectiva: a media altura entre el canto y el agua. La de anoche es más grande y chorrea.
+            val fresca = Senal.PINTADA_NUEVA in v.senales; val r = if (fresca) 1.5f else 1f
+            fun q(a: Float, b: Float) = p(eje(4.4f + 0.74f * r * a, PatioFrente.BORDE + 0.02f, -0.58f + 0.27f * r * b))
+            chispa(::q, pintura(v, CamaraFrente.DERECHA, eje(4.4f, PatioFrente.BORDE, 0f), if (fresca) 0.92f else 0.8f), if (fresca) 1.5f else 1.15f, if (fresca) 3 else 1)
         }
     }
 
@@ -221,8 +224,8 @@ internal object DiasFrente {
 
     fun DrawScope.deCerca(v: VistaFrente) {
         val s = v.senales
-        if (v.pintadas > 1) with(FormasFrente) { val k = PINTADAS[1]; emblema({ a, b -> k.en + Offset(a * k.r, -b * k.r + 0.12f * a * k.r) }, v.cara(lerp(C.HUESO, Color.White, 0.4f), V3(0.35f, 0.4f, -0.8f), V3(-2.6f, 1f, 7f)), 1.7f) }
-        if (v.pintadas > 3) with(FormasFrente) { val k = PINTADAS[3]; emblema({ a, b -> k.en + Offset(a * k.r, -b * k.r) }, v.cara(C.HUESO, FRENTE, V3(-1.8f, 0.6f, 6.6f)), 1.4f) }
+        if (v.pintadas > 1) with(FormasFrente) { val k = PINTADAS[1]; chispa({ a, b -> k.en + Offset(a * k.r * 0.92f, -b * k.r + 0.24f * a * k.r) }, pintura(v, V3(0.35f, 0.4f, -0.8f), V3(-2.6f, 1f, 7f), 0.82f), 1.25f, 2) }
+        if (v.pintadas > 3) with(FormasFrente) { val k = PINTADAS[3]; chispa({ a, b -> k.en + Offset(sin(a * 0.9f) * k.r, -b * k.r + 0.12f * a * a * k.r) }, pintura(v, FRENTE, V3(-1.8f, 0.6f, 6.6f), 0.75f), 1.1f) }
         if (Senal.CARTELES in s) { hoja(v, Offset(47f, 192f), 21f, 28f, 3f) }
         if (Senal.LAMPARAS in s || Senal.CRESPONES in s) farolDeMina(v, p(xEn(103f, 6.9f), 0.88f, 6.9f))
         if (Senal.HOGUERAS in s) {
