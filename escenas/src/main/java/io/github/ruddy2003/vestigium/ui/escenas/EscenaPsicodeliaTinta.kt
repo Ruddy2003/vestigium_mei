@@ -107,7 +107,7 @@ internal object TintaPsicodelia {
         val l = v.l; val luna = Offset(l.lunaX * ANCHO, 40f)
         if (v.clima == Clima.DESPEJADO || v.clima == Clima.VIENTO || v.clima == Clima.NUBES) { drawCircle(C.NEGRO, 14f, luna); drawCircle(C.PAPEL, 9f, luna); drawCircle(C.NEGRO, 7.6f, luna + Offset(4.4f, -2.6f)) }
         val az = Azar(Semilla.de("psicodelia", "estrellas de tinta"))
-        repeat(12) { val q = Offset(az.entre(4f, 112f), az.entre(4f, 56f)); drawPath(poligono(q + Offset(0f, -1.7f), q + Offset(0.6f, 0f), q + Offset(0f, 1.7f), q + Offset(-0.6f, 0f)), C.PAPEL) }
+        repeat(12) { val q = Offset(az.entre(4f, 112f), az.entre(4f, 56f)); if (q.x > 36f && q.x < 45f && q.y < 40f) return@repeat /* pegada al canto de la banderita */; drawPath(poligono(q + Offset(0f, -1.7f), q + Offset(0.6f, 0f), q + Offset(0f, 1.7f), q + Offset(-0.6f, 0f)), C.PAPEL) }
     }
 
     /** La niebla de tinta: una fila de borbotones de anillos, crema y ultramar, encimados como escamas, de [x0] a [x1] con el lomo a la altura que diga [y]. */

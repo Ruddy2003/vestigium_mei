@@ -156,8 +156,8 @@ internal fun poseCartelPsicodelia(c: Int): Pose = CARTEL_PSICODELIA[Math.floorMo
 /** Las huellas: dónde queda cada una y desde qué cuadro. */
 internal val HUELLAS_PSICODELIA = listOf(Offset(12.8f, 0.5f) to 3, Offset(19f, -0.2f) to 5)
 
-/** Un punto del cartel tendido en las tablas: [x] a lo ancho y [y] hacia quien mira, de −1 a 1. Lo de cerca es más ancho. */
-private fun enCartelPsicodelia(x: Float, y: Float) = Offset(4.6f + x * (18.4f + 1.6f * y), -0.9f + 5.4f * y)
+/** Un punto del cartel tendido en las tablas: [x] a lo ancho y [y] hacia quien mira, de −1 a 1. Lo de cerca es más ancho. El gato se sienta hacia el borde de atrás: por delante asoma el disco. */
+private fun enCartelPsicodelia(x: Float, y: Float) = Offset(4.6f + x * (18.4f + 1.6f * y), 0.75f + 5f * y)
 
 /** El cartel en el suelo, debajo del gato, con el disco hecho sol y sus huellas. */
 internal val cartelConHuellasPsicodelia: DrawScope.(PuntosGato, LuzGato, Int) -> Unit = { _, luz, c ->

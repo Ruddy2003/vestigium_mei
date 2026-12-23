@@ -219,7 +219,19 @@ internal object CercaPsicodelia {
     private const val CAJON_ALTO = 0.68f
     private val NEGRURA = lerp(ColorPsicodelia.MADERA, ColorPsicodelia.TINTA, 0.6f)
     private val GIRO = Math.toRadians(-7.0)
+    /** La tapa: lo que vuela a cada lado, de dónde a dónde va de fondo y su altura, en medidas del cajón. */
+    private const val TAPA_VUELO = 1.03f
+    private const val TAPA_DELANTE = -1.06f
+    private const val TAPA_DETRAS = 1.04f
+    private const val TAPA_Y = 1.03f
     private fun enCajon(x: Float, z: Float, y: Float): V3 { val c = kotlin.math.cos(GIRO).toFloat(); val s = kotlin.math.sin(GIRO).toFloat(); return V3(CAJON_X + x * CAJON_A * c - z * CAJON_B * s, RELLANO + y * CAJON_ALTO, CAJON_Z + x * CAJON_A * s + z * CAJON_B * c) }
+
+    /**
+     * El alto de la tapa del cajón y sus cuatro esquinas (delante a la izquierda y a la derecha, detrás a la derecha y a la izquierda), en los ejes de
+     * quien mira: ahí se posan los objetos del día ([ObjetosPsicodelia]).
+     */
+    internal const val TAPA_ALTO = RELLANO + TAPA_Y * CAJON_ALTO
+    internal val TAPA: List<V3> = listOf(-TAPA_VUELO to TAPA_DELANTE, TAPA_VUELO to TAPA_DELANTE, TAPA_VUELO to TAPA_DETRAS, -TAPA_VUELO to TAPA_DETRAS).map { (x, z) -> enCajon(x, z, TAPA_Y) }
 
     /**
      * El cajón de fruta, de madera clara, de lado y con la boca hacia acá: dentro, la fila de discos; encima, la tapa despejada, que es el sitio de los
@@ -242,8 +254,8 @@ internal object CercaPsicodelia {
         frente(-1f, -0.86f, 0f, 1f, C.PINO); frente(0.86f, 1f, 0f, 1f, C.PINO); frente(-1f, 1f, 0f, 0.1f, lerp(C.PINO, C.GASTADO, 0.25f)); frente(-1f, 1f, 0.84f, 1f, lerp(C.PINO, C.MOLDURA, 0.12f))
         if (!v.tinta) for (i in 0..2) { val a = p(enCajon(-0.55f + 0.42f * i, -1.01f, 0.965f)); val b = p(enCajon(-0.25f + 0.42f * i, -1.01f, 0.9f)); drawLine(v.cara(C.PUERTA, n, en, enSombra = umbra).copy(alpha = 0.6f), a, b.copy(y = a.y), 2.2f, StrokeCap.Butt) } // el sello de la fruta, gastado
         // La tapa: tres tablas claras, despejadas.
-        for (i in 0..2) { val z0 = -1.06f + 0.71f * i; val z1 = z0 + 0.68f; cara(enCajon(-1.03f, z0, 1.03f), enCajon(1.03f, z0, 1.03f), enCajon(1.03f, z1, 1.03f), enCajon(-1.03f, z1, 1.03f), lerp(C.PINO, C.MOLDURA, 0.25f + 0.12f * (i % 2)), CIELO) }
-        cara(enCajon(-1.03f, -1.06f, 0.99f), enCajon(1.03f, -1.06f, 0.99f), enCajon(1.03f, -1.06f, 1.03f), enCajon(-1.03f, -1.06f, 1.03f), lerp(C.PINO, C.MOLDURA, 0.4f), n)
+        for (i in 0..2) { val z0 = TAPA_DELANTE + 0.71f * i; val z1 = z0 + 0.68f; cara(enCajon(-TAPA_VUELO, z0, TAPA_Y), enCajon(TAPA_VUELO, z0, TAPA_Y), enCajon(TAPA_VUELO, z1, TAPA_Y), enCajon(-TAPA_VUELO, z1, TAPA_Y), lerp(C.PINO, C.MOLDURA, 0.25f + 0.12f * (i % 2)), CIELO) }
+        cara(enCajon(-TAPA_VUELO, TAPA_DELANTE, 0.99f), enCajon(TAPA_VUELO, TAPA_DELANTE, 0.99f), enCajon(TAPA_VUELO, TAPA_DELANTE, TAPA_Y), enCajon(-TAPA_VUELO, TAPA_DELANTE, TAPA_Y), lerp(C.PINO, C.MOLDURA, 0.4f), n)
     }
 
     /** El charco de la lámpara del porche en las tablas del rellano. */
@@ -328,8 +340,8 @@ internal object CercaPsicodelia {
         val corte = if (v.sol.d < -0.05f && !v.sol.luna) (6.4f - v.sol.dir.y * (POSTE_D + 0.5f) / -v.sol.d).coerceIn(b, PUNTA) else b
         val abajo = p(calle(POSTE_S, POSTE_D, b)); val arriba = p(calle(POSTE_S, POSTE_D, PUNTA)); val q = p(calle(POSTE_S, POSTE_D, corte)); val t = (q.y - abajo.y) / (arriba.y - abajo.y)
         val w0 = 0.44f * k; val w1 = 0.36f * k; val wm = w0 + (w1 - w0) * t
-        // El travesaño, por detrás del palo, con sus tirantes y los aisladores de la derecha.
-        val z0 = p(calle(POSTE_S, POSTE_D - 0.55f, TRAVESANO)); val z1 = p(calle(POSTE_S, POSTE_D + 1.25f, TRAVESANO)); val madera = v.cara(lerp(C.MADERA, C.TINTA, 0.2f), FRENTE, calle(POSTE_S, POSTE_D, TRAVESANO))
+        // El travesaño, por detrás del palo, con sus tirantes y los aisladores de la derecha. Por la izquierda acaba en x = 44, a unos puntos del canto de la banderita.
+        val z0 = p(calle(POSTE_S, POSTE_D - 0.4f, TRAVESANO)); val z1 = p(calle(POSTE_S, POSTE_D + 1.25f, TRAVESANO)); val madera = v.cara(lerp(C.MADERA, C.TINTA, 0.2f), FRENTE, calle(POSTE_S, POSTE_D, TRAVESANO))
         drawPath(poligono(Offset(z0.x, z0.y - 2.4f), Offset(z1.x, z1.y - 1.9f), Offset(z1.x, z1.y + 1.9f), Offset(z0.x, z0.y + 2.6f)), madera)
         drawLine(madera, p(calle(POSTE_S, POSTE_D + 0.75f, TRAVESANO)), p(calle(POSTE_S, POSTE_D, TRAVESANO - 0.7f)), 1.3f)
         for (i in listOf(0.45f, 0.7f, 0.9f, 1.12f)) { val a = p(calle(POSTE_S, POSTE_D + i, TRAVESANO)); drawLine(v.cara(C.MOLDURA, CIELO, en), a + Offset(0f, -2f), a + Offset(0f, -5f), 1.8f, StrokeCap.Round) }

@@ -19,7 +19,9 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  *
  * La calle no tiene agua: la superficie con profundidad es **la niebla en capas**, y, cuando llueve o hay rocío, el asfalto
  * mojado de la cuesta. Las noches de los viernes (`humo`), un cambio leve; las de `noche_tinta`, el cuadro entero se imprime como un
- * cartel ([TintaPsicodelia]). El objeto del día va en la tapa del cajón ([ObjetosPsicodelia]). Faltan la banderita y el gato.
+ * cartel ([TintaPsicodelia]). El objeto del día va en la tapa del cajón ([ObjetosPsicodelia]); la banderita es una prueba de cartel
+ * ([BanderitaPsicodelia]), y el gato, el atigrado naranja de la ciudad ([PELAJE_PSICODELIA]). La sala de baile, que las noches de baile entra de 20
+ * a 2 h, es otro cuadro y aún no está: mientras, a esas horas sale la calle.
  */
 object EscenaPsicodelia : EscenaVida {
     override val vidas = listOf("cartelista")
@@ -135,7 +137,7 @@ object EscenaPsicodelia : EscenaVida {
 
     override fun DrawScope.viva(m: Momento, reloj: Float) = if (deTinta(m)) with(TintaPsicodelia) { fluye(reloj) } else tiempoVivo(luces(m), m.ficha.clima, reloj, CamaraPsicodelia.H, m.semilla("vivo"))
 
-    // ---------------------------------------------------------------- El gato (los sitios, para reservarlos; se afinan con él)
+    // ---------------------------------------------------------------- El gato: su luz y sus sitios
 
     /** La lámpara del porche, el sol de última hora o la luz pareja del rellano ([luzDelGatoPsicodelia]). */
     override fun luzDelGato(m: Momento, en: androidx.compose.ui.geometry.Offset): LuzGato = luzDelGatoPsicodelia(m, en)

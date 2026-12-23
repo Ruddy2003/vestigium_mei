@@ -52,20 +52,16 @@ internal object ObjetosPsicodelia {
         "disco" to Puesto(1.14f, 2.46f, -0.18f, 1.24f, 0.2f),
         "boton" to Puesto(1.07f, 2.4f, -0.24f, 11.5f, 0.24f),
         "cinta" to Puesto(1.0f, 2.45f, -0.14f, 2.7f),
-        "flor" to Puesto(1f, 2.42f, -0.2f, 3.1f),
+        "flor" to Puesto(1f, 2.41f, -0.2f, 3.8f),
     )
     fun escala(id: String): Float = PUESTOS.getValue(id).escala
 
     /**
      * La tapa del cajón, en los ejes de quien mira: su alto y sus cuatro esquinas (delante a la izquierda y a la derecha, detrás a la derecha y
-     * a la izquierda). Son las medidas de `CercaPsicodelia.cajon`, que las tiene privadas; `EscenaPsicodeliaObjetosPrueba` comprueba en
-     * el dibujo que siguen siendo las mismas.
+     * a la izquierda). Son las del cajón que se pinta ([CercaPsicodelia.TAPA]).
      */
-    const val ALTO = CamaraPsicodelia.RELLANO + 1.03f * 0.68f
-    val TAPA: List<V3> = listOf(-1.03f to -1.06f, 1.03f to -1.06f, 1.03f to 1.04f, -1.03f to 1.04f).map { (x, z) ->
-        val g = Math.toRadians(-7.0); val c = cos(g).toFloat(); val s = sin(g).toFloat()
-        V3(1.02f + x * 0.4f * c - z * 0.22f * s, ALTO, 2.42f + x * 0.4f * s + z * 0.22f * c)
-    }
+    const val ALTO = CercaPsicodelia.TAPA_ALTO
+    val TAPA: List<V3> get() = CercaPsicodelia.TAPA
 
     /** Si hoy sale un objeto: lo hay, y es de David. También los días de Monterey: el cajón se queda en el rellano. */
     fun sale(m: Momento): Boolean = m.ficha.objeto in TODOS

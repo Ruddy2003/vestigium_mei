@@ -206,16 +206,18 @@ internal object CuartoPsicodelia {
         fun borda(gs: List<Float>, y: (Int) -> Float, color: PigmentoPsicodelia, g: Float) { val vis = gs.withIndex().filter { (_, a) -> val t = Math.toRadians(a.toDouble()); m.seVe(c(a, 0f), V3(cos(t).toFloat(), 0f, sin(t).toFloat())) }; hilo(vis.map { (i, a) -> m.q(c(a, y(i), 1.01f)) }, L.c(color), g) }
         val vuelta = (0..48).map { 150f + 7.5f * it }
         borda(vuelta, { alto * 0.9f }, GALON, 2.1f); borda(vuelta, { alto * 0.1f }, GALON, 2.1f); borda((0..26).map { 146f + 14f * it }, { if (it % 2 == 0) alto * 0.27f else alto * 0.74f }, GRECA, 2.3f)
-        // El nudo y las dos puntas: una cuelga por el canto del cajón; la otra se queda tendida en la tapa.
+        // El nudo y las dos puntas, las dos del derecho: una cuelga por el canto del cajón; la otra se queda tendida en la tapa, donde le da la lámpara.
         val nudo = c(298f, alto * 0.48f, 1.05f); val canto = (2.192f - m.o.z) / m.tam; val f = V3(0f, 0.001f, 0f)
-        fun punta(ps: List<V3>, an: V3) {
+        fun punta(ps: List<V3>, an: V3, tendida: Boolean) {
             cinta(m, ps, an, TELA_CINTA, REVES)
             for (s in listOf(-0.82f, 0.82f)) hilo(ps.map { m.q(it + an * s + f) }, L.c(GALON, m.n(ARRIBA)), 1.5f)
             hilo(ps.withIndex().filter { it.index % 3 == 0 }.mapIndexed { j, (_, q) -> m.q(q + an * (if (j % 2 == 0) 0.42f else -0.42f) + f) }, L.c(GRECA), 1.6f)
-            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), L.c(TELA_CINTA), 1.1f, true) }
+            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; val fleco = if (tendida && !L.tinta) lerp(L.c(TELA_CINTA), L.brillo, 0.4f * L.v.noche) else L.c(TELA_CINTA)
+            for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), fleco, 1.1f, true) }
+            if (tendida) for (s in listOf(-1f, 1f)) filo(ps.drop(4).map { m.q(it + an * s + f) }, 1f, 0.9f)
         }
-        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.03f, 0.012f, nudo.z + 0.004f), V3(nudo.x + 0.066f, 0.004f, nudo.z + 0.0f), V3(nudo.x + 0.1f, 0.003f, nudo.z - 0.008f)), 6), V3(0.002f, 0f, 0.0165f))
-        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.004f, 0.012f, nudo.z - 0.01f), V3(nudo.x + 0.006f, 0.002f, canto + 0.004f), V3(nudo.x + 0.006f, -0.012f, canto - 0.004f), V3(nudo.x + 0.003f, -0.034f, canto - 0.003f), V3(nudo.x + 0.006f, -0.056f, canto - 0.006f)), 6), V3(-0.0155f, 0f, 0f))
+        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.03f, 0.012f, nudo.z + 0.004f), V3(nudo.x + 0.066f, 0.004f, nudo.z + 0.0f), V3(nudo.x + 0.1f, 0.003f, nudo.z - 0.008f)), 6), V3(-0.002f, 0f, -0.0165f), tendida = true)
+        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.004f, 0.012f, nudo.z - 0.01f), V3(nudo.x + 0.006f, 0.002f, canto + 0.004f), V3(nudo.x + 0.006f, -0.012f, canto - 0.004f), V3(nudo.x + 0.003f, -0.034f, canto - 0.003f), V3(nudo.x + 0.006f, -0.056f, canto - 0.006f)), 6), V3(-0.0155f, 0f, 0f), tendida = false)
         val b = m.q(nudo); val k = m.k * 0.0165f; forma((0..11).map { val t = it * 0.5236f; b + Offset(k * 0.85f * cos(t), k * 1.05f * sin(t)) }, L.c(NUDO, m.n(FRENTE)), true); hilo(listOf(b + Offset(-1.8f, -2.2f), b + Offset(1.6f, 2f)), L.c(GRECA), 1.2f)
     }
     private val REVES = PigmentoPsicodelia(lerp(C.PUERTA, C.TINTA, 0.42f), VIOLETA, VIOLETA)
@@ -230,17 +232,23 @@ internal object CuartoPsicodelia {
     private fun LaminaPsicodelia.flor(m: MarcoObjPsicodelia) {
         val r = 0.0255f; val h = 0.058f; val agua = 0.039f
         sombra(aro(V3(0f, 0f, 0f), ARRIBA, r).map { m.en(it) } + aro(V3(0f, h, 0f), ARRIBA, r).map { m.en(it) } + listOf(m.en(-0.03f, 0.13f, 0f), m.en(0.025f, 0.13f, 0f)))
-        val flor = V3(-0.012f, 0.121f, -0.004f); val brote = V3(0.034f, 0.108f, 0.004f); val tallo = L.c(K.TALLO, m.n(V3(-0.5f, 0.2f, -0.8f))); val hondo = L.c(TALLO_HONDO)
+        val flor = V3(-0.012f, 0.121f, -0.004f); val brote = V3(0.034f, 0.108f, 0.004f)
+        // De noche, el tallo mira a la lámpara: si no, se pierde contra la mata de detrás.
+        val dia = L.c(K.TALLO, m.n(V3(-0.5f, 0.2f, -0.8f))); val tallo = if (L.tinta) dia else lerp(dia, L.c(K.TALLO, m.n(V3(0.45f, 0.7f, -0.55f))), L.v.noche.coerceIn(0f, 1f)); val hondo = if (L.tinta) L.c(TALLO_HONDO) else lerp(L.c(TALLO_HONDO), tallo, 0.45f * L.v.noche)
         fun curva(a: V3, b: V3, c: V3) = PiezasObjFrente.curva(listOf(a, b, c), 6).map { m.q(it) }
         // El vaso por detrás, el agua y los tallos dentro.
         val orilla = aro(V3(0f, h, 0f), ARRIBA, r); forma(envolvente(orilla.map { m.q(it) } + aro(V3(0f, 0f, 0f), ARRIBA, r * 0.82f).map { m.q(it) }), L.c(K.VIDRIO, m.n(FRENTE)), true)
         forma(envolvente(aro(V3(0f, agua, 0f), ARRIBA, r * 0.95f).map { m.q(it) } + aro(V3(0f, 0.004f, 0f), ARRIBA, r * 0.8f).map { m.q(it) }), L.c(AGUA, m.n(FRENTE)))
-        hilo(curva(V3(0.01f, 0.008f, 0f), V3(0.004f, 0.056f, 0f), flor), tallo, 2.4f, true); hilo(curva(V3(-0.01f, 0.01f, 0f), V3(0.012f, 0.06f, 0f), brote), hondo, 1.9f, true)
+        val largo = curva(V3(0.01f, 0.008f, 0f), V3(0.004f, 0.056f, 0f), flor); val corto = curva(V3(-0.01f, 0.01f, 0f), V3(0.012f, 0.06f, 0f), brote)
+        hilo(largo, tallo, 2.8f, true); hilo(corto, hondo, 2.2f, true)
+        filo(largo.map { it + Offset(0.9f, -0.2f) }, 1f, 0.9f); filo(corto.map { it + Offset(0.7f, -0.2f) }, 0.8f, 0.75f)
         // Las hojas, largas y estrechas, en pares.
         for ((y, s, l) in listOf(Triple(0.07f, -1f, 0.036f), Triple(0.072f, 1f, 0.03f), Triple(0.09f, -1f, 0.02f))) { val a = V3(0.002f, y, 0f); val b = m.q(a); val c = m.q(a + V3(s * l * 0.6f, l * 0.55f, -0.004f)); val d = m.q(a + V3(s * l, l * 0.42f, -0.008f)); forma(listOf(b, c + Offset(0f, -1.2f), d, c + Offset(0f, 1.2f)), if (s < 0f) tallo else hondo, true) }
         // Lo que tapa el vaso: el filo de la orilla, el del agua y los reflejos.
         hilo(aro(V3(0f, agua, 0f), ARRIBA, r * 0.95f).map { m.q(it) }.let { it + it[0] }, if (L.tinta) C.PAPEL else lerp(L.c(AGUA), L.brillo, 0.5f), 0.8f)
         hilo(orilla.map { m.q(it) }.let { it + it[0] }, if (L.tinta) C.NEGRO else lerp(L.c(K.VIDRIO), L.brillo, 0.55f), 1.1f); brillo(listOf(m.q(-r * 0.62f, 0.051f, -r * 0.66f), m.q(-r * 0.52f, 0.01f, -r * 0.6f)), 0.85f, 1.7f); brillo(listOf(m.q(r * 0.66f, 0.046f, -r * 0.55f), m.q(r * 0.56f, 0.016f, -r * 0.52f)), 0.4f, 0.9f)
+        // De noche, la lámpara le da al vaso por el costado de la derecha y en la orilla.
+        filo(listOf(m.q(r * 0.97f, h, 0f), m.q(r * 0.9f, 0.028f, 0f), m.q(r * 0.83f, 0.003f, 0f)), 1.3f); filo((16..25).map { orilla[it] }.map { m.q(it) }, 1.3f)
         // El cáliz y los pétalos: tres pisos de abanicos rizados, del oscuro de atrás al claro de delante.
         for ((c, k) in listOf(brote to 0.55f, flor to 1f)) {
             val b = m.q(c); val u = 0.0265f * m.k * k

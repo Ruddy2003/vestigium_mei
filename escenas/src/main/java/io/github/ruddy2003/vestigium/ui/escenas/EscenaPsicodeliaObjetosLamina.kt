@@ -83,6 +83,9 @@ internal class LaminaPsicodelia(val L: LuzObjPsicodelia) {
     /** Un brillo: una forma o una raya, más tenue que el color del brillo. En tinta, papel. */
     fun brillo(qs: List<Offset>, k: Float, g: Float = 0f) { val c = L.brillo.copy(alpha = if (L.tinta) 1f else k); if (g > 0f) hilo(qs, c, g) else forma(qs, c) }
 
+    /** De noche, el filo que deja la lámpara del porche en un canto que se perdería: un hilo cálido que crece con la noche. De día y en tinta, nada. */
+    fun filo(qs: List<Offset>, g: Float, k: Float = 1f) { if (!L.tinta && L.v.noche > 0.05f) hilo(qs, lerp(ColorPsicodelia.AMBAR, Color.White, 0.3f).copy(alpha = (0.85f * k * L.v.noche).coerceIn(0f, 1f)), g) }
+
     /** Una cara plana del marco: sus puntos y su normal. Si no mira hacia aquí, no se pinta. */
     fun cara(m: MarcoObjPsicodelia, ps: List<V3>, n: V3, p: PigmentoPsicodelia, silueta: Boolean = true) { if (m.seVe(ps[0], n)) forma(ps.map { m.q(it) }, L.c(p, m.n(n)), silueta) }
 
