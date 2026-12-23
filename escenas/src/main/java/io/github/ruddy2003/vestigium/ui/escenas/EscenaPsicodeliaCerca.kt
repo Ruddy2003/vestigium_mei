@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraPsicodelia.RELLANO
@@ -97,7 +98,7 @@ internal object CercaPsicodelia {
         }
         antepecho(v, umbra)
         sombrasDelRellano(v)
-        if (v.noche > 0.05f && !v.tinta) charco(v, planta)
+        if (v.tinta) with(TintaPsicodelia) { charco(planta) } else if (v.noche > 0.05f) charco(v, planta)
         botellas(v, umbra); maceta(v, umbra); pasamanos(v, umbra); columna(v, umbra); cajon(v, umbra)
         if (v.m.con("parque")) with(DiasPsicodelia) { ramo(v, p(calle(CABEZA, BORDE, RELLANO + 0.98f)) + Offset(0f, 6f), 12f) }
     }
@@ -234,13 +235,13 @@ internal object CercaPsicodelia {
         if (v.tinta) return
         val sol = v.sol; val base = listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f)
         // A última hora entra el sol de calle abajo: el cajón y los balaústres se tumban sobre las tablas.
-        if (!aLaSombra(v)) capaSombra(v.r) { c ->
+        if (!aLaSombra(v)) clipRect(60f, 170f, 380f, 286f) { capaSombra(v.r) { c ->
             fun cae(q: V3): Offset { val t = (q.y - RELLANO) / sol.dir.y.coerceAtLeast(0.2f); return p(V3(q.x - sol.dir.x * t, RELLANO, q.z - sol.dir.z * t)) }
             sombra(poligono(envolvente(base.flatMap { (a, b) -> listOf(p(enCajon(a, b, 0f)), cae(enCajon(a, b, 1f))) })), c)
             for (i in 0..PELDANOS) { val s = CABEZA + HUELLA * (i - 0.5f).coerceAtLeast(0f); val w = if (i == 0) 0.1f else 0.035f; val a = calle(s - w, BORDE, RELLANO); val b = calle(s + w, BORDE, RELLANO); val h = V3(0f, 0.95f, 0f); sombra(poligono(p(a), cae(a + h), cae(b + h), p(b)), c) }
-        }
+        } }
         val deNoche = v.noche > 0.3f; val quieta = if (deNoche) rayoFijo(0.3f, 50f, 0.75f * v.noche, C.SOMBRA) else rayoFijo(0.3f, 50f, 0.62f, C.SOMBRA)
-        capaSombra(quieta) { c ->
+        clipRect(60f, 170f, 380f, 286f) { capaSombra(quieta) { c ->
             if (deNoche) {
                 // La lámpara está encima del cajón: su sombra se abre hacia la izquierda, y la del pilar, hacia la escalera.
                 val f = VistaPsicodelia.PORCHE
@@ -251,7 +252,7 @@ internal object CercaPsicodelia {
             }
             // Bajo el antepecho, la franja que nunca ve la luz.
             sombra(trazo(calle(CABEZA, BORDE - 0.16f, RELLANO), calle(-1.6f, BORDE - 0.16f, RELLANO), calle(-1.6f, BORDE, RELLANO), calle(CABEZA, BORDE, RELLANO)), c.copy(alpha = 0.55f))
-        }
+        } }
     }
 
     // ---------------------------------------------------------------- La columna, el alero y su lámpara
@@ -311,7 +312,7 @@ internal object CercaPsicodelia {
         drawPath(poligono(Offset(z0.x, z0.y - 2.4f), Offset(z1.x, z1.y - 1.9f), Offset(z1.x, z1.y + 1.9f), Offset(z0.x, z0.y + 2.6f)), madera)
         drawLine(madera, p(calle(POSTE_S, POSTE_D + 0.75f, TRAVESANO)), p(calle(POSTE_S, POSTE_D, TRAVESANO - 0.7f)), 1.3f)
         for (i in listOf(0.45f, 0.7f, 0.9f, 1.12f)) { val a = p(calle(POSTE_S, POSTE_D + i, TRAVESANO)); drawLine(v.cara(C.MOLDURA, CIELO, en), a + Offset(0f, -2f), a + Offset(0f, -5f), 1.8f, StrokeCap.Round) }
-        if (t < 0.98f) palo(v, q, arriba, wm, w1, C.MADERA, calle(POSTE_S, POSTE_D, 5f)); if (t > 0.02f) palo(v, abajo, q, w0, wm, C.MADERA, en, enSombra = true)
+        if (t < 0.98f) palo(v, q, arriba, wm, w1, C.MADERA, calle(POSTE_S, POSTE_D, 5f)); if (t > 0.02f) palo(v, abajo, q + Offset(0f, -0.6f), w0, wm, C.MADERA, en, enSombra = true)
         // La veta y las grietas del palo, y la chapa con su número.
         if (!v.tinta) { val az = Azar(Semilla.de("psicodelia", "poste")); val vetas = Path(); repeat(9) { val x = abajo.x + az.entre(-0.42f, 0.42f) * w1; val y = az.entre(4f, 210f); vetas.moveTo(x, y); vetas.lineTo(x + az.entre(-0.5f, 0.5f), y + az.entre(14f, 38f)) }
             drawPath(vetas, v.cara(C.TINTA, FRENTE, en, enSombra = true).copy(alpha = 0.45f), style = Stroke(0.7f)) }
@@ -341,13 +342,13 @@ internal object CercaPsicodelia {
     }
 
     /**
-     * Un cartel de baile grapado al palo: el papel con su margen, una forma en el centro (un sol de anillos, una flor, unos ojos de onda, una mano de
-     * llamas…) y la banda de letras que se hinchan y no se leen. [arrancado], le falta un pedazo de abajo.
+     * Un cartel de baile grapado al palo: el papel con su margen, una forma en el centro (anillos, un sol de rayos, dos gotas, una llama dentro de
+     * otra, unas ondas) y la banda de letras que se hinchan y no se leen. [arrancado], le falta un pedazo de abajo.
      */
     private fun DrawScope.cartel(v: VistaPsicodelia, c: Offset, w: Float, h: Float, giro: Float, i: Int, arrancado: Boolean) {
         val (fondo, forma, letra) = PLANCHAS[i % PLANCHAS.size]; val en = calle(POSTE_S, POSTE_D, 1.4f); val nuevo = i >= 5
         // La luz del farol y la de la lámpara del porche le llegan de noche; los viejos están comidos de sol.
-        fun t(q: Color) = if (v.tinta) q else { val viejo = if (nuevo) q else lerp(q, C.CREMA, 0.16f); lerp(v.cara(viejo, FRENTE, en, enSombra = true), lerp(v.l.tono(viejo), viejo, 0.3f * v.noche), if (nuevo) 0.6f else 0.42f) }
+        fun t(q: Color) = if (v.tinta) (when (q) { C.AMARILLO -> C.BERMELLON; C.TINTA -> C.NEGRO; else -> q }) else { val viejo = if (nuevo) q else lerp(q, C.CREMA, 0.16f); lerp(v.cara(viejo, FRENTE, en, enSombra = true), lerp(v.l.tono(viejo), viejo, 0.3f * v.noche), if (nuevo) 0.6f else 0.42f) }
         val a = Math.toRadians(giro.toDouble()); val co = kotlin.math.cos(a).toFloat(); val se = kotlin.math.sin(a).toFloat()
         fun q(x: Float, y: Float) = Offset(c.x + x * w * co - y * h * se, c.y + x * w * se + y * h * co)
         // La sombra de la hoja, y la hoja con una esquina levantada.
@@ -359,9 +360,9 @@ internal object CercaPsicodelia {
             val m = q(0f, -0.14f); val r = 0.36f * w
             when (i % 5) {
                 0 -> { for ((j, q) in listOf(1f, 0.72f, 0.44f).withIndex()) drawCircle(t(if (j == 1) letra else forma), r * q, m) }
-                1 -> { for (j in 0..6) { val g = j * 0.8976f; drawCircle(t(forma), r * 0.42f, m + Offset(kotlin.math.cos(g), kotlin.math.sin(g)) * r * 0.62f) }; drawCircle(t(letra), r * 0.42f, m) }
+                1 -> { val rayos = Path(); for (j in 0..8) { val g = j * 0.6981f; for ((e, u) in listOf(0f to 0f, 1f to -0.2f, 1.12f to 0.02f, 1f to 0.24f)) { val o = m + Offset(kotlin.math.cos(g + u), kotlin.math.sin(g + u)) * (r * e); if (e == 0f) rayos.moveTo(o.x, o.y) else rayos.lineTo(o.x, o.y) }; rayos.close() }; drawPath(rayos, t(forma)); drawCircle(t(letra), r * 0.46f, m); drawCircle(t(fondo), r * 0.2f, m) }
                 2 -> { for (s in listOf(-1f, 1f)) drawPath(Path().apply { val e = m + Offset(0f, r * 0.9f); moveTo(e.x, e.y); cubicTo(e.x + s * r * 1.5f, e.y - r * 0.3f, e.x + s * r * 1.2f, e.y - r * 2.2f, e.x + s * r * 0.1f, e.y - r * 1.3f); close() }, t(if (s < 0f) forma else letra)) }
-                3 -> { drawPath(Path().apply { moveTo(m.x - r * 1.1f, m.y); cubicTo(m.x - r * 0.5f, m.y - r, m.x + r * 0.5f, m.y - r, m.x + r * 1.1f, m.y); cubicTo(m.x + r * 0.5f, m.y + r, m.x - r * 0.5f, m.y + r, m.x - r * 1.1f, m.y); close() }, t(forma)); drawCircle(t(letra), r * 0.5f, m); drawCircle(t(fondo), r * 0.22f, m) }
+                3 -> for ((g, c) in listOf(1f to forma, 0.72f to letra, 0.46f to forma, 0.22f to letra)) drawPath(Path().apply { val y = m.y + r * 0.85f; moveTo(m.x - r * g, y); cubicTo(m.x - r * 1.25f * g, y - r * 1.5f * g, m.x - r * 0.1f, y - r * 1.2f * g, m.x + r * 0.15f * g, y - r * 2.05f * g); cubicTo(m.x + r * 0.5f * g, y - r * 1.3f * g, m.x + r * 1.2f * g, y - r * 1.2f * g, m.x + r * g, y); close() }, t(c))
                 else -> { for (j in 0..3) { val y = m.y + r * (0.9f - 0.62f * j); val s = r * (1.05f - 0.2f * j); drawPath(Path().apply { moveTo(m.x - s, y); cubicTo(m.x - s * 0.7f, y - r * 1.1f, m.x + s * 0.2f, y - r * 0.2f, m.x + s, y - r * 0.9f); cubicTo(m.x + s * 0.8f, y + r * 0.1f, m.x + s * 0.2f, y + r * 0.2f, m.x - s, y); close() }, t(if (j % 2 == 0) forma else letra)) } }
             }
             // La banda de las letras: cuatro bultos entre dos ondas.
@@ -377,7 +378,7 @@ internal object CercaPsicodelia {
     private val PLANCHAS = listOf(
         Triple(ColorPsicodelia.BERMELLON, ColorPsicodelia.PAPEL, ColorPsicodelia.ULTRAMAR),
         Triple(ColorPsicodelia.ULTRAMAR, ColorPsicodelia.MAGENTA, ColorPsicodelia.PAPEL),
-        Triple(ColorPsicodelia.AMARILLO, ColorPsicodelia.BERMELLON, ColorPsicodelia.TINTA),
+        Triple(ColorPsicodelia.AMARILLO, ColorPsicodelia.MAGENTA, ColorPsicodelia.TINTA),
         Triple(ColorPsicodelia.MAGENTA, ColorPsicodelia.PAPEL, ColorPsicodelia.TINTA),
         Triple(ColorPsicodelia.PAPEL, ColorPsicodelia.MAGENTA, ColorPsicodelia.ULTRAMAR),
         Triple(ColorPsicodelia.MAGENTA, ColorPsicodelia.AMARILLO, ColorPsicodelia.PAPEL),

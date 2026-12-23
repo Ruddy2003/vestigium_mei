@@ -48,9 +48,11 @@ internal object FormasPsicodelia {
      * Las tablas solapadas de una pared: la raya de sombra que deja cada una sobre la de abajo, cada [paso] metros, en un solo trazo.
      */
     fun DrawScope.tablas(v: VistaPsicodelia, w: ParedPsicodelia, u0: Float, u1: Float, y0: Float, y1: Float, paso: Float, c: Color, fuerza: Float = 0.5f) {
-        if (v.tinta) return
         val en = w.en((u0 + u1) / 2f, (y0 + y1) / 2f); val lejos = v.lejos(en.z); val rayas = Path(); var y = y0 + paso
         while (y < y1 - paso * 0.4f) { val a = p(w.en(u0, y)); val b = p(w.en(u1, y)); rayas.moveTo(a.x, a.y); rayas.lineTo(b.x, b.y); y += paso }
+        if (v.tinta) { // la trama del grabado
+            if (v.cara(c, w.n, en).let { it != ColorPsicodelia.NEGRO && it != TintaPsicodelia.VIOLETA } && en.z < 24f) drawPath(rayas, TintaPsicodelia.VIOLETA, style = Stroke(0.7f)); return
+        }
         drawPath(rayas, v.cara(lerp(c, ColorPsicodelia.SOMBRA, 0.5f), w.n, en, enSombra = true).copy(alpha = fuerza * (1f - 0.8f * lejos)), style = Stroke((0.045f * CamaraPsicodelia.k(en.z)).coerceIn(0.4f, 0.8f)))
     }
 
@@ -73,6 +75,10 @@ internal object FormasPsicodelia {
     /** Un palo redondo de pie, en el lienzo: del pie [abajo] a la punta [arriba], con el lado de la luz, el propio y el de la sombra. */
     fun DrawScope.palo(v: VistaPsicodelia, abajo: Offset, arriba: Offset, ancho0: Float, ancho1: Float, c: Color, en: V3, enSombra: Boolean = false) {
         // Tres tiras, como un gouache: la que mira a la luz, la del medio y la de la sombra, más ancha del lado contrario.
+        if (v.tinta) TintaPsicodelia.REGISTRO.let { r -> // la plancha corrida, que lo despega de lo oscuro
+            drawPath(poligono(Offset(abajo.x - ancho0 / 2f + r.x, abajo.y), Offset(abajo.x + ancho0 / 2f + r.x, abajo.y), Offset(arriba.x + ancho1 / 2f + r.x, arriba.y), Offset(arriba.x - ancho1 / 2f + r.x, arriba.y)), ColorPsicodelia.ULTRAMAR)
+            drawPath(poligono(Offset(abajo.x - ancho0 / 2f - r.x, abajo.y), Offset(abajo.x + ancho0 / 2f - r.x, abajo.y), Offset(arriba.x + ancho1 / 2f - r.x, arriba.y), Offset(arriba.x - ancho1 / 2f - r.x, arriba.y)), ColorPsicodelia.MAGENTA)
+        }
         val tiras = listOf(-1f to -0.3f, -0.3f to 0.35f, 0.35f to 1f)
         for ((a, b) in tiras) {
             val t = (a + b) / 2f; val n = CamaraPsicodelia.unidad(V3(t, 0f, -kotlin.math.sqrt((1f - t * t).coerceAtLeast(0.05f))))

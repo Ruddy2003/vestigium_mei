@@ -34,8 +34,8 @@ internal object DiasPsicodelia {
 
     /** La radio de pilas, en la repisa de la ventana de David, con la antena fuera. Va algo más grande que de verdad, para que se vea. */
     fun DrawScope.radio(v: VistaPsicodelia, w: ParedPsicodelia, y: Float) {
-        val k = CamaraPsicodelia.k(w.en(0.6f, y).z); val q = p(w.en(0.66f, y - 0.1f)); val ancho = 0.72f * k; val alto = 0.46f * k; val en = w.en(0.6f, y)
-        val cuerpo = if (v.tinta) C.MAGENTA else lerp(v.cara(C.PUERTA, w.n, en), v.l.tono(Color(0xFFC4553A)), 0.4f)
+        val k = CamaraPsicodelia.k(w.en(0.6f, y).z); val q = p(w.en(0.66f, y - 0.1f)); val ancho = 0.95f * k; val alto = 0.6f * k; val en = w.en(0.6f, y)
+        val cuerpo = if (v.tinta) C.MAGENTA else lerp(v.cara(C.PUERTA, w.n, en), Color(0xFFD0573A), 0.35f + 0.4f * v.noche)
         drawLine(if (v.tinta) C.PAPEL else v.cara(C.MOLDURA, w.n, en), q + Offset(ancho * 0.36f, -alto), q + Offset(ancho * 0.9f, -alto - 0.95f * k), 0.9f, StrokeCap.Round)
         drawRect(cuerpo, Offset(q.x - ancho / 2f, q.y - alto), Size(ancho, alto)); drawRect(if (v.tinta) C.PAPEL else v.cara(C.MOLDURA, w.n, en), Offset(q.x - ancho * 0.42f, q.y - alto * 0.86f), Size(ancho * 0.46f, alto * 0.7f))
         drawCircle(if (v.tinta) C.PAPEL else lerp(v.cara(C.MOLDURA, w.n, en), C.VENTANA, v.noche), alto * 0.24f, q + Offset(ancho * 0.28f, -alto * 0.55f))
@@ -51,10 +51,11 @@ internal object DiasPsicodelia {
             trozo(v, w, u0, u1, (y0 + y1) / 2f - 0.05f, (y0 + y1) / 2f + 0.07f, marco)
         }
         if (cara != 1) return
-        // El cartel, colgado detrás del vidrio: un sol de ondas verde y rosa.
-        val k = CamaraPsicodelia.k(en.z); val q = p(w.en(0.3f, y0 + 0.95f)); val fuerza = (0.45f + 0.55f * enciende)
-        drawPath(w.trozo(0.14f, 0.44f, y0 + 0.12f, y0 + 1.75f), if (v.tinta) C.NEGRO else Color(0xFF1B1030))
-        for ((r, c) in listOf(0.52f to Color(0xFFFF5FC0), 0.36f to Color(0xFFB9FF5A), 0.2f to Color(0xFFFFB03A))) drawCircle(if (v.tinta) (if (r == 0.36f) C.PAPEL else C.MAGENTA) else lerp(v.l.tono(c), c, fuerza), r * k, q)
+        // El cartel, colgado detrás del vidrio, sobre terciopelo negro: un sol de anillos y su banda de letras.
+        val k = CamaraPsicodelia.k(en.z); val q = p(w.en(0.29f, y0 + 1.15f)); val fuerza = (0.45f + 0.55f * enciende)
+        drawPath(w.trozo(0.1f, 0.48f, y0, y1), if (v.tinta) C.NEGRO else Color(0xFF150C28))
+        for (i in 0..2) drawPath(w.trozo(0.13f + 0.115f * i, 0.225f + 0.115f * i, y0 + 0.12f, y0 + 0.45f), if (v.tinta) C.PAPEL else lerp(v.l.tono(Color(0xFFFFB03A)), Color(0xFFFFB03A), fuerza))
+        for ((r, c) in listOf(0.56f to Color(0xFFFF5FC0), 0.39f to Color(0xFFB9FF5A), 0.2f to Color(0xFFFFB03A))) drawCircle(if (v.tinta) (if (r == 0.39f) C.PAPEL else C.MAGENTA) else lerp(v.l.tono(c), c, fuerza), r * k, q)
         if (!v.tinta && v.david) haloDeBruma(p(w.en(0.5f, y0 + 0.9f)), 4.6f * k, 3.8f * k, LUZ_NEGRA, 0.2f + 1.1f * v.noche)
     }
     val LUZ_NEGRA = Color(0xFF8A56FF)

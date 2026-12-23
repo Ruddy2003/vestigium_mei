@@ -18,8 +18,8 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  * lejanía**, con los árboles del Panhandle, la ladera de enfrente y la loma; y **el cielo**, con la niebla que entra por la loma.
  *
  * La calle no tiene agua: la superficie con profundidad es **la niebla en capas**, y, cuando llueve o hay rocío, el asfalto
- * mojado de la cuesta. **Fase 1 (las manchas):** faltan el detalle, los climas, las señales de los días, los objetos, la
- * banderita y el gato.
+ * mojado de la cuesta. Las noches de los viernes (`humo`), un cambio leve; las de `noche_tinta`, el cuadro entero se imprime como un
+ * cartel ([TintaPsicodelia]). Faltan los objetos, la banderita y el gato.
  */
 object EscenaPsicodelia : EscenaVida {
     override val vidas = listOf("cartelista")
@@ -31,7 +31,8 @@ object EscenaPsicodelia : EscenaVida {
 
     /**
      * La niebla que ha entrado, de 0 a 1: la del día de niebla, toda; los demás, la de cada hora: de mañana tapa media loma, a
-     * mediodía se retira y al atardecer vuelve por encima de los tejados. En verano, más que el resto del año. **[Aproximación]**
+     * mediodía se retira y al atardecer vuelve por encima de los tejados. En verano, más que el resto del año; en septiembre y octubre, los meses
+     * cálidos de aquí, casi nada. **[Aproximación]**
      */
     fun niebla(m: Momento): Float {
         if (m.ficha.clima == Clima.NIEBLA) return 1f
@@ -39,10 +40,17 @@ object EscenaPsicodelia : EscenaVida {
         val a = HORAS_NIEBLA[i]; val b = HORAS_NIEBLA[i + 1]
         val base = a.second + (b.second - a.second) * ((h - a.first) / (b.first - a.first)).coerceIn(0f, 1f)
         val mes = m.ficha.dia.substring(5, 7).toInt()
-        val epoca = when (mes) { 6, 7, 8 -> 1f; 5, 9 -> 0.85f; else -> 0.7f }
+        val epoca = when (mes) { 6, 7, 8 -> 1f; 5 -> 0.85f; 9, 10 -> 0.5f; else -> 0.65f }
         return base * epoca * (if (m.ficha.clima == Clima.LLUVIA || m.ficha.clima == Clima.TORMENTA || m.ficha.clima == Clima.VIENTO) 0.6f else 1f)
     }
     private val HORAS_NIEBLA = listOf(0f to 0.7f, 5f to 0.85f, 7f to 0.72f, 10f to 0.4f, 13f to 0.2f, 16f to 0.26f, 17.5f to 0.5f, 18.6f to 0.84f, 19.8f to 0.92f, 21f to 0.72f, 24f to 0.7f)
+
+    /** Lo verde que está la loma, de 0 (dorada y seca, de julio a octubre) a 1 (verde, con las lluvias del invierno). **[Aproximación]** */
+    fun verdor(m: Momento): Float {
+        val mes = m.ficha.dia.substring(5, 7).toInt(); val k = (m.ficha.dia.substring(8, 10).toInt() - 1) / 31f
+        return VERDOR[mes - 1] + (VERDOR[mes % 12] - VERDOR[mes - 1]) * k
+    }
+    private val VERDOR = listOf(0.9f, 1f, 1f, 1f, 0.75f, 0.4f, 0.12f, 0f, 0f, 0f, 0.1f, 0.5f)
 
     /** Lo mojado del asfalto, de 0 a 1: con lluvia, todo; con niebla, el rocío; de madrugada y de noche en verano, un poco. */
     fun mojado(m: Momento): Float = when (m.ficha.clima) {
@@ -95,8 +103,9 @@ object EscenaPsicodelia : EscenaVida {
         val h = m.hora.toFloat(); val seVe = h > 16.8f && h < 20.5f
         // El cielo de una foto de los setenta: el azul, con menos croma y más tibio cuanto más cerca del horizonte.
         val foto = (1f - 1.6f * noche).coerceIn(0f, 1f) * (((h - 7.5f) / 2.5f).coerceIn(0f, 1f) * ((18.5f - h) / 2f).coerceIn(0f, 1f))
+        val mes = m.ficha.dia.substring(5, 7).toInt(); val tibio = if (mes == 9 || mes == 10) 0.35f * foto else 0f // el sol de septiembre
         fun sepia(c: Color, cuanto: Float, tinte: Color): Color { val g = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue; return lerp(lerp(c, Color(g, g, g), 0.55f * cuanto), Color((tinte.red * g / 0.8f).coerceAtMost(1f), (tinte.green * g / 0.8f).coerceAtMost(1f), (tinte.blue * g / 0.8f).coerceAtMost(1f)), 0.5f * cuanto) }
-        Luces(alto = sepia(alto, 0.62f * foto, TIBIO_ALTO), medio = sepia(medio, 0.8f * foto, TIBIO_MEDIO), bajo = sepia(bajo, 0.95f * foto, TIBIO_BAJO), ambiente = lerp(ambiente, Color(1f, 0.965f, 0.885f), 0.5f * foto), bruma = sepia(bruma, 0.6f * foto, TIBIO_MEDIO), brumaFuerza = brumaFuerza,
+        Luces(alto = sepia(alto, 0.62f * foto, TIBIO_ALTO), medio = sepia(medio, 0.8f * foto, TIBIO_MEDIO), bajo = sepia(bajo, 0.95f * foto, TIBIO_BAJO), ambiente = lerp(lerp(lerp(ambiente, Color(1f, 0.965f, 0.885f), 0.5f * foto), Color(1f, 0.93f, 0.8f), tibio), Color(0.62f, 0.46f, 0.4f), if (deHumo(m)) 0.13f else 0f), bruma = sepia(bruma, 0.6f * foto, TIBIO_MEDIO), brumaFuerza = brumaFuerza,
             solX = if (seVe) 0.2f + 0.022f * (20.4f - h) else solX, solAltura = if (seVe) solAltura else if (h > 5.6f && h < 20.4f) 1.3f else solAltura,
             solColor = solColor, solFuerza = solFuerza, lunaX = 0.36f - (0.80f - lunaX) * 0.5f, lunaAltura = lunaAltura + 0.12f,
             estrellas = estrellas, noche = noche, nublado = nublado, eclipse = eclipse)
@@ -109,18 +118,21 @@ object EscenaPsicodelia : EscenaVida {
 
     override fun DrawScope.quieta(m: Momento) {
         val v = VistaPsicodelia(m)
-        with(LejosPsicodelia) { firmamento(v); loma(v); ladera(v); arboles(v) }
+        with(LejosPsicodelia) { firmamento(v); loma(v); ladera(v); arboles(v); cortina(v) }
         with(CallePsicodelia) { suelo(v); sombras(v) }
         with(CasasPsicodelia) { fila(v) }
-        with(CallePsicodelia) { sombrasEnLasFachadas(v); coche(v); faroles(v); humedad(v) }
+        with(CallePsicodelia) { sombrasEnLasFachadas(v); humedad(v); coche(v) }
+        with(LejosPsicodelia) { nieblaDelSuelo(v) }
+        with(CallePsicodelia) { faroles(v); if (v.clima == Clima.VIENTO) papeles(v) }
+        if (v.m.con("fiesta")) with(DiasPsicodelia) { lucesDeFiesta(v) }
         with(CercaPsicodelia) { cables(v); poste(v); rellano(v); alero(v) }
-        if (v.tinta) with(TintaPsicodelia) { bandas(v) }
+        if (v.tinta) { with(TintaPsicodelia) { bandas(v) }; return }
         grano(Azar(Semilla.de("psicodelia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
-    override fun seMueve(m: Momento): Boolean = io.github.ruddy2003.vestigium.ui.escenas.paisaje.seMueve(m.ficha.clima)
+    override fun seMueve(m: Momento): Boolean = io.github.ruddy2003.vestigium.ui.escenas.paisaje.seMueve(m.ficha.clima) || deTinta(m)
 
-    override fun DrawScope.viva(m: Momento, reloj: Float) = tiempoVivo(luces(m), m.ficha.clima, reloj, CamaraPsicodelia.H, m.semilla("vivo"))
+    override fun DrawScope.viva(m: Momento, reloj: Float) = if (deTinta(m)) with(TintaPsicodelia) { fluye(reloj) } else tiempoVivo(luces(m), m.ficha.clima, reloj, CamaraPsicodelia.H, m.semilla("vivo"))
 
     // ---------------------------------------------------------------- El gato (los sitios, para reservarlos; se afinan con él)
 

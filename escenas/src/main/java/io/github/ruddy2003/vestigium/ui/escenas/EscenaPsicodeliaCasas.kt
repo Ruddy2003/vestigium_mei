@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraPsicodelia.FACHADA
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraPsicodelia.calle
@@ -31,6 +32,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.FormasPsicodelia.trozo
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.corona
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.haloDeBruma
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.mancha
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.vidas.Azar
 import io.github.ruddy2003.vestigium.vidas.Semilla
@@ -83,8 +85,8 @@ internal object CasasPsicodelia {
 
     /** El contorno de una casa en el plano de la fachada, en (s, altura). */
     fun perfil(h: CasaPsicodelia): List<Offset> {
-        val b = h.base; val pie = listOf(Offset(h.s0, b - 1f), Offset(h.s0, b + h.cornisa))
-        val fin = listOf(Offset(h.s1, b + h.cornisa), Offset(h.s1, b - 1f))
+        val b = h.base; val pie = listOf(Offset(h.s0, suelo(h.s0)), Offset(h.s0, b + h.cornisa))
+        val fin = listOf(Offset(h.s1, b + h.cornisa), Offset(h.s1, suelo(h.s1)))
         return pie + when (h.remate) {
             RematePsicodelia.FRONTON -> listOf(Offset(h.medio, b + h.alto))
             RematePsicodelia.TORRE -> listOf(Offset(h.m0, b + h.cornisa + 1.6f), Offset(h.m0, b + h.cornisa + 2.4f), Offset((h.m0 + h.m1) / 2f, b + h.alto), Offset(h.m1, b + h.cornisa + 2.4f))
@@ -95,6 +97,7 @@ internal object CasasPsicodelia {
     // ---------------------------------------------------------------- La fila entera
 
     fun DrawScope.fila(v: VistaPsicodelia) {
+        if (v.tinta) with(TintaPsicodelia) { aura() }
         with(LejosPsicodelia) {
             tienda(v); velo(v, 0.5f, 118f, 1)
             lavanderia(v, LAVANDERIA); velo(v, 0.42f, 150f, 2)
@@ -111,14 +114,14 @@ internal object CasasPsicodelia {
      * derecha.
      */
     private fun DrawScope.jardin(v: VistaPsicodelia) {
-        val az = Azar(Semilla.de("psicodelia", "jardin")); val en = calle(-0.5f, 20f, 4f); fun t(c: Color, luz: Float) = if (v.tinta) (if (luz > 0f) C.ULTRAMAR else C.NEGRO) else v.p.por(lerp(c, VistaPsicodelia.gris(c), 0.4f * v.noche), luz, 0.1f)
+        val az = Azar(Semilla.de("psicodelia", "jardin")); val en = calle(-0.5f, 20f, 4f); fun t(c: Color, luz: Float) = if (v.tinta) (if (luz > 0f) C.ULTRAMAR else TintaPsicodelia.VIOLETA) else v.p.por(lerp(c, VistaPsicodelia.gris(c), 0.4f * v.noche), luz, 0.1f)
         val oscuro = t(lerp(C.ARBOL, C.TINTA, 0.2f), -0.7f); val medio = t(C.ARBOL, -0.1f); val claro = t(lerp(C.ARBOL, C.SALVIA, 0.45f), 0.9f)
         drawPath(poligono(p(-0.4f, 20f, suelo(0f) - 0.5f), p(-0.9f, 20f, suelo(0f) - 0.5f), p(-1f, 20f, 3f), p(-0.6f, 20f, 3f)), t(C.MADERA, -0.4f))
         // La copa, en tres pisos macizos con su lado de luz.
         val copas = listOf(Triple(Offset(362f, 118f), 25f, 21f), Triple(Offset(378f, 102f), 23f, 20f), Triple(Offset(352f, 138f), 20f, 16f), Triple(Offset(384f, 132f), 24f, 20f), Triple(Offset(366f, 96f), 15f, 12f))
         for ((c, rx, ry) in copas) { val f = Path(); repeat(12) { i -> val g = i * 0.5236f; val r = az.entre(0.3f, 0.42f) * ry; f.addOval(androidx.compose.ui.geometry.Rect(c + Offset(kotlin.math.cos(g) * rx * 0.74f, kotlin.math.sin(g) * ry * 0.74f), r)) }; f.addOval(androidx.compose.ui.geometry.Rect(Offset(c.x - rx * 0.8f, c.y - ry * 0.8f), Size(rx * 1.6f, ry * 1.6f))); drawPath(f, oscuro) }
         val lado = if (v.sol.s >= 0f) -1f else 1f
-        for ((c, rx, ry) in copas) { val f = Path(); val l = Path(); repeat(11) { val g = az.entre(0f, 6.28f); val d = az.entre(0.1f, 0.72f); val q = c + Offset(kotlin.math.cos(g) * rx * d + lado * rx * 0.14f, kotlin.math.sin(g) * ry * d - ry * 0.12f); val r = az.entre(2.4f, 4.6f); val o = androidx.compose.ui.geometry.Rect(Offset(q.x - r * 1.3f, q.y - r * 0.8f), Size(r * 2.6f, r * 1.6f)); if (q.y < c.y - ry * 0.12f) l.addOval(o) else f.addOval(o) }; drawPath(f, medio); drawPath(l, if (v.tinta) oscuro else lerp(medio, claro, 0.6f)) }
+        for ((c, rx, ry) in copas) { val f = Path(); val l = Path(); repeat(11) { val g = az.entre(0f, 6.28f); val d = az.entre(0.1f, 0.72f); val q = c + Offset(kotlin.math.cos(g) * rx * d + lado * rx * 0.14f, kotlin.math.sin(g) * ry * d - ry * 0.12f); val r = az.entre(2.4f, 4.6f); val o = androidx.compose.ui.geometry.Rect(Offset(q.x - r * 1.3f, q.y - r * 0.8f), Size(r * 2.6f, r * 1.6f)); if (q.y < c.y - ry * 0.12f) l.addOval(o) else f.addOval(o) }; drawPath(f, medio); drawPath(l, if (v.tinta) claro else lerp(medio, claro, 0.6f)) }
         // La valla.
         val d = FACHADA - 0.2f; val tablones = Path(); for (i in 0..15) { val s = 1.5f - 0.32f * i; tablones.addPath(plano(d, listOf(Offset(s, suelo(s)), Offset(s, suelo(s) + 1.15f), Offset(s - 0.12f, suelo(s) + 1.28f), Offset(s - 0.24f, suelo(s) + 1.15f), Offset(s - 0.24f, suelo(s))))) }
         drawPath(plano(d + 0.1f, listOf(Offset(1.6f, suelo(1.6f)), Offset(1.6f, suelo(1.6f) + 0.95f), Offset(-4f, suelo(-4f) + 0.95f), Offset(-4f, suelo(-4f)))), v.cara(lerp(C.MOLDURA, C.TINTA, 0.35f), CamaraPsicodelia.N_FACHADA, en, enSombra = true)); drawPath(tablones, v.cara(C.MOLDURA, CamaraPsicodelia.N_FACHADA, calle(0f, d, 0.8f)))
@@ -137,6 +140,7 @@ internal object CasasPsicodelia {
             val borde = (0..18).map { i -> val k = i / 18f; p(s0 + (s1 - s0) * k, FACHADA - 0.6f, y + 0.22f * kotlin.math.sin(5.1f * i) + 0.3f * kotlin.math.sin(1.7f * i)) }
             clipPath(poligono(borde + p(s1, FACHADA - 0.6f, b + 16f) + p(s0 - 1.5f, FACHADA - 0.6f, b + 16f) + borde.first().let { Offset(it.x + 26f, it.y) })) { casa(v, pintada) }
         }
+        if (v.m.con("pintura")) with(DiasPsicodelia) { andamio(v, PETRAKIS) }
     }
 
     /** Los colores de hoy de las otras, según `calle`: ninguna pintada, una (azules y verdes) o dos (la otra, de rojo óxido). */
@@ -148,6 +152,9 @@ internal object CasasPsicodelia {
             else -> h
         }
     }
+
+    /** El color de la pared de una casa, hoy (para su reflejo en el asfalto mojado). */
+    fun muroDeHoy(v: VistaPsicodelia, h: CasaPsicodelia): Color = if (h === PETRAKIS) (if (v.casa > 0.5f) C.TURQUESA else h.muro) else deHoy(v, h).muro
 
     // ---------------------------------------------------------------- Una casa
 
@@ -220,7 +227,10 @@ internal object CasasPsicodelia {
         val m = 0.17f / w.largo; val en = w.en((u0 + u1) / 2f, (y0 + y1) / 2f)
         trozo(v, w, u0 - m, u1 + m, y0 - 0.16f, y1 + 0.3f, marco)
         val vidrio = w.trozo(u0, u1, y0, y1)
-        if (v.tinta) { drawPath(vidrio, if (luz > 0f) C.PAPEL else C.NEGRO); return }
+        if (v.tinta) {
+            // El vidrio, un poco corrido de su marco: el registro.
+            val lit = if (en.z < 19f && v.casa < 0.5f) C.BERMELLON else C.PAPEL; translate(-0.8f, 0.5f) { drawPath(vidrio, if (luz > 0f) lit else C.NEGRO) }; if (luz > 0f && lit == C.PAPEL) trozo(v, w, u0, u1, (y0 + y1) / 2f - 0.07f, (y0 + y1) / 2f + 0.07f, C.TINTA) else trozo(v, w, u0, u1, (y0 + y1) / 2f - 0.07f, (y0 + y1) / 2f + 0.07f, marco); return
+        }
         val apagado = v.cara(C.VIDRIO, w.n, en, enSombra = true)
         val cielo = lerp(apagado, lerp(v.l.bajo, v.l.medio, 0.4f), (0.4f - 0.24f * v.noche) * (1f - v.lejos(en.z)))
         val a = p(w.en(0f, y1)).y; val z = p(w.en(0f, y0)).y
@@ -277,11 +287,21 @@ internal object CasasPsicodelia {
     private fun DrawScope.mesa(v: VistaPsicodelia, w: ParedPsicodelia, y: Float, encendida: Boolean) {
         val k = CamaraPsicodelia.k(w.en(0.5f, y).z); fun q(u: Float, alto: Float) = p(w.en(u, y + alto))
         val tinta = if (v.tinta) (if (encendida) C.NEGRO else C.ULTRAMAR) else if (encendida) lerp(C.TINTA, C.MADERA, 0.3f) else v.cara(lerp(C.MADERA, C.PERLA, 0.3f), w.n, w.en(0.5f, y), enSombra = true)
+        if (v.tinta && encendida) clipPath(w.trozo(0.09f, 0.91f, y, y + 1.9f)) { val c = if (v.casa < 0.5f) C.PAPEL else C.BERMELLON; for ((r, t) in listOf(1.15f to C.MAGENTA, 1f to c, 0.62f to C.MAGENTA, 0.5f to c)) drawCircle(t, r * k, q(0.53f, 1.2f)) } // la luz, en anillos
         drawPath(poligono(q(0.12f, 0f), q(0.12f, 0.35f), q(0.66f, 0.85f), q(0.72f, 0.72f), q(0.72f, 0f)), tinta)
         drawLine(tinta, q(0.78f, 0f), q(0.8f, 1.05f), 0.09f * k, StrokeCap.Round); drawLine(tinta, q(0.8f, 1.05f), q(0.56f, 1.4f), 0.09f * k, StrokeCap.Round)
         if (v.tinta || !encendida) return
         drawCircle(Color(0xFFFFF3CF), 0.15f * k, q(0.53f, 1.3f))
-        haloDeBruma(q(0.6f, 1.1f), 5.4f * k, 4.4f * k, C.VENTANA, 0.25f + 1.25f * v.noche)
+        if (v.humo) bruma(v, w, y, k)
+        haloDeBruma(q(0.6f, 1.1f), (if (v.humo) 6.6f else 5.4f) * k, (if (v.humo) 5.2f else 4.4f) * k, if (v.humo) lerp(C.VENTANA, C.AMBAR, 0.4f) else C.VENTANA, (0.25f + 1.25f * v.noche) * (if (v.humo) 0.86f else 1f))
+    }
+
+    /** Las noches de los viernes (`humo`): una bruma tibia que se queda en una capa plana debajo de la lámpara, de lado a lado de la ventana. */
+    private fun DrawScope.bruma(v: VistaPsicodelia, w: ParedPsicodelia, y: Float, k: Float) {
+        val c = Color(0xFFFFEFD6)
+        clipPath(w.trozo(0.09f, 0.91f, y, y + 1.9f)) {
+            for ((alto, r, a) in listOf(Triple(0.94f, 0.27f, 1f), Triple(0.62f, 0.13f, 0.7f), Triple(1.2f, 0.08f, 0.6f))) { val m = p(w.en(0.5f, y + alto)); mancha(m, 2.4f * k, r * k, c, a * v.noche) }
+        }
     }
 
     // ---------------------------------------------------------------- La entrada
@@ -402,8 +422,8 @@ internal object CasasPsicodelia {
      * La lavandería de la esquina: baja y ancha, de azotea llana, con el escaparate grande a la calle (ahí van las letras de `rotulo`), su fila
      * de lavadoras, el toldo y la banda del rótulo; arriba, las ventanas de una vivienda.
      */
-    private fun DrawScope.lavanderia(v: VistaPsicodelia, h: CasaPsicodelia) {
-        val b = h.base; val w = ParedPsicodelia(h.s0, FACHADA, h.s1, FACHADA); val az = lerp(h.muro, C.AZUL_VERDE, 0.6f)
+    private fun DrawScope.lavanderia(v: VistaPsicodelia, de: CasaPsicodelia) {
+        val h = if (v.tinta) de.con(C.PERLA, C.MOLDURA, de.hoja) else de; val b = h.base; val w = ParedPsicodelia(h.s0, FACHADA, h.s1, FACHADA); val az = lerp(h.muro, C.AZUL_VERDE, 0.6f)
         trozo(v, w, 0f, 1f, b, b + h.alto, h.muro); trozo(v, w, 0f, 1f, b + h.alto - 0.5f - cuelga(v, 0.5f), b + h.alto, h.muro, enSombra = true)
         tablas(v, w, 0f, 1f, b + 5.2f, b + h.alto - 0.5f, 0.42f, h.muro)
         alSuelo(v, w, b + 4.9f, az)
@@ -414,7 +434,7 @@ internal object CasasPsicodelia {
         escaparate(v, w, 0.235f, 0.955f, b + 0.35f, b + 3.9f, h.moldura, encendido)
         // Las lavadoras, en fila, con su ojo.
         val k = CamaraPsicodelia.k(w.en(0.6f, b).z)
-        for (i in 0..3) {
+        if (v.rotulo != EscenaPsicodelia.Rotulo.NUEVO) for (i in 0..3) {
             val u = 0.335f + 0.17f * i; val en = w.en(u, b + 1.4f); val caja = lerp(if (v.tinta) C.PAPEL else v.cara(C.MOLDURA, w.n, en, enSombra = true), lerp(C.VENTANA, Color.White, 0.55f), 0.7f * encendido)
             drawPath(w.trozo(u - 0.068f, u + 0.068f, b + 0.5f, b + 2f), if (v.tinta) C.PAPEL else caja); drawCircle(if (v.tinta) C.NEGRO else v.cara(C.VIDRIO, w.n, en, enSombra = true), 0.4f * k, p(en))
         }
@@ -456,7 +476,7 @@ internal object CasasPsicodelia {
     private fun DrawScope.letras(v: VistaPsicodelia, w: ParedPsicodelia, b: Float) {
         val nuevas = v.rotulo == EscenaPsicodelia.Rotulo.NUEVO; val en = w.en(0.6f, b + 2.2f)
         fun tono(c: Color) = if (v.tinta) C.PAPEL else lerp(v.l.tono(if (nuevas) c else lerp(c, C.MOLDURA, 0.35f)), c, if (v.noche > 0.3f && v.m.hora < 22.5) 0.55f else 0f).let { if (nuevas) it else it.copy(alpha = 0.8f) }
-        val alto = if (nuevas) 1.25f else 0.95f; val y = b + 2.05f; val n = 7
+        val alto = if (nuevas) 2.1f else 1.05f; val y = b + (if (nuevas) 0.95f else 2.05f); val n = if (nuevas) 6 else 7
         for (i in 0 until n) {
             // Cada letra, un bulto entre dos ondas: la de arriba sube y la de abajo baja, y entre letra y letra queda una rendija.
             val a = 0.27f + 0.65f * i / n; val z = 0.27f + 0.65f * (i + 0.84f) / n; fun onda(u: Float) = 0.26f * kotlin.math.sin((u - 0.27f) * 9.4f)

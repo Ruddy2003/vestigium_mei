@@ -41,7 +41,8 @@ internal object LejosPsicodelia {
     // ---------------------------------------------------------------- El cielo
 
     fun DrawScope.firmamento(v: VistaPsicodelia) {
-        if (v.tinta) { with(TintaPsicodelia) { cielo() }; return }
+        if (v.tinta) { with(TintaPsicodelia) { cielo(v) }; return }
+        if (v.clima == Clima.NIEBLA) { techoDeNiebla(v); return }
         cielo(v.l, H, v.m.semilla("cielo")); astros(v.l, H, v.m.semilla("astros"))
         val az = v.m.azar("nubes")
         if (v.clima == Clima.DESPEJADO && v.noche < 0.6f) {
@@ -53,13 +54,24 @@ internal object LejosPsicodelia {
         bancoTras(v)
     }
 
+    /** El cielo del día de niebla: no hay cielo, sino la panza clara de la niebla, con sus bolsas, y la mancha del sol o el resplandor de la ciudad detrás. */
+    private fun DrawScope.techoDeNiebla(v: VistaPsicodelia) {
+        val luz = lerp(v.nieblaLuz, Color.White, 0.16f * v.dia); val sombra = lerp(v.nieblaLuz, v.nieblaSombra, 0.55f)
+        drawRect(Brush.verticalGradient(0f to lerp(luz, sombra, 0.8f), 0.45f to lerp(luz, sombra, 0.35f), 1f to luz, startY = 0f, endY = H), Offset.Zero, Size(380f, 226f))
+        val az = Azar(Semilla.de("psicodelia", "techo"))
+        for (i in 0..10) { val x = -20f + 42f * i + az.entre(-14f, 14f); val y = az.entre(4f, 74f); mancha(Offset(x, y), az.entre(46f, 80f), az.entre(8f, 15f), if (i % 3 == 0) sombra else luz, 0.55f) }
+        val h = v.m.hora.toFloat()
+        if (v.dia > 0.2f) { val q = Offset(if (h < 12f) 214f else if (h < 16f) 176f else 112f, if (h < 9f || h > 17f) 62f else 26f); mancha(q, 70f, 40f, lerp(luz, v.l.solColor, 0.45f), 0.7f * v.dia); mancha(q, 17f, 15f, lerp(Color.White, v.l.solColor, 0.2f), 0.75f * v.dia) }
+        else mancha(Offset(120f, 116f), 190f, 52f, lerp(v.nieblaLuz, C.AMBAR, 0.22f), 0.5f * v.noche)
+    }
+
     /**
      * El banco de niebla que viene del mar, por detrás de la loma: apenas una franja a mediodía, que se ve por la hendidura, y una pared con sus
      * borbotones de mañana y al atardecer.
      */
     private fun DrawScope.bancoTras(v: VistaPsicodelia) {
-        val n = v.niebla; val az = Azar(Semilla.de("psicodelia", "banco")); val denso = if (v.clima == Clima.NIEBLA) 14f else 0f
-        banco(v, az, -20f, 250f, { x -> minOf(alturaLoma(x) + 2f - 30f * suave(n, 0.1f, 0.95f) - denso, 79f - 4f * n) }, 100f, 16f + 8f * n, 0.55f)
+        val n = v.niebla; val az = Azar(Semilla.de("psicodelia", "banco"))
+        banco(v, az, -20f, 250f, { x -> minOf(alturaLoma(x) + 2f - 30f * suave(n, 0.1f, 0.95f), 79f - 4f * n) }, 100f, 16f + 8f * n, 0.55f)
     }
 
     private fun alturaLoma(x: Float): Float {
@@ -93,8 +105,13 @@ internal object LejosPsicodelia {
     // ---------------------------------------------------------------- La loma y su niebla
 
     fun DrawScope.loma(v: VistaPsicodelia) {
-        if (v.tinta) { drawPath(curva(CRESTA.map { it + Offset(0f, -5f) }, 170f), C.PAPEL); drawPath(curva(CRESTA, 170f), C.NEGRO); lengua(v); return }
-        val propio = VistaPsicodelia.gris(C.LOMA).let { lerp(C.LOMA, it, 0.35f * v.noche) }
+        if (v.tinta) {
+            // La loma, de una sola tinta con el filo negro, y la niebla que rebosa por la hendidura.
+            with(TintaPsicodelia) { borbotones(58f, 124f, 12f, "niebla de atrás") { 80f }; drawPath(curva(CRESTA.map { it + Offset(0f, -2.4f) }, 170f), C.NEGRO); drawPath(curva(CRESTA, 170f), VIOLETA)
+                borbotones(-10f, 216f, 10f, "niebla de tinta") { x -> 97f - 13f * kotlin.math.exp(-(x - HENDIDURA) * (x - HENDIDURA) / 700f) + 3f * kotlin.math.sin(x / 19f) } }
+            return
+        }
+        val tierra = lerp(C.LOMA_SECA, C.LOMA, EscenaPsicodelia.verdor(v.m)); val propio = lerp(tierra, VistaPsicodelia.gris(tierra), 0.12f + 0.3f * v.noche)
         val forma = curva(CRESTA, 150f); val c = v.p.medio(propio, 0.46f); val claro = v.p.luz(lerp(propio, C.OCRE, 0.25f), 0.42f); val oscuro = v.p.sombra(propio, 0.4f)
         drawPath(forma, Brush.verticalGradient(0f to lerp(c, claro, 0.5f), 0.45f to c, 1f to lerp(c, v.l.bruma, 0.5f), startY = 64f, endY = 140f))
         clipPath(forma) {
@@ -105,7 +122,7 @@ internal object LejosPsicodelia {
             drawPath(poligonoCurvo(150f, 60f, 168f, 82f, 182f, 104f, 214f, 128f, 240f, 120f, 236f, 80f, 190f, 66f), der.copy(alpha = 0.45f))
             drawPath(poligonoCurvo(20f, 60f, 4f, 82f, -8f, 110f, -20f, 110f, -20f, 66f, 0f, 62f), izq.copy(alpha = 0.45f))
         }
-        lengua(v)
+        if (v.clima != Clima.NIEBLA) lengua(v)
         // De mañana y al atardecer, el banco que ha pasado al lado de acá y tapa media loma.
         val n = suave(v.niebla, 0.35f, 0.85f)
         if (n > 0f) banco(v, Azar(Semilla.de("psicodelia", "delante")), -20f, 230f, { x -> 118f - (if (v.clima == Clima.NIEBLA) 42f else 21f) * n + 5f * kotlin.math.sin(x / 31f + 0.6f) + 14f * n * kotlin.math.exp(-(x - 88f) * (x - 88f) / 420f) }, 146f, 11f, 0.42f)
@@ -126,7 +143,6 @@ internal object LejosPsicodelia {
      */
     private fun DrawScope.lengua(v: VistaPsicodelia) {
         val n = v.niebla; val az = Azar(Semilla.de("psicodelia", "lengua")); val largo = 25f + 16f * suave(n, 0f, 0.8f); val y0 = 84f - 3f * n
-        if (v.tinta) { drawPath(curva(listOf(Offset(66f, 84f), Offset(80f, 77f), Offset(96f, 79f), Offset(110f, 76f), Offset(122f, 84f), Offset(114f, 96f), Offset(104f, 100f), Offset(98f, 116f), Offset(88f, 104f), Offset(78f, 98f))), C.PAPEL); return }
         val luz = lerp(v.nieblaLuz, v.l.bajo, 0.06f); val sombra = lerp(v.nieblaSombra, v.l.bajo, 0.15f)
         for (fila in 0..6) {
             val k = fila / 6f; val medio = 25f * (1f - 0.42f * k) + 5f * n; val y = y0 + 5f + largo * k * (0.55f + 0.45f * k)
@@ -209,8 +225,30 @@ internal object LejosPsicodelia {
     fun DrawScope.velo(v: VistaPsicodelia, cuanto: Float, hasta: Float, cual: Int) {
         if (v.clima != Clima.NIEBLA || v.tinta) return
         val c = lerp(v.nieblaLuz, v.nieblaSombra, 0.22f); val az = Azar(Semilla.de(Semilla.de("psicodelia", "velo"), "$cual"))
-        drawRect(Brush.horizontalGradient(0f to c.copy(alpha = cuanto), 0.62f to c.copy(alpha = cuanto * 0.9f), 1f to c.copy(alpha = 0f), startX = 0f, endX = hasta), Offset.Zero, Size(hasta, 285f))
+        // Lo de la izquierda, liso, y solo el borde de la derecha se deshace: es lo que más pesa del día de niebla.
+        val firme = (hasta * 0.6f).toInt().toFloat(); val b = 285f; drawRect(c.copy(alpha = cuanto), Offset.Zero, Size(firme, b))
+        drawRect(Brush.horizontalGradient(0f to c.copy(alpha = cuanto), 0.45f to c.copy(alpha = cuanto * 0.62f), 1f to c.copy(alpha = 0f), startX = firme, endX = hasta), Offset(firme, 0f), Size(hasta - firme, b))
         repeat(5) { i -> val x = az.entre(-10f, hasta - 26f); val y = 92f + 26f * i + az.entre(-9f, 9f); mancha(Offset(x, y), az.entre(30f, 52f), az.entre(5f, 10f), lerp(v.nieblaLuz, Color.White, 0.2f * v.dia), 0.62f * cuanto + 0.12f) }
+    }
+
+    /** La cortina de la lluvia, detrás de las casas: se lleva la loma y la ladera, no lo que está cerca. Con nieve, más clara. */
+    fun DrawScope.cortina(v: VistaPsicodelia) {
+        if (v.tinta || v.clima != Clima.LLUVIA && v.clima != Clima.TORMENTA && v.clima != Clima.NIEVE) return
+        val c = lerp(v.l.bruma, v.l.medio, if (v.clima == Clima.NIEVE) 0.15f else 0.4f)
+        drawRect(Brush.verticalGradient(0f to c.copy(alpha = 0.1f), 0.5f to c.copy(alpha = 0.55f), 0.85f to c.copy(alpha = 0.4f), 1f to c.copy(alpha = 0f), startY = 0f, endY = 176f), Offset.Zero, Size(380f, 176f))
+    }
+
+    private data class Cercano(val forma: Path, val color: Color, val y0: Float, val y1: Float)
+
+    /** El día de niebla, la que se arrastra por la calzada, por delante del coche, y la que se desfleca contra la casa grande. */
+    fun DrawScope.nieblaDelSuelo(v: VistaPsicodelia) {
+        if (v.clima != Clima.NIEBLA || v.tinta) return
+        // Lo que está al pie de nuestra casa se ve: la acera y el asfalto de cerca salen de la niebla poco a poco.
+        for ((forma, c, y0, y1) in listOf(Cercano(CallePsicodelia.losa(-6f, 9f, CamaraPsicodelia.BORDILLO, 11.5f), C.ASFALTO, 206f, 262f), Cercano(CallePsicodelia.losa(1f, 9f, 0.4f, CamaraPsicodelia.BORDILLO), C.ACERA, 218f, 290f))) {
+            val t = v.cara(c, CamaraPsicodelia.N_CIELO, CamaraPsicodelia.calle(4f, 4f, 0f), mate = 0.4f); drawPath(forma, Brush.verticalGradient(listOf(t.copy(alpha = 0f), t.copy(alpha = 0.62f)), y0, y1)) }
+        val az = Azar(Semilla.de("psicodelia", "arrastre")); val luz = lerp(v.nieblaLuz, Color.White, 0.2f * v.dia)
+        for (i in 0..8) mancha(Offset(-14f + 23f * i + az.entre(-8f, 8f), 214f - 0.06f * i + az.entre(-13f, 15f)), az.entre(26f, 42f), az.entre(4f, 8f), luz, 0.6f - 0.055f * i)
+        for ((x, y, r) in listOf(Triple(196f, 66f, 34f), Triple(232f, 58f, 30f), Triple(170f, 80f, 40f), Triple(206f, 150f, 30f), Triple(222f, 178f, 38f), Triple(330f, 74f, 34f), Triple(345f, 150f, 26f))) mancha(Offset(x + az.entre(-6f, 6f), y + az.entre(-4f, 4f)), r, r * 0.2f, luz, 0.42f)
     }
 
     /** La niebla que, al atardecer y de mañana, se mete por el fondo de la calle, por delante de las casas de abajo. */

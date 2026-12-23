@@ -47,7 +47,9 @@ internal object ColorPsicodelia {
     val ASFALTO = Color(0xFF605D61)
     val ACERA = Color(0xFFC6BBA8)
     val ARBOL = Color(0xFF465646)
-    val LOMA = Color(0xFF87957C)
+    /** La loma con las lluvias del invierno y la loma seca del verano. */
+    val LOMA = Color(0xFF82966F)
+    val LOMA_SECA = Color(0xFFBDA87A)
     val NIEBLA = Color(0xFFE6E9E8)
     val VIDRIO = Color(0xFF424B58)
     val VENTANA = Color(0xFFFFC36A)
