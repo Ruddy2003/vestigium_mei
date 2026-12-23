@@ -1229,17 +1229,16 @@ object AnioG9 {
     // «monterey» (temporada 3, los tres días del festival): no está en la ciudad. En la temporada 5, que desde 2032 se
     // repite, lo que no debe moverse es fiesta o suceso del mundo, y sus sucesos personales no forman cadenas.
     //
-    // Lo que el cuadro tiene que mostrar para contar lo mismo que el cuento (el cuadro de Psicodelia va después de la tanda
-    // S19; la ficha del tema, PLAN_TEMAS 10g, pide la calle de casas al atardecer con niebla y la sala de baile con las luces
-    // líquidas):
+    // Lo que el cuadro tiene que mostrar para contar lo mismo que el cuento (son dos cuadros, por decisión del autor del 22
+    // dic 2026: la calle Page, `EscenaPsicodelia`, tanda S24, y la sala de baile, `SalaPsicodelia`, tanda S25):
     // - **La calle Page (lugar principal):** una calle en cuesta de casas victorianas casi todas grises o desteñidas, con la
     //   niebla que entra al atardecer; las pintadas según `calle`; la de la señora Petrakis según `casa` (gris, y desde mayo
     //   de 1969, turquesa con molduras amarillas); los postes con carteles según `carteles`; en el primer piso, la ventana de
     //   su cuarto con la mesa de dibujo, encendida de tarde, y a oscuras durante «monterey». Al fondo, los árboles del
     //   Panhandle. Con los claves de escena del día.
     // - **La sala de baile (de noche):** las luces líquidas proyectadas, aceite y tinta entre dos vidrios del retroproyector
-    //   (corrección 22), en el tramo del baile (de 20 a 2). Vuelve cada semana, así que, según la decisión 21, pide su
-    //   cuadro; si va como cuadro propio o como la ventana de la sala vista desde la calle lo decide la tanda que lo dibuje.
+    //   (corrección 22), en el tramo del baile (de 20 a 2). Vuelve cada semana, así que, según la decisión 21, lleva su
+    //   cuadro propio, que entra a esas horas las noches en que David está allí: cuáles son lo dice `NochesDeSala`.
     // - **`humo` (las noches de los viernes, de 20 a 4 h):** un cambio leve. Una bruma baja y tibia, en capa plana, debajo de
     //   la lámpara de la cocina o de su cuarto; la luz un poco más cálida y más blanda; los halos de los faroles algo más
     //   anchos; las luces líquidas de la sala, más lentas y espesas. Nada de humo de caricatura ni de hojas.
@@ -1250,9 +1249,8 @@ object AnioG9 {
     //   crecen, las orillas de las cosas ondulan, los colores complementarios hierven en su borde. Con los hongos (cuando el
     //   cuadro los distinga): lo de madera, tierra y planta es lo que vive (vetas que corren como agua, musgo, grietas que
     //   echan raíces), en verdes y tierras, y se apaga antes, hacia la una. Fuera de esas horas, el cuadro es el de siempre.
-    // - **Cómo lo lee el cuadro:** `FichaDelDia.claves` (las claves de los días especiales más la de la noche de la semana).
-    //   Hoy `Momento.claves` (`ui/escenas/EscenaVida.kt`) solo lee las de los días especiales; la tanda que dibuje este
-    //   cuadro lo cambia a `ficha.claves` para que `m.con("humo")` encienda también los viernes.
+    // - **Cómo lo lee el cuadro:** `FichaDelDia.claves` (las claves de los días especiales más la de la noche de la semana),
+    //   que es lo que lee `Momento.claves` (`ui/escenas/EscenaVida.kt`): así `m.con("humo")` enciende también los viernes.
 
     private val FN_HAIGHT = "Haight-Ashbury" to "${W}Haight-Ashbury"
     private val FN_PINTADAS = "Las casas victorianas pintadas de San Francisco" to "${W}Painted_ladies"

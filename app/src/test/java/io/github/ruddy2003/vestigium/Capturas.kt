@@ -3372,18 +3372,26 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("lluvia", "2028-05-11", listOf(13.0)),                     // un día de lluvia: la lámpara del banco encendida, el suelo con reflejos y la chaqueta, que se moja
         Triple("nieve", "2028-12-20", listOf(13.0)),                      // la nieve: el casco en las costillas, los montes y las chapas blancos y la campana de vidrio que guarda el cartucho
     ),
-    // David (Psicodelia, tanda S24): la calle Page de San Francisco, cuesta abajo, desde el rellano de una casa de enfrente, con la casa de la señora Petrakis y la ventana de David. La sala de baile es otro cuadro y aún no está (decisión del autor del 22 dic 2026).
+    // David (Psicodelia): dos cuadros (decisión del autor del 22 dic 2026). La calle Page de San Francisco (S24), cuesta abajo, desde el rellano de una casa de enfrente, con la casa de la señora Petrakis y la ventana de David; y la sala de baile de la calle Sutter (S25), que entra de 20:00 a 2:00 las noches en que David va (`NochesDeSala`, `SalaPsicodelia.toca`).
+    // Los días sin «sala» en el nombre enseñan la calle, también de noche: caen en noches sin baile, con David en otro sitio, o antes de que abra la sala (22 abr 2028).
     "cartelista" to listOf(
         Triple("calle", "2029-08-15", HORAS_CUADRO),                      // un día normal de 1967, despejado, con los cinco carteles en el poste y la radio de mesa en el cajón; de noche, la ventana de David en ámbar, los faroles blanco verdosos y la lámpara del porche
         Triple("sin_carteles", "2027-03-02", listOf(13.0)),               // 1965: el poste sin carteles, solo grapas y restos de papel, la loma verde, la lavandería sin letras y el clavel en su vaso
         Triple("casa_pintada", "2031-06-11", listOf(13.0)),               // 1969: la casa de la señora Petrakis turquesa con molduras amarillas, la de al lado en rojo óxido y la torrecilla azul, y las gafas
         Triple("niebla", "2029-06-28", listOf(7.0, 21.5)),                // la niebla del verano: de mañana las casas de abajo se pierden por capas y, de noche, cada farol tiene su cono; el tocadiscos de maleta
         Triple("lluvia", "2029-04-04", listOf(13.0)),                     // un día de lluvia: el asfalto mojado de la cuesta, con reflejos, y el cuaderno a cubierto, bajo el alero
-        Triple("humo", "2029-09-15", listOf(22.0)),                       // una noche de «humo»: un cambio leve, la bruma baja y tibia, la luz más cálida y los halos más anchos
-        Triple("tinta", "2029-07-29", listOf(23.0)),                      // una noche de tinta: el cuadro entero impreso como un cartel, a tres tintas sobre papel crema, con el gato y el objeto impresos también
+        Triple("humo", "2028-04-15", listOf(22.0)),                       // una noche de «humo» en la calle, una semana antes de que abra la sala: un cambio leve, la bruma baja y tibia, la luz más cálida y los halos más anchos; la regla T
+        Triple("tinta", "2029-07-29", listOf(23.0)),                      // una noche de tinta en la calle (David no está en la sala): el cuadro entero impreso como un cartel, a tres tintas sobre papel crema, con el gato y el objeto impresos también
         Triple("mudanza", "2030-01-20", listOf(13.0)),                    // la mudanza: las cajas y la lámpara de pie en la escalera y en la acera, sin personas
         Triple("cerrado", "2031-08-30", listOf(13.0)),                    // cierra la tienda de carteles: la esquina con una X de tablas
         Triple("fiesta", "2028-12-25", listOf(21.0)),                     // Navidad: la guirnalda de bombillas en el frontón y en la cornisa, casi todas las ventanas encendidas y la carpeta encima del cajón
-        Triple("monterey", "2029-06-16", listOf(21.0)),                   // «monterey»: David está fuera y su ventana, a oscuras; la regla T y la escuadra
+        Triple("monterey", "2029-06-16", listOf(21.0)),                   // «monterey»: David está fuera y su ventana, a oscuras; la regla T y la escuadra (cae en sábado, pero ese fin de semana no hay sala para él)
+        Triple("sala", "2029-09-14", listOf(20.0, 22.0, 1.67)),           // la sala, una noche normal de 1967, víspera de la de «humo»: recién abierta y a media luz, llena, y raleando pasada la una y media; la regla T en la mesa
+        Triple("sala_humo", "2029-09-15", listOf(22.0)),                  // una noche de «humo» en la sala: las luces líquidas más lentas y una bruma baja y tibia; la radio
+        Triple("sala_tinta", "2029-09-23", listOf(22.0)),                 // una noche de tinta en la sala, la primera en que David hace las luces con Ellen: el cuadro entero impreso; el tocadiscos
+        Triple("sala_lluvia", "2029-11-02", listOf(22.0)),                // una noche de lluvia: la ventana con agua, los abrigos mojados y el paraguas; las gafas
+        Triple("sala_krishna", "2029-01-29", listOf(22.0)),               // el baile de los cantos (29 ene 1967, un domingo): las caléndulas en la barandilla y en el escenario, los cojines, los platillos y las campanillas
+        Triple("sala_cierra", "2031-01-25", listOf(22.0)),                // la última noche de la sala: las sillas plegadas, los huecos de los carteles y la flor; el pincel
+        Triple("sala_despues", "2031-08-16", listOf(22.0)),               // después del cierre: la misma mesa en otra sala, más grande y pelada; la carpeta
     ),
 )

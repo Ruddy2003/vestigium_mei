@@ -336,3 +336,12 @@ Mandan sobre lo que diga el resto de esta guía. Las secciones de arriba ya se c
 5. **Si la sustancia está en la lista de ocultas, el tema reacciona igual.**
 6. **El cuento:** la marihuana, una vez por semana; el LSD, más o menos una vez al mes; los hongos, unas pocas veces al año.
 7. **Para después, con el cuadro del tema:** cada sustancia cambia la escena de una forma distinta, que intente reproducir visualmente su efecto. Solo queda anotado.
+
+## Los dos cuadros de David (23 dic 2026)
+
+Decisión del autor del 22 dic 2026: la calle Page es el lugar principal y la sala de baile va como cuadro propio. **Los dos están hechos; falta que el autor los vea junto a Helénico.**
+- **La calle Page** (tanda S24, `docs/historia/informes/S24.md`), a cualquier hora.
+- **La sala de baile de la calle Sutter** (tanda S25, `docs/historia/informes/S25.md`), de 20:00 a 2:00 las noches en que David va, desde el 22 abr 2028. Sus luces líquidas dan una vuelta cada 48 segundos (96 las noches de `humo`), por lo del movimiento contenido. Sin ojos, sin símbolo de la paz y sin flores como motivo: solo las caléndulas del baile de los cantos y las flores de la última noche.
+- **Los cuadros no leen la cara ni la intensidad del tema:** cuentan la vida de David, no lo que anota la persona.
+
+**Sigue pendiente:** que los hongos se distingan del LSD en las noches de tinta (el punto 7 de arriba); el sonido de ambiente (`a_psicodelia_ambiente.ogg`); y el fallo del tema con las sustancias, que no es del cuadro (`docs/PENDIENTES.md`).
