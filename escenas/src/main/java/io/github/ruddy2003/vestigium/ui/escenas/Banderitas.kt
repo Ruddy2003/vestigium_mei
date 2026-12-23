@@ -83,7 +83,7 @@ fun banderitaHistoria(tema: TemaId): Banderita? = when (tema) {
     TemaId.ARCONTES -> BanderitaArcontes
     TemaId.GALIA -> BanderitaGalia
     TemaId.NOUVEAU -> BanderitaNouveau
-    TemaId.PSICODELIA -> null       // lote 10: su cuadro va después de S19
+    TemaId.PSICODELIA -> BanderitaPsicodelia
 }
 
 /** Pone el lienzo de la banderita en sus 26 × 40 unidades, sea cual sea la densidad de la pantalla. */

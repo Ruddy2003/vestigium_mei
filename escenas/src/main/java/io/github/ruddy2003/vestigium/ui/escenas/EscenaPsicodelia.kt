@@ -137,10 +137,13 @@ object EscenaPsicodelia : EscenaVida {
 
     // ---------------------------------------------------------------- El gato (los sitios, para reservarlos; se afinan con él)
 
+    /** La lámpara del porche, el sol de última hora o la luz pareja del rellano ([luzDelGatoPsicodelia]). */
+    override fun luzDelGato(m: Momento, en: androidx.compose.ui.geometry.Offset): LuzGato = luzDelGatoPsicodelia(m, en)
+
     override fun anclas(m: Momento): List<Ancla> = listOf(
         Ancla(TipoAncla.SUELO, 154f, 274f, hasta = 265f),
-        Ancla(TipoAncla.OBJETO, 313f, 241f),
+        Ancla(TipoAncla.OBJETO, 275f, 241f),
         Ancla(TipoAncla.MIRADOR, 264f, 226f),
-        Ancla(TipoAncla.ABRIGO, 252f, 270f),
+        Ancla(TipoAncla.ABRIGO, 228f, 270f),
     )
 }
