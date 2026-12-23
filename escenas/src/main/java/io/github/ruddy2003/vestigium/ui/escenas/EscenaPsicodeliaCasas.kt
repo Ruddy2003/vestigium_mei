@@ -503,10 +503,13 @@ internal object CasasPsicodelia {
         escaparate(v, w, 0.32f, 0.95f, b + 0.3f, b + 3.6f, C.MOLDURA, if (abierta) 0.9f * noche else 0f)
         trozo(v, w, 0.06f, 0.25f, b - 0.6f, b + 3f, C.MOLDURA); trozo(v, w, 0.09f, 0.22f, b - 0.5f, b + 2.8f, if (abierta && noche > 0.2f && !v.tinta) lerp(C.VIDRIO, C.VENTANA, 0.6f) else C.AZUL_VERDE, enSombra = noche < 0.2f)
         if (cerrada) {
-            for (i in 0..4) { val y = b + 0.35f + 0.56f * i; val g = if (i % 2 == 0) 0.16f else -0.12f; val q = calle(TIENDA_0 + 7f, FACHADA - 0.1f, y); drawPath(trazo(w.en(0.27f, y + g), w.en(0.99f, y - g), w.en(0.99f, y - g + 0.46f), w.en(0.27f, y + g + 0.46f)), v.cara(if (i % 2 == 0) C.PINO else lerp(C.PINO, C.GASTADO, 0.45f), w.n, q)) }
-            drawPath(trazo(w.en(0.04f, b + 0.5f), w.en(0.04f, b + 1f), w.en(0.27f, b + 2.4f), w.en(0.27f, b + 1.9f)), v.cara(C.PINO, w.n, w.en(0.1f, b + 1f)))
+            // El hueco, a oscuras, con dos tablas cruzadas de punta a punta y otra a lo largo; y arriba, el letrero de que se alquila.
+            trozo(v, w, 0.3f, 0.97f, b + 0.2f, b + 3.7f, C.TINTA, enSombra = true); val en = w.en(0.6f, b + 2f)
+            fun tablon(u0: Float, y0: Float, u1: Float, y1: Float, g: Float, c: Color) { drawPath(poligono(p(w.en(u0, y0)) + Offset(0f, 0.9f), p(w.en(u1, y1)) + Offset(0f, 0.9f), p(w.en(u1, y1 + g)) + Offset(0f, 0.9f), p(w.en(u0, y0 + g)) + Offset(0f, 0.9f)), if (v.tinta) C.NEGRO else v.l.tono(C.SOMBRA)); drawPath(poligono(p(w.en(u0, y0)), p(w.en(u1, y1)), p(w.en(u1, y1 + g)), p(w.en(u0, y0 + g))), v.cara(c, w.n, en)) }
+            tablon(0.26f, b + 1.75f, 1f, b + 1.6f, 0.62f, lerp(C.PINO, C.GASTADO, 0.3f)); tablon(0.27f, b + 0.05f, 0.99f, b + 3.3f, 0.7f, C.PINO); tablon(0.27f, b + 3.3f, 0.99f, b + 0.05f, 0.7f, lerp(C.PINO, C.PAPEL, 0.3f)); tablon(0.02f, b + 1.5f, 0.26f, b + 1.2f, 0.55f, C.PINO)
+            tablon(0.2f, b + 4.35f, 0.92f, b + 4.2f, 2.5f, C.PAPEL); tablon(0.26f, b + 5.75f, 0.86f, b + 5.63f, 0.72f, C.BERMELLON); tablon(0.32f, b + 4.8f, 0.8f, b + 4.7f, 0.5f, C.TINTA)
         } else for ((i, t) in listOf(C.MAGENTA, C.AMARILLO, C.ULTRAMAR).withIndex()) { val u = 0.37f + 0.19f * i; val en = w.en(u, b + 1.7f); drawPath(w.trozo(u, u + 0.145f, b + 0.7f, b + 2.9f), if (v.tinta) (if (i == 1) C.PAPEL else t) else lerp(v.cara(t, w.n, en), v.l.tono(lerp(t, C.PERLA, 0.25f)), 0.5f).copy(alpha = 0.92f)) }
-        toldo(v, w, 0.28f, 1f, b + 4.05f, listOf(if (cerrada) C.PIZARRA else C.AZUL_VERDE, C.CREMA), 6)
+        if (!cerrada) toldo(v, w, 0.28f, 1f, b + 4.05f, listOf(C.AZUL_VERDE, C.CREMA), 6)
         for (q in listOf(c, w)) trozo(v, q, -0.02f, 1.02f, alto - 0.45f, alto + 0.1f, C.MOLDURA)
         antena(v, TIENDA_0 + 4f, alto, 3.2f)
     }

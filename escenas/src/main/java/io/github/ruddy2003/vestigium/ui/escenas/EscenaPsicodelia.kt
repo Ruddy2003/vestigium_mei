@@ -24,8 +24,8 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
 object EscenaPsicodelia : EscenaVida {
     override val vidas = listOf("cartelista")
 
-    /** La franja del fondo del teléfono: la casa de la señora Petrakis. */
-    override val franjaFondo: Float get() = 0.6f
+    /** La franja del fondo del teléfono ([franjaFondo]): la casa de la señora Petrakis entera, con la ventana de David (en 1080 × 2400, de x = 198 a 326). */
+    override val franjaFondo: Float get() = 0.69f
 
     // ---------------------------------------------------------------- Lo que cuenta la ficha
 
