@@ -215,7 +215,7 @@ internal object CuartoPsicodelia {
             val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), L.c(TELA_CINTA), 1.1f, true) }
         }
         punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.03f, 0.012f, nudo.z + 0.004f), V3(nudo.x + 0.066f, 0.004f, nudo.z + 0.0f), V3(nudo.x + 0.1f, 0.003f, nudo.z - 0.008f)), 6), V3(0.002f, 0f, 0.0165f))
-        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.004f, 0.012f, nudo.z - 0.01f), V3(nudo.x + 0.006f, 0.002f, canto + 0.004f), V3(nudo.x + 0.006f, -0.012f, canto - 0.004f), V3(nudo.x + 0.003f, -0.034f, canto - 0.003f), V3(nudo.x + 0.006f, -0.056f, canto - 0.006f)), 6), V3(0.0155f, 0f, 0f))
+        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.004f, 0.012f, nudo.z - 0.01f), V3(nudo.x + 0.006f, 0.002f, canto + 0.004f), V3(nudo.x + 0.006f, -0.012f, canto - 0.004f), V3(nudo.x + 0.003f, -0.034f, canto - 0.003f), V3(nudo.x + 0.006f, -0.056f, canto - 0.006f)), 6), V3(-0.0155f, 0f, 0f))
         val b = m.q(nudo); val k = m.k * 0.0165f; forma((0..11).map { val t = it * 0.5236f; b + Offset(k * 0.85f * cos(t), k * 1.05f * sin(t)) }, L.c(NUDO, m.n(FRENTE)), true); hilo(listOf(b + Offset(-1.8f, -2.2f), b + Offset(1.6f, 2f)), L.c(GRECA), 1.2f)
     }
     private val REVES = PigmentoPsicodelia(lerp(C.PUERTA, C.TINTA, 0.42f), VIOLETA, VIOLETA)
