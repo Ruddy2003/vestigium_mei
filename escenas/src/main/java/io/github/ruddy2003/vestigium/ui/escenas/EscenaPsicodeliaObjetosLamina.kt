@@ -49,22 +49,14 @@ internal class LaminaPsicodelia(val L: LuzObjPsicodelia) {
 
     /**
      * La sombra de cada cuerpo, recortada en la tapa: de día, corta y blanda, hacia el lado contrario al sol; a última hora, larga; de noche, la de la
-     * lámpara del porche, que está encima y un poco a la derecha. Pegada al pie, la de contacto. En la noche de tinta, una mancha plana violeta.
+     * lámpara del porche, que está encima y un poco a la derecha ([LuzObjPsicodelia.cae]). Pegada al pie, la de contacto. En la noche de tinta, una mancha plana violeta.
      */
     private fun DrawScope.sombrea() {
-        val v = L.v; val alto = ObjetosPsicodelia.ALTO; val sol = v.sol.dir; val f = VistaPsicodelia.PORCHE; val noche = L.tinta || v.noche > 0.5f
-        fun cae(q: V3): V3 {
-            val h = (q.y - alto).coerceAtLeast(0f)
-            // La lámpara, para las sombras, un poco más baja de lo que cuelga: más arriba apenas se verían [Aproximación].
-            if (noche) { val t = ((ALTO_LAMPARA - alto) / (ALTO_LAMPARA - q.y).coerceAtLeast(0.35f)).coerceAtMost(2f); return V3(f.x + (q.x - f.x) * t - 0.1f * h, alto, f.z + (q.z - f.z) * t - 0.16f * h) }
-            val y = maxOf(sol.y, 0.55f); return V3(q.x - sol.x * h / y, alto, q.z - 0.4f * sol.z * h / y)
-        }
-        val fuerza = if (noche) 0.62f else 0.4f + 0.3f * L.directo
-        clipPath(poligono(ObjetosPsicodelia.TAPA.map { CamaraPsicodelia.p(it) })) {
+        val alto = ObjetosPsicodelia.ALTO; val fuerza = L.sombraFuerza; val c = L.sombraColor
+        clipPath(L.tapa()) {
             for (b in sombras) {
-                val pie = b.map { CamaraPsicodelia.p(V3(it.x, alto, it.z)) }; val lejos = poligono(envolvente(b.filter { it.y < alto + 0.02f }.map { CamaraPsicodelia.p(V3(it.x, alto, it.z)) } + b.map { CamaraPsicodelia.p(cae(it)) }))
+                val pie = b.map { CamaraPsicodelia.p(V3(it.x, alto, it.z)) }; val lejos = poligono(envolvente(b.filter { it.y < alto + 0.02f }.map { CamaraPsicodelia.p(V3(it.x, alto, it.z)) } + b.map { CamaraPsicodelia.p(L.cae(it)) }))
                 if (L.tinta) { drawPath(lejos, TintaPsicodelia.VIOLETA); continue }
-                val c = lerp(ColorPsicodelia.SOMBRA, ColorPsicodelia.TINTA, 0.3f)
                 drawPath(lejos, c.copy(alpha = fuerza), blendMode = BlendMode.Multiply)
                 if (pie.size > 2) drawPath(poligono(envolvente(b.filter { it.y < alto + 0.02f }.ifEmpty { b }.map { CamaraPsicodelia.p(V3(it.x, alto, it.z)) })), c.copy(alpha = 0.55f), blendMode = BlendMode.Multiply, style = Stroke(3f, join = StrokeJoin.Round))
             }
@@ -84,7 +76,7 @@ internal class LaminaPsicodelia(val L: LuzObjPsicodelia) {
     fun brillo(qs: List<Offset>, k: Float, g: Float = 0f) { val c = L.brillo.copy(alpha = if (L.tinta) 1f else k); if (g > 0f) hilo(qs, c, g) else forma(qs, c) }
 
     /** De noche, el filo que deja la lámpara del porche en un canto que se perdería: un hilo cálido que crece con la noche. De día y en tinta, nada. */
-    fun filo(qs: List<Offset>, g: Float, k: Float = 1f) { if (!L.tinta && L.v.noche > 0.05f) hilo(qs, lerp(ColorPsicodelia.AMBAR, Color.White, 0.3f).copy(alpha = (0.85f * k * L.v.noche).coerceIn(0f, 1f)), g) }
+    fun filo(qs: List<Offset>, g: Float, k: Float = 1f) { if (!L.tinta && L.noche > 0.05f) hilo(qs, lerp(ColorPsicodelia.AMBAR, Color.White, 0.3f).copy(alpha = (0.85f * k * L.noche).coerceIn(0f, 1f)), g) }
 
     /** Una cara plana del marco: sus puntos y su normal. Si no mira hacia aquí, no se pinta. */
     fun cara(m: MarcoObjPsicodelia, ps: List<V3>, n: V3, p: PigmentoPsicodelia, silueta: Boolean = true) { if (m.seVe(ps[0], n)) forma(ps.map { m.q(it) }, L.c(p, m.n(n)), silueta) }
@@ -134,7 +126,6 @@ internal class LaminaPsicodelia(val L: LuzObjPsicodelia) {
     companion object {
         val ARRIBA = V3(0f, 1f, 0f)
         val FRENTE = V3(0f, 0f, -1f)
-        private const val ALTO_LAMPARA = 3.4f
 
         /** Los puntos de un aro: centro [o], perpendicular a [n] (unitaria), radio [r]. */
         fun aro(o: V3, n: V3, r: Float, cuantos: Int = 26): List<V3> = PiezasObjFrente.aro(o, n, r, cuantos)

@@ -3,6 +3,7 @@ package io.github.ruddy2003.vestigium.ui.escenas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
@@ -129,14 +130,16 @@ internal object ColorObjPsicodelia {
  * 18:40, con el sol de calle abajo, lo que mira a la izquierda. De noche manda la lámpara del porche, puesta un paso hacia quien mira para que
  * alumbre también las caras de frente **[Aproximación]**, con un filo frío de la calle por la izquierda.
  */
-internal class LuzObjPsicodelia(val v: VistaPsicodelia, val en: V3) {
+internal open class LuzObjPsicodelia(val v: VistaPsicodelia, val en: V3) {
     val tinta: Boolean = v.tinta
+    /** Lo de noche que es donde está el objeto: en la calle, la noche; en la sala ([LuzObjSala]), siempre. */
+    open val noche: Float get() = v.noche
     val directo: Float = if (v.sol.luna || v.sol.d < -0.45f) 0f else v.sol.fuerza
     private val claridad: V3 = CamaraPsicodelia.unidad(if (v.sol.luna) V3(-0.4f, 0.8f, -0.4f) else V3(0.95f * v.sol.dir.x, 0.62f, 0.8f * v.sol.dir.z.coerceAtMost(-0.3f)))
     private val haciaLampara: V3 = CamaraPsicodelia.unidad(LAMPARA - en)
 
     /** El color de una cara del pigmento [p] con la normal [n] (de mundo, unitaria). */
-    fun c(p: PigmentoPsicodelia, n: V3): Color {
+    open fun c(p: PigmentoPsicodelia, n: V3): Color {
         val lam = CamaraPsicodelia.porPunto(n, haciaLampara)
         if (tinta) return if (lam > 0.12f) p.claro else p.oscuro
         val c = p.c; val t = CamaraPsicodelia.porPunto(n, claridad)
@@ -154,15 +157,31 @@ internal class LuzObjPsicodelia(val v: VistaPsicodelia, val en: V3) {
     fun c(p: PigmentoPsicodelia): Color = c(p, DELANTE)
 
     /** El brillo de lo que es liso (vidrio, esmalte, baquelita). */
-    val brillo: Color = if (tinta) ColorPsicodelia.PAPEL else lerp(v.l.tono(Color(0xFFFFF6E2)), lerp(ColorPsicodelia.VENTANA, Color.White, 0.3f), 0.8f * v.noche)
+    open val brillo: Color = if (tinta) ColorPsicodelia.PAPEL else lerp(v.l.tono(Color(0xFFFFF6E2)), lerp(ColorPsicodelia.VENTANA, Color.White, 0.3f), 0.8f * v.noche)
 
     /** Algo que da su propia luz, tenue de día y viva de noche. */
-    fun propia(c: Color, enTinta: Color): Color = if (tinta) enTinta else lerp(v.l.tono(c), c, 0.35f + 0.65f * v.noche)
+    fun propia(c: Color, enTinta: Color): Color = if (tinta) enTinta else lerp(v.l.tono(c), c, 0.35f + 0.65f * noche)
+
+    // La sombra que tira en la tapa: su fuerza, su color, dónde cae y hasta dónde llega.
+    open val sombraColor: Color get() = lerp(ColorPsicodelia.SOMBRA, ColorPsicodelia.TINTA, 0.3f)
+    open val sombraFuerza: Float get() = if (tinta || v.noche > 0.5f) 0.62f else 0.4f + 0.3f * directo
+
+    /** El trozo del lienzo en que cabe la sombra: la tapa del cajón. */
+    open fun tapa(): Path = poligono(ObjetosPsicodelia.TAPA.map { CamaraPsicodelia.p(it) })
+
+    /** Dónde da en la tapa la sombra del punto [q]: de día, hacia el lado contrario al sol; de noche, la de la lámpara del porche. */
+    open fun cae(q: V3): V3 {
+        val alto = ObjetosPsicodelia.ALTO; val sol = v.sol.dir; val f = VistaPsicodelia.PORCHE; val h = (q.y - alto).coerceAtLeast(0f)
+        // La lámpara, para las sombras, un poco más baja de lo que cuelga: más arriba apenas se verían [Aproximación].
+        if (tinta || v.noche > 0.5f) { val t = ((ALTO_LAMPARA - alto) / (ALTO_LAMPARA - q.y).coerceAtLeast(0.35f)).coerceAtMost(2f); return V3(f.x + (q.x - f.x) * t - 0.1f * h, alto, f.z + (q.z - f.z) * t - 0.16f * h) }
+        val y = maxOf(sol.y, 0.55f); return V3(q.x - sol.x * h / y, alto, q.z - 0.4f * sol.z * h / y)
+    }
 
     private fun encendido(c: Color) = Color((c.red * 1.1f + 0.03f).coerceIn(0f, 1f), (c.green * 0.88f + 0.015f).coerceIn(0f, 1f), (c.blue * 0.66f + 0.005f).coerceIn(0f, 1f))
     private fun helado(c: Color) = Color((c.red * 0.3f + 0.05f).coerceIn(0f, 1f), (c.green * 0.34f + 0.06f).coerceIn(0f, 1f), (c.blue * 0.46f + 0.15f).coerceIn(0f, 1f))
 
     companion object {
+        private const val ALTO_LAMPARA = 3.4f
         /** La lámpara del porche para las caras de los objetos: la del cuadro, un paso hacia quien mira. */
         val LAMPARA = V3(1.4f, 3.5f, 1.55f)
         val DELANTE = CamaraPsicodelia.unidad(V3(-0.15f, 0f, -1f))

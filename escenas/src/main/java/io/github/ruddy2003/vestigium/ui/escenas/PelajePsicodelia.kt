@@ -95,6 +95,9 @@ internal fun luzDelGatoPsicodelia(m: Momento, en: Offset): LuzGato {
     }
 }
 
+/** La luz de la sala de baile ([SalaPsicodelia.luzDelGato]), que además dice de qué color son las manchas de la pared: la que él persigue por las tablas es una de ellas. */
+internal class TonoDeSalaPsicodelia(val orilla: Color, val centro: Color, private val tono: (Color) -> Color) : (Color) -> Color { override fun invoke(c: Color): Color = tono(c) }
+
 /** Lo que pasa de 0,72 se dobla, sin llegar a 1: así lo cálido no se quema. */
 private fun topePsicodelia(x: Float): Float = if (x <= 0.72f) x.coerceAtLeast(0f) else 0.72f + 0.26f * (1f - exp(-(x - 0.72f) / 0.26f))
 

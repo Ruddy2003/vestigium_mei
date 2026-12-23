@@ -221,7 +221,7 @@ class EscenaBanderitaYGatoPsicodeliaPrueba {
     /** Quieto no tapa el cajón de los discos (que empieza en 270), y sus anclas tampoco lo llevan delante de él. */
     @Test fun noTapaElCajon() {
         val cajon = 270f; val e = EscenaPsicodelia; val margen = Gatuno.MEDIO_LARGO * e.tallaDelGato
-        for (dia in listOf("2027-03-11", "2028-12-10", NORMAL, "2031-06-05")) for (h in listOf(7.0, 13.0, 21.0)) {
+        for (dia in listOf("2027-03-11", "2028-12-10", NORMAL, "2031-06-03")) for (h in listOf(7.0, 13.0, 21.0)) { // noches sin baile: las de baile, a las 21 h, sale la sala
             val m = momento(dia, h); val anclas = e.anclas(m); val suelo = anclas.first { it.tipo == TipoAncla.SUELO }
             val q = gatoQuieto(suelo, anclas, e.tallaDelGato, e.estorbos(m))
             assertTrue("$dia $h: se sienta en ${q.x}", q.x in 200f..222f)
@@ -239,7 +239,7 @@ class EscenaBanderitaYGatoPsicodeliaPrueba {
     /** De noche la lámpara del porche le da de verdad, también con niebla, con lluvia y en `humo`: su naranja se despega de las tablas y del antepecho, y es más cálido cerca de ella. De día, también. */
     @Test fun elNaranjaSeRecorta() {
         Assume.assumeTrue("esta JVM no tiene con qué dibujar (se dibuja en el arnés)", sePuedeDibujar)
-        for (m in listOf(momento(NORMAL, 7.0), momento(NORMAL, 13.0), momento(NORMAL, 13.0, Clima.NIEBLA), momento(NORMAL, 21.0), momento(NORMAL, 23.5), momento(NORMAL, 21.0, Clima.LLUVIA), momento(NORMAL, 21.0, Clima.NIEBLA), momento("2029-08-18", 22.0))) {
+        for (m in listOf(momento(NORMAL, 7.0), momento(NORMAL, 13.0), momento(NORMAL, 13.0, Clima.NIEBLA), momento(NORMAL, 21.0), momento(NORMAL, 23.5), momento(NORMAL, 21.0, Clima.LLUVIA), momento(NORMAL, 21.0, Clima.NIEBLA), momento("2029-08-18", 2.5))) { // `humo`, pasadas las dos: antes sale la sala
             val px = pixeles(380, 285) { with(EscenaPsicodelia) { quieta(m) } }
             fun media(x: IntRange, y: IntRange): Color { var r = 0f; var g = 0f; var b = 0f; var n = 0; for (j in y) for (i in x) { val c = Color(px[j * 380 + i]); r += c.red; g += c.green; b += c.blue; n++ }; return Color(r / n, g / n, b / n) }
             val pelo = EscenaPsicodelia.luzDelGato(m, PIE).tono(PELAJE_PSICODELIA.manto)
