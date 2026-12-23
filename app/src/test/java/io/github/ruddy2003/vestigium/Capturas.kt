@@ -3372,4 +3372,18 @@ private val DIAS_CUADRO: Map<String, List<Triple<String, String, List<Double>>>>
         Triple("lluvia", "2028-05-11", listOf(13.0)),                     // un día de lluvia: la lámpara del banco encendida, el suelo con reflejos y la chaqueta, que se moja
         Triple("nieve", "2028-12-20", listOf(13.0)),                      // la nieve: el casco en las costillas, los montes y las chapas blancos y la campana de vidrio que guarda el cartucho
     ),
+    // David (Psicodelia, tanda S24): la calle Page de San Francisco, cuesta abajo, desde el rellano de una casa de enfrente, con la casa de la señora Petrakis y la ventana de David. La sala de baile es otro cuadro y aún no está (decisión del autor del 22 dic 2026).
+    "cartelista" to listOf(
+        Triple("calle", "2029-08-15", HORAS_CUADRO),                      // un día normal de 1967, despejado, con los cinco carteles en el poste y la radio de mesa en el cajón; de noche, la ventana de David en ámbar, los faroles blanco verdosos y la lámpara del porche
+        Triple("sin_carteles", "2027-03-02", listOf(13.0)),               // 1965: el poste sin carteles, solo grapas y restos de papel, la loma verde, la lavandería sin letras y el clavel en su vaso
+        Triple("casa_pintada", "2031-06-11", listOf(13.0)),               // 1969: la casa de la señora Petrakis turquesa con molduras amarillas, la de al lado en rojo óxido y la torrecilla azul, y las gafas
+        Triple("niebla", "2029-06-28", listOf(7.0, 21.5)),                // la niebla del verano: de mañana las casas de abajo se pierden por capas y, de noche, cada farol tiene su cono; el tocadiscos de maleta
+        Triple("lluvia", "2029-04-04", listOf(13.0)),                     // un día de lluvia: el asfalto mojado de la cuesta, con reflejos, y el cuaderno a cubierto, bajo el alero
+        Triple("humo", "2029-09-15", listOf(22.0)),                       // una noche de «humo»: un cambio leve, la bruma baja y tibia, la luz más cálida y los halos más anchos
+        Triple("tinta", "2029-07-29", listOf(23.0)),                      // una noche de tinta: el cuadro entero impreso como un cartel, a tres tintas sobre papel crema, con el gato y el objeto impresos también
+        Triple("mudanza", "2030-01-20", listOf(13.0)),                    // la mudanza: las cajas y la lámpara de pie en la escalera y en la acera, sin personas
+        Triple("cerrado", "2031-08-30", listOf(13.0)),                    // cierra la tienda de carteles: la esquina con una X de tablas
+        Triple("fiesta", "2028-12-25", listOf(21.0)),                     // Navidad: la guirnalda de bombillas en el frontón y en la cornisa, casi todas las ventanas encendidas y la carpeta encima del cajón
+        Triple("monterey", "2029-06-16", listOf(21.0)),                   // «monterey»: David está fuera y su ventana, a oscuras; la regla T y la escuadra
+    ),
 )
