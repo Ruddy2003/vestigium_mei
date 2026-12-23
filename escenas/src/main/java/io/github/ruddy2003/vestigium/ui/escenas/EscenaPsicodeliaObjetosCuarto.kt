@@ -205,23 +205,24 @@ internal object CuartoPsicodelia {
         for (i in 0 until n) tramo(i, REVES, true); for (i in 0 until n) tramo(i, TELA_CINTA, false)
         fun borda(gs: List<Float>, y: (Int) -> Float, color: PigmentoPsicodelia, g: Float) { val vis = gs.withIndex().filter { (_, a) -> val t = Math.toRadians(a.toDouble()); m.seVe(c(a, 0f), V3(cos(t).toFloat(), 0f, sin(t).toFloat())) }; hilo(vis.map { (i, a) -> m.q(c(a, y(i), 1.01f)) }, L.c(color), g) }
         val vuelta = (0..48).map { 150f + 7.5f * it }
-        borda(vuelta, { alto * 0.9f }, GALON, 1.6f); borda(vuelta, { alto * 0.1f }, GALON, 1.6f); borda((0..26).map { 146f + 14f * it }, { if (it % 2 == 0) alto * 0.28f else alto * 0.74f }, K.PAPEL, 1.8f)
+        borda(vuelta, { alto * 0.9f }, GALON, 2.1f); borda(vuelta, { alto * 0.1f }, GALON, 2.1f); borda((0..26).map { 146f + 14f * it }, { if (it % 2 == 0) alto * 0.27f else alto * 0.74f }, GRECA, 2.3f)
         // El nudo y las dos puntas: una cuelga por el canto del cajón; la otra se queda tendida en la tapa.
         val nudo = c(298f, alto * 0.48f, 1.05f); val canto = (2.192f - m.o.z) / m.tam; val f = V3(0f, 0.001f, 0f)
         fun punta(ps: List<V3>, an: V3) {
             cinta(m, ps, an, TELA_CINTA, REVES)
-            for (s in listOf(-0.82f, 0.82f)) hilo(ps.map { m.q(it + an * s + f) }, L.c(GALON, m.n(ARRIBA)), 1.1f)
-            hilo(ps.withIndex().filter { it.index % 2 == 0 }.mapIndexed { j, (_, q) -> m.q(q + an * (if (j % 2 == 0) 0.5f else -0.5f) + f) }, L.c(K.PAPEL), 1.7f)
-            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), L.c(K.PAPEL_VIEJO), 1f, true) }
+            for (s in listOf(-0.82f, 0.82f)) hilo(ps.map { m.q(it + an * s + f) }, L.c(GALON, m.n(ARRIBA)), 1.5f)
+            hilo(ps.withIndex().filter { it.index % 3 == 0 }.mapIndexed { j, (_, q) -> m.q(q + an * (if (j % 2 == 0) 0.42f else -0.42f) + f) }, L.c(GRECA), 1.6f)
+            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), L.c(TELA_CINTA), 1.1f, true) }
         }
         punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.03f, 0.012f, nudo.z + 0.004f), V3(nudo.x + 0.066f, 0.004f, nudo.z + 0.0f), V3(nudo.x + 0.1f, 0.003f, nudo.z - 0.008f)), 6), V3(0.002f, 0f, 0.0165f))
         punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.004f, 0.012f, nudo.z - 0.01f), V3(nudo.x + 0.006f, 0.002f, canto + 0.004f), V3(nudo.x + 0.006f, -0.012f, canto - 0.004f), V3(nudo.x + 0.003f, -0.034f, canto - 0.003f), V3(nudo.x + 0.006f, -0.056f, canto - 0.006f)), 6), V3(0.0155f, 0f, 0f))
-        val b = m.q(nudo); val k = m.k * 0.0165f; forma((0..11).map { val t = it * 0.5236f; b + Offset(k * 0.85f * cos(t), k * 1.05f * sin(t)) }, L.c(NUDO, m.n(FRENTE)), true); hilo(listOf(b + Offset(-1.8f, -2.2f), b + Offset(1.6f, 2f)), L.c(K.PAPEL), 1f)
+        val b = m.q(nudo); val k = m.k * 0.0165f; forma((0..11).map { val t = it * 0.5236f; b + Offset(k * 0.85f * cos(t), k * 1.05f * sin(t)) }, L.c(NUDO, m.n(FRENTE)), true); hilo(listOf(b + Offset(-1.8f, -2.2f), b + Offset(1.6f, 2f)), L.c(GRECA), 1.2f)
     }
     private val REVES = PigmentoPsicodelia(lerp(C.PUERTA, C.TINTA, 0.42f), VIOLETA, VIOLETA)
-    private val TELA_CINTA = PigmentoPsicodelia(lerp(C.PUERTA, C.BERMELLON, 0.3f), C.BERMELLON, C.BERMELLON)
+    private val TELA_CINTA = PigmentoPsicodelia(lerp(C.MOLDURA, C.CREMA, 0.3f), C.PAPEL, C.PAPEL)
+    private val GRECA = PigmentoPsicodelia(lerp(C.PUERTA, C.BERMELLON, 0.12f), C.BERMELLON, C.BERMELLON)
     private val GALON = PigmentoPsicodelia(lerp(C.AZUL, C.TINTA, 0.15f), C.ULTRAMAR, C.ULTRAMAR)
-    private val NUDO = PigmentoPsicodelia(lerp(C.PUERTA, C.BERMELLON, 0.42f), C.MAGENTA, C.MAGENTA)
+    private val NUDO = PigmentoPsicodelia(lerp(C.MOLDURA, C.CREMA, 0.6f), C.PAPEL, C.PAPEL)
 
     // ---------------------------------------------------------------- La flor
 

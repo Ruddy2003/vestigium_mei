@@ -151,7 +151,7 @@ internal object OficioPsicodelia {
         brillo(listOf(q(-w + 0.08f, h - 0.001f), q(w - 0.08f, h - 0.001f)), 0.45f, 0.8f)
         // Las cintas: el lazo de arriba, con sus dos puntas, y la del costado, suelta.
         val o = q(0.005f, h - 0.012f); val k = m.k; val cinta = L.c(CINTA, n); val honda = L.c(CINTA_HONDA, n)
-        for (s in listOf(-1f, 1f)) { val lazo = Path0.lazo(o, s, 0.062f * k); forma(lazo, cinta, true); forma(Path0.lazo(o, s, 0.034f * k), honda) }
+        for (s in listOf(-1f, 1f)) { val lazo = lazada(o, s, 0.062f * k); forma(lazo, cinta, true); forma(lazada(o, s, 0.034f * k), honda) }
         hilo((0..6).map { val t = it / 6f; o + Offset(-(0.012f + 0.045f * t) * k + 1.6f * sin(3f * t), 0.13f * t * k) }, cinta, 2.6f, true); hilo((0..6).map { val t = it / 6f; o + Offset((0.01f + 0.035f * t) * k - 1.4f * sin(3.4f * t), 0.105f * t * k) }, cinta, 2.6f, true)
         forma((0..9).map { val a = it * 0.62832f; o + Offset(2.6f * cos(a), 2.3f * sin(a)) }, cinta, true); hilo(listOf(o + Offset(-0.4f, -1.4f), o + Offset(0.3f, 1.5f)), honda, 0.8f)
     }
@@ -159,11 +159,8 @@ internal object OficioPsicodelia {
     private val CINTA = PigmentoPsicodelia(lerp(C.MOLDURA, C.CREMA, 0.35f), C.PAPEL, C.PAPEL)
     private val CINTA_HONDA = PigmentoPsicodelia(lerp(C.GASTADO, C.MADERA, 0.35f), C.BERMELLON, C.BERMELLON)
 
-    /** Las formas sueltas. */
-    private object Path0 {
-        /** Media lazada, hacia el lado [s], de [r] de largo. */
-        fun lazo(o: Offset, s: Float, r: Float) = (0..12).map { val t = it / 12f * 6.2832f; val a = r * (0.5f - 0.5f * cos(t)); o + Offset(s * a, -0.16f * a + 0.36f * r * sin(t) * (0.4f + 0.6f * a / r)) }
-    }
+    /** Media lazada, desde [o] hacia el lado [s], de [r] de largo. */
+    private fun lazada(o: Offset, s: Float, r: Float): List<Offset> = (0..12).map { val t = it / 12f * 6.2832f; val a = r * (0.5f - 0.5f * cos(t)); o + Offset(s * a, -0.16f * a + 0.36f * r * sin(t) * (0.4f + 0.6f * a / r)) }
 
     // ---------------------------------------------------------------- El cuaderno
 
