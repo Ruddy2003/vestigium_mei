@@ -19,7 +19,7 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  *
  * La calle no tiene agua: la superficie con profundidad es **la niebla en capas**, y, cuando llueve o hay rocío, el asfalto
  * mojado de la cuesta. Las noches de los viernes (`humo`), un cambio leve; las de `noche_tinta`, el cuadro entero se imprime como un
- * cartel ([TintaPsicodelia]). Faltan los objetos, la banderita y el gato.
+ * cartel ([TintaPsicodelia]). El objeto del día va en la tapa del cajón ([ObjetosPsicodelia]). Faltan la banderita y el gato.
  */
 object EscenaPsicodelia : EscenaVida {
     override val vidas = listOf("cartelista")
@@ -126,6 +126,7 @@ object EscenaPsicodelia : EscenaVida {
         with(CallePsicodelia) { faroles(v); if (v.clima == Clima.VIENTO) papeles(v) }
         if (v.m.con("fiesta")) with(DiasPsicodelia) { lucesDeFiesta(v) }
         with(CercaPsicodelia) { cables(v); poste(v); rellano(v); alero(v) }
+        with(ObjetosPsicodelia) { objeto(v) }
         if (v.tinta) { with(TintaPsicodelia) { bandas(v) }; return }
         grano(Azar(Semilla.de("psicodelia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
