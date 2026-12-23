@@ -141,7 +141,7 @@ object EscenaPsicodelia : EscenaVida {
 
     override fun anclas(m: Momento): List<Ancla> = listOf(
         Ancla(TipoAncla.SUELO, 154f, 274f, hasta = 265f),
-        Ancla(TipoAncla.OBJETO, 274f, 241f),
+        Ancla(TipoAncla.OBJETO, 275f, 241f),
         Ancla(TipoAncla.MIRADOR, 264f, 226f),
         Ancla(TipoAncla.ABRIGO, 228f, 270f),
     )

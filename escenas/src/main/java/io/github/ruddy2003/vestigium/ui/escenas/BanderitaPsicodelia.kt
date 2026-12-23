@@ -52,6 +52,8 @@ internal object BanderitaPsicodelia : Banderita {
     private const val ABAJO = 38.4f
     private val DISCO = Offset(13f, 19.4f)
     private const val RADIO = 7.6f
+    /** Lo que encoge al hacerse sol, para dejarles sitio a los rayos. */
+    private const val ENCOGE = 1.6f
 
     override fun DrawScope.dibujar(lleno: Float) {
         val k = size.width / Banderita.ANCHO
@@ -118,43 +120,46 @@ internal object BanderitaPsicodelia : Banderita {
     /** Las letras de bloque: cinco bultos que llenan su banda y no se leen. De tinta de grabar en reposo; de bermellón, con su canto, ya impresas. */
     private fun DrawScope.letras(lleno: Float, sol: Float) {
         fun forma(sube: Float) = Path().apply {
-            for (j in 0..4) { val x0 = 4.3f + 3.54f * j; val x1 = x0 + 3.1f; fun y(x: Float) = 0.7f * sin(x * 0.55f + 1.2f) - sube * 0.5f * sin(x * 0.9f)
+            for (j in 0..4) {
+                val x0 = 4.3f + 3.54f * j; val x1 = x0 + 3.1f; fun y(x: Float) = 0.7f * sin(x * 0.55f + 1.2f) - sube * 0.5f * sin(x * 0.9f)
                 moveTo(x0, 32.2f + y(x0)); cubicTo(x0 + 0.8f, 31.2f + y(x0), x1 - 0.8f, 31.2f + y(x1), x1, 32.2f + y(x1)); lineTo(x1 - 0.35f, 34f + y(x1)); lineTo(x1, 36.1f)
-                cubicTo(x1 - 0.8f, 36.8f, x0 + 0.8f, 36.8f, x0, 36.1f); lineTo(x0 + 0.35f, 34f + y(x0)); close() } }
+                cubicTo(x1 - 0.8f, 36.8f, x0 + 0.8f, 36.8f, x0, 36.1f); lineTo(x0 + 0.35f, 34f + y(x0)); close()
+            }
+        }
         drawPath(forma(sol), GRABAR)
         pasada(lleno, 2, C.BERMELLON) { translate(-0.45f - 0.3f * sol, -0.35f) { drawPath(forma(sol), C.BERMELLON) } }
         for (j in 0..4) { val x = 5.85f + 3.54f * j; drawLine(C.PAPEL, Offset(x, 33.2f), Offset(x + if (j % 2 == 0) 0.2f else -0.3f, 34.7f), 0.55f, StrokeCap.Round) }
     }
 
-    /** El disco: el negro con sus surcos, la etiqueta y su agujero. Con el bermellón le sale un aro; hecho sol, sus surcos son anillos de tinta. */
+    /** El disco: el negro con sus surcos, la etiqueta y su agujero. Con el bermellón le sale un aro; hecho sol, encoge un poco y sus surcos son anillos de tinta. */
     private fun DrawScope.disco(lleno: Float, sol: Float) {
-        val aro = etapa(lleno, 2)
-        drawCircle(C.PAPEL, RADIO + 0.75f, DISCO); drawCircle(GRABAR, RADIO, DISCO)
-        for (r in listOf(6.6f, 5.7f, 4.8f)) drawCircle(C.PAPEL.copy(alpha = 0.34f), r, DISCO, style = Stroke(0.22f))
+        val aro = etapa(lleno, 2); val k = 1f - ENCOGE / RADIO * sol; val radio = RADIO * k
+        if (sol <= 0f) drawCircle(C.PAPEL, radio + 0.75f, DISCO); drawCircle(GRABAR, radio, DISCO)
+        for (r in listOf(6.6f, 5.7f, 4.8f)) drawCircle(C.PAPEL.copy(alpha = 0.34f), r * k, DISCO, style = Stroke(0.22f))
         // El brillo de los surcos, en dos cuñas.
-        for (g in listOf(-0.9f, 2.24f)) drawPath(Path().apply { moveTo(DISCO + Offset(cos(g - 0.2f), sin(g - 0.2f)) * 3.8f); lineTo(DISCO + Offset(cos(g - 0.2f), sin(g - 0.2f)) * 7.2f); lineTo(DISCO + Offset(cos(g + 0.2f), sin(g + 0.2f)) * 7.2f); lineTo(DISCO + Offset(cos(g + 0.2f), sin(g + 0.2f)) * 3.8f); close() }, C.PAPEL.copy(alpha = 0.3f * (1f - sol)))
-        if (aro > 0f) drawArc(C.BERMELLON, 90f - 180f * aro, 360f * aro, false, DISCO - Offset(RADIO, RADIO), Size(2f * RADIO, 2f * RADIO), style = Stroke(1.3f))
-        if (sol > 0f) for ((r, tinta) in listOf(6.4f to C.PAPEL, 5.4f to C.MAGENTA)) drawCircle(tinta, r * sol, DISCO)
-        drawCircle(C.PAPEL, 3.7f, DISCO); drawCircle(if (aro >= 1f) C.BERMELLON else ETIQUETA, 3.1f, DISCO); drawCircle(C.PAPEL, 1.5f, DISCO); drawCircle(GRABAR, 0.6f, DISCO)
+        for (g in listOf(-0.9f, 2.24f)) {
+            val cuna = Path(); for ((i, q) in listOf(-0.2f to 3.8f, -0.2f to 7.2f, 0.2f to 7.2f, 0.2f to 3.8f).withIndex()) { val o = DISCO + Offset(cos(g + q.first), sin(g + q.first)) * (q.second * k); if (i == 0) cuna.moveTo(o) else cuna.lineTo(o) }
+            cuna.close(); drawPath(cuna, C.PAPEL.copy(alpha = 0.3f * (1f - sol)))
+        }
+        if (aro > 0f && sol < 0.5f) drawArc(C.BERMELLON, 90f - 180f * aro, 360f * aro, false, DISCO - Offset(radio, radio), Size(2f * radio, 2f * radio), style = Stroke(1.3f))
+        if (sol > 0f) for ((r, tinta) in listOf(6.7f to C.PAPEL, 5.2f to C.MAGENTA)) drawCircle(tinta, r * k * sol, DISCO)
+        val e = 1f - 0.22f * sol; drawCircle(if (sol > 0.6f) GRABAR else C.PAPEL, 3.7f * e, DISCO); drawCircle(if (aro >= 1f) C.BERMELLON else ETIQUETA, 3.1f * e, DISCO); drawCircle(C.PAPEL, 1.5f * e, DISCO); drawCircle(GRABAR, 0.6f, DISCO)
     }
 
-    /** El sol: el disco con doce rayos anchos que ondulan y crecen con [sol]; [mas], lo que se agranda la forma; [giro], cuánto está girada. */
-    private fun llamas(sol: Float, largo: Float, mas: Float, giro: Float): Path = Path().apply {
-        val n = 12; val base = RADIO + 0.4f
-        for (j in 0 until n) for (i in 0..11) {
-            // Cada rayo sube por un lado, acaba en punta y baja por el otro; la punta se tuerce.
-            val u = if (i < 6) i / 6f else 2f - i / 6f; val lado = if (i < 6) -1f else 1f; val r = base + mas + (largo + mas) * sol * u
-            val a = (2.0 * PI * j / n).toFloat() + giro + lado * (0.262f + 0.03f * mas) * (1f - u) * (1f - 0.35f * u) + 0.3f * sol * sin(2.6f * u) * u
-            val o = DISCO + Offset((base + mas + (r - base - mas) * 0.86f) * cos(a), r * sin(a)); if (j == 0 && i == 0) moveTo(o) else lineTo(o)
+    /** Los once rayos del sol, en una sola forma con el disco: anchos en la base, ondulan y acaban en punta. [largo], cuánto crecen; [mas], lo que se agranda. */
+    private fun llamas(sol: Float, largo: Float, mas: Float): Path = Path().apply {
+        val n = 11; val base = RADIO - ENCOGE * sol + 0.5f; val paso = (2.0 * PI / n).toFloat()
+        for (j in 0 until n) for (i in 0..15) {
+            // Cada rayo sube por un lado, acaba en punta y baja por el otro.
+            val u = if (i < 8) i / 8f else 2f - i / 8f; val lado = if (i < 8) -1f else 1f; val r = (largo + 1.2f * mas) * sol * u
+            val a = paso * j - 1.571f + lado * (0.5f * paso + 0.05f * mas) * (1f - u) + 0.15f * sol * sin(3.9f * u)
+            val o = DISCO + Offset((base + mas + r * 0.93f) * cos(a), (base + mas + r) * sin(a)); if (j == 0 && i == 0) moveTo(o) else lineTo(o)
         }
         close()
     }
 
-    /** Los rayos: detrás, los de papel; delante, los de bermellón, con el canto de la tinta de grabar. A los lados se salen de la hoja. */
-    private fun DrawScope.rayos(sol: Float) {
-        drawPath(llamas(sol, 4.6f, 0.55f, 0.262f), GRABAR); drawPath(llamas(sol, 4.6f, 0f, 0.262f), C.PAPEL)
-        drawPath(llamas(sol, 5f, 0.6f, 0f), GRABAR); drawPath(llamas(sol, 5f, 0f, 0f), C.BERMELLON)
-    }
+    /** Los rayos, de bermellón con el canto de la tinta de grabar. Entre ellos se ven el campo y las bandas; a los lados se salen de la hoja. */
+    private fun DrawScope.rayos(sol: Float) { drawPath(llamas(sol, 6.5f, 0.55f), GRABAR); drawPath(llamas(sol, 6.5f, 0f), C.BERMELLON) }
 
     // ---------------------------------------------------------------- La pinza
 

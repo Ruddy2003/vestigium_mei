@@ -51,15 +51,15 @@ import kotlin.math.sqrt
 //
 // Sus dos acciones están en `PelajePsicodeliaAcciones.kt`.
 
-internal val PSI_NARANJA = Color(0xFFCB7630)
-private val PSI_CLARO = Color(0xFFE2C59E)
-private val PSI_RAYA = Color(0xFF7E3E1A)
-private val PSI_OJOS = Color(0xFFA9A55C)
-private val PSI_NARIZ = Color(0xFFC98478)
+internal val NARANJA_PSICODELIA = Color(0xFFCB7630)
+private val CLARO_PSICODELIA = Color(0xFFE2C59E)
+private val RAYA_PSICODELIA = Color(0xFF7E3E1A)
+private val OJOS_PSICODELIA = Color(0xFFA9A55C)
+private val NARIZ_PSICODELIA = Color(0xFFC98478)
 /** La sombra de la foto, el sol velado y la tinta de las patas (`TrazosCiudad`, copiados: el cuadro no lee nada de la app). */
-private val PSI_CAFE = Color(0xFF4A3528)
-private val PSI_SOL = Color(0xFFF6DDB4)
-internal val PSI_TINTA = Color(0xFF262A3E)
+private val CAFE_PSICODELIA = Color(0xFF4A3528)
+private val SOL_PSICODELIA = Color(0xFFF6DDB4)
+internal val TINTA_DE_PATAS_PSICODELIA = Color(0xFF262A3E)
 
 internal fun unidadPsicodelia(v: Offset, siNo: Offset = Offset(1f, 0f)) = sqrt(v.x * v.x + v.y * v.y).let { if (it < 0.001f) siNo else v / it }
 
@@ -85,7 +85,7 @@ internal fun luzDelGatoPsicodelia(m: Momento, en: Offset): LuzGato {
     val lat = if (n > 0.3f) (0.3f + 0.4f * d.x).coerceIn(0.35f, 1f) else 0.42f
     val sombra = lerp(c.SOMBRA, Color(0xFF6A5A78), n)
     val rayo = if (sol > 0.05f) v.r.let { r -> Rayo(r.dia, r.lat, r.cot, r.tan, r.ax, r.ay, r.fuerza, r.color, r.contraste * 0.9f) } else rayoFijo(lat, 58f, 0.42f + 0.14f * n, sombra, 0.62f)
-    val brillo = lerp(lerp(PSI_SOL, l.solColor, 0.4f * sol), lerp(c.AMBAR, Color.White, 0.35f), (n * 1.3f).coerceAtMost(1f))
+    val brillo = lerp(lerp(SOL_PSICODELIA, l.solColor, 0.4f * sol), lerp(c.AMBAR, Color.White, 0.35f), (n * 1.3f).coerceAtMost(1f))
     // La sombra de día recoge el rebote cálido de la calle; de noche, a lo que da la luna se le suma la lámpara y un poco del farol.
     val rebote = 0.16f * (1f - n)
     return LuzGato(rayo, n, brillo) { q ->
@@ -223,12 +223,12 @@ internal inline fun DrawScope.sinTaparCabezaPsicodelia(q: PuntosGato, crossinlin
 private val puestoPsicodelia: DrawScope.(PuntosGato, LuzGato) -> Unit = { q, luz ->
     PosturasPsicodelia.de(q)?.let { p ->
         val k = CuerpoPsicodelia(p)
-        if (luz.tono === TintaDelGatoPsicodelia) gatoImpresoPsicodelia(k) else clipRect(-60f, -80f, 60f, 0.25f) {
+        if (luz.tono === TintaDelGatoPsicodelia) with(GatoImpresoPsicodelia) { imprime(k) } else clipRect(-60f, -80f, 60f, 1.2f) {
             sinTaparCabezaPsicodelia(q) {
-                rayas(k, luz); filoDeFoto(k, luz)
+                rayasPsicodelia(k, luz); filoDeFotoPsicodelia(k, luz)
                 // Las patas del otro lado quedan detrás de las de este; de espaldas, las manos no se ven; enroscado, la cola pasa por delante.
-                clipPath(k.delante(), ClipOp.Difference) { if (!k.deEspaldas) manchada(k, k.manoL, 3, luz); manchada(k, k.pieL, if (k.deEspaldas) 1 else 2, luz) }
-                clipPath(if (k.p.colaDelante) k.cola() else Path(), ClipOp.Difference) { manchada(k, k.pieC, 0, luz); if (!k.deEspaldas) manchada(k, k.manoC, 1, luz) }
+                clipPath(k.delante(), ClipOp.Difference) { if (!k.deEspaldas) pataManchadaPsicodelia(k, k.manoL, 3, luz); pataManchadaPsicodelia(k, k.pieL, if (k.deEspaldas) 1 else 2, luz) }
+                clipPath(if (k.p.colaDelante) k.cola() else Path(), ClipOp.Difference) { pataManchadaPsicodelia(k, k.pieC, 0, luz); if (!k.deEspaldas) pataManchadaPsicodelia(k, k.manoC, 1, luz) }
             }
         }
     }
@@ -236,22 +236,24 @@ private val puestoPsicodelia: DrawScope.(PuntosGato, LuzGato) -> Unit = { q, luz
 }
 
 /** Las cuñas del lomo, los arcos del muslo y las barras de las patas de este lado; y la pechera de crema. */
-private fun DrawScope.rayas(k: CuerpoPsicodelia, luz: LuzGato) {
-    val raya = luz.tono(PSI_RAYA).copy(alpha = 0.72f)
+private fun DrawScope.rayasPsicodelia(k: CuerpoPsicodelia, luz: LuzGato) {
+    val raya = luz.tono(RAYA_PSICODELIA).copy(alpha = 0.72f)
     clipPath(k.tronco()) {
         if (k.tendido) {
-            for ((i, t) in listOf(0.14f, 0.38f, 0.62f, 0.86f).withIndex()) cuna(k, t, if (i % 2 == 0) -0.2f else -0.45f, 1.9f, raya)
-            for (t in listOf(0.26f, 0.5f, 0.74f)) cuna(k, t, 0.36f, 1.1f, raya)
+            for ((i, t) in listOf(0.14f, 0.38f, 0.62f, 0.86f).withIndex()) cunaPsicodelia(k, t, if (i % 2 == 0) -0.2f else -0.45f, 1.9f, raya)
+            for (t in listOf(0.26f, 0.5f, 0.74f)) cunaPsicodelia(k, t, 0.36f, 1.1f, raya)
         } else if (k.deEspaldas) for (t in listOf(0.28f, 0.48f, 0.68f, 0.86f)) {
             val c = k.espinazo(t); val w = k.radioEn(t) * 0.9f
             drawPath(Path().apply { moveTo(c + Offset(-w, 1f)); cubicTo(c + Offset(-w * 0.5f, 0.1f), c + Offset(-0.3f, -0.4f), c + Offset(0f, -0.4f)); cubicTo(c + Offset(0.3f, -0.4f), c + Offset(w * 0.5f, 0.1f), c + Offset(w, 1f)) }, raya, style = Stroke(1f, cap = StrokeCap.Round))
         } else if (!k.deFrente) {
             // Sentado o echado: tres del lomo, cortas, y un arco en el muslo.
-            for (t in listOf(0.42f, 0.64f, 0.86f)) cuna(k, t, 0.05f, 1.8f, raya)
-            val c = k.p.cadera + Offset(0.8f, 0.8f); val arco = Path(); for (i in 0..8) { val a = ((-168f + 13f * i) * PI / 180f).toFloat(); val o = c + Offset(cos(a), sin(a)) * 3.3f; if (i == 0) arco.moveTo(o) else arco.lineTo(o) }; drawPath(arco, raya, style = Stroke(1.2f, cap = StrokeCap.Round))
+            for (t in listOf(0.42f, 0.64f, 0.86f)) cunaPsicodelia(k, t, 0.05f, 1.8f, raya)
+            val c = k.p.cadera + Offset(0.8f, 0.8f); val arco = Path()
+            for (i in 0..8) { val a = ((-168f + 13f * i) * PI / 180f).toFloat(); val o = c + Offset(cos(a), sin(a)) * 3.3f; if (i == 0) arco.moveTo(o) else arco.lineTo(o) }
+            drawPath(arco, raya, style = Stroke(1.2f, cap = StrokeCap.Round))
         }
     }
-    val pecho = pechera(k); if (pecho != null) clipPath(k.tronco(0.1f)) { drawPath(pecho, lerp(luz.tono(PSI_CLARO), luz.brillo, 0.12f).copy(alpha = 0.92f)) }
+    val pecho = pecheraPsicodelia(k); if (pecho != null) clipPath(k.tronco(0.1f)) { drawPath(pecho, lerp(luz.tono(CLARO_PSICODELIA), luz.brillo, 0.12f).copy(alpha = 0.92f)) }
     if (!k.deEspaldas) for ((pata, ts) in listOf(k.manoC to listOf(0.5f, 0.66f), k.pieC to listOf(0.5f, 0.68f))) for (t in ts) {
         val c = k.enPata(pata, t); val n = unidadPsicodelia(k.enPata(pata, t + 0.05f) - k.enPata(pata, t - 0.05f)).let { Offset(-it.y, it.x) }; val g = k.gruesoPata(pata, t, true) * 0.9f
         drawLine(raya, c - n * g, c + n * (g * 0.7f), 0.8f, StrokeCap.Round)
@@ -259,21 +261,21 @@ private fun DrawScope.rayas(k: CuerpoPsicodelia, luz: LuzGato) {
 }
 
 /** La pechera: un óvalo en el pecho, por delante de la mano. De espaldas o echado no se ve. */
-internal fun pechera(k: CuerpoPsicodelia): Path? {
+internal fun pecheraPsicodelia(k: CuerpoPsicodelia): Path? {
     if (k.deEspaldas || k.p.hombro.y > -6.5f) return null
     val c = k.p.hombro + (if (k.tendido) Offset(3.4f * k.s, 0.9f) else Offset(2.9f * k.s, 1.9f)); val rx = 1.7f + 1.2f * k.co.coerceAtLeast(0f); val ry = if (k.tendido) 3f else 4.4f
     return Path().apply { addOval(Rect(c.x - rx, c.y - ry, c.x + rx, c.y + ry)) }
 }
 
 /** Una raya: nace en el lomo con [ancho] y acaba en punta a la altura [hasta] (de 1 el lomo a −1 el vientre). */
-internal fun formaDeCuna(k: CuerpoPsicodelia, t: Float, hasta: Float, ancho: Float): Path {
+internal fun formaDeCunaPsicodelia(k: CuerpoPsicodelia, t: Float, hasta: Float, ancho: Float): Path {
     val v = k.dir * (ancho / 2f); val a = k.en(t, 1.1f); val b = k.en(t - 0.05f, hasta); val m = k.en(t - 0.015f, (1.1f + hasta) / 2f)
     return Path().apply { moveTo(a + v); cubicTo(a + v * 0.9f - k.arriba, m + v * 0.6f, b); cubicTo(m - v * 0.5f, a - v * 0.9f - k.arriba, a - v); close() }
 }
-private fun DrawScope.cuna(k: CuerpoPsicodelia, t: Float, hasta: Float, ancho: Float, c: Color) = drawPath(formaDeCuna(k, t, hasta, ancho), c)
+private fun DrawScope.cunaPsicodelia(k: CuerpoPsicodelia, t: Float, hasta: Float, ancho: Float, c: Color) = drawPath(formaDeCunaPsicodelia(k, t, hasta, ancho), c)
 
 /** El canto del lomo: de día, el sol velado de la foto; de noche, el ámbar de la lámpara. Y la sombra de color café, abajo. */
-private fun DrawScope.filoDeFoto(k: CuerpoPsicodelia, luz: LuzGato) {
+private fun DrawScope.filoDeFotoPsicodelia(k: CuerpoPsicodelia, luz: LuzGato) {
     if (k.deEspaldas || k.deFrente) return
     /** Una luna que sigue el tronco, de la altura [h0] a la [h1], más gorda en medio. */
     fun luna(h0: Float, h1: Float) = Path().apply {
@@ -281,34 +283,40 @@ private fun DrawScope.filoDeFoto(k: CuerpoPsicodelia, luz: LuzGato) {
         for (i in 12 downTo 0) lineTo(k.en(0.02f + 0.08f * i, h0 + (h1 - h0) * sin(PI.toFloat() * (i + 0.5f) / 13f))); close()
     }
     clipPath(k.tronco(0f)) {
-        val cafe = luz.tono(PSI_CAFE); drawPath(luna(-1.3f, -0.1f), cafe.copy(alpha = 0.16f * k.s)); drawPath(luna(-1.3f, -0.45f), cafe.copy(alpha = 0.18f * k.s))
-        drawPath(luna(1.15f, 0.72f), lerp(PSI_SOL, luz.brillo, 0.6f).copy(alpha = (0.5f + 0.25f * luz.noche) * k.s))
+        val cafe = luz.tono(CAFE_PSICODELIA); drawPath(luna(-1.3f, -0.1f), cafe.copy(alpha = 0.16f * k.s)); if (k.tendido) drawPath(luna(-1.3f, -0.45f), cafe.copy(alpha = 0.18f * k.s))
+        drawPath(luna(1.12f, if (k.tendido) 0.74f else 0.84f), lerp(SOL_PSICODELIA, luz.brillo, 0.6f).copy(alpha = (0.5f + 0.25f * luz.noche) * k.s))
     }
 }
 
-/** La orilla del borrón de cada pata: cuánto sube la tinta por los dedos, de atrás adelante. */
-private val BORRON = listOf(listOf(0.5f, 1.5f, 0.9f, 1.8f, 0.8f), listOf(0.9f, 0.4f, 1.7f, 1.1f, 1.4f))
+/** La orilla del borrón de cada pata: cuánto sube la tinta, de atrás adelante. */
+private val BORRON_PSICODELIA = listOf(listOf(0.2f, 1.3f, 0.7f, 2f, 0.9f, 0.4f), listOf(0.5f, 0.1f, 1.7f, 0.8f, 1.5f, 0.2f))
 
 /**
- * Una pata manchada: el borrón de tinta que cubre la planta y sube, desigual, por los dedos, con dos salpicaduras encima. [i]: cuál es
+ * Una pata manchada: el borrón de tinta que cubre los dedos y sube, desigual, por la pata, con unas salpicaduras encima. [i]: cuál es
  * (0 y 2, las de atrás; 1 y 3, las manos). La de atrás de este lado va en magenta y la mano, en ultramar, las tintas de los carteles, ya secas y
  * oscuras; las del otro lado, en la azul negra. Siempre las mismas.
  */
-private fun DrawScope.manchada(k: CuerpoPsicodelia, q: CuerpoPsicodelia.Pata, i: Int, luz: LuzGato) {
-    val z = k.zarpa(q.pie); val cerca = i < 2; val b = BORRON[i % 2]; val w = z.width
-    val tinta = luz.tono(if (!cerca) PSI_TINTA else lerp(if (i == 0) ColorPsicodelia.MAGENTA else ColorPsicodelia.ULTRAMAR, PSI_TINTA, if (i == 0) 0.38f else 0.42f))
-    val alto = k.enPata(q, 0.86f)
-    clipPath(Path().apply { addOval(z); for (t in listOf(0.8f, 0.86f, 0.93f)) addOval(Rect(k.enPata(q, t), k.gruesoPata(q, t, cerca))) }) {
-        drawPath(Path().apply { moveTo(z.left - 0.5f, z.bottom + 0.4f); for (j in b.indices) { val x = z.left + w * j / (b.size - 1); val y = z.bottom - 0.9f - 1.05f * b[j]; if (j == 0) lineTo(x - 0.5f, y) else { val x0 = z.left + w * (j - 0.5f) / (b.size - 1); cubicTo(x0, z.bottom - 0.9f - 1.05f * b[j - 1], x0, y, x, y) } }; lineTo(z.right + 0.5f, z.bottom + 0.4f); close() }, tinta)
-        // La planta, donde hay más tinta, casi negra.
-        if (cerca) drawOval(luz.tono(PSI_TINTA), Offset(z.left + 0.4f, z.bottom - 0.95f), Size(w - 0.8f, 1.6f))
+private fun DrawScope.pataManchadaPsicodelia(k: CuerpoPsicodelia, q: CuerpoPsicodelia.Pata, i: Int, luz: LuzGato) {
+    val z = k.zarpa(q.pie); val cerca = i < 2; val b = BORRON_PSICODELIA[i % 2]; val w = z.width
+    val tinta = luz.tono(if (!cerca) TINTA_DE_PATAS_PSICODELIA else lerp(if (i == 0) ColorPsicodelia.MAGENTA else ColorPsicodelia.ULTRAMAR, TINTA_DE_PATAS_PSICODELIA, if (i == 0) 0.34f else 0.36f))
+    val honda = luz.tono(TINTA_DE_PATAS_PSICODELIA)
+    clipPath(Path().apply { addOval(z); for (t in listOf(0.66f, 0.72f, 0.79f, 0.86f, 0.93f, 1f)) { val c = k.enPata(q, t); addOval(Rect(c, k.gruesoPata(q, t, cerca).coerceAtMost((z.bottom - c.y).coerceAtLeast(0.1f)))) } }) {
+        fun x(j: Float) = z.left + w * j / (b.size - 1)
+        fun y(j: Int) = z.bottom - 1.5f - 1.15f * b[j]
+        drawPath(Path().apply {
+            moveTo(z.left - 0.5f, z.bottom + 1f); lineTo(z.left - 0.5f, y(0)); lineTo(x(0f), y(0))
+            for (j in 1 until b.size) cubicTo(x(j - 0.55f), y(j - 1), x(j - 0.45f), y(j), x(j.toFloat()), y(j))
+            lineTo(z.right + 0.5f, y(b.size - 1)); lineTo(z.right + 0.5f, z.bottom + 1f); close()
+        }, tinta)
+        // Donde la tinta es más gruesa, junto al suelo; y los dedos, que la rompen.
+        if (cerca) { drawRect(honda.copy(alpha = 0.55f), Offset(z.left - 0.5f, z.bottom - 0.6f), Size(w + 1f, 1.7f)); for (d in listOf(0.5f, 0.74f)) drawLine(honda.copy(alpha = 0.6f), Offset(z.left + w * d, z.bottom - 1.1f), Offset(z.left + w * d + 0.12f, z.bottom), 0.3f, StrokeCap.Round) }
     }
-    if (cerca) { drawCircle(tinta, 0.5f, alto + Offset(0.4f, -0.5f)); drawCircle(tinta, 0.34f, alto + Offset(-0.5f, 0.3f)); drawCircle(tinta, 0.26f, alto + Offset(0f, -1.7f)) }
+    if (cerca) for ((t, dx, r) in listOf(Triple(0.6f, 0.35f, 0.42f), Triple(0.52f, -0.4f, 0.3f), Triple(0.42f, 0.2f, 0.24f))) drawCircle(tinta, r, k.enPata(q, t) + Offset(dx, 0f))
 }
 
 /** El gato de Psicodelia. Sus dos acciones están en `PelajePsicodeliaAcciones.kt`. */
 internal val PELAJE_PSICODELIA = Pelaje(
-    manto = PSI_NARANJA, claro = PSI_CLARO, marca = PSI_RAYA, dibujo = DibujoPelaje.ATIGRADO, ojos = PSI_OJOS, nariz = PSI_NARIZ, accesorio = puestoPsicodelia,
+    manto = NARANJA_PSICODELIA, claro = CLARO_PSICODELIA, marca = RAYA_PSICODELIA, dibujo = DibujoPelaje.ATIGRADO, ojos = OJOS_PSICODELIA, nariz = NARIZ_PSICODELIA, accesorio = puestoPsicodelia,
     especiales = listOf(
         EspecialGato("persigue una mancha de luz líquida por las tablas", false, 8, ::poseManchaPsicodelia, manchaDeLuzPsicodelia),
         EspecialGato("se sienta sobre el cartel recién impreso y deja sus huellas de tinta", true, 8, ::poseCartelPsicodelia, cartelConHuellasPsicodelia),

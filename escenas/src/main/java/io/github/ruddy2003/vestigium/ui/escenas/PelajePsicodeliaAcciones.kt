@@ -37,7 +37,7 @@ import kotlin.math.sin
 // Las noches de tinta, las dos cosas se imprimen: la mancha, en papel, magenta y ultramar planos (ahí sí son las luces de la sala); el
 // cartel, en las suyas.
 
-private val P = ColorPsicodelia
+private val C_PSICODELIA = ColorPsicodelia
 
 // ---------------------------------------------------------------- Persigue una mancha de luz (de pie, ocho cuadros)
 
@@ -86,14 +86,14 @@ internal fun poseManchaPsicodelia(c: Int): Pose = PERSIGUE_PSICODELIA[Math.floor
 internal class ManchaPsicodelia(val en: Offset, val r: Float, val enSuelo: Boolean)
 /** Las manchas de cada cuadro (a menos de 32 del pie del gato). */
 internal val CAMINO_MANCHA_PSICODELIA: List<List<ManchaPsicodelia>> = listOf(
-    listOf(ManchaPsicodelia(Offset(24.5f, -0.6f), 6.4f, true)),
-    listOf(ManchaPsicodelia(Offset(21.6f, -0.2f), 6.8f, true)),
-    listOf(ManchaPsicodelia(Offset(23.4f, -0.8f), 6.4f, true)),
-    listOf(ManchaPsicodelia(Offset(20.6f, -0.4f), 6.8f, true)),
-    listOf(ManchaPsicodelia(Offset(20.4f, -1f), 6.6f, true)),
-    listOf(ManchaPsicodelia(Offset(24.6f, -0.4f), 4.6f, true), ManchaPsicodelia(Offset(12f, 0.4f), 4f, true)),
-    listOf(ManchaPsicodelia(Offset(-1.4f, -15.6f), 5.4f, false)),
-    listOf(ManchaPsicodelia(Offset(25.5f, -0.8f), 5.8f, true)),
+    listOf(ManchaPsicodelia(Offset(24.5f, -0.6f), 7.6f, true)),
+    listOf(ManchaPsicodelia(Offset(22.4f, -0.2f), 8f, true)),
+    listOf(ManchaPsicodelia(Offset(24f, -0.8f), 7.6f, true)),
+    listOf(ManchaPsicodelia(Offset(21f, -0.4f), 8f, true)),
+    listOf(ManchaPsicodelia(Offset(20.6f, -1f), 8f, true)),
+    listOf(ManchaPsicodelia(Offset(25f, -0.4f), 5.6f, true), ManchaPsicodelia(Offset(11.6f, 0.4f), 4.8f, true)),
+    listOf(ManchaPsicodelia(Offset(-1.4f, -15.4f), 6f, false)),
+    listOf(ManchaPsicodelia(Offset(25f, -0.8f), 7f, true)),
 )
 
 /** Una forma de tres lóbulos que se deforma con [fase], como el aceite entre dos vidrios: [rx] y [ry], sus medios anchos. */
@@ -106,8 +106,8 @@ private fun gotaPsicodelia(c: Offset, rx: Float, ry: Float, fase: Float): Path =
 internal val manchaDeLuzPsicodelia: DrawScope.(PuntosGato, LuzGato, Int) -> Unit = { _, luz, c ->
     val q = Math.floorMod(c, 8); val k = CuerpoPsicodelia(poseManchaPsicodelia(q)); val tinta = luz.tono === TintaDelGatoPsicodelia
     for ((i, m) in CAMINO_MANCHA_PSICODELIA[q].withIndex()) {
-        val fase = 0.9f * q + 2.1f * i; val alto = if (m.enSuelo) 0.36f else 0.62f
-        fun pinta() { if (tinta) manchaImpresa(m, alto, fase) else manchaDeLuz(m, alto, fase, luz) }
+        val fase = 0.9f * q + 2.1f * i; val alto = if (m.enSuelo) 0.38f else 0.62f
+        fun pinta() { if (tinta) imprimeManchaPsicodelia(m, alto, fase) else pintaManchaPsicodelia(m, alto, fase, luz) }
         if (m.enSuelo) pinta() else clipPath(k.tronco(if (tinta) -0.1f else 0.1f)) { pinta() }
     }
 }
@@ -116,18 +116,18 @@ internal val manchaDeLuzPsicodelia: DrawScope.(PuntosGato, LuzGato, Int) -> Unit
  * De día y de noche: luz que se suma a lo que hay debajo (las tablas y las rayas del gato se siguen viendo), con las dos orillas de color
  * y, en medio, donde se junta, lo más claro.
  */
-private fun DrawScope.manchaDeLuz(m: ManchaPsicodelia, alto: Float, fase: Float, luz: LuzGato) {
-    val tibia = lerp(Color(0xFFFFCE70), Color(0xFFFFB850), luz.noche); val fuerza = (if (m.enSuelo) 0.36f else 0.24f) - 0.06f * luz.noche
+private fun DrawScope.pintaManchaPsicodelia(m: ManchaPsicodelia, alto: Float, fase: Float, luz: LuzGato) {
+    val tibia = lerp(Color(0xFFFFC850), Color(0xFFFFB648), luz.noche); val fuerza = (if (m.enSuelo) 0.32f else 0.22f) - 0.05f * luz.noche
     fun suma(forma: Path, c: Color, a: Float) = drawPath(forma, c.copy(alpha = a), blendMode = BlendMode.Plus)
     scale(1f, alto, m.en) { drawCircle(Brush.radialGradient(listOf(tibia.copy(alpha = 0.16f), tibia.copy(alpha = 0.06f), Color.Transparent), m.en, m.r * 1.7f), m.r * 1.7f, m.en, blendMode = BlendMode.Plus) }
-    suma(gotaPsicodelia(m.en + Offset(-0.9f, 0.2f), m.r, m.r * alto, fase), P.MAGENTA, 0.12f); suma(gotaPsicodelia(m.en + Offset(0.9f, -0.2f), m.r, m.r * alto, fase), P.ULTRAMAR, 0.13f)
+    suma(gotaPsicodelia(m.en + Offset(-0.9f, 0.2f), m.r, m.r * alto, fase), C_PSICODELIA.MAGENTA, 0.09f); suma(gotaPsicodelia(m.en + Offset(0.9f, -0.2f), m.r, m.r * alto, fase), C_PSICODELIA.ULTRAMAR, 0.1f)
     suma(gotaPsicodelia(m.en, m.r * 0.94f, m.r * 0.94f * alto, fase), tibia, fuerza)
     suma(gotaPsicodelia(m.en + Offset(-0.12f * m.r, 0.03f * m.r), m.r * 0.56f, m.r * 0.52f * alto, fase + 1f), tibia, 0.7f * fuerza)
 }
 
 /** Las noches de tinta: la luz líquida de la sala, en tintas planas. */
-private fun DrawScope.manchaImpresa(m: ManchaPsicodelia, alto: Float, fase: Float) {
-    for ((g, c) in listOf(1.2f to P.NEGRO, 1.05f to P.PAPEL, 0.8f to P.ULTRAMAR, 0.56f to P.PAPEL, 0.32f to P.MAGENTA)) drawPath(gotaPsicodelia(m.en, m.r * g, m.r * g * alto, fase + g), c)
+private fun DrawScope.imprimeManchaPsicodelia(m: ManchaPsicodelia, alto: Float, fase: Float) {
+    for ((g, c) in listOf(1.2f to C_PSICODELIA.NEGRO, 1.05f to C_PSICODELIA.PAPEL, 0.8f to C_PSICODELIA.ULTRAMAR, 0.56f to C_PSICODELIA.PAPEL, 0.32f to C_PSICODELIA.MAGENTA)) drawPath(gotaPsicodelia(m.en, m.r * g, m.r * g * alto, fase + g), c)
 }
 
 // ---------------------------------------------------------------- El cartel recién impreso (sentado, ocho cuadros)
@@ -154,7 +154,7 @@ private val CARTEL_PSICODELIA: List<Pose> = listOf(
 internal fun poseCartelPsicodelia(c: Int): Pose = CARTEL_PSICODELIA[Math.floorMod(c, 8)]
 
 /** Las huellas: dónde queda cada una y desde qué cuadro. */
-internal val HUELLAS_PSICODELIA = listOf(Offset(13.2f, 0.2f) to 3, Offset(18.8f, 0.2f) to 5)
+internal val HUELLAS_PSICODELIA = listOf(Offset(12.8f, 0.5f) to 3, Offset(19f, -0.2f) to 5)
 
 /** Un punto del cartel tendido en las tablas: [x] a lo ancho y [y] hacia quien mira, de −1 a 1. Lo de cerca es más ancho. */
 private fun enCartelPsicodelia(x: Float, y: Float) = Offset(4.6f + x * (18.4f + 1.6f * y), -0.9f + 5.4f * y)
@@ -162,24 +162,33 @@ private fun enCartelPsicodelia(x: Float, y: Float) = Offset(4.6f + x * (18.4f + 
 /** El cartel en el suelo, debajo del gato, con el disco hecho sol y sus huellas. */
 internal val cartelConHuellasPsicodelia: DrawScope.(PuntosGato, LuzGato, Int) -> Unit = { _, luz, c ->
     val q = Math.floorMod(c, 8); val k = CuerpoPsicodelia(poseCartelPsicodelia(q)); val impreso = luz.tono === TintaDelGatoPsicodelia
-    fun t(tinta: Color) = if (impreso) tinta else lerp(luz.tono(lerp(tinta, P.CREMA, 0.14f)), tinta, 0.16f)
+    fun t(tinta: Color) = if (impreso) tinta else lerp(luz.tono(lerp(tinta, C_PSICODELIA.CREMA, 0.14f)), tinta, 0.16f)
     clipPath(k.silueta(if (impreso) 1.4f else 0.1f), ClipOp.Difference) {
         val hoja = Path().apply { for ((i, o) in listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f).withIndex()) { val e = enCartelPsicodelia(o.first, o.second); if (i == 0) moveTo(e) else lineTo(e) }; close() }
-        translate(0.3f, 0.7f) { drawPath(hoja, if (impreso) P.NEGRO else luz.tono(P.TINTA).copy(alpha = 0.4f)) }
-        drawPath(hoja, t(P.PAPEL))
+        translate(0.3f, 0.7f) { drawPath(hoja, if (impreso) C_PSICODELIA.NEGRO else luz.tono(C_PSICODELIA.TINTA).copy(alpha = 0.4f)) }
+        drawPath(hoja, t(C_PSICODELIA.PAPEL))
         val campo = Path().apply { for ((i, o) in listOf(-0.92f to -0.8f, 0.5f to -0.8f, 0.5f to 0.8f, -0.92f to 0.8f).withIndex()) { val e = enCartelPsicodelia(o.first, o.second); if (i == 0) moveTo(e) else lineTo(e) }; close() }
-        drawPath(campo, t(P.ULTRAMAR))
+        drawPath(campo, t(C_PSICODELIA.ULTRAMAR))
         val sol = Offset(-0.22f, 0f)
-        clipPath(campo) { for (j in 0..15) if (j % 2 == 0) { val rayo = Path(); for (lado in listOf(0, 1)) for (i in 0..6) { val u = if (lado == 0) i / 6f else 1f - i / 6f; val a = (2.0 * PI * (j + lado * 0.92f) / 16).toFloat() + 0.2f * sin(u * 5f); val o = enCartelPsicodelia(sol.x + 1.5f * u * cos(a), sol.y + 2.6f * u * sin(a)); if (lado == 0 && i == 0) rayo.moveTo(o) else rayo.lineTo(o) }; rayo.close(); drawPath(rayo, t(P.MAGENTA)) } }
-        for ((r, tinta) in listOf(0.46f to P.PAPEL, 0.36f to P.BERMELLON)) drawPath(Path().apply { for (i in 0 until 30) { val a = (2.0 * PI * i / 30).toFloat(); val o = enCartelPsicodelia(sol.x + r * cos(a), sol.y + r * 1.75f * sin(a)); if (i == 0) moveTo(o) else lineTo(o) }; close() }, t(tinta))
+        clipPath(campo) {
+            for (j in 0..14 step 2) {
+                val rayo = Path()
+                for (i in 0..13) { val u = if (i < 7) i / 6f else (13 - i) / 6f; val a = (2.0 * PI * (j + if (i < 7) 0f else 0.92f) / 16).toFloat() + 0.2f * sin(u * 5f); val o = enCartelPsicodelia(sol.x + 1.5f * u * cos(a), sol.y + 2.6f * u * sin(a)); if (i == 0) rayo.moveTo(o) else rayo.lineTo(o) }
+                rayo.close(); drawPath(rayo, t(C_PSICODELIA.MAGENTA))
+            }
+        }
+        for ((r, tinta) in listOf(0.46f to C_PSICODELIA.PAPEL, 0.36f to C_PSICODELIA.BERMELLON)) {
+            val aro = Path(); for (i in 0 until 30) { val a = (2.0 * PI * i / 30).toFloat(); val o = enCartelPsicodelia(sol.x + r * cos(a), sol.y + r * 1.75f * sin(a)); if (i == 0) aro.moveTo(o) else aro.lineTo(o) }
+            aro.close(); drawPath(aro, t(tinta))
+        }
         // La sombra del gato en el papel.
         if (!impreso) drawOval(luz.rayo.color.copy(alpha = 0.34f), Offset(-10.5f, -2.6f), Size(20f, 4f))
-        for ((en, desde) in HUELLAS_PSICODELIA) if (q >= desde) huella(en, if (impreso) P.NEGRO else luz.tono(PSI_TINTA))
+        for ((en, desde) in HUELLAS_PSICODELIA) if (q >= desde) huellaPsicodelia(en, if (impreso) C_PSICODELIA.NEGRO else luz.tono(TINTA_DE_PATAS_PSICODELIA))
     }
 }
 
 /** Una huella de tinta, vista tendida: la planta y cuatro dedos hacia delante. */
-private fun DrawScope.huella(c: Offset, tinta: Color) {
-    drawOval(tinta, Offset(c.x - 1.5f, c.y - 0.75f), Size(2.4f, 1.6f))
-    for ((x, y) in listOf(0.7f to -1.45f, 1.7f to -0.75f, 1.75f to 0.3f, 0.8f to 1.05f)) drawOval(tinta, Offset(c.x + x - 0.55f, c.y + y - 0.4f), Size(1.1f, 0.8f))
+private fun DrawScope.huellaPsicodelia(c: Offset, tinta: Color) {
+    drawOval(tinta, Offset(c.x - 2f, c.y - 1f), Size(3f, 2.1f))
+    for ((x, y) in listOf(0.7f to -1.9f, 2.1f to -1f, 2.2f to 0.45f, 0.9f to 1.4f)) drawOval(tinta, Offset(c.x + x - 0.7f, c.y + y - 0.5f), Size(1.4f, 1f))
 }
