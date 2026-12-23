@@ -119,9 +119,16 @@ internal object TintaPsicodelia {
 
     // ---------------------------------------------------------------- El registro corrido y las orillas que ondulan
 
-    /** El contorno de las casas, a pasos cortos, con la orilla ondulada. */
+    /** El contorno de la torrecilla, recto y con lo que tiene: el cuerpo, su tejado bajo y, encima, la torre con el alero del cono. Una orilla que ondula no se lee en algo tan estrecho. */
+    private val TORRE: Path = CasasPsicodelia.FILA.first { it.remate == RematePsicodelia.TORRE }.let { h ->
+        val f = CamaraPsicodelia.FACHADA; val a = h.base + h.cornisa; val alta = a + 2.45f; fun q(s: Float, d: Float, y: Float) = CamaraPsicodelia.p(s, d, y)
+        poligono(listOf(q(h.s0, f, CamaraPsicodelia.suelo(h.s0)), q(h.s0, f, a), q(h.s0 + 0.3f, f, a + 1.7f), q(h.m0, f, a + 1.7f), q(h.m0, f, alta), q(h.m0 - 0.12f, f, alta), q((h.m0 + h.m1) / 2f, f - 0.1f, h.base + h.alto),
+            q(h.m1 - 0.6f, f - 1f, alta), q(h.m1 - 0.7f, f - 0.95f, alta), q(h.m1 - 0.7f, f - 0.95f, a), q(h.s1, f, a), q(h.s1, f, CamaraPsicodelia.suelo(h.s1))))
+    }
+
+    /** El contorno de las demás casas, a pasos cortos, con la orilla ondulada. */
     private val ONDULADO: Path = Path().apply {
-        for (h in CasasPsicodelia.FILA) {
+        for (h in CasasPsicodelia.FILA) if (h.remate != RematePsicodelia.TORRE) {
             val ps = CasasPsicodelia.perfil(h).map { CamaraPsicodelia.p(it.x, CamaraPsicodelia.FACHADA - 0.5f, it.y) }; var i = 0f; var primero = true
             for (j in ps.indices) { val a = ps[j]; val b = ps[(j + 1) % ps.size]; val d = b - a; val largo = d.getDistance(); if (largo < 0.01f || j == ps.size - 1) continue
                 val lado = Offset(-d.y / largo, d.x / largo); val n = (largo / 3.4f).toInt().coerceAtLeast(1)
@@ -132,8 +139,8 @@ internal object TintaPsicodelia {
 
     /** Detrás de las casas: el aura, en bandas que siguen su contorno, y las dos planchas corridas, una a cada lado. */
     fun DrawScope.aura() {
-        for ((ancho, tinta) in listOf(17f to C.NEGRO, 10.5f to C.BERMELLON, 7f to C.NEGRO)) drawPath(ONDULADO, tinta, style = Stroke(ancho, join = StrokeJoin.Round))
-        translate(REGISTRO.x, REGISTRO.y) { drawPath(ONDULADO, C.ULTRAMAR) }; translate(-REGISTRO.x, -REGISTRO.y) { drawPath(ONDULADO, C.PAPEL) }
+        for ((ancho, tinta) in listOf(17f to C.NEGRO, 10.5f to C.BERMELLON, 7f to C.NEGRO)) { drawPath(TORRE, tinta, style = Stroke(ancho * 0.42f, join = StrokeJoin.Miter)); drawPath(ONDULADO, tinta, style = Stroke(ancho, join = StrokeJoin.Round)) }
+        for (contorno in listOf(TORRE, ONDULADO)) { translate(REGISTRO.x, REGISTRO.y) { drawPath(contorno, C.ULTRAMAR) }; translate(-REGISTRO.x, -REGISTRO.y) { drawPath(contorno, C.PAPEL) } }
     }
 
     /** Lo mojado y la luz en la calzada: rayas planas de tinta debajo de cada luz. */

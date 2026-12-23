@@ -60,6 +60,8 @@ internal object CercaPsicodelia {
     private const val POSTE_D = 3.06f
     private const val TRAVESANO = 6.02f
     private const val PUNTA = 6.4f
+    /** La pintura de porche del suelo: un gris verdoso apagado, que deja ver al gato y separa el suelo de la baranda. */
+    private val PINTURA = Color(0xFF9FAD9A)
 
     /** Con el sol a la espalda, todo esto queda a la sombra de la casa; solo a última hora le entra la luz de calle abajo. */
     private fun aLaSombra(v: VistaPsicodelia) = v.sol.luna || v.sol.d < -0.45f || v.sol.fuerza < 0.05f
@@ -85,16 +87,17 @@ internal object CercaPsicodelia {
     fun DrawScope.rellano(v: VistaPsicodelia) {
         val umbra = aLaSombra(v)
         peldanos(v, umbra)
-        // El suelo del rellano, de tablas pintadas; el paso de la gente lo ha dejado en la madera.
+        // El suelo del rellano, de tablas pintadas de gris verdoso; el paso de la gente lo ha dejado en la madera.
         val planta = trazo(calle(CABEZA, 0.4f, RELLANO), calle(CABEZA, BORDE, RELLANO), calle(-1.6f, BORDE, RELLANO), calle(-1.6f, 0.4f, RELLANO))
         drawPath(planta, v.cara(lerp(C.ESCALERA, C.TINTA, 0.25f), CIELO, calle(0.8f, 2.6f, RELLANO), enSombra = true))
         val az = Azar(Semilla.de("psicodelia", "tablas"))
         for (i in 0..11) {
-            val s = CABEZA - 0.32f * i; val gasto = (1f - kotlin.math.abs(s - 1.3f) / 1.4f).coerceIn(0f, 1f); val c = lerp(C.ESCALERA, C.GASTADO, 0.12f + 0.6f * gasto * (if (i % 2 == 0) 1f else 0.7f))
+            val s = CABEZA - 0.32f * i; val gasto = (1f - kotlin.math.abs(s - 1.3f) / 1.4f).coerceIn(0f, 1f); val c = if (v.tinta) lerp(C.ESCALERA, C.GASTADO, 0.12f + 0.6f * gasto * (if (i % 2 == 0) 1f else 0.7f)) else lerp(PINTURA, if (i % 2 == 0) C.PIZARRA else C.CREMA, 0.05f + 0.05f * (i % 3))
             // Cada tabla, en dos trozos de luz: el de cerca de la calle y el de los pies.
             for ((d0, d1) in listOf(0.4f to 2.15f, 2.15f to BORDE)) drawPath(trazo(calle(s, d0, RELLANO), calle(s, d1, RELLANO), calle(s - 0.295f, d1, RELLANO), calle(s - 0.295f, d0, RELLANO)), v.cara(c, CIELO, calle(s - 0.15f, (d0 + d1) / 2f, RELLANO), enSombra = umbra))
+            if (!v.tinta) pisado(v, i, s, umbra)
             // La pintura saltada: donde pisa la gente queda la madera en hilachas a lo largo de la tabla.
-            if (!v.tinta) repeat(3) { val d = az.entre(1.5f, 2.9f); val l = az.entre(0.12f, 0.4f); val x = s - az.entre(0.05f, 0.24f); drawLine(v.cara(if (az.real() < 0.6f) lerp(C.GASTADO, C.CREMA, 0.35f) else lerp(C.ESCALERA, C.TINTA, 0.3f), CIELO, calle(x, d, RELLANO), enSombra = umbra).copy(alpha = 0.55f), p(calle(x, d, RELLANO)), p(calle(x, d + l, RELLANO)), az.entre(0.7f, 1.8f), StrokeCap.Round) }
+            if (!v.tinta) repeat(3) { val d = az.entre(1.5f, 2.9f); val l = az.entre(0.12f, 0.4f); val x = s - az.entre(0.05f, 0.24f); drawLine(v.cara(if (az.real() < 0.6f) lerp(C.GASTADO, C.CREMA, 0.2f) else lerp(PINTURA, C.TINTA, 0.5f), CIELO, calle(x, d, RELLANO), enSombra = umbra).copy(alpha = 0.55f), p(calle(x, d, RELLANO)), p(calle(x, d + l, RELLANO)), az.entre(0.7f, 1.8f), StrokeCap.Round) }
         }
         antepecho(v, umbra)
         sombrasDelRellano(v)
@@ -104,12 +107,27 @@ internal object CercaPsicodelia {
     }
 
     /**
+     * El paso gastado: de la cabeza de la escalera hacia la puerta de esta casa, que queda a la espalda, la pintura se ha ido y se ve la madera. En cada
+     * tabla, un trozo con las puntas rotas, y en su borde la capa de pintura vieja, más clara.
+     */
+    private fun DrawScope.pisado(v: VistaPsicodelia, i: Int, s: Float, umbra: Boolean) {
+        val k = (CABEZA - s) / 0.95f; if (k > 1f) return
+        val az = Azar(Semilla.de(Semilla.de("psicodelia", "pisado"), "$i")); val medio = 1.72f - 0.3f * k; val ancho = 0.66f - 0.26f * k + az.entre(-0.08f, 0.08f)
+        val punta = List(8) { az.entre(-0.1f, 0.1f) }
+        fun trozo(crece: Float) = poligono((0..3).map { p(calle(s - 0.012f - 0.09f * it, medio - ancho - crece + punta[it], RELLANO)) } + (3 downTo 0).map { p(calle(s - 0.012f - 0.09f * it, medio + ancho + crece + punta[4 + it], RELLANO)) })
+        val en = calle(s - 0.15f, medio, RELLANO); drawPath(trozo(0.05f), v.cara(lerp(PINTURA, C.CREMA, 0.4f), CIELO, en, enSombra = umbra)); drawPath(trozo(0f), v.cara(lerp(C.GASTADO, C.PERLA, 0.12f + 0.1f * (i % 2)), CIELO, en, enSombra = umbra))
+        // La veta de la madera vista.
+        repeat(3) { val x = s - 0.05f - 0.09f * it; val d = medio + az.entre(-0.8f, 0.2f) * ancho; drawLine(v.cara(C.ESCALERA, CIELO, en, enSombra = umbra).copy(alpha = 0.5f), p(calle(x, d, RELLANO)), p(calle(x, d + ancho * az.entre(0.3f, 0.7f), RELLANO)), 0.7f, StrokeCap.Round) }
+    }
+
+    /**
      * Los peldaños que bajan a la izquierda hasta el descanso, donde la escalera dobla hacia la calle. Se leen por la línea quebrada del
      * borde y por las huellas: el canto gastado, claro, y detrás la sombra del peldaño de arriba.
      */
     private fun DrawScope.peldanos(v: VistaPsicodelia, umbra: Boolean) {
+        val huella = if (v.tinta) lerp(C.ESCALERA, C.GASTADO, 0.35f) else lerp(PINTURA, C.PIZARRA, 0.12f); val pisada = lerp(C.GASTADO, C.PERLA, 0.15f)
         // El descanso, sin antepecho: por encima de él se ve bajar la calle.
-        drawPath(trazo(calle(VUELTA, 0.4f, DESCANSO), calle(VUELTA, BORDE + 0.1f, DESCANSO), calle(ESQUINA, BORDE + 0.1f, DESCANSO), calle(ESQUINA, 0.4f, DESCANSO)), v.cara(lerp(C.ESCALERA, C.GASTADO, 0.3f), CIELO, calle(VUELTA + 0.6f, 2.4f, DESCANSO), enSombra = umbra))
+        drawPath(trazo(calle(VUELTA, 0.4f, DESCANSO), calle(VUELTA, BORDE + 0.1f, DESCANSO), calle(ESQUINA, BORDE + 0.1f, DESCANSO), calle(ESQUINA, 0.4f, DESCANSO)), v.cara(huella, CIELO, calle(VUELTA + 0.6f, 2.4f, DESCANSO), enSombra = umbra))
         for (i in 0..3) { val s = VUELTA + 0.31f * i + 0.28f; drawPath(trazo(calle(s, 0.4f, DESCANSO), calle(s, BORDE + 0.1f, DESCANSO), calle(s + 0.03f, BORDE + 0.1f, DESCANSO), calle(s + 0.03f, 0.4f, DESCANSO)), v.cara(C.ESCALERA, CIELO, calle(s, 2.4f, DESCANSO), enSombra = true)) }
         for ((s0, s1, d0, d1) in listOf(listOf(VUELTA, ESQUINA, BORDE - 0.02f, BORDE + 0.1f), listOf(ESQUINA - 0.12f, ESQUINA, 0.4f, BORDE + 0.1f)))
             drawPath(trazo(calle(s0, d0, DESCANSO), calle(s1, d0, DESCANSO), calle(s1, d1, DESCANSO), calle(s0, d1, DESCANSO)), v.cara(lerp(C.GASTADO, C.CREMA, 0.25f), CIELO, calle(s0, d1, DESCANSO), enSombra = umbra))
@@ -117,7 +135,10 @@ internal object CercaPsicodelia {
             val s = CABEZA + HUELLA * (i - 1); val y = RELLANO - CAIDA * i; val en = calle(s, 2.4f, y)
             fun faja(a: Float, b: Float, c: Color, sombra: Boolean) = drawPath(trazo(calle(s + a, 0.4f, y), calle(s + a, BORDE + 0.1f, y), calle(s + b, BORDE + 0.1f, y), calle(s + b, 0.4f, y)), v.cara(c, CIELO, en, enSombra = sombra))
             // La huella, con la sombra del peldaño de arriba, y el canto gastado.
-            faja(0f, HUELLA, lerp(C.ESCALERA, C.GASTADO, 0.35f), umbra); faja(0f, 0.12f, lerp(C.ESCALERA, C.TINTA, 0.35f), true); faja(HUELLA - 0.09f, HUELLA, lerp(C.GASTADO, C.CREMA, 0.25f), umbra)
+            faja(0f, HUELLA, huella, umbra)
+            // Por el medio, la pintura se la llevaron los zapatos.
+            if (!v.tinta) { val g = 0.62f + 0.1f * (i % 2); drawPath(trazo(calle(s + 0.02f, 1.8f - g, y), calle(s + 0.02f, 1.8f + g, y), calle(s + HUELLA, 1.92f + g, y), calle(s + HUELLA, 1.68f - g, y)), v.cara(pisada, CIELO, en, enSombra = umbra)) }
+            faja(0f, 0.12f, lerp(C.ESCALERA, C.TINTA, 0.35f), true); faja(HUELLA - 0.09f, HUELLA, lerp(C.GASTADO, C.CREMA, 0.25f), umbra)
         }
         // El canto del rellano, también gastado.
         drawPath(trazo(calle(CABEZA - 0.02f, 0.4f, RELLANO), calle(CABEZA - 0.02f, BORDE, RELLANO), calle(CABEZA + 0.05f, BORDE, RELLANO), calle(CABEZA + 0.05f, 0.4f, RELLANO)), v.cara(lerp(C.GASTADO, C.CREMA, 0.25f), CIELO, calle(CABEZA, 2.4f, RELLANO), enSombra = umbra))
@@ -312,6 +333,7 @@ internal object CercaPsicodelia {
         drawPath(poligono(Offset(z0.x, z0.y - 2.4f), Offset(z1.x, z1.y - 1.9f), Offset(z1.x, z1.y + 1.9f), Offset(z0.x, z0.y + 2.6f)), madera)
         drawLine(madera, p(calle(POSTE_S, POSTE_D + 0.75f, TRAVESANO)), p(calle(POSTE_S, POSTE_D, TRAVESANO - 0.7f)), 1.3f)
         for (i in listOf(0.45f, 0.7f, 0.9f, 1.12f)) { val a = p(calle(POSTE_S, POSTE_D + i, TRAVESANO)); drawLine(v.cara(C.MOLDURA, CIELO, en), a + Offset(0f, -2f), a + Offset(0f, -5f), 1.8f, StrokeCap.Round) }
+        cartelesDeLado(v, k)
         if (t < 0.98f) palo(v, q, arriba, wm, w1, C.MADERA, calle(POSTE_S, POSTE_D, 5f)); if (t > 0.02f) palo(v, abajo, q + Offset(0f, -0.6f), w0, wm, C.MADERA, en, enSombra = true)
         // La veta y las grietas del palo, y la chapa con su número.
         if (!v.tinta) { val az = Azar(Semilla.de("psicodelia", "poste")); val vetas = Path(); repeat(9) { val x = abajo.x + az.entre(-0.42f, 0.42f) * w1; val y = az.entre(4f, 210f); vetas.moveTo(x, y); vetas.lineTo(x + az.entre(-0.5f, 0.5f), y + az.entre(14f, 38f)) }
@@ -321,16 +343,23 @@ internal object CercaPsicodelia {
     }
 
     /**
-     * Los papeles del poste: grapas y restos cuando no hay carteles; de uno a cinco, según el arco `carteles`; y encima, el nuevo de hoy (la clave
+     * Los papeles del poste: grapas y restos cuando no hay carteles; de uno a cinco, según el arco `carteles` (tres delante, con madera entre ellos,
+     * y dos en las otras caras, [cartelesDeLado]); y encima, el nuevo de hoy (la clave
      * `carteles`), más grande y recién puesto.
      */
     private fun DrawScope.carteles(v: VistaPsicodelia, k: Float) {
         val n = EscenaPsicodelia.cartelesDelPoste(v.m); val x = p(calle(POSTE_S, POSTE_D, 1f)).x
         restos(v, x, k)
-        val sitios = listOf(Offset(0.3f, 172f), Offset(-0.6f, 206f), Offset(0.8f, 139f), Offset(-0.9f, 231f), Offset(0.2f, 111f)); val giros = listOf(-3f, 4f, 5f, -5f, -6f)
-        for (i in (n - 1) downTo 0) if (i % 2 == 1) cartel(v, Offset(x + sitios[i].x, sitios[i].y), 0.58f * k, 0.8f * k, giros[i], i, i == 3)
-        for (i in (n - 1) downTo 0) if (i % 2 == 0) cartel(v, Offset(x + sitios[i].x, sitios[i].y), 0.58f * k, 0.8f * k, giros[i], i, i == 4)
+        val sitios = listOf(Offset(0.3f, 169f), Offset(-0.6f, 215f), Offset(0.8f, 122f)); val giros = listOf(-3f, 4f, 5f)
+        for (i in 0 until minOf(n, 3)) cartel(v, Offset(x + sitios[i].x, sitios[i].y), 0.58f * k, 0.8f * k, giros[i], i, false)
         if (v.m.con("carteles")) cartel(v, Offset(x + 1f, 162f), 0.72f * k, 1.02f * k, 2.5f, 5 + v.m.ficha.temporada % 2, false)
+    }
+
+    /** El cuarto y el quinto, grapados en las otras caras del palo: asoman por detrás, en los huecos que dejan los de delante, medio arrancados. */
+    private fun DrawScope.cartelesDeLado(v: VistaPsicodelia, k: Float) {
+        val n = EscenaPsicodelia.cartelesDelPoste(v.m); val x = p(calle(POSTE_S, POSTE_D, 1f)).x
+        if (n > 3) cartel(v, Offset(x + 9.5f, 192f), 0.42f * k, 0.8f * k, 5f, 3, true)
+        if (n > 4) cartel(v, Offset(x - 9.5f, 146f), 0.42f * k, 0.8f * k, -5f, 4, true)
     }
 
     /** Lo que queda de los carteles viejos: las grapas y las esquinas de papel que nadie arranca. */

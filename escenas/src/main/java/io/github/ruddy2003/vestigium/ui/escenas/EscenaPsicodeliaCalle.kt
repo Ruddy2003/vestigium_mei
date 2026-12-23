@@ -112,10 +112,13 @@ internal object CallePsicodelia {
         }
     }
 
+    /** De noche, con el cielo tapado del todo, no hay luna que haga sombra. */
+    private fun sinLuna(v: VistaPsicodelia) = v.noche > 0.6f && (v.clima == Clima.NIEBLA || v.clima == Clima.LLUVIA || v.clima == Clima.TORMENTA || v.clima == Clima.NIEVE)
+
     fun DrawScope.sombras(v: VistaPsicodelia) {
         if (v.tinta) return
         val s = v.sol
-        clipRect(0f, 124f, 380f, 286f) { capaSombra(v.r) { c ->
+        if (!sinLuna(v)) clipRect(0f, 124f, 380f, 286f) { capaSombra(v.r) { c ->
             // La sombra de nuestra fila de casas, en el suelo.
             if (s.d < -0.08f) {
                 val borde = TEJADOS.map { q -> s.cae(q.x, -0.5f, q.y).let { Offset(it.x, it.y.coerceAtMost(FACHADA + 0.5f)) } }.filter { it.x > -12f && it.x < 60f }
@@ -132,7 +135,7 @@ internal object CallePsicodelia {
         if (v.noche > 0.4f) { // De noche, al pie de las casas y bajo las escaleras no llega la luz.
             val r = io.github.ruddy2003.vestigium.ui.escenas.paisaje.rayoFijo(0.2f, 40f, 0.66f * v.noche, C.SOMBRA)
             // Y el farol tumba la sombra de las escaleras que tiene al lado.
-            clipRect(0f, 124f, 380f, 240f) { capaSombra(r) { c ->
+            clipRect(0f, 140f, 340f, 226f) { capaSombra(r) { c ->
                 for (h in CasasPsicodelia.FILA) sombra(losa(h.s0, h.s1, FACHADA - 0.7f, FACHADA + 0.4f), c)
                 sombraDelCoche(v, null, c)
                 for ((f, casas) in listOf(VistaPsicodelia.FAROL_S to CasasPsicodelia.FILA.subList(0, 3))) for (h in casas) {
@@ -146,7 +149,7 @@ internal object CallePsicodelia {
 
     /** La misma sombra de esta acera, subida a las fachadas de enfrente: por la mañana, el sol solo toca lo alto. */
     fun DrawScope.sombrasEnLasFachadas(v: VistaPsicodelia) {
-        if (v.tinta) return
+        if (v.tinta || sinLuna(v)) return
         val s = v.sol
         val borde = TEJADOS.mapNotNull { s.enFachada(it.x, -0.5f, it.y) }.filter { it.x > -8f && it.x < 48f }
         if (borde.size < 3 || borde.all { q -> q.y < suelo(q.x) }) return
@@ -212,7 +215,7 @@ internal object CallePsicodelia {
             drawOval(lerp(v.cara(C.PERLA, CamaraPsicodelia.N_FACHADA, en), Color(0xFFF0FFE8), encendido), Offset(punta.x - 0.34f * k, punta.y - 0.06f * k), Size(0.68f * k, 0.28f * k))
             if (encendido <= 0f) continue
             // En la niebla el halo se abre; las noches de los viernes, un poco más ancho y más blando.
-            val bruma = (0.55f + 0.45f * v.niebla + (if (v.clima == Clima.NIEBLA) 0.55f else 0f)) * (if (v.humo) 1.6f else 1f)
+            val bruma = (0.55f + 0.45f * v.niebla + (if (v.clima == Clima.NIEBLA) 0.4f else 0f)) * (if (v.humo) 1.6f else 1f)
             haloDeBruma(punta, 6.6f * k * bruma, 6f * k * bruma, C.FAROL, 0.95f * encendido); haloDeBruma(punta, 1.7f * k, 1.6f * k, C.FAROL, 1.2f * encendido)
             // El cono de luz en la niebla y el charco en el suelo.
             val charco = pie(s, d - 1.3f)

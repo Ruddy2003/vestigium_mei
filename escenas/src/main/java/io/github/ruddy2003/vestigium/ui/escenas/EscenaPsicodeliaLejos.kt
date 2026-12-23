@@ -57,12 +57,12 @@ internal object LejosPsicodelia {
     /** El cielo del día de niebla: no hay cielo, sino la panza clara de la niebla, con sus bolsas, y la mancha del sol o el resplandor de la ciudad detrás. */
     private fun DrawScope.techoDeNiebla(v: VistaPsicodelia) {
         val luz = lerp(v.nieblaLuz, Color.White, 0.16f * v.dia); val sombra = lerp(v.nieblaLuz, v.nieblaSombra, 0.55f)
-        drawRect(Brush.verticalGradient(0f to lerp(luz, sombra, 0.8f), 0.45f to lerp(luz, sombra, 0.35f), 1f to luz, startY = 0f, endY = H), Offset.Zero, Size(380f, 226f))
+        val bajo = lerp(luz, C.AMBAR, 0.09f * v.noche) // de noche, el resplandor de la ciudad
+        drawRect(Brush.verticalGradient(0f to lerp(luz, sombra, 0.8f), 0.45f to lerp(luz, sombra, 0.35f), 1f to bajo, startY = 0f, endY = H), Offset.Zero, Size(380f, H)); drawRect(bajo, Offset(0f, H - 0.5f), Size(380f, 100f))
         val az = Azar(Semilla.de("psicodelia", "techo"))
-        for (i in 0..10) { val x = -20f + 42f * i + az.entre(-14f, 14f); val y = az.entre(4f, 74f); mancha(Offset(x, y), az.entre(46f, 80f), az.entre(8f, 15f), if (i % 3 == 0) sombra else luz, 0.55f) }
+        for (i in 0..10) { val x = -20f + 42f * i + az.entre(-14f, 14f); val y = az.entre(4f, 74f); val rx = az.entre(46f, 80f); val ry = az.entre(8f, 15f); if (v.noche < 0.6f || i % 2 == 0) mancha(Offset(x, y), rx, ry, if (i % 3 == 0) sombra else luz, 0.55f) }
         val h = v.m.hora.toFloat()
         if (v.dia > 0.2f) { val q = Offset(if (h < 12f) 214f else if (h < 16f) 176f else 112f, if (h < 9f || h > 17f) 62f else 26f); mancha(q, 70f, 40f, lerp(luz, v.l.solColor, 0.45f), 0.7f * v.dia); mancha(q, 17f, 15f, lerp(Color.White, v.l.solColor, 0.2f), 0.75f * v.dia) }
-        else mancha(Offset(120f, 116f), 190f, 52f, lerp(v.nieblaLuz, C.AMBAR, 0.22f), 0.5f * v.noche)
     }
 
     /**
@@ -111,6 +111,7 @@ internal object LejosPsicodelia {
                 borbotones(-10f, 216f, 10f, "niebla de tinta") { x -> 97f - 13f * kotlin.math.exp(-(x - HENDIDURA) * (x - HENDIDURA) / 700f) + 3f * kotlin.math.sin(x / 19f) } }
             return
         }
+        if (v.clima == Clima.NIEBLA && v.noche > 0.6f) return // de noche y con niebla no se ve
         val tierra = lerp(C.LOMA_SECA, C.LOMA, EscenaPsicodelia.verdor(v.m)); val propio = lerp(tierra, VistaPsicodelia.gris(tierra), 0.12f + 0.3f * v.noche)
         val forma = curva(CRESTA, 150f); val c = v.p.medio(propio, 0.46f); val claro = v.p.luz(lerp(propio, C.OCRE, 0.25f), 0.42f); val oscuro = v.p.sombra(propio, 0.4f)
         drawPath(forma, Brush.verticalGradient(0f to lerp(c, claro, 0.5f), 0.45f to c, 1f to lerp(c, v.l.bruma, 0.5f), startY = 64f, endY = 140f))
@@ -213,7 +214,7 @@ internal object LejosPsicodelia {
         }
         // Al pie se juntan en una sola sombra.
         drawPath(curva((0..12).map { Offset(-6f + 19f * it, 153f + az.entre(-2f, 2f)) }, 164f), oscuro)
-        if (v.tinta) return
+        if (v.tinta || v.clima == Clima.NIEBLA && v.noche > 0.6f) return
         val n = suave(v.niebla, 0.4f, 0.9f)
         for (i in 0..8) mancha(Offset(-6f + 27f * i + az.entre(-9f, 9f), az.entre(134f, 166f)), 34f, az.entre(5f, 9f), lerp(v.nieblaLuz, v.nieblaSombra, 0.3f), 0.62f * n)
     }
