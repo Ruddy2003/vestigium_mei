@@ -27,16 +27,22 @@ internal object ColorPsicodelia {
     val PERLA = Color(0xFFC3BDB2)
     val MOLDURA = Color(0xFFE9E1CF)
     val OCRE = Color(0xFFB59B72)
+    /** El rojo óxido de la segunda casa pintada (`calle`): madera, no tinta. */
+    val OXIDO = Color(0xFF9B5F4E)
     val SALVIA = Color(0xFF8F9C80)
     val CREMA = Color(0xFFDCCBA4)
     val PIZARRA = Color(0xFF7F8488)
     val AZUL_VERDE = Color(0xFF5F9298)
-    val TURQUESA = Color(0xFF55AAA2)
-    val AMARILLO = Color(0xFFE8C264)
+    /** La casa de «azules y verdes», la primera que se pinta: más honda y más apagada que la de la señora Petrakis. */
+    val AZUL = Color(0xFF56758C)
+    val TURQUESA = Color(0xFF6FC4B8)
+    val AMARILLO = Color(0xFFEFCB6E)
     val PUERTA = Color(0xFF9A4530)
     val MADERA = Color(0xFF5B4333)
     val ESCALERA = Color(0xFF75503F)
     val GASTADO = Color(0xFFAF8C6C)
+    /** La madera clara del cajón. */
+    val PINO = Color(0xFFDDC08F)
     val TEJA = Color(0xFF524A48)
     val ASFALTO = Color(0xFF605D61)
     val ACERA = Color(0xFFC6BBA8)
@@ -199,9 +205,14 @@ internal class VistaPsicodelia(val m: Momento) {
     val casa = m.arco("casa")
     val carteles = m.arco("carteles")
     val david = EscenaPsicodelia.ventanaDeDavid(m)
+    /** La luz negra de su cuarto, el nombre pintado de la lavandería, la tienda cerrada con tablas y la noche de los viernes. */
+    val negra = m.con("luz_negra")
+    val rotulo = EscenaPsicodelia.rotulo(m)
+    val cerrada = EscenaPsicodelia.tiendaCerrada(m)
+    val humo = EscenaPsicodelia.deHumo(m)
     /** La noche de tinta: el cuadro entero, en tres tintas planas ([TintaPsicodelia]). */
     val tinta = EscenaPsicodelia.deTinta(m)
-    val focos: List<FocoPsicodelia> = if (noche < 0.05f && !tinta) emptyList() else FOCOS + (if (david) listOf(LAMPARA) else emptyList())
+    val focos: List<FocoPsicodelia> = if (noche < 0.05f && !tinta) emptyList() else FOCOS + (if (!david) emptyList() else listOf(if (negra) LAMPARA_NEGRA else LAMPARA))
 
     /** El color de la niebla ahora: arriba le da la luz del cielo; abajo se queda en sombra. */
     val nieblaLuz: Color = lerp(lerp(l.tono(ColorPsicodelia.NIEBLA), l.solColor, 0.34f * rasante() * (1f - noche)), l.bajo, 0.18f)
@@ -252,17 +263,20 @@ internal class VistaPsicodelia(val m: Momento) {
         /** La sombra de las horas de sol tendido. */
         private val VIOLETA = Color(0xFF8A78A8)
         /** El farol de la otra acera, en el hueco que hay pasada la casa ocre, y el de más abajo. */
-        const val FAROL_S = 14.3f
-        const val FAROL_LEJOS_S = 31.9f
+        const val FAROL_S = 17.2f
+        const val FAROL_LEJOS_S = 35.6f
         const val FAROL_ALTO = 6.1f
+        /** La lámpara de este porche, colgada del alero encima del cajón, en los ejes de quien mira. */
+        val PORCHE = V3(1.2f, 3.9f, 2.5f)
         private fun farol(s: Float) = CamaraPsicodelia.calle(s, CamaraPsicodelia.BORDILLO_LEJOS + 0.1f, CamaraPsicodelia.suelo(s) + FAROL_ALTO - 0.2f)
         private val FOCOS = listOf(
             FocoPsicodelia(farol(FAROL_S), ColorPsicodelia.FAROL, 0.8f, 5.5f), FocoPsicodelia(farol(FAROL_LEJOS_S), ColorPsicodelia.FAROL, 0.7f, 6f),
-            // La bombilla de este porche, encima de quien mira.
-            FocoPsicodelia(V3(0.35f, 4.1f, 1.7f), ColorPsicodelia.AMBAR, 0.85f, 3f),
+            FocoPsicodelia(PORCHE, ColorPsicodelia.AMBAR, 1.05f, 2.3f),
         )
         /** La lámpara de la mesa de dibujo de David, que se derrama por la ventana. */
-        private val LAMPARA = FocoPsicodelia(CamaraPsicodelia.calle(7.8f, 13.6f, 5.4f), ColorPsicodelia.VENTANA, 0.5f, 2.6f)
+        private val LAMPARA = FocoPsicodelia(CamaraPsicodelia.calle(6.6f, 13.6f, 5.6f), ColorPsicodelia.VENTANA, 0.5f, 2.6f)
+
+        private val LAMPARA_NEGRA = FocoPsicodelia(LAMPARA.en, DiasPsicodelia.LUZ_NEGRA, 0.6f, 2.6f)
 
         fun gris(c: Color): Color { val g = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue; return Color(g, g, g, c.alpha) }
     }

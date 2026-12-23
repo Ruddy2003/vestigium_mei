@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
@@ -45,44 +46,67 @@ internal object CallePsicodelia {
     /** Un trozo de suelo de [s0] a [s1] y de [d0] a [d1]. */
     private fun losa(s0: Float, s1: Float, d0: Float, d1: Float): Path = poligono(pie(s0, d0), pie(s1, d0), pie(s1, d1), pie(s0, d1))
 
+    /** La bocacalle, entre la lavandería y la tienda: ahí se corta la acera de enfrente. */
+    private const val CRUCE_0 = 35.9f
+    private const val CRUCE_1 = 40.6f
+
     fun DrawScope.suelo(v: VistaPsicodelia) {
-        // El llano del cruce, al pie de la cuesta.
-        val llano = v.cara(C.ASFALTO, CamaraPsicodelia.N_CIELO, calle(FIN + 6f, 9f, suelo(FIN)), mate = 0.4f)
-        drawPath(poligono(pie(FIN, -30f), pie(FIN, 60f), calle(FIN + 11f, 60f, suelo(FIN)).let { p(it) }, calle(FIN + 11f, -30f, suelo(FIN)).let { p(it) }), llano)
-        drawPath(poligono(p(FIN + 11f, -30f, suelo(FIN)), p(FIN + 11f, 60f, suelo(FIN)), p(FIN + 13.5f, 60f, suelo(FIN)), p(FIN + 13.5f, -30f, suelo(FIN))),
-            v.cara(C.ACERA, CamaraPsicodelia.N_CIELO, calle(FIN + 12f, 9f, suelo(FIN))))
+        // El llano del parque, al pie de la cuesta.
+        val llano = v.cara(C.ASFALTO, CamaraPsicodelia.N_CIELO, calle(FIN + 9f, 9f, suelo(FIN)), mate = 0.4f)
+        drawPath(poligono(p(FIN + 8f, -30f, suelo(FIN + 8f)), p(FIN + 8f, 60f, suelo(FIN + 8f)), p(FIN + 15f, 60f, suelo(FIN + 8f)), p(FIN + 15f, -30f, suelo(FIN + 8f))), llano)
         // La cuesta, en tramos: cada uno con su distancia, para que la niebla se lo vaya llevando.
-        val cortes = listOf(-13f, -4f, 1f, 5f, 9f, 13f, 18f, 24f, 31f, 38f, FIN)
+        val cortes = listOf(-13f, -4f, 1f, 5f, 9f, 13f, 18f, 24f, 30f, CRUCE_0, CRUCE_1, 47f, FIN + 8f)
         for (i in cortes.size - 2 downTo 0) {
             val a = cortes[i]; val b = cortes[i + 1] + if (i < cortes.size - 2) 0.15f else 0f; val c = calle((a + b) / 2f, 8.6f, suelo((a + b) / 2f))
             fun tono(q: Color, d: Float) = v.cara(q, N_SUELO, calle((a + b) / 2f, d, suelo((a + b) / 2f)))
             val cerca = if (b < 2f) 4f else BORDILLO
             drawPath(losa(a, b, cerca.coerceAtMost(BORDILLO), BORDILLO_LEJOS), v.cara(C.ASFALTO, N_SUELO, c, mate = 0.4f))
-            if (a < 38f) {
-                drawPath(losa(a, b.coerceAtMost(40.3f), BORDILLO_LEJOS, FACHADA + 0.6f), tono(C.ACERA, 14.5f))
-                if (b > 1f) drawPath(losa(a.coerceAtLeast(1f), b.coerceAtMost(40.3f), 0.4f, BORDILLO), tono(C.ACERA, 2.5f))
-            }
+            if (cortes[i] == CRUCE_0) { drawPath(losa(a, b, BORDILLO_LEJOS, 40f), v.cara(C.ASFALTO, N_SUELO, c, mate = 0.4f)); continue }
+            drawPath(losa(a, b, BORDILLO_LEJOS, FACHADA + 0.6f), tono(C.ACERA, 14.5f))
+            if (b > 1f) drawPath(losa(a.coerceAtLeast(1f), b, 0.4f, BORDILLO), tono(C.ACERA, 2.5f))
         }
-        // Los bordillos: el de enfrente enseña el canto; el de acá, solo el filo.
-        val canto = v.cara(lerp(C.ACERA, C.ASFALTO, 0.6f), CamaraPsicodelia.N_FACHADA, calle(10f, BORDILLO_LEJOS, suelo(10f)))
-        drawPath(poligono(pie(-6f, BORDILLO_LEJOS), pie(40.3f, BORDILLO_LEJOS), pie(40.3f, BORDILLO_LEJOS, 0.17f), pie(-6f, BORDILLO_LEJOS, 0.17f)), lerp(canto, v.l.tono(C.TINTA), 0.25f))
-        drawLine(v.cara(lerp(C.ACERA, C.MOLDURA, 0.5f), N_SUELO, calle(9f, BORDILLO, suelo(9f))), pie(1.4f, BORDILLO), pie(40.3f, BORDILLO), 1.1f, StrokeCap.Round)
+        // Los bordillos: el de enfrente enseña el canto, claro por arriba y en sombra por el lado; el de acá, solo el filo.
+        for ((a, b) in listOf(CRUCE_1 to FIN + 6f, -6f to CRUCE_0)) {
+            val en = calle((a + b) / 2f, BORDILLO_LEJOS, suelo((a + b) / 2f)); val canto = v.cara(lerp(C.ACERA, C.ASFALTO, 0.6f), CamaraPsicodelia.N_FACHADA, en)
+            drawPath(poligono(pie(a, BORDILLO_LEJOS), pie(b, BORDILLO_LEJOS), pie(b, BORDILLO_LEJOS, 0.2f), pie(a, BORDILLO_LEJOS, 0.2f)), if (v.tinta) C.NEGRO else lerp(canto, v.l.tono(C.TINTA), 0.3f))
+            drawPath(poligono(pie(a, BORDILLO_LEJOS, 0.2f), pie(b, BORDILLO_LEJOS, 0.2f), pie(b, BORDILLO_LEJOS + 0.28f, 0.2f), pie(a, BORDILLO_LEJOS + 0.28f, 0.2f)), v.cara(lerp(C.ACERA, C.MOLDURA, 0.6f), N_SUELO, en))
+        }
+        drawLine(v.cara(lerp(C.ACERA, C.MOLDURA, 0.5f), N_SUELO, calle(9f, BORDILLO, suelo(9f))), pie(1.4f, BORDILLO), pie(CRUCE_0, BORDILLO), 1.2f, StrokeCap.Round)
         if (v.tinta) return
-        // La calzada gastada: las rodadas, más claras, y una mancha larga de aceite junto al bordillo.
-        for (d in listOf(6.6f, 8.2f, 9.6f, 11.2f)) drawPath(poligono(pie(2f, d), pie(45f, d), pie(45f, d + 0.5f), pie(2f, d + 0.5f)), v.cara(lerp(C.ASFALTO, C.ACERA, 0.35f), N_SUELO, calle(16f, d, suelo(16f)), mate = 0.5f).copy(alpha = 0.3f))
+        firme(v)
         // La claridad del cielo que resbala por la cuesta, hacia lo lejos.
         drawPath(losa(18f, 45f, BORDILLO, BORDILLO_LEJOS), lerp(v.l.bajo, v.l.bruma, 0.4f).copy(alpha = 0.06f + 0.26f * v.mojado))
     }
 
+    /** El asfalto gastado: las rodadas, los parches, las grietas selladas con brea, la mancha de aceite y las losas de la acera. */
+    private fun DrawScope.firme(v: VistaPsicodelia) {
+        fun tono(c: Color, s: Float, d: Float) = v.cara(c, N_SUELO, calle(s, d, suelo(s)), mate = 0.5f)
+        for (d in listOf(6.6f, 8.2f, 9.6f, 11.2f)) drawPath(poligono(pie(2f, d), pie(45f, d), pie(45f, d + 0.5f), pie(2f, d + 0.5f)), tono(lerp(C.ASFALTO, C.ACERA, 0.35f), 16f, d).copy(alpha = 0.3f))
+        // Los parches, más oscuros o más claros, de borde torcido.
+        for ((s, d, g) in listOf(Triple(7.5f, 7.2f, 0.4f), Triple(11.5f, 9.8f, -0.25f), Triple(15.5f, 6.4f, 0.3f), Triple(21f, 8.8f, -0.3f), Triple(27.5f, 7f, 0.35f)))
+            drawPath(poligono(pie(s, d), pie(s + 2.3f, d + 0.12f), pie(s + 2.5f, d + 1.35f), pie(s + 1.1f, d + 1.5f), pie(s + 0.1f, d + 1.25f)), tono(lerp(C.ASFALTO, if (g > 0f) C.TINTA else C.ACERA, kotlin.math.abs(g)), s, d).copy(alpha = 0.6f))
+        val brea = Path(); val az = Azar(Semilla.de("psicodelia", "brea"))
+        for ((s, d) in listOf(3.6f to 6f, 9.5f to 5.4f, 13.4f to 7.6f, 19f to 5.6f)) { var x = s; var y = d; pie(x, y).let { brea.moveTo(it.x, it.y) }; repeat(6) { x += az.entre(0.5f, 1.2f); y += az.entre(-0.35f, 0.75f); pie(x, y.coerceAtMost(12f)).let { brea.lineTo(it.x, it.y) } } }
+        drawPath(brea, v.cara(C.TINTA, N_SUELO, calle(12f, 7f, suelo(12f)), enSombra = true).copy(alpha = 0.5f), style = Stroke(0.7f))
+        // Las juntas de las losas.
+        val juntas = Path(); for (i in 0..24) { val s = -1f + 1.5f * i; pie(s, BORDILLO_LEJOS + 0.28f).let { juntas.moveTo(it.x, it.y) }; pie(s, FACHADA).let { juntas.lineTo(it.x, it.y) } }
+        pie(-4f, 14.6f).let { juntas.moveTo(it.x, it.y) }; pie(CRUCE_0, 14.6f).let { juntas.lineTo(it.x, it.y) }
+        drawPath(juntas, v.cara(lerp(C.ACERA, C.SOMBRA, 0.6f), N_SUELO, calle(14f, 14f, suelo(14f)), enSombra = true).copy(alpha = 0.4f), style = Stroke(0.5f))
+    }
+
     // ---------------------------------------------------------------- Las sombras
 
-    /** Los tejados de las casas de esta acera, que no se ven: (s, alto sobre su acera), de calle arriba a calle abajo. */
+    /**
+     * Los tejados de las casas de esta acera, que no se ven: (s, alto sobre su acera), de calle arriba a calle abajo. Van en escalones, como la
+     * fila de enfrente: azoteas llanas de distinto alto, alguna chimenea y, de tanto en tanto, un frontón.
+     */
     private val TEJADOS = buildList {
-        var s = -64f; var i = 0
-        while (s < 70f) {
-            val b = suelo(s + 3.6f); val alto = listOf(9.4f, 11f, 8.6f, 10.2f)[i % 4]
-            if (i % 4 == 1) { add(Offset(s, b + alto - 2.6f)); add(Offset(s + 3.4f, b + alto)); add(Offset(s + 6.8f, b + alto - 2.6f)) } else { add(Offset(s, b + alto)); add(Offset(s + 6.8f, b + alto)) }
-            add(Offset(s + 6.9f, b + 5f)); add(Offset(s + 7.4f, b + 5f)); s += 7.5f; i++
+        var s = -66f; var i = 0
+        while (s < 72f) {
+            val b = suelo(s + 3.4f); val alto = b + listOf(9.6f, 10.8f, 8.7f, 10.1f, 9.1f)[i % 5]; val ancho = 6.6f
+            if (i % 5 == 1) { add(Offset(s, alto - 1.5f)); add(Offset(s + ancho / 2f, alto + 0.5f)); add(Offset(s + ancho, alto - 1.5f)) }
+            else { add(Offset(s, alto)); add(Offset(s + 1.3f, alto)); add(Offset(s + 1.3f, alto + 1.2f)); add(Offset(s + 2.2f, alto + 1.2f)); add(Offset(s + 2.2f, alto)); add(Offset(s + ancho, alto)) }
+            add(Offset(s + ancho + 0.05f, alto - 3.6f)); add(Offset(s + ancho + 0.85f, alto - 3.6f)); s += ancho + 0.9f; i++
         }
     }
 
@@ -99,14 +123,17 @@ internal object CallePsicodelia {
                 val a = s.cae(h.s0, FACHADA, h.base + h.cornisa); val b = s.cae(h.s1, FACHADA, h.base + h.cornisa)
                 sombra(poligono(listOf(Offset(h.s0, FACHADA), Offset(a.x, a.y), Offset(b.x, b.y), Offset(h.s1, FACHADA)).map { pie(it.x.coerceIn(-6f, FIN), it.y.coerceIn(4.7f, FACHADA)) }), c)
             }
+            sombraDelCoche(v, s, c)
             // El pie de las casas: la sombra de lo que toca el suelo.
             for (h in CasasPsicodelia.FILA) sombra(losa(h.s0, h.s1, FACHADA - 0.9f, FACHADA + 0.4f), c.copy(alpha = 0.6f))
         }
         if (v.noche > 0.4f) { // De noche, al pie de las casas y bajo las escaleras no llega la luz.
-            capaSombra(io.github.ruddy2003.vestigium.ui.escenas.paisaje.rayoFijo(0.2f, 40f, 0.6f * v.noche, C.SOMBRA)) { c -> for (h in CasasPsicodelia.FILA) sombra(losa(h.s0, h.s1, FACHADA - 0.7f, FACHADA + 0.4f), c) }
-            // Y cada farol tumba la sombra de las escaleras que tiene al lado.
-            capaSombra(io.github.ruddy2003.vestigium.ui.escenas.paisaje.rayoFijo(0.2f, 40f, 0.7f * v.noche, C.SOMBRA)) { c ->
-                for ((f, casas) in listOf(VistaPsicodelia.FAROL_S to CasasPsicodelia.FILA.subList(1, 4), VistaPsicodelia.FAROL_LEJOS_S to CasasPsicodelia.FILA.subList(4, 5))) for (h in casas) {
+            val r = io.github.ruddy2003.vestigium.ui.escenas.paisaje.rayoFijo(0.2f, 40f, 0.66f * v.noche, C.SOMBRA)
+            // Y el farol tumba la sombra de las escaleras que tiene al lado.
+            capaSombra(r) { c ->
+                for (h in CasasPsicodelia.FILA) sombra(losa(h.s0, h.s1, FACHADA - 0.7f, FACHADA + 0.4f), c)
+                sombraDelCoche(v, null, c)
+                for ((f, casas) in listOf(VistaPsicodelia.FAROL_S to CasasPsicodelia.FILA.subList(0, 3))) for (h in casas) {
                     val planta = listOf(Offset(h.puerta - 0.95f, 13.5f), Offset(h.puerta + 0.95f, 13.5f), Offset(h.puerta - 0.95f, 15.5f), Offset(h.puerta + 0.95f, 15.5f)); val luz = Offset(f, BORDILLO_LEJOS - 0.9f)
                     val lejos = planta.map { q -> val u = q - luz; q + u * (1.15f / (VistaPsicodelia.FAROL_ALTO - 1.15f) * 1.6f) }
                     sombra(poligono(envolvente((planta + lejos).map { pie(it.x, it.y.coerceAtMost(FACHADA)) })), c)
@@ -122,7 +149,50 @@ internal object CallePsicodelia {
         val borde = TEJADOS.mapNotNull { s.enFachada(it.x, -0.5f, it.y) }.filter { it.x > -8f && it.x < 48f }
         if (borde.size < 3 || borde.all { q -> q.y < suelo(q.x) }) return
         // La luz es más corta hacia el suelo: todo lo que queda por debajo del borde.
-        capaSombra(v.r, 0.92f) { c -> clipPath(CasasPsicodelia.SILUETAS) { sombra(FormasPsicodelia.plano(FACHADA - 0.4f, borde + Offset(borde.last().x, -12f) + Offset(borde.first().x, -12f)), c) } }
+        fun hasta(sube: Float) = FormasPsicodelia.plano(FACHADA - 0.4f, borde.map { Offset(it.x, it.y + sube) } + Offset(borde.last().x, -14f) + Offset(borde.first().x, -14f))
+        // El borde es blando: el sol no es un punto, y la sombra viene de lejos.
+        capaSombra(v.r, 0.92f) { c -> clipPath(CasasPsicodelia.SILUETAS) { for ((sube, k) in listOf(0.62f to 0.16f, 0.42f to 0.22f, 0.22f to 0.32f, 0.05f to 0.5f)) drawPath(hasta(sube), c.copy(alpha = k)); drawPath(hasta(-0.14f), c) } }
+    }
+
+    // ---------------------------------------------------------------- El coche
+
+    private const val COCHE_0 = 16.8f
+    private const val COCHE_1 = 21.4f
+    private const val COCHE_D0 = 10.6f
+    private const val COCHE_D1 = 12.3f
+
+    private fun DrawScope.sombraDelCoche(v: VistaPsicodelia, s: CamaraPsicodelia.Sol?, c: Color) {
+        sombra(losa(COCHE_0 - 0.1f, COCHE_1 + 0.1f, COCHE_D0 - 0.12f, COCHE_D1), c)
+        if (s == null || s.fuerza < 0.05f) return
+        val planta = listOf(COCHE_0 to COCHE_D0, COCHE_1 to COCHE_D0, COCHE_1 to COCHE_D1, COCHE_0 to COCHE_D1)
+        sombra(poligono(envolvente(planta.map { (a, b) -> pie(a, b) } + planta.map { (a, b) -> s.cae(a, b, suelo(a) + 1.1f).let { pie(it.x.coerceIn(COCHE_0 - 4f, COCHE_1 + 4f), it.y.coerceIn(BORDILLO, BORDILLO_LEJOS)) } })), c)
+    }
+
+    /**
+     * El único coche de la calle, aparcado calle abajo junto al bordillo de enfrente: un sedán cualquiera de principios de los sesenta, de color
+     * salvia desteñido con el techo claro. Da la escala, la época y la pendiente.
+     */
+    fun DrawScope.coche(v: VistaPsicodelia) {
+        val a = COCHE_0; val z = COCHE_1; val d0 = COCHE_D0; val d1 = COCHE_D1; val largo = z - a; val en = calle((a + z) / 2f, d0, suelo((a + z) / 2f) + 0.8f); val k = CamaraPsicodelia.k(en.z)
+        val chapa = lerp(C.SALVIA, C.PERLA, 0.15f); val techo = C.MOLDURA; val frente = CamaraPsicodelia.N_FACHADA; val cola = CamaraPsicodelia.N_ARRIBA_DE_LA_CUESTA; val arriba = CamaraPsicodelia.N_CIELO
+        fun q(s: Float, d: Float, y: Float) = pie(a + s, d, y)
+        fun cara(c: Color, n: V3, sombra: Boolean = false) = v.cara(c, n, en, enSombra = sombra)
+        val vidrio = if (v.tinta) C.NEGRO else lerp(cara(C.VIDRIO, frente, true), v.l.bajo, 0.3f * v.dia)
+        // Las ruedas de este lado y los bajos.
+        drawPath(poligono(q(0.2f, d0, 0.18f), q(largo - 0.2f, d0, 0.18f), q(largo - 0.1f, d0, 0.45f), q(0.1f, d0, 0.45f)), cara(C.TINTA, frente, true))
+        for (s in listOf(0.95f, largo - 0.85f)) { val c = q(s, d0, 0.33f); drawOval(cara(C.TINTA, frente, true), Offset(c.x - 0.32f * k, c.y - 0.35f * k), Size(0.64f * k, 0.7f * k)); drawCircle(cara(C.MOLDURA, frente), 0.14f * k, c) }
+        // La caja: el costado, con su quiebro, la tapa del maletero y el capó.
+        drawPath(poligono(listOf(q(0f, d0, 0.36f), q(0f, d0, 0.84f), q(1.2f, d0, 0.95f), q(3.4f, d0, 0.95f), q(largo, d0, 0.82f), q(largo, d0, 0.36f), q(largo - 0.5f, d0, 0.36f), q(largo - 0.85f, d0, 0.72f), q(largo - 1.2f, d0, 0.36f), q(1.3f, d0, 0.36f), q(0.95f, d0, 0.72f), q(0.6f, d0, 0.36f))), cara(chapa, frente))
+        drawPath(poligono(q(0.05f, d0, 0.66f), q(largo, d0, 0.66f), q(largo, d0, 0.71f), q(0.05f, d0, 0.71f)), cara(C.MOLDURA, frente))
+        drawPath(poligono(q(0f, d0, 0.84f), q(1.2f, d0, 0.95f), q(1.2f, d1, 0.95f), q(0f, d1, 0.84f)), cara(lerp(chapa, C.MOLDURA, 0.12f), arriba)); drawPath(poligono(q(3.4f, d0, 0.95f), q(largo, d0, 0.82f), q(largo, d1, 0.82f), q(3.4f, d1, 0.95f)), cara(chapa, arriba))
+        // El habitáculo: la luna de atrás, el costado de vidrio con sus montantes y el techo claro.
+        drawPath(poligono(q(1.05f, d0 + 0.1f, 0.93f), q(1.05f, d1 - 0.1f, 0.93f), q(1.6f, d1 - 0.26f, 1.44f), q(1.6f, d0 + 0.26f, 1.44f)), vidrio)
+        drawPath(poligono(q(1.05f, d0 + 0.08f, 0.94f), q(3.6f, d0 + 0.08f, 0.94f), q(3f, d0 + 0.26f, 1.44f), q(1.6f, d0 + 0.26f, 1.44f)), vidrio)
+        for ((x, y) in listOf(1.05f to 1.6f, 2.3f to 2.3f, 3.6f to 3f)) drawLine(cara(techo, frente), q(x, d0 + 0.08f, 0.94f), q(y, d0 + 0.26f, 1.44f), 0.09f * k)
+        drawPath(poligono(q(1.5f, d0 + 0.22f, 1.44f), q(3.08f, d0 + 0.22f, 1.44f), q(3.08f, d1 - 0.22f, 1.44f), q(1.5f, d1 - 0.22f, 1.44f)), cara(techo, arriba)); drawPath(poligono(q(1.5f, d0 + 0.22f, 1.44f), q(3.08f, d0 + 0.22f, 1.44f), q(3.08f, d0 + 0.22f, 1.52f), q(1.5f, d0 + 0.22f, 1.52f)), cara(techo, frente))
+        // La cola, que mira calle arriba: el parachoques y los dos pilotos.
+        drawPath(poligono(q(0f, d0, 0.36f), q(0f, d1, 0.36f), q(0f, d1, 0.84f), q(0f, d0, 0.84f)), cara(chapa, cola)); drawPath(poligono(q(-0.08f, d0 - 0.03f, 0.34f), q(-0.08f, d1 + 0.03f, 0.34f), q(-0.08f, d1 + 0.03f, 0.48f), q(-0.08f, d0 - 0.03f, 0.48f)), cara(C.MOLDURA, cola))
+        for (d in listOf(d0 + 0.18f, d1 - 0.18f)) drawCircle(cara(C.PUERTA, cola), 0.11f * k, q(-0.02f, d, 0.66f))
     }
 
     // ---------------------------------------------------------------- Los faroles

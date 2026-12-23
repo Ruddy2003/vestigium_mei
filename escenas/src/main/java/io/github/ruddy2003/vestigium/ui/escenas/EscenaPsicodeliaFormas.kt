@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraPsicodelia.calle
 import io.github.ruddy2003.vestigium.ui.escenas.CamaraPsicodelia.p
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
@@ -41,6 +43,24 @@ internal object FormasPsicodelia {
         if (s1 < 0f) drawPath(CamaraPsicodelia.trazo(calle(s1, d0, y0), calle(s1, d1, y0), calle(s1, d1, y1), calle(s1, d0, y1)), v.cara(c, CUESTA_ARRIBA * -1f, medio, enSombra = enSombra))
         drawPath(CamaraPsicodelia.trazo(calle(s0, d0, y0), calle(s1, d0, y0), calle(s1, d0, y1), calle(s0, d0, y1)), v.cara(c, FRENTE, medio, enSombra = enSombra))
     }
+
+    /**
+     * Las tablas solapadas de una pared: la raya de sombra que deja cada una sobre la de abajo, cada [paso] metros, en un solo trazo.
+     */
+    fun DrawScope.tablas(v: VistaPsicodelia, w: ParedPsicodelia, u0: Float, u1: Float, y0: Float, y1: Float, paso: Float, c: Color, fuerza: Float = 0.5f) {
+        if (v.tinta) return
+        val en = w.en((u0 + u1) / 2f, (y0 + y1) / 2f); val lejos = v.lejos(en.z); val rayas = Path(); var y = y0 + paso
+        while (y < y1 - paso * 0.4f) { val a = p(w.en(u0, y)); val b = p(w.en(u1, y)); rayas.moveTo(a.x, a.y); rayas.lineTo(b.x, b.y); y += paso }
+        drawPath(rayas, v.cara(lerp(c, ColorPsicodelia.SOMBRA, 0.5f), w.n, en, enSombra = true).copy(alpha = fuerza * (1f - 0.8f * lejos)), style = Stroke((0.045f * CamaraPsicodelia.k(en.z)).coerceIn(0.4f, 0.8f)))
+    }
+
+    /** Cuánto baja por la pared la sombra de algo que sale de ella [vuelo] metros. */
+    fun cuelga(v: VistaPsicodelia, vuelo: Float): Float =
+        if (v.sol.d > -0.12f || v.sol.fuerza < 0.05f) 0.8f * vuelo else (vuelo * v.sol.dir.y / -v.sol.d).coerceIn(0.35f * vuelo, 1.7f * vuelo)
+
+    /** Hacia dónde (en metros calle abajo) se corre la sombra de algo que sale de la pared [vuelo] metros. */
+    fun corre(v: VistaPsicodelia, vuelo: Float): Float =
+        if (v.sol.fuerza < 0.05f) 0f else (-vuelo * v.sol.s / (-v.sol.d).coerceAtLeast(0.35f)).coerceIn(-1.7f * vuelo, 1.7f * vuelo)
 
     /** Una tabla tendida en diagonal en el plano `d` = [d]: del punto (s, y) [a] al [b], de [grueso] metros de canto. */
     fun DrawScope.tabla(v: VistaPsicodelia, a: Offset, b: Offset, d: Float, grueso: Float, c: Color, enSombra: Boolean = false) =

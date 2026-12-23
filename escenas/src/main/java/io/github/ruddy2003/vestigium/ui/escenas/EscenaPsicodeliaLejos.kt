@@ -32,9 +32,9 @@ internal object LejosPsicodelia {
     private const val H = CamaraPsicodelia.H
 
     /** La cresta de la loma; la hendidura, en x = [HENDIDURA]. */
-    private const val HENDIDURA = 84f
-    private val CRESTA = listOf(Offset(-12f, 71f), Offset(6f, 64f), Offset(24f, 59.5f), Offset(42f, 60f), Offset(58f, 67f), Offset(72f, 81f), Offset(84f, 90f), Offset(95f, 86.5f),
-        Offset(108f, 80f), Offset(126f, 75f), Offset(148f, 73f), Offset(172f, 75f), Offset(202f, 81f), Offset(236f, 90f))
+    private const val HENDIDURA = 91f
+    private val CRESTA = listOf(Offset(-12f, 72f), Offset(6f, 65f), Offset(24f, 60.5f), Offset(42f, 60.5f), Offset(56f, 66f), Offset(68f, 77f), Offset(80f, 86f), Offset(93f, 89f), Offset(106f, 86f),
+        Offset(118f, 79.5f), Offset(134f, 74.5f), Offset(156f, 72.5f), Offset(180f, 74f), Offset(208f, 80f), Offset(240f, 90f))
 
     private fun suave(x: Float, a: Float, b: Float): Float { val k = ((x - a) / (b - a)).coerceIn(0f, 1f); return k * k * (3f - 2f * k) }
 
@@ -46,9 +46,9 @@ internal object LejosPsicodelia {
         val az = v.m.azar("nubes")
         if (v.clima == Clima.DESPEJADO && v.noche < 0.6f) {
             // El cielo abierto de esta calle: cúmulos grandes que vienen del mar, unos detrás de otros.
-            nube(v.l, 82f + az.entre(-8f, 8f), 58f, 124f, az, 0.05f, 0.3f, 0.95f)
-            nube(v.l, 34f + az.entre(-8f, 8f), 66f, 54f, az, 0.05f, 0.55f)
-            nube(v.l, 278f + az.entre(-4f, 4f), 50f, 46f, az, 0f, 0.5f)
+            nube(v.l, 152f + az.entre(-8f, 8f), 53f, 116f, az, 0.05f, 0.3f, 0.95f)
+            nube(v.l, 84f + az.entre(-6f, 6f), 66f, 50f, az, 0.05f, 0.55f)
+            nube(v.l, 352f + az.entre(-4f, 4f), 74f, 52f, az, 0f, 0.5f)
         } else nubes(v.l, H, v.clima, v.m.semilla("nubes"))
         bancoTras(v)
     }
@@ -120,30 +120,24 @@ internal object LejosPsicodelia {
         close()
     }
 
-    /** **La niebla que cae por la hendidura**: el hito del cuadro. A mediodía, un hilo; de mañana y de tarde, una lengua que se abre al llegar abajo. */
+    /**
+     * **La niebla que se derrama por la hendidura**: el hito del cuadro. Ancha y maciza arriba, donde rebosa entre los dos hombros de la loma con el
+     * lomo iluminado; hacia abajo se afloja en jirones y se deshace antes de llegar a los tejados. Sin bordes: son manchas blandas.
+     */
     private fun DrawScope.lengua(v: VistaPsicodelia) {
-        val n = v.niebla; val az = Azar(Semilla.de("psicodelia", "lengua"))
-        val largo = 16f + 24f * suave(n, 0f, 0.8f); val boca = 9f + 6f * n; val y0 = 86f - 4f * n; val fin = y0 + largo
-        val luz = lerp(v.nieblaLuz, v.l.bajo, 0.1f); val sombra = lerp(v.nieblaSombra, v.l.bajo, 0.15f)
-        // El contorno: sale apretada entre los dos hombros, se tuerce y se abre como un delantal.
-        fun orilla(k: Float, lado: Float): Offset { val ancho = boca * (0.95f - 0.5f * kotlin.math.sin(3.14f * (k * 1.25f).coerceAtMost(1f)) + 2.3f * k * k * (0.5f + 0.7f * n)); return Offset(HENDIDURA + 5f * k * k + lado * ancho, y0 + largo * k) }
-        val izq = (0..9).map { orilla(it / 9f, -1f) }; val der = (0..9).map { orilla(it / 9f, 1f) }
-        val forma = Path().apply {
-            moveTo(izq[0].x, izq[0].y - 4f); izq.drop(1).forEach { lineTo(it.x, it.y) }; der.reversed().forEach { lineTo(it.x, it.y) }; close()
-            // Los borbotones de la orilla y del pie.
-            for (i in 2..9) for (l in listOf(-1f, 1f)) { val q = orilla(i / 9f, l * 0.94f); val r = (1.8f + 3.2f * i / 9f) * az.entre(0.8f, 1.2f); addOval(Rect(Offset(q.x - r * 1.4f, q.y - r), Size(r * 2.8f, r * 2f))) }
-            var x = izq.last().x; while (x < der.last().x) { val r = (3f + 2.5f * n) * az.entre(0.7f, 1.2f); addOval(Rect(Offset(x - r * 1.5f, fin - r + az.entre(-1f, 1.5f)), Size(r * 3f, r * 2f))); x += r * 1.5f }
-        }
-        if (v.tinta) { drawPath(forma, C.PAPEL); return }
-        // Arriba no tiene borde: es la misma niebla de detrás de la loma, que se vuelca.
-        drawPath(forma, Brush.verticalGradient(0f to luz.copy(alpha = 0f), 0.22f to luz, 0.6f to luz, 1f to lerp(luz, sombra, 0.35f), startY = y0 - 5f, endY = fin + 6f))
-        // Los hilos de la caída, en sombra, que siguen la curva.
-        clipPath(forma) {
-            for ((l, desde, hasta) in listOf(Triple(-0.5f, 0.45f, 0.95f), Triple(0.12f, 0.25f, 0.8f), Triple(0.62f, 0.4f, 1f))) for (i in 0..9) {
-                val k = desde + (hasta - desde) * i / 9f
-                mancha(orilla(k, l + az.entre(-0.06f, 0.06f)), 1.5f + 3.4f * k, 3.2f, sombra, (if (l > 0f == v.sol.s >= 0f) 0.42f else 0.26f) * (1f - kotlin.math.abs(i - 5f) / 7f))
+        val n = v.niebla; val az = Azar(Semilla.de("psicodelia", "lengua")); val largo = 25f + 16f * suave(n, 0f, 0.8f); val y0 = 84f - 3f * n
+        if (v.tinta) { drawPath(curva(listOf(Offset(66f, 84f), Offset(80f, 77f), Offset(96f, 79f), Offset(110f, 76f), Offset(122f, 84f), Offset(114f, 96f), Offset(104f, 100f), Offset(98f, 116f), Offset(88f, 104f), Offset(78f, 98f))), C.PAPEL); return }
+        val luz = lerp(v.nieblaLuz, v.l.bajo, 0.06f); val sombra = lerp(v.nieblaSombra, v.l.bajo, 0.15f)
+        for (fila in 0..6) {
+            val k = fila / 6f; val medio = 25f * (1f - 0.42f * k) + 5f * n; val y = y0 + 5f + largo * k * (0.55f + 0.45f * k)
+            for (i in 0..3) {
+                val u = -1f + 2f * i / 3f; val x = HENDIDURA + 6f * k + medio * u + az.entre(-3f, 3f); val cae = 5f * k * (1f - u * u) + az.entre(-1.4f, 1.4f)
+                mancha(Offset(x, y + cae), 14f - 3f * k + 3f * n, 6.4f - 1.2f * k, lerp(luz, sombra, 0.3f * k), (0.95f - 0.72f * k) * (if (fila > 3 && (i + fila) % 2 == 0) 0.45f else 1f))
             }
         }
+        // Los hoyos en sombra entre los borbotones y el lomo, que coge la luz de arriba.
+        for (i in 0..4) mancha(Offset(HENDIDURA - 19f + 10f * i + az.entre(-2f, 2f), y0 + 11f + az.entre(-2f, 4f)), 6.5f, 3f, sombra, 0.4f)
+        for (i in 0..5) mancha(Offset(HENDIDURA - 25f + 10f * i, y0 + 1.6f - 2.2f * kotlin.math.sin(1.3f * i + 0.4f)), 9.5f, 3.4f, lerp(luz, Color.White, 0.35f * (1f - v.noche)), 0.85f)
     }
 
     // ---------------------------------------------------------------- La ladera de enfrente
@@ -206,6 +200,17 @@ internal object LejosPsicodelia {
         if (v.tinta) return
         val n = suave(v.niebla, 0.4f, 0.9f)
         for (i in 0..8) mancha(Offset(-6f + 27f * i + az.entre(-9f, 9f), az.entre(134f, 166f)), 34f, az.entre(5f, 9f), lerp(v.nieblaLuz, v.nieblaSombra, 0.3f), 0.62f * n)
+    }
+
+    /**
+     * **El día de niebla**, una capa entre casa y casa: lo que queda detrás se pierde [cuanto] más, hasta x = [hasta], con jirones que cruzan a distinta
+     * altura. Así la calle se va por capas y no detrás de un velo.
+     */
+    fun DrawScope.velo(v: VistaPsicodelia, cuanto: Float, hasta: Float, cual: Int) {
+        if (v.clima != Clima.NIEBLA || v.tinta) return
+        val c = lerp(v.nieblaLuz, v.nieblaSombra, 0.22f); val az = Azar(Semilla.de(Semilla.de("psicodelia", "velo"), "$cual"))
+        drawRect(Brush.horizontalGradient(0f to c.copy(alpha = cuanto), 0.62f to c.copy(alpha = cuanto * 0.9f), 1f to c.copy(alpha = 0f), startX = 0f, endX = hasta), Offset.Zero, Size(hasta, 285f))
+        repeat(5) { i -> val x = az.entre(-10f, hasta - 26f); val y = 92f + 26f * i + az.entre(-9f, 9f); mancha(Offset(x, y), az.entre(30f, 52f), az.entre(5f, 10f), lerp(v.nieblaLuz, Color.White, 0.2f * v.dia), 0.62f * cuanto + 0.12f) }
     }
 
     /** La niebla que, al atardecer y de mañana, se mete por el fondo de la calle, por delante de las casas de abajo. */

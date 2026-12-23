@@ -1,6 +1,8 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.Luces
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.tiempoVivo
@@ -49,8 +51,37 @@ object EscenaPsicodelia : EscenaVida {
         else -> if (m.hora >= 20.0 || m.hora < 8.0) 0.95f * niebla(m) else 0f
     }
 
-    /** La ventana del cuarto de David, en el primer piso: encendida de tarde y de noche; a oscuras mientras está en Monterey. */
-    fun ventanaDeDavid(m: Momento): Boolean = m.estado != "monterey" && (m.hora >= 15.0 || m.hora < 3.0)
+    /**
+     * La ventana del cuarto de David, en el primer piso: encendida de tarde y de noche; los días de `radio`, también de madrugada; a oscuras
+     * mientras está en Monterey.
+     */
+    fun ventanaDeDavid(m: Momento): Boolean = m.estado != "monterey" && (m.hora >= 15.0 || m.hora < 3.0 || m.con("radio") && m.hora < 6.5)
+
+    /** Las letras del escaparate de la lavandería: ninguna hasta que David las pinta (`rotulo`), en junio de 1965; ese día, nuevas; después, las mismas, apagadas. */
+    enum class Rotulo { NADA, NUEVO, VIEJO }
+    fun rotulo(m: Momento): Rotulo = when {
+        m.con("rotulo") -> Rotulo.NUEVO
+        m.ficha.temporada > 1 || m.ficha.dia.substring(5) > "06-26" -> Rotulo.VIEJO
+        else -> Rotulo.NADA
+    }
+
+    /** La tienda de carteles de la esquina: cierra el 30 de agosto de 1969 (`cerrado`) y así se queda hasta que acaba la temporada. */
+    fun tiendaCerrada(m: Momento): Boolean = m.con("cerrado") || m.ficha.temporada == 5 && m.ficha.dia.substring(5) >= "08-30"
+
+    /** Las noches de los viernes (`humo`), de 20 a 4 h. */
+    fun deHumo(m: Momento): Boolean = m.con("humo") && (m.hora >= 20.0 || m.hora < 4.0)
+
+    /** Lo que el cuento cambia hoy en el cuadro. */
+    enum class Senal { CARTEL_NUEVO, ROTULO_NUEVO, RADIO, BANDERINES, MUDANZA, LUZ_NEGRA, ANDAMIO, TABLAS, LUCES, HUMO, TINTA }
+    fun senales(m: Momento): Set<Senal> = buildSet {
+        for ((clave, senal) in listOf("carteles" to Senal.CARTEL_NUEVO, "rotulo" to Senal.ROTULO_NUEVO, "radio" to Senal.RADIO, "parque" to Senal.BANDERINES, "mudanza" to Senal.MUDANZA,
+            "luz_negra" to Senal.LUZ_NEGRA, "pintura" to Senal.ANDAMIO, "cerrado" to Senal.TABLAS, "fiesta" to Senal.LUCES)) if (m.con(clave)) add(senal)
+        if (deHumo(m)) add(Senal.HUMO)
+        if (deTinta(m)) add(Senal.TINTA)
+    }
+
+    /** Cuántos carteles hay en el poste, de 0 a 5, según el arco `carteles`; el nuevo de hoy va aparte. */
+    fun cartelesDelPoste(m: Momento): Int = m.arco("carteles").let { if (it <= 0.01f) 0 else kotlin.math.ceil(it * 5f - 0.05f).toInt().coerceIn(1, 5) }
 
     /** Las noches de tinta (de 20 a 4 h): el cuadro entero, a la manera del cartel. */
     fun deTinta(m: Momento): Boolean = m.con("noche_tinta") && (m.hora >= 20.0 || m.hora < 4.0)
@@ -62,11 +93,17 @@ object EscenaPsicodelia : EscenaVida {
      */
     fun luces(m: Momento): Luces = m.luces().run {
         val h = m.hora.toFloat(); val seVe = h > 16.8f && h < 20.5f
-        Luces(alto = alto, medio = medio, bajo = bajo, ambiente = ambiente, bruma = bruma, brumaFuerza = brumaFuerza,
+        // El cielo de una foto de los setenta: el azul, con menos croma y más tibio cuanto más cerca del horizonte.
+        val foto = (1f - 1.6f * noche).coerceIn(0f, 1f) * (((h - 7.5f) / 2.5f).coerceIn(0f, 1f) * ((18.5f - h) / 2f).coerceIn(0f, 1f))
+        fun sepia(c: Color, cuanto: Float, tinte: Color): Color { val g = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue; return lerp(lerp(c, Color(g, g, g), 0.55f * cuanto), Color((tinte.red * g / 0.8f).coerceAtMost(1f), (tinte.green * g / 0.8f).coerceAtMost(1f), (tinte.blue * g / 0.8f).coerceAtMost(1f)), 0.5f * cuanto) }
+        Luces(alto = sepia(alto, 0.62f * foto, TIBIO_ALTO), medio = sepia(medio, 0.8f * foto, TIBIO_MEDIO), bajo = sepia(bajo, 0.95f * foto, TIBIO_BAJO), ambiente = lerp(ambiente, Color(1f, 0.965f, 0.885f), 0.5f * foto), bruma = sepia(bruma, 0.6f * foto, TIBIO_MEDIO), brumaFuerza = brumaFuerza,
             solX = if (seVe) 0.2f + 0.022f * (20.4f - h) else solX, solAltura = if (seVe) solAltura else if (h > 5.6f && h < 20.4f) 1.3f else solAltura,
             solColor = solColor, solFuerza = solFuerza, lunaX = 0.36f - (0.80f - lunaX) * 0.5f, lunaAltura = lunaAltura + 0.12f,
             estrellas = estrellas, noche = noche, nublado = nublado, eclipse = eclipse)
     }
+    private val TIBIO_ALTO = Color(0xFFB9CDD2)
+    private val TIBIO_MEDIO = Color(0xFFD3D3C4)
+    private val TIBIO_BAJO = Color(0xFFE6D5B2)
 
     // ---------------------------------------------------------------- El cuadro
 
@@ -75,8 +112,8 @@ object EscenaPsicodelia : EscenaVida {
         with(LejosPsicodelia) { firmamento(v); loma(v); ladera(v); arboles(v) }
         with(CallePsicodelia) { suelo(v); sombras(v) }
         with(CasasPsicodelia) { fila(v) }
-        with(CallePsicodelia) { sombrasEnLasFachadas(v); faroles(v); humedad(v) }
-        with(CercaPsicodelia) { cables(v); rellano(v); poste(v); alero(v) }
+        with(CallePsicodelia) { sombrasEnLasFachadas(v); coche(v); faroles(v); humedad(v) }
+        with(CercaPsicodelia) { cables(v); poste(v); rellano(v); alero(v) }
         if (v.tinta) with(TintaPsicodelia) { bandas(v) }
         grano(Azar(Semilla.de("psicodelia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
@@ -88,9 +125,9 @@ object EscenaPsicodelia : EscenaVida {
     // ---------------------------------------------------------------- El gato (los sitios, para reservarlos; se afinan con él)
 
     override fun anclas(m: Momento): List<Ancla> = listOf(
-        Ancla(TipoAncla.SUELO, 176f, 274f, hasta = 252f),
-        Ancla(TipoAncla.OBJETO, 292f, 253f),
-        Ancla(TipoAncla.MIRADOR, 262f, 231f),
-        Ancla(TipoAncla.ABRIGO, 250f, 272f),
+        Ancla(TipoAncla.SUELO, 154f, 274f, hasta = 265f),
+        Ancla(TipoAncla.OBJETO, 313f, 241f),
+        Ancla(TipoAncla.MIRADOR, 264f, 226f),
+        Ancla(TipoAncla.ABRIGO, 252f, 270f),
     )
 }
