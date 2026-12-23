@@ -34,7 +34,7 @@ internal object TintaSala {
 
     /** Las bandas de la pared, del agua a la orilla de la masa, y dentro el corazón en papel y bermellón. */
     fun DrawScope.bandas(v: VistaSala) {
-        for (d in ParedSala.discos(v)) {
+        for (d in v.discos) {
             val m = LiquidosSala.removido(d.vidrio, ParedSala.mapa(v.r, d)); val calido = d.vidrio === v.liquido.mesa; val orden = if (calido) NIVELES else listOf(0.5f to C.ULTRAMAR, 0.62f to C.NEGRO, 0.95f to C.ULTRAMAR)
             for ((nivel, tinta) in orden) { val f = LiquidosSala.trazo(LiquidosSala.contornos(d.vidrio.cuerpo, nivel), m); if (tinta != C.NEGRO && nivel > 0.4f) translate(TintaPsicodelia.REGISTRO.x, TintaPsicodelia.REGISTRO.y) { drawPath(f, if (nivel > 0.9f) C.PAPEL else TintaPsicodelia.VIOLETA) }; drawPath(f, tinta) }
             if (d.vidrio.ascua.isNotEmpty() && calido) drawPath(LiquidosSala.trazo(LiquidosSala.contornos(d.vidrio.ascua, 1.15f), m), C.BERMELLON)
@@ -44,12 +44,12 @@ internal object TintaSala {
     }
 
     /** El corazón, que se mueve, en planchas. */
-    fun DrawScope.vivo(v: VistaSala, reloj: Float) = clipPath(ParedSala.delante(v), ClipOp.Difference) {
-        for (d in ParedSala.discos(v)) { val m = LiquidosSala.removido(d.vidrio, ParedSala.mapa(v.r, d)); val calido = d.vidrio === v.liquido.mesa
+    fun DrawScope.vivo(v: VistaSala, reloj: Float) = clipPath(v.delante, ClipOp.Difference) {
+        for (d in v.discos) { val m = LiquidosSala.removido(d.vidrio, ParedSala.mapa(v.r, d)); val calido = d.vidrio === v.liquido.mesa
             for ((nivel, tinta) in if (calido) listOf(0.8f to C.NEGRO, 1f to C.PAPEL, 1.35f to C.BERMELLON) else listOf(0.85f to C.NEGRO, 1.05f to C.MAGENTA)) drawPath(LiquidosSala.trazo(LiquidosSala.contornos(d.vidrio.corazon(reloj), nivel, 40), m), tinta); if (calido) drawPath(LiquidosSala.trazo(LiquidosSala.contornos(d.vidrio.nucleo(reloj), 1f, 60), m), C.PAPEL) }
     }
 
     fun DrawScope.vidrio(v: VistaSala, redondo: Path) = clipPath(redondo) {
-        drawPath(redondo, C.ULTRAMAR); drawPath(LiquidosSala.trazo(LiquidosSala.contornos(v.liquido.mesa.cuerpo), MesaSala.mapa), C.MAGENTA); drawPath(redondo, C.NEGRO, style = Stroke(1.6f))
+        drawPath(redondo, C.ULTRAMAR); drawPath(LiquidosSala.trazo(LiquidosSala.contornos(v.liquido.mesa.cuerpo), AparatoSala.mapa), C.MAGENTA); drawPath(redondo, C.NEGRO, style = Stroke(1.6f))
     }
 }

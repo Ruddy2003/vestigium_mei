@@ -69,14 +69,14 @@ internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean
     /** El corazón, en el segundo [t]: cuentas de aceite encarnado a lo largo de la vena, la mayor en la parte gorda, que se acercan, se pegan por un cuello y se sueltan. Al cabo de una [vuelta] está como al principio. */
     fun corazon(t: Float): List<GotaSala> {
         val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[0]); val b = sin(w + fases[1]); val c = cos(w + fases[2])
-        return listOf(gota(0.46f + 0.05f * a, 0.07f + 0.02f * c, k * gordo * (0.155f + 0.014f * b)), gota(0.02f - 0.1f * b, -0.05f + 0.02f * a, k * gordo * (0.092f + 0.014f * a)), gota(0.86f + 0.06f * c, -0.01f + 0.02f * a, k * (0.07f + 0.016f * c)), gota(-0.46f - 0.1f * a, 0.03f, k * (0.058f + 0.012f * b)), gota(-0.98f + 0.05f * b, -0.07f, k * (0.045f + 0.01f * a)))
+        return listOf(gota(0.5f + 0.04f * a, 0.08f + 0.02f * c, k * gordo * (0.125f + 0.012f * b)), gota(0.24f + 0.05f * b, 0.02f - 0.02f * a, k * gordo * (0.105f + 0.012f * a)), gota(0.76f + 0.05f * c, 0.04f, k * (0.075f + 0.014f * c)), gota(-0.06f - 0.08f * a, -0.05f, k * (0.062f + 0.012f * b)), gota(-0.42f + 0.05f * b, 0f, k * (0.05f + 0.01f * a)), gota(-0.6f + 0.06f * b, -0.03f, k * (0.036f + 0.01f * a)))
     }
-    /** El aceite amarillo, lo más claro: gotas de tres tamaños dentro del corazón, que se juntan y se sueltan. */
+    /** El aceite amarillo, lo más claro: un solo hilo, tendido por dentro del corazón, que engorda y adelgaza. Nunca una gota redonda en medio de otra: parecería un ojo. */
     fun nucleo(t: Float): List<GotaSala> { val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[3]); val b = cos(w + fases[4])
         val miel = if (espeso) 1.5f else 1f // las noches de `humo`, «como miel al sol»
-        return listOf(gota(0.56f + 0.04f * a, 0.13f + 0.02f * b, 0.06f * k * miel), gota(0.36f + 0.05f * b, 0.01f + 0.03f * a, 0.034f * k * miel), gota(0.02f - 0.07f * b, -0.07f + 0.02f * a, 0.038f * k * miel), gota(0.87f + 0.05f * a, 0f, 0.03f * k)) }
-    /** Dos gotas chicas que suben despacio por el agua, una por vuelta. */
-    fun suben(t: Float): List<GotaSala> = List(2) { i -> val u = (((t / vuelta) + 0.5f * i + fases[i] / 6.28f) % 1f + 1f) % 1f; val lado = if (i == 0) -0.78f else 0.74f
+        return listOf(gota(0.6f + 0.02f * a, 0.115f, 0.036f * k * miel), gota(0.47f + 0.02f * b, 0.12f + 0.01f * a, 0.04f * k * miel), gota(0.34f, 0.075f + 0.01f * b, 0.034f * k * miel), gota(0.2f - 0.02f * b, 0.03f, 0.026f * k * miel), gota(0.72f + 0.02f * a, 0.075f, 0.022f * k * miel)) }
+    /** Una gota chica que sube despacio por el agua, una por vuelta. */
+    fun suben(t: Float): List<GotaSala> = List(1) { i -> val u = (((t / vuelta) + 0.5f * i + fases[i] / 6.28f) % 1f + 1f) % 1f; val lado = if (i == 0) -0.78f else 0.74f
         GotaSala(lado + 0.05f * sin(9f * u + fases[i]), -0.55f + 1.1f * u, 0.045f * sin(PI.toFloat() * u)) }
 
     companion object { const val VUELTA = 48f }
@@ -138,7 +138,7 @@ internal object LiquidosSala {
 
     // Las orillas blandas: cuánto ocupan (en radios del vidrio) y cuánto tapan.
     private val SOMBRA = listOf(0.17f to 0.07f, 0.13f to 0.09f, 0.09f to 0.12f, 0.06f to 0.12f)
-    private val SOMBRA_LIGERA = listOf(0.14f to 0.14f, 0.075f to 0.22f)
+    private val SOMBRA_LIGERA = listOf(0.11f to 0.1f, 0.06f to 0.14f)
     private val DERRAME = listOf(0.075f to 0.16f, 0.05f to 0.26f, 0.026f to 0.42f)
     private val DERRAME_LIGERO = listOf(0.055f to 0.32f)
 
@@ -178,15 +178,15 @@ internal object LiquidosSala {
         val m = removido(v, mapa)
         val gotas = v.corazon(reloj); masa(gotas, t.corazon, m, u, k, noche, n, filo = 0.8f, lejos = lejos, ligera = true)
         masa(v.nucleo(reloj), t.nucleo, m, u, k, noche, 56, filo = 0f, lejos = lejos, ligera = true)
-        for (g in v.suben(reloj)) if (g.r > 0.012f) { val q = mapa(g.x, g.y); drawCircle(lerp(noche, t.nucleo[1], 0.8f * k), g.r * u, q); drawCircle(lerp(noche, t.nucleo[0], k), g.r * u * 0.5f, q + Offset(-0.2f, -0.2f) * (g.r * u)) }
+        for (g in v.suben(reloj)) if (g.r > 0.012f) { val q = mapa(g.x, g.y); drawCircle(lerp(noche, t.cuerpo[1], 0.7f * k), g.r * u, q); drawCircle(lerp(noche, t.cuerpo[0], 0.7f * k), g.r * u, q, style = Stroke(0.6f)) }
         clipPath(trazo(contornos(gotas, 0.95f, n), m)) { encima() }
     }
 
     // ---------------------------------------------------------------- Las tintas
 
     /** En la pared, sobre lo negro: el vidrio de esta mesa, cálido. */
-    val CALIDO = TintasVidrio(Color(0xFF2C1A66), Color(0xFF170C38), listOf(Color(0xFFFF93B8), Color(0xFFE0378A), Color(0xFF741660)), listOf(Color(0xFF7484EE), Color(0xFF3640B4), Color(0xFF1C1868)),
-        listOf(Color(0xFFFFB277), Color(0xFFF7683F), Color(0xFFB92840)), listOf(Color(0xFFFFF6CC), ColorSala.ACEITE, Color(0xFFB9B848)), listOf(Color(0xFFF07A58), Color(0xFFC63C3E), Color(0xFF6E1840)))
+    val CALIDO = TintasVidrio(Color(0xFF241652), Color(0xFF150B30), listOf(Color(0xFFFFADC8), Color(0xFFF2559E), Color(0xFF9A1F6C)), listOf(Color(0xFF93A2FF), Color(0xFF4A56D6), Color(0xFF241E80)),
+        listOf(Color(0xFFFFC08A), Color(0xFFFB7446), Color(0xFFC22E40)), listOf(Color(0xFFFFF6CC), ColorSala.ACEITE, Color(0xFFB9B848)), listOf(Color(0xFFFF9C74), Color(0xFFE2503C), Color(0xFF8A2038)))
     /** El otro proyector: azules y violetas. */
     val FRIO = TintasVidrio(Color(0xFF151C5C), Color(0xFF0C0A2A), listOf(Color(0xFF7A8EF2), Color(0xFF3744B8), Color(0xFF1C186A)), listOf(Color(0xFFA872E2), Color(0xFF6E34B4), Color(0xFF38196A)),
         listOf(Color(0xFFD8A0FF), Color(0xFF9A4FE0), Color(0xFF5A2A9E)), listOf(Color(0xFFFFB0D0), Color(0xFFF2559C), Color(0xFFA02A74)), listOf(Color(0xFF7A8CFF), Color(0xFF3A46C0), Color(0xFF1E1C70)))
