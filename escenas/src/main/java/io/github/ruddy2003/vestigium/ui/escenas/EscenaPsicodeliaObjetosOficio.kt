@@ -30,35 +30,35 @@ internal object OficioPsicodelia {
 
     // ---------------------------------------------------------------- El pincel
 
-    /** El pincel de rotulista: el mango largo, la virola y el pelo largo y fino cargado de pintura; descansa en la lata de esmalte. */
+    /** El pincel de rotulista: el mango largo y lacado, la virola y el pelo largo y fino cargado de pintura; descansa en la lata de esmalte. */
     private fun LaminaPsicodelia.pincel(m: MarcoObjPsicodelia) {
-        val r = 0.046f; val h = 0.078f; val lata = V3(0.012f, 0f, 0.03f)
-        val cola = V3(0.128f, 0.008f, -0.05f); val punta = V3(-0.118f, 0.113f, -0.03f); fun s(t: Float) = cola + (punta - cola) * t
-        // Una hoja de periódico con la curva recién hecha, de una pasada.
-        val hoja = listOf(V3(-0.15f, 0.001f, -0.075f), V3(0.04f, 0.001f, -0.082f), V3(0.075f, 0.001f, 0.045f), V3(-0.125f, 0.001f, 0.06f))
-        sombra(aro(lata, ARRIBA, r).map { m.en(it) } + aro(lata + V3(0f, h, 0f), ARRIBA, r).map { m.en(it) }); sombra(listOf(m.en(s(0f)), m.en(s(0.03f)), m.en(s(0.5f)), m.en(s(1f))))
+        val r = 0.043f; val h = 0.07f; val lata = V3(-0.03f, 0f, 0.036f)
+        val cola = V3(0.137f, 0.0085f, -0.05f); val punta = V3(-0.142f, 0.106f, -0.012f)
+        fun s(t: Float) = cola + (punta - cola) * t
+        // Una hoja de papel con la curva recién hecha, de una pasada: sobre ella se recorta el mango.
+        val hoja = listOf(V3(-0.108f, 0.001f, -0.078f), V3(0.095f, 0.001f, -0.084f), V3(0.125f, 0.001f, 0.028f), V3(-0.085f, 0.001f, 0.04f))
+        sombra(aro(lata, ARRIBA, r).map { m.en(it) } + aro(lata + V3(0f, h, 0f), ARRIBA, r).map { m.en(it) }); sombra(listOf(m.en(s(0f)), m.en(s(0.03f)), m.en(s(0.4f)), m.en(s(0.8f))))
         cara(m, hoja, ARRIBA, K.PAPEL_VIEJO)
-        val gris = lerp(L.c(K.PAPEL_VIEJO, ARRIBA), L.c(K.HONDO, ARRIBA), 0.3f); if (!L.tinta) for (i in 0..3) hilo(listOf(m.q(-0.135f + 0.005f * i, 0.002f, -0.03f + 0.02f * i), m.q(-0.075f + 0.004f * i, 0.002f, -0.032f + 0.02f * i)), gris, 0.6f)
-        val pinta = L.c(K.LADRILLO, ARRIBA); hilo((0..14).map { val t = it / 14f; m.q(-0.125f + 0.15f * t, 0.002f, -0.052f + 0.02f * sin(6.2f * t)) }, pinta, 2.4f)
+        hilo((0..14).map { val t = it / 14f; m.q(-0.082f + 0.105f * t, 0.002f, -0.058f + 0.014f * sin(6.2f * t)) }, L.c(K.LADRILLO, ARRIBA), 2.2f)
         // La lata: el metal, la etiqueta sin letras, el borde y la pintura, con su chorrete.
         cilindro(m, lata, lata + V3(0f, h, 0f), r, K.CROMO, tapa = K.CROMO, tiras = 6)
-        cilindro(m, lata + V3(0f, 0.016f, 0f), lata + V3(0f, 0.058f, 0f), r * 1.015f, K.AZUL, tapa = null, tiras = 6)
+        cilindro(m, lata + V3(0f, 0.013f, 0f), lata + V3(0f, 0.052f, 0f), r * 1.015f, K.AZUL, tapa = null, tiras = 6)
         disco(m, lata + V3(0f, h + 0.0005f, 0f), ARRIBA, r * 0.86f, K.LADRILLO)
         brillo(aro(lata + V3(-0.012f, h + 0.001f, 0.012f), ARRIBA, r * 0.3f, 12).map { m.q(it) }, 0.35f)
-        val b = m.q(lata + V3(-0.026f, h, -0.036f)); hilo(listOf(b, b + Offset(0.2f, 5.5f)), L.c(K.LADRILLO), 2.4f); hilo(listOf(b + Offset(3.4f, 0.8f), b + Offset(3.5f, 3.2f)), L.c(K.LADRILLO), 1.9f)
-        // El pincel, por encima del borde de la lata.
-        cilindro(m, s(0f), s(0.2f), 0.0042f, K.PERAL, rb = 0.0086f, tiras = 3); cilindro(m, s(0.2f), s(0.6f), 0.0086f, K.PERAL, rb = 0.0062f, tapa = null, tiras = 3)
-        cilindro(m, s(0.6f), s(0.74f), 0.0072f, K.CROMO, tapa = null, tiras = 3); hilo(listOf(m.q(s(0.655f) + V3(0f, 0.006f, 0f)), m.q(s(0.655f) - V3(0f, 0.006f, 0f))), L.c(K.HONDO), 0.7f)
+        val b = m.q(lata + V3(0.012f, h, -0.0405f)); hilo(listOf(b, b + Offset(0.2f, 5.5f)), L.c(K.LADRILLO), 2.4f); hilo(listOf(b + Offset(3.2f, -0.2f), b + Offset(3.3f, 2.6f)), L.c(K.LADRILLO), 1.9f)
+        // El pincel, por encima del borde de la lata: el mango lacado, con la punta clara, y la virola.
+        cilindro(m, s(0f), s(0.09f), 0.0058f, K.PAPEL_VIEJO, rb = 0.0078f, tiras = 3); cilindro(m, s(0.09f), s(0.26f), 0.0078f, MANGO, rb = 0.0104f, tapa = null, tiras = 3); cilindro(m, s(0.26f), s(0.58f), 0.0104f, MANGO, rb = 0.0074f, tapa = null, tiras = 3)
+        cilindro(m, s(0.58f), s(0.72f), 0.0084f, K.CROMO, tapa = null, tiras = 3); for (t in listOf(0.61f, 0.68f)) hilo(listOf(m.q(s(t) + V3(0.0025f, 0.0075f, 0f)), m.q(s(t) - V3(0.0025f, 0.0075f, 0f))), L.c(K.HONDO), 0.7f)
         // El pelo: ancho en la virola, un poco panzudo y en filo en la punta, mojado hasta la mitad.
-        val a = m.q(s(0.735f)); val z = m.q(s(1.02f)); val u = (z - a) / (z - a).getDistance(); val w = Offset(-u.y, u.x); val g = 0.0098f * m.k
-        fun pelo(t0: Float, c: Color, sil: Boolean) { val d = (z - a).getDistance()
-            fun e(t: Float) = g * (if (t < 0.35f) 0.78f + 0.62f * t else 1f - 0.98f * ((t - 0.35f) / 0.65f) * ((t - 0.35f) / 0.65f))
-            val ts = (0..8).map { t0 + (1f - t0) * it / 8f }
-            forma(ts.map { a + u * (d * it) + w * e(it) } + ts.reversed().map { a + u * (d * it) - w * e(it) }, c, sil) }
-        pelo(0f, L.c(PELO, m.n(FRENTE)), true); pelo(0.34f, L.c(K.LADRILLO, m.n(FRENTE)), true)
-        brillo(listOf(a + u * (0.45f * (z - a).getDistance()) - w * (0.3f * g), a + u * (0.78f * (z - a).getDistance()) - w * (0.2f * g)), 0.5f, 0.8f)
-        brillo(listOf(m.q(s(0.1f) + V3(0f, 0.004f, 0f)), m.q(s(0.5f) + V3(0f, 0.004f, 0f))), 0.45f, 0.7f)
+        val a = m.q(s(0.715f)); val z = m.q(s(1.03f)); val u = (z - a) / (z - a).getDistance(); val w = Offset(-u.y, u.x); val g = 0.0112f * m.k; val d = (z - a).getDistance()
+        fun e(t: Float) = g * (if (t < 0.4f) 0.76f + 0.6f * t else 1f - 0.96f * ((t - 0.4f) / 0.6f) * ((t - 0.4f) / 0.6f))
+        fun pelo(t0: Float, c: Color) { val ts = (0..8).map { t0 + (1f - t0) * it / 8f }; forma(ts.map { a + u * (d * it) + w * e(it) } + ts.reversed().map { a + u * (d * it) - w * e(it) }, c, true) }
+        pelo(0f, L.c(PELO, m.n(FRENTE))); pelo(0.42f, L.c(K.LADRILLO, m.n(V3(0f, 0.4f, -0.9f))))
+        for (k in listOf(-0.3f, 0.25f)) hilo(listOf(a + u * (0.06f * d) + w * (k * g), a + u * (0.36f * d) + w * (1.3f * k * g)), if (L.tinta) C.PAPEL else lerp(L.c(PELO), L.c(K.PERAL), 0.45f), 0.7f)
+        brillo(listOf(a + u * (0.5f * d) - w * (0.4f * g), a + u * (0.82f * d) - w * (0.2f * g)), 0.6f, 0.9f)
+        brillo(listOf(m.q(s(0.13f) + V3(0f, 0.005f, 0f)), m.q(s(0.54f) + V3(0f, 0.005f, 0f))), 0.6f, 0.9f)
     }
+    private val MANGO = PigmentoPsicodelia(lerp(C.TINTA, C.AZUL_VERDE, 0.28f), C.NEGRO, C.NEGRO)
     private val PELO = PigmentoPsicodelia(lerp(C.MADERA, C.GASTADO, 0.35f), C.NEGRO, C.NEGRO)
 
     // ---------------------------------------------------------------- La tinta china
@@ -67,7 +67,7 @@ internal object OficioPsicodelia {
     private fun LaminaPsicodelia.tinta(m: MarcoObjPsicodelia) {
         val b = V3(-0.004f, 0f, 0.004f); val r = 0.0245f
         fun y(t: Float) = b + V3(0f, t, 0f)
-        val pluma = m.otro(0.006f, 0f, -0.024f, -0.1f, 0f, 2.75f); val cola = V3(0.108f, 0.0045f, 0.012f); val punta = V3(-0.1f, 0.003f, -0.012f); fun s(t: Float) = cola + (punta - cola) * t
+        val pluma = m.enLaTapa(0.006f, -0.0255f, -0.1f, 0f, 2.9f); val cola = V3(0.108f, 0.0045f, 0.012f); val punta = V3(-0.1f, 0.003f, -0.012f); fun s(t: Float) = cola + (punta - cola) * t
         sombra(aro(b, ARRIBA, r).map { m.en(it) } + aro(y(0.034f), ARRIBA, r).map { m.en(it) } + aro(y(0.06f), ARRIBA, 0.01f, 10).map { m.en(it) }); sombra(listOf(pluma.en(s(0f)), pluma.en(s(0.02f)), pluma.en(s(1f)), pluma.en(s(1f) + V3(0f, 0.004f, 0f))))
         // El cuerpo, el hombro y el cuello: negro por dentro; arriba, la franja de vidrio que la tinta ya no llena.
         cilindro(m, b, y(0.03f), r, K.NEGRO, tapa = null, tiras = 6); cilindro(m, y(0.03f), y(0.037f), r, TINTA_AL_TRASLUZ, rb = r * 0.88f, tapa = null, tiras = 6); cilindro(m, y(0.037f), y(0.043f), r * 0.88f, K.VIDRIO, rb = 0.0115f, tapa = K.VIDRIO, tiras = 6)
@@ -83,9 +83,12 @@ internal object OficioPsicodelia {
         // El brillo del vidrio: la ventana de la calle en el hombro y una raya en el costado.
         brillo((0..4).map { e(-1.1f + 0.14f * it, 0.0335f, 0.98f) }, 0.85f, 1.3f); brillo(listOf(e(-1.32f, 0.008f), e(-1.32f, 0.027f)), 0.6f, 1.1f); brillo(listOf(e(1.24f, 0.01f), e(1.24f, 0.026f)), 0.3f, 0.8f)
         // La plumilla: el mango, el casquillo y la punta de acero, con la gota negra que deja en la tapa.
-        val gota = pluma.q(-0.107f, 0.001f, -0.016f); forma((0..11).map { val a = it * 0.5236f; gota + Offset(3.4f * cos(a) * (1f + 0.16f * sin(3f * a)), 1.5f * sin(a)) }, L.c(K.NEGRO))
-        cilindro(pluma, s(0f), s(0.3f), 0.0032f, K.LADRILLO, rb = 0.0062f, tiras = 3); cilindro(pluma, s(0.3f), s(0.66f), 0.0062f, K.LADRILLO, rb = 0.0058f, tapa = null, tiras = 3); cilindro(pluma, s(0.66f), s(0.78f), 0.0062f, K.LATON, tapa = null, tiras = 3)
-        cilindro(pluma, s(0.78f), s(1f), 0.0052f, K.CROMO, rb = 0.0004f, tapa = null, tiras = 3); cilindro(pluma, s(0.91f), s(1f), 0.0026f, K.NEGRO, rb = 0.0004f, tapa = null, tiras = 2)
+        val gota = pluma.q(-0.103f, 0.001f, -0.03f); forma((0..11).map { val a = it * 0.5236f; gota + Offset(2.6f * cos(a) * (1f + 0.16f * sin(3f * a)), 1.2f * sin(a)) }, L.c(K.NEGRO))
+        cilindro(pluma, s(0f), s(0.3f), 0.0034f, K.LADRILLO, rb = 0.007f, tiras = 3); cilindro(pluma, s(0.3f), s(0.56f), 0.007f, K.LADRILLO, rb = 0.0062f, tapa = null, tiras = 3); cilindro(pluma, s(0.56f), s(0.65f), 0.0066f, K.LATON, tapa = null, tiras = 3)
+        // La punta de acero: ancha en los hombros, con su ranura y el ojo, y mojada en el pico.
+        val pa = pluma.q(s(0.64f)); val pz = pluma.q(s(1f)); val pu = (pz - pa) / (pz - pa).getDistance(); val pw = Offset(-pu.y, pu.x); val pl = (pz - pa).getDistance(); val pg = 0.0074f * pluma.k
+        fun pico(t0: Float) = listOf(0f to 0.7f, 0.3f to 1.05f, 0.5f to 0.9f, 0.78f to 0.3f, 1f to 0.05f).filter { it.first >= t0 }.let { f -> f.map { (t, k) -> pa + pu * (pl * t) + pw * (pg * k) } + f.reversed().map { (t, k) -> pa + pu * (pl * t) - pw * (pg * k) } }
+        forma(pico(0f), L.c(K.CROMO, ARRIBA), true); forma(pico(0.78f), L.c(K.NEGRO)); hilo(listOf(pa + pu * (0.4f * pl), pa + pu * (0.8f * pl)), L.c(K.HONDO), 0.8f); hilo(listOf(pa + pu * (0.33f * pl), pa + pu * (0.4f * pl)), L.c(K.HONDO), 1.6f)
         brillo(listOf(pluma.q(s(0.12f) + V3(0f, 0.004f, 0f)), pluma.q(s(0.6f) + V3(0f, 0.004f, 0f))), 0.4f, 0.8f)
     }
     private val TINTA_AL_TRASLUZ = PigmentoPsicodelia(lerp(C.TINTA, C.PIZARRA, 0.5f), C.ULTRAMAR, C.ULTRAMAR)
@@ -94,31 +97,33 @@ internal object OficioPsicodelia {
 
     /** La regla T, de peral, con la cabeza en la tapa y la hoja tumbada contra la columna, y la escuadra de celuloide apoyada en ella. */
     private fun LaminaPsicodelia.regla(m: MarcoObjPsicodelia) {
-        val g = 0.62f; val u = Offset(sin(g), cos(g)); val w = Offset(cos(g), -sin(g)); val o = Offset(-0.15f, 0.092f)
+        val g = 0.6f; val u = Offset(sin(g), cos(g)); val w = Offset(cos(g), -sin(g)); val o = Offset(-0.13f, 0.112f)
         fun e(a: Float, b: Float) = Offset(o.x + u.x * a + w.x * b, o.y + u.y * a + w.y * b)
-        val hoja = listOf(e(0f, -0.032f), e(0.6f, -0.032f), e(0.6f, 0.032f), e(0f, 0.032f)); val cabeza = listOf(e(-0.034f, -0.15f), e(0.034f, -0.15f), e(0.034f, 0.15f), e(-0.034f, 0.15f))
-        sombra(listOf(e(-0.034f, 0.15f), e(0.034f, 0.15f), e(-0.034f, -0.15f), e(0.034f, -0.15f)).flatMap { listOf(m.en(it.x, it.y, 0f), m.en(it.x, it.y, 0.02f)) } + listOf(m.en(-0.03f, 0f, 0f), m.en(-0.05f, 0f, 0.02f))); sombra(listOf(m.en(e(0f, 0.032f).x, 0.05f, 0f), m.en(e(0.2f, 0.032f).x, e(0.2f, 0f).y, 0f), m.en(0f, 0f, 0f), m.en(0.02f, 0f, 0f)))
+        fun en(a: Float, b: Float, z: Float) = e(a, b).let { m.en(it.x, it.y, z) }
+        val hoja = listOf(e(0f, -0.032f), e(0.62f, -0.032f), e(0.62f, 0.032f), e(0f, 0.032f)); val cabeza = listOf(e(-0.034f, -0.15f), e(0.034f, -0.15f), e(0.034f, 0.15f), e(-0.034f, 0.15f))
+        // La sombra: la de la cabeza, que toca la tapa por una esquina, y la de la hoja, que se aparta de ella hacia la columna.
+        sombra(listOf(en(-0.034f, 0.15f, 0f), en(0.034f, 0.15f, 0f), en(-0.034f, 0.15f, 0.02f), en(-0.034f, -0.02f, 0f), en(0.034f, -0.02f, 0f)))
         conGrueso(m, hoja, 0.004f, 0.014f, K.PERAL, PERAL_HONDO)
         // El canto de celuloide, por el lado de trazar, con sus divisiones, y la veta.
         fun q(a: Float, b: Float, z: Float = 0.0035f) = e(a, b).let { m.q(it.x, it.y, z) }
-        forma(listOf(q(0.04f, -0.032f), q(0.6f, -0.032f), q(0.6f, -0.019f), q(0.04f, -0.019f)), L.c(K.AMBAR, m.n(FRENTE)))
-        val raya = L.c(K.HONDO); for (i in 1..17) hilo(listOf(q(0.04f + 0.0315f * i, -0.019f), q(0.04f + 0.0315f * i, if (i % 4 == 0) -0.001f else -0.0095f)), raya, 0.7f)
+        forma(listOf(q(0.04f, -0.032f), q(0.62f, -0.032f), q(0.62f, -0.019f), q(0.04f, -0.019f)), L.c(K.AMBAR, m.n(FRENTE)))
+        val raya = L.c(K.HONDO); for (i in 1..17) hilo(listOf(q(0.04f + 0.0325f * i, -0.019f), q(0.04f + 0.0325f * i, if (i % 4 == 0) -0.001f else -0.0095f)), raya, 0.7f)
         if (!L.tinta) { val veta = lerp(L.c(K.PERAL), L.c(K.HONDO), 0.22f); for ((b, a0, a1) in listOf(Triple(0.009f, 0.06f, 0.42f), Triple(0.02f, 0.16f, 0.57f))) hilo(listOf(q(a0, b), q(a1, b)), veta, 0.6f) }
-        val ojal = e(0.572f, 0.008f); hilo(LaminaPsicodelia.arco(m, ojal.x, ojal.y, 0.0035f, 0.0088f, 0f, 360f, 10), raya, 1f); forma(LaminaPsicodelia.arco(m, ojal.x, ojal.y, 0.0035f, 0.007f, 0f, 360f, 10), L.c(K.HONDO))
+        val ojal = e(0.592f, 0.008f); hilo(LaminaPsicodelia.arco(m, ojal.x, ojal.y, 0.0035f, 0.0088f, 0f, 360f, 10), raya, 1f); forma(LaminaPsicodelia.arco(m, ojal.x, ojal.y, 0.0035f, 0.007f, 0f, 360f, 10), L.c(K.HONDO))
         conGrueso(m, cabeza, -0.008f, 0.004f, CABEZA_T, K.NOGAL)
         for ((a, b) in listOf(-0.014f to -0.014f, 0.014f to 0.014f, -0.014f to 0.014f, 0.014f to -0.014f)) { val c = q(a, b, -0.0085f); forma(listOf(c + Offset(-0.9f, 0f), c + Offset(0f, -0.9f), c + Offset(0.9f, 0f), c + Offset(0f, 0.9f)), L.c(K.LATON)) }
-        brillo(listOf(q(0.03f, -0.14f, -0.0085f), q(0.03f, 0.14f, -0.0085f)), 0.4f, 0.8f); brillo(listOf(q(0.06f, 0.03f), q(0.58f, 0.03f)), 0.35f, 0.7f)
-        // La escuadra, de pie contra la hoja: se ve la madera por el hueco de en medio.
-        val s = m.otro(0.05f, 0f, -0.075f, 0.1f, 0.12f); val t = 0.006f
-        sombra(listOf(s.en(-0.02f, 0f, 0f), s.en(0.235f, 0f, 0f), s.en(0.235f, 0.235f, 0f), s.en(0.235f, 0f, t)))
-        fun lado(a: Offset, b: Offset, c: Offset, d: Offset) = forma(listOf(s.q(a.x, a.y, 0f), s.q(b.x, b.y, 0f), s.q(c.x, c.y, 0f), s.q(d.x, d.y, 0f)), L.c(K.AMBAR, s.n(FRENTE)), true)
-        val a = Offset(-0.02f, 0f); val b = Offset(0.235f, 0f); val c = Offset(0.235f, 0.255f); val a1 = Offset(0.066f, 0.036f); val b1 = Offset(0.199f, 0.036f); val c1 = Offset(0.199f, 0.169f)
+        brillo(listOf(q(0.03f, -0.14f, -0.0085f), q(0.03f, 0.14f, -0.0085f)), 0.4f, 0.8f); brillo(listOf(q(0.06f, 0.03f), q(0.6f, 0.03f)), 0.35f, 0.7f)
+        // La escuadra de celuloide, de pie delante, recostada en la cabeza: por el hueco se ve lo de atrás.
+        val s = m.enLaTapa(-0.36f, -0.075f, 0.06f, 0.2f); val t = 0.006f; val l = 0.225f
+        sombra(listOf(s.en(0f, 0f, 0f), s.en(l, 0f, 0f), s.en(0f, l, 0f), s.en(0f, 0f, t), s.en(l, 0f, t)))
+        val n = L.c(K.AMBAR, s.n(FRENTE)); val a = Offset(0f, 0f); val b = Offset(l, 0f); val c = Offset(0f, l); val a1 = Offset(0.034f, 0.034f); val b1 = Offset(l - 0.082f, 0.034f); val c1 = Offset(0.034f, l - 0.082f)
+        fun lado(p0: Offset, p1: Offset, p2: Offset, p3: Offset) = forma(listOf(s.q(p0.x, p0.y, 0f), s.q(p1.x, p1.y, 0f), s.q(p2.x, p2.y, 0f), s.q(p3.x, p3.y, 0f)), n, true)
+        cara(s, listOf(V3(a.x, a.y, 0f), V3(c.x, c.y, 0f), V3(c.x, c.y, t), V3(a.x, a.y, t)), V3(-1f, 0f, 0f), K.AMBAR)
         lado(a, b, b1, a1); lado(b, c, c1, b1); lado(c, a, a1, c1)
-        cara(s, listOf(V3(a.x, a.y, 0f), V3(c.x, c.y, 0f), V3(c.x, c.y, t), V3(a.x, a.y, t)), CamaraPsicodelia.unidad(V3(-0.7f, 0.7f, 0f)), K.AMBAR)
-        brillo(listOf(s.q(0.01f, 0.018f, -0.001f), s.q(0.21f, 0.234f, -0.001f)), 0.6f, 0.9f)
+        brillo(listOf(s.q(0.016f, l - 0.024f, -0.001f), s.q(l - 0.024f, 0.016f, -0.001f)), 0.6f, 0.9f); hilo(listOf(s.q(0.034f, 0.034f, -0.001f), s.q(l - 0.082f, 0.034f, -0.001f)), if (L.tinta) C.NEGRO else lerp(n, L.c(K.HONDO), 0.35f), 0.7f)
     }
     private val PERAL_HONDO = PigmentoPsicodelia(lerp(C.GASTADO, C.MADERA, 0.3f), C.NEGRO, C.NEGRO)
-    private val CABEZA_T = PigmentoPsicodelia(lerp(C.GASTADO, C.PUERTA, 0.35f), C.MAGENTA, C.MAGENTA)
+    private val CABEZA_T = PigmentoPsicodelia(lerp(C.AMARILLO, C.GASTADO, 0.55f), C.MAGENTA, C.MAGENTA)
 
     // ---------------------------------------------------------------- La carpeta
 
@@ -128,11 +133,11 @@ internal object OficioPsicodelia {
         sombra(esquinas(m, -w, w, 0f, h, 0f, 0.035f))
         // La tapa de atrás y las hojas, que asoman por arriba y por un lado.
         conGrueso(m, listOf(Offset(-w, 0f), Offset(w, 0f), Offset(w, h - 0.008f), Offset(w - 0.01f, h), Offset(-w + 0.01f, h), Offset(-w, h - 0.008f)), 0.026f, 0.034f, K.VERDE, K.HONDO)
-        for ((x, y, g) in listOf(Triple(0.02f, 0.028f, -0.05f), Triple(-0.03f, 0.02f, 0.035f))) { val s = MarcoObjPsicodelia(m.en(x, 0f, if (x > 0f) 0.02f else 0.012f), m.giro, m.tam, 0.17f)
+        for ((x, y, g) in listOf(Triple(0.02f, 0.05f, -0.06f), Triple(-0.03f, 0.034f, 0.04f))) { val s = MarcoObjPsicodelia(m.en(x, 0f, if (x > 0f) 0.02f else 0.012f), m.giro, m.tam, 0.17f)
             fun e(a: Float, b: Float) = s.q(a * cos(g) - b * sin(g), a * sin(g) + b * cos(g), 0f)
             forma(listOf(e(-0.2f, 0.03f), e(0.2f, 0.03f), e(0.2f, h + y), e(-0.2f, h + y)), L.c(if (x > 0f) K.PAPEL_VIEJO else K.PAPEL, s.n(FRENTE)), true)
             // Lo que se ve del dibujo: una orilla de tinta.
-            hilo((0..10).map { e(-0.17f + 0.034f * it, h + y - 0.018f - 0.008f * sin(it * 1.1f + x * 90f)) }, L.c(if (x > 0f) K.LADRILLO else K.NEGRO), 1.3f) }
+            hilo((0..10).map { e(-0.17f + 0.034f * it, h + y - 0.02f - 0.009f * sin(it * 1.1f + x * 90f)) }, L.c(if (x > 0f) K.LADRILLO else K.AZUL), 1.7f) }
         // La tapa de delante.
         conGrueso(m, listOf(Offset(-w, 0.006f), Offset(-w + 0.006f, 0f), Offset(w - 0.006f, 0f), Offset(w, 0.006f), Offset(w, h - 0.012f), Offset(w - 0.013f, h), Offset(-w + 0.016f, h), Offset(-w, h - 0.014f)), 0f, 0.007f, K.VERDE, K.HONDO)
         fun q(x: Float, y: Float) = m.q(x, y, z)
@@ -192,7 +197,7 @@ internal object OficioPsicodelia {
         for ((j, c) in listOf(L.c(K.AZUL), L.c(K.LADRILLO), grafito).withIndex()) { val y = 0.098f - 0.034f * j
             forma((0..10).map { val t = it / 10f; d(0.022f + 0.068f * t, y + 0.014f * sin(5.4f * t + 0.5f * j) + 0.013f) } + (10 downTo 0).map { val t = it / 10f; d(0.022f + 0.068f * t, y + 0.014f * sin(5.4f * t + 0.5f * j) - 0.012f * sin(3.1416f * t).coerceAtLeast(0.12f)) }, c) }
         // El lápiz, delante, en la tapa del cajón.
-        val s = m.otro(0f, 0f, -0.052f, 0.12f); val a = V3(0.096f, 0.005f, 0.006f); val b = V3(-0.056f, 0.005f, -0.016f); fun l(t: Float) = a + (b - a) * t
+        val s = m.enLaTapa(0.006f, -0.05f, 0.12f); val a = V3(0.096f, 0.005f, 0.006f); val b = V3(-0.056f, 0.005f, -0.016f); fun l(t: Float) = a + (b - a) * t
         sombra(listOf(s.en(l(0f)), s.en(l(0.02f)), s.en(l(1f)), s.en(l(1f) + V3(0f, 0.006f, 0f))))
         cilindro(s, l(0f), l(0.07f), 0.0058f, K.ROSA, tiras = 3); cilindro(s, l(0.07f), l(0.13f), 0.006f, K.LATON, tapa = null, tiras = 3); cilindro(s, l(0.13f), l(0.84f), 0.0058f, LAPIZ, tapa = null, tiras = 3)
         cilindro(s, l(0.84f), l(0.96f), 0.0058f, MADERA_LAPIZ, rb = 0.0016f, tapa = null, tiras = 2); cilindro(s, l(0.95f), l(1f), 0.0018f, K.NEGRO, rb = 0.0004f, tapa = null, tiras = 2)

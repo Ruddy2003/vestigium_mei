@@ -166,78 +166,83 @@ internal object CuartoPsicodelia {
 
     // ---------------------------------------------------------------- El botón
 
-    /** El botón de solapa: una chapa redonda y abombada con ocho rayos que ondulan, recostada en la cajita de cartón de la que salió; al lado, otra vuelta, con su alfiler. */
+    /** El botón de solapa: una chapa redonda y abombada, con rayas que ondulan por todo dibujo, recostada en la cajita de cartón de la que salió; al lado, otra vuelta, con su alfiler. */
     private fun LaminaPsicodelia.boton(m: MarcoObjPsicodelia) {
-        val r = 0.0172f; val o = V3(0.004f, r, 0f); val caja = MarcoObjPsicodelia(V3(m.o.x + 0.04f, ObjetosPsicodelia.ALTO, m.o.z + 0.05f), m.giro + 0.2f, m.tam)
-        val otro = V3(-0.0235f, 0.001f, -0.0085f); val suelto = MarcoObjPsicodelia(V3(m.o.x, ObjetosPsicodelia.ALTO, m.o.z), m.giro, m.tam)
-        sombra(esquinas(caja, -0.016f, 0.02f, 0f, 0.021f, 0f, 0.012f)); sombra(aro(o, FRENTE, r).map { m.en(it) } + listOf(m.en(0f, 0f, 0f), m.en(0.008f, 0f, 0f))); sombra(aro(otro, ARRIBA, 0.0125f).map { suelto.en(it) })
+        val r = 0.0172f; val o = V3(0.0045f, r, 0f); val caja = m.enLaTapa(0.0025f, 0.005f, 0.2f)
+        // La cajita y, a su izquierda, el otro botón, vuelto y recostado en ella.
+        val suelto = m.enLaTapa(-0.0225f, -0.0045f, -0.1f, 0.75f); val rs = 0.0142f; val os = V3(0f, rs, 0f)
+        sombra(esquinas(caja, -0.016f, 0.02f, 0f, 0.021f, 0f, 0.012f)); sombra(aro(o, FRENTE, r).map { m.en(it) } + listOf(m.en(0f, 0f, 0f), m.en(0.009f, 0f, 0f))); sombra(aro(os, FRENTE, rs).map { suelto.en(it) } + listOf(suelto.en(-0.004f, 0f, 0f), suelto.en(0.004f, 0f, 0f)))
         caja(caja, -0.016f, 0.02f, 0f, 0.021f, 0f, 0.012f, CARTON, tapa = K.HONDO)
-        // El canto de la chapa y la cara.
+        // El canto de la chapa, el borde y el dibujo: rayas negras que ondulan sobre papel.
         for (i in 2 downTo 1) disco(m, o + V3(0f, 0f, 0.0009f * i), FRENTE, r, K.CROMO)
         fun q(g: Float, k: Float) = m.q(o.x + r * k * cos(g), o.y + r * k * sin(g), -0.0004f)
-        val n = m.n(FRENTE)
-        disco(m, o, FRENTE, r * 0.985f, K.LADRILLO)
-        for (i in 0..7) { val g = i * 0.7854f + 0.2f; val filo = (0..6).map { it / 6f }; fun onda(k: Float) = 0.2f * sin(5.2f * k)
-            forma(filo.map { k -> q(g + onda(k), 0.2f + 0.74f * k) } + filo.reversed().map { k -> q(g + 0.4f + onda(k), 0.2f + 0.74f * k) }, L.c(K.PAPEL, n)) }
-        forma((0..19).map { q(it * 0.31416f, 0.36f) }, L.c(CENTRO, n)); forma((0..15).map { q(it * 0.3927f, 0.17f) }, L.c(K.PAPEL, n))
+        val n = m.n(FRENTE); val lleno = 0.8f
+        disco(m, o, FRENTE, r * 0.985f, K.LADRILLO); forma((0..25).map { q(it * 0.24166f, lleno) }, L.c(K.PAPEL, n))
+        for (i in -2..2) { val ys = (0..16).map { -lleno + 2f * lleno * it / 16f }
+            fun x(y: Float, k: Float): Offset { val tope = kotlin.math.sqrt((lleno * lleno - y * y).coerceAtLeast(0f)); val d = (0.345f * i + k + 0.17f * sin(4.4f * y + 0.3f)).coerceIn(-tope, tope); return m.q(o.x + r * d, o.y + r * y, -0.0004f) }
+            forma(ys.map { x(it, -0.092f) } + ys.reversed().map { x(it, 0.092f) }, L.c(K.NEGRO, n)) }
         // Lo abombado: el borde en sombra por abajo y a la izquierda, y el reflejo del cielo arriba.
-        if (!L.tinta) { forma((0..12).map { q(2.7f + 0.26f * it, 0.985f) } + (12 downTo 0).map { q(2.7f + 0.26f * it, 0.985f - 0.24f * sin(0.2618f * it)) }, lerp(ColorPsicodelia.SOMBRA, ColorPsicodelia.TINTA, 0.5f).copy(alpha = 0.34f)) }
-        brillo((0..8).map { q(0.75f + 0.13f * it, 0.9f) } + (8 downTo 0).map { q(0.75f + 0.13f * it, 0.9f - 0.2f * sin(0.3927f * it)) }, 0.75f)
-        // La otra, boca abajo: la chapa por dentro, con su reborde y el alfiler.
-        disco(suelto, otro, ARRIBA, 0.0132f, K.CROMO); forma(aro(otro + V3(0f, 0.0004f, 0f), ARRIBA, 0.0108f, 20).map { suelto.q(it) }, if (L.tinta) VIOLETA else lerp(L.c(K.CROMO, ARRIBA), L.c(K.HONDO, ARRIBA), 0.45f))
-        fun a(x: Float, z: Float, y: Float = 0.002f) = suelto.q(otro.x + x, y, otro.z + z)
-        hilo(listOf(a(-0.0095f, -0.002f), a(0.0085f, 0.0035f), a(0.0095f, 0.001f), a(-0.0085f, -0.0045f, 0.0035f)), if (L.tinta) C.PAPEL else L.brillo, 1.2f)
+        if (!L.tinta) forma((0..12).map { q(2.7f + 0.26f * it, 0.985f) } + (12 downTo 0).map { q(2.7f + 0.26f * it, 0.985f - 0.24f * sin(0.2618f * it)) }, lerp(ColorPsicodelia.SOMBRA, ColorPsicodelia.TINTA, 0.5f).copy(alpha = 0.34f))
+        brillo((0..8).map { q(0.75f + 0.13f * it, 0.92f) } + (8 downTo 0).map { q(0.75f + 0.13f * it, 0.92f - 0.17f * sin(0.3927f * it)) }, 0.8f)
+        // El otro, por dentro: el reborde de lata, el fondo en sombra y el alfiler, con su muelle y su cierre.
+        disco(suelto, os, FRENTE, rs, K.CROMO); forma(aro(os + V3(0f, 0f, -0.0004f), FRENTE, rs * 0.8f, 22).map { suelto.q(it) }, if (L.tinta) VIOLETA else lerp(L.c(K.CROMO), L.c(K.HONDO), 0.62f))
+        fun a(x: Float, y: Float) = suelto.q(os.x + x, os.y + y, -0.0012f)
+        val alambre = if (L.tinta) C.PAPEL else lerp(L.c(K.LATON), L.brillo, 0.4f); hilo((0..8).map { val t = 1.7f + 0.55f * it; a(-0.0066f + 0.0026f * cos(t), 0.0026f + 0.0026f * sin(t)) } + listOf(a(0.0094f, -0.0014f)), alambre, 1.5f); hilo(listOf(a(-0.0066f, 0.0052f), a(0.0072f, 0.0052f), a(0.0098f, 0.0024f), a(0.0094f, -0.0014f)), alambre, 1.5f)
     }
     private val CARTON = PigmentoPsicodelia(lerp(C.GASTADO, C.OCRE, 0.3f), C.BERMELLON, C.MAGENTA)
     private val CENTRO = PigmentoPsicodelia(lerp(C.AZUL, C.TINTA, 0.2f), C.ULTRAMAR, C.ULTRAMAR)
 
     // ---------------------------------------------------------------- La cinta
 
-    /** La cinta para la frente: una tira de tela bordada con su greca en zigzag, cerrada en redondo con un nudo; las dos puntas, con flecos, caen por delante. */
+    /** La cinta para la frente: una tira de tela bordada con su greca en zigzag, cerrada en redondo con un nudo; de las dos puntas, con flecos, una cuelga por el canto del cajón. */
     private fun LaminaPsicodelia.cintaBordada(m: MarcoObjPsicodelia) {
-        val r = 0.074f; val alto = 0.042f; val n = 28; val o = V3(-0.012f, 0f, 0.005f)
+        val r = 0.074f; val alto = 0.044f; val n = 28; val o = V3(-0.014f, 0f, 0.012f)
         fun c(g: Float, y: Float, k: Float = 1f): V3 { val t = Math.toRadians(g.toDouble()); return V3(o.x + r * k * cos(t).toFloat(), y + 0.004f * sin(2.2f * t.toFloat()), o.z + 0.86f * r * k * sin(t).toFloat()) }
         sombra((0 until n).flatMap { val g = it * 360f / n; listOf(m.en(c(g, 0f)), m.en(c(g, alto))) })
         fun tramo(i: Int, p: PigmentoPsicodelia, dentro: Boolean) { val a = i * 360f / n; val b = (i + 1) * 360f / n + 0.6f; val t = Math.toRadians(((a + b) / 2f).toDouble()); val nn = CamaraPsicodelia.unidad(V3(cos(t).toFloat(), 0f, sin(t).toFloat()) * (if (dentro) -1f else 1f))
             cara(m, listOf(c(a, 0f), c(b, 0f), c(b, alto), c(a, alto)), nn, p) }
-        // Por dentro, el revés de la tela; por fuera, el bordado.
-        for (i in 0 until n) tramo(i, REVES, true); for (i in 0 until n) tramo(i, K.LADRILLO, false)
+        // Por dentro, el revés de la tela; por fuera, el bordado: dos galones y la greca en zigzag.
+        for (i in 0 until n) tramo(i, REVES, true); for (i in 0 until n) tramo(i, TELA_CINTA, false)
         fun borda(gs: List<Float>, y: (Int) -> Float, color: PigmentoPsicodelia, g: Float) { val vis = gs.withIndex().filter { (_, a) -> val t = Math.toRadians(a.toDouble()); m.seVe(c(a, 0f), V3(cos(t).toFloat(), 0f, sin(t).toFloat())) }; hilo(vis.map { (i, a) -> m.q(c(a, y(i), 1.01f)) }, L.c(color), g) }
         val vuelta = (0..48).map { 150f + 7.5f * it }
-        borda(vuelta, { alto * 0.9f }, K.LATON, 1.2f); borda(vuelta, { alto * 0.1f }, K.LATON, 1.2f); borda((0..30).map { 150f + 12f * it }, { if (it % 2 == 0) alto * 0.28f else alto * 0.74f }, K.PAPEL, 1.7f)
-        // El nudo y las puntas.
-        val g0 = 292f; val nudo = c(g0, alto * 0.5f, 1.05f)
-        for ((dx, largo, tono) in listOf(Triple(0.035f, 0.085f, K.LADRILLO), Triple(0.075f, 0.055f, K.LADRILLO))) {
-            val a = nudo + V3(0.004f, 0.004f, -0.004f); val ps = PiezasObjFrente.curva(listOf(a, V3(a.x + dx * 0.35f, 0.02f, a.z - largo * 0.3f), V3(a.x + dx * 0.75f, 0.003f, a.z - largo * 0.55f), V3(a.x + dx, 0.002f, a.z - largo * 0.8f)), 5); val an = CamaraPsicodelia.unidad(V3(largo, 0f, dx * 0.8f)) * 0.0135f
-            cinta(m, ps, an, tono, REVES)
-            hilo(ps.withIndex().map { (i, q) -> m.q(q + an * (if (i % 2 == 0) 0.6f else -0.6f) + V3(0f, 0.001f, 0f)) }, L.c(K.PAPEL, ARRIBA), 1.4f)
-            val f = ps.last(); for (j in 0..4) { val b = m.q(f + an * (-0.9f + 0.45f * j)); hilo(listOf(b, b + Offset(0.7f + 0.3f * (j - 2), 3.4f - 0.3f * (j % 2))), L.c(K.LATON), 0.9f, j % 2 == 0) }
+        borda(vuelta, { alto * 0.9f }, GALON, 1.6f); borda(vuelta, { alto * 0.1f }, GALON, 1.6f); borda((0..26).map { 146f + 14f * it }, { if (it % 2 == 0) alto * 0.28f else alto * 0.74f }, K.PAPEL, 1.8f)
+        // El nudo y las dos puntas: una cuelga por el canto del cajón; la otra se queda tendida en la tapa.
+        val nudo = c(298f, alto * 0.48f, 1.05f); val canto = (2.192f - m.o.z) / m.tam; val f = V3(0f, 0.001f, 0f)
+        fun punta(ps: List<V3>, an: V3) {
+            cinta(m, ps, an, TELA_CINTA, REVES)
+            for (s in listOf(-0.82f, 0.82f)) hilo(ps.map { m.q(it + an * s + f) }, L.c(GALON, m.n(ARRIBA)), 1.1f)
+            hilo(ps.withIndex().filter { it.index % 2 == 0 }.mapIndexed { j, (_, q) -> m.q(q + an * (if (j % 2 == 0) 0.5f else -0.5f) + f) }, L.c(K.PAPEL), 1.7f)
+            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), L.c(K.PAPEL_VIEJO), 1f, true) }
         }
-        val b = m.q(nudo); val k = m.k * 0.015f; forma((0..11).map { val t = it * 0.5236f; b + Offset(k * 0.85f * cos(t), k * 1.05f * sin(t)) }, L.c(NUDO, m.n(FRENTE)), true); hilo(listOf(b + Offset(-1.6f, -2f), b + Offset(1.4f, 1.8f)), L.c(K.PAPEL), 1f)
+        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.03f, 0.012f, nudo.z + 0.004f), V3(nudo.x + 0.066f, 0.004f, nudo.z + 0.0f), V3(nudo.x + 0.1f, 0.003f, nudo.z - 0.008f)), 6), V3(0.002f, 0f, 0.0165f))
+        punta(PiezasObjFrente.curva(listOf(nudo, V3(nudo.x + 0.004f, 0.012f, nudo.z - 0.01f), V3(nudo.x + 0.006f, 0.002f, canto + 0.004f), V3(nudo.x + 0.006f, -0.012f, canto - 0.004f), V3(nudo.x + 0.003f, -0.034f, canto - 0.003f), V3(nudo.x + 0.006f, -0.056f, canto - 0.006f)), 6), V3(0.0155f, 0f, 0f))
+        val b = m.q(nudo); val k = m.k * 0.0165f; forma((0..11).map { val t = it * 0.5236f; b + Offset(k * 0.85f * cos(t), k * 1.05f * sin(t)) }, L.c(NUDO, m.n(FRENTE)), true); hilo(listOf(b + Offset(-1.8f, -2.2f), b + Offset(1.6f, 2f)), L.c(K.PAPEL), 1f)
     }
-    private val REVES = PigmentoPsicodelia(lerp(C.OXIDO, C.MADERA, 0.55f), VIOLETA, VIOLETA)
-    private val NUDO = PigmentoPsicodelia(lerp(C.PUERTA, C.OXIDO, 0.5f), C.MAGENTA, C.MAGENTA)
+    private val REVES = PigmentoPsicodelia(lerp(C.PUERTA, C.TINTA, 0.42f), VIOLETA, VIOLETA)
+    private val TELA_CINTA = PigmentoPsicodelia(lerp(C.PUERTA, C.BERMELLON, 0.3f), C.BERMELLON, C.BERMELLON)
+    private val GALON = PigmentoPsicodelia(lerp(C.AZUL, C.TINTA, 0.15f), C.ULTRAMAR, C.ULTRAMAR)
+    private val NUDO = PigmentoPsicodelia(lerp(C.PUERTA, C.BERMELLON, 0.42f), C.MAGENTA, C.MAGENTA)
 
     // ---------------------------------------------------------------- La flor
 
     /** La flor: un clavel de jardín, de borde rizado, con su capullo al lado, en un vaso de agua. */
     private fun LaminaPsicodelia.flor(m: MarcoObjPsicodelia) {
-        val r = 0.03f; val h = 0.076f; val agua = 0.05f
-        sombra(aro(V3(0f, 0f, 0f), ARRIBA, r).map { m.en(it) } + aro(V3(0f, h, 0f), ARRIBA, r).map { m.en(it) } + listOf(m.en(-0.02f, 0.19f, 0f), m.en(0.03f, 0.19f, 0f)))
-        val flor = V3(-0.012f, 0.168f, -0.004f); val brote = V3(0.04f, 0.146f, 0.004f); val tallo = L.c(K.TALLO, m.n(V3(-0.5f, 0.2f, -0.8f))); val hondo = L.c(TALLO_HONDO)
+        val r = 0.0255f; val h = 0.058f; val agua = 0.039f
+        sombra(aro(V3(0f, 0f, 0f), ARRIBA, r).map { m.en(it) } + aro(V3(0f, h, 0f), ARRIBA, r).map { m.en(it) } + listOf(m.en(-0.03f, 0.13f, 0f), m.en(0.025f, 0.13f, 0f)))
+        val flor = V3(-0.012f, 0.121f, -0.004f); val brote = V3(0.034f, 0.108f, 0.004f); val tallo = L.c(K.TALLO, m.n(V3(-0.5f, 0.2f, -0.8f))); val hondo = L.c(TALLO_HONDO)
         fun curva(a: V3, b: V3, c: V3) = PiezasObjFrente.curva(listOf(a, b, c), 6).map { m.q(it) }
         // El vaso por detrás, el agua y los tallos dentro.
         val orilla = aro(V3(0f, h, 0f), ARRIBA, r); forma(envolvente(orilla.map { m.q(it) } + aro(V3(0f, 0f, 0f), ARRIBA, r * 0.82f).map { m.q(it) }), L.c(K.VIDRIO, m.n(FRENTE)), true)
         forma(envolvente(aro(V3(0f, agua, 0f), ARRIBA, r * 0.95f).map { m.q(it) } + aro(V3(0f, 0.004f, 0f), ARRIBA, r * 0.8f).map { m.q(it) }), L.c(AGUA, m.n(FRENTE)))
-        hilo(curva(V3(0.012f, 0.008f, 0f), V3(0.004f, 0.075f, 0f), flor), tallo, 2.1f, true); hilo(curva(V3(-0.01f, 0.01f, 0f), V3(0.012f, 0.08f, 0f), brote), hondo, 1.7f, true)
+        hilo(curva(V3(0.01f, 0.008f, 0f), V3(0.004f, 0.056f, 0f), flor), tallo, 2.4f, true); hilo(curva(V3(-0.01f, 0.01f, 0f), V3(0.012f, 0.06f, 0f), brote), hondo, 1.9f, true)
         // Las hojas, largas y estrechas, en pares.
-        for ((y, s, l) in listOf(Triple(0.098f, -1f, 0.042f), Triple(0.104f, 1f, 0.03f), Triple(0.128f, -1f, 0.024f))) { val a = V3(0.002f, y, 0f); val b = m.q(a); val c = m.q(a + V3(s * l * 0.6f, l * 0.55f, -0.004f)); val d = m.q(a + V3(s * l, l * 0.42f, -0.008f)); forma(listOf(b, c + Offset(0f, -1.2f), d, c + Offset(0f, 1.2f)), if (s < 0f) tallo else hondo, true) }
+        for ((y, s, l) in listOf(Triple(0.07f, -1f, 0.036f), Triple(0.072f, 1f, 0.03f), Triple(0.09f, -1f, 0.02f))) { val a = V3(0.002f, y, 0f); val b = m.q(a); val c = m.q(a + V3(s * l * 0.6f, l * 0.55f, -0.004f)); val d = m.q(a + V3(s * l, l * 0.42f, -0.008f)); forma(listOf(b, c + Offset(0f, -1.2f), d, c + Offset(0f, 1.2f)), if (s < 0f) tallo else hondo, true) }
         // Lo que tapa el vaso: el filo de la orilla, el del agua y los reflejos.
         hilo(aro(V3(0f, agua, 0f), ARRIBA, r * 0.95f).map { m.q(it) }.let { it + it[0] }, if (L.tinta) C.PAPEL else lerp(L.c(AGUA), L.brillo, 0.5f), 0.8f)
-        hilo(orilla.map { m.q(it) }.let { it + it[0] }, if (L.tinta) C.NEGRO else lerp(L.c(K.VIDRIO), L.brillo, 0.55f), 1.1f); brillo(listOf(m.q(-r * 0.62f, 0.068f, -r * 0.66f), m.q(-r * 0.52f, 0.012f, -r * 0.6f)), 0.85f, 1.7f); brillo(listOf(m.q(r * 0.66f, 0.06f, -r * 0.55f), m.q(r * 0.56f, 0.02f, -r * 0.52f)), 0.4f, 0.9f)
+        hilo(orilla.map { m.q(it) }.let { it + it[0] }, if (L.tinta) C.NEGRO else lerp(L.c(K.VIDRIO), L.brillo, 0.55f), 1.1f); brillo(listOf(m.q(-r * 0.62f, 0.051f, -r * 0.66f), m.q(-r * 0.52f, 0.01f, -r * 0.6f)), 0.85f, 1.7f); brillo(listOf(m.q(r * 0.66f, 0.046f, -r * 0.55f), m.q(r * 0.56f, 0.016f, -r * 0.52f)), 0.4f, 0.9f)
         // El cáliz y los pétalos: tres pisos de abanicos rizados, del oscuro de atrás al claro de delante.
         for ((c, k) in listOf(brote to 0.55f, flor to 1f)) {
-            val b = m.q(c); val u = 0.0225f * m.k * k
+            val b = m.q(c); val u = 0.0265f * m.k * k
             forma(listOf(b + Offset(-0.24f * u, -0.3f * u), b + Offset(0.24f * u, -0.3f * u), b + Offset(0.17f * u, 0.62f * u), b + Offset(-0.17f * u, 0.62f * u)), if (k < 1f) hondo else tallo, true)
             for ((i, piso) in (if (k < 1f) listOf(Petalos(0f, -0.42f, 0.62f, 0.9f, 1)) else listOf(Petalos(0f, -0.5f, 1.32f, 1.08f, 0), Petalos(-0.16f, -0.36f, 1.08f, 0.82f, 1), Petalos(0.2f, -0.2f, 0.84f, 0.62f, 2))).withIndex()) {
                 val p = listOf(CLAVEL_HONDO, K.ROSA, CLAVEL_CLARO)[piso.tono]; val puntas = 9

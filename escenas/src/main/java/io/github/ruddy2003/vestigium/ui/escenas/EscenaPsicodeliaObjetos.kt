@@ -1,9 +1,12 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.vidas.Clima
 import kotlin.math.cos
 import kotlin.math.sin
@@ -40,16 +43,16 @@ internal object ObjetosPsicodelia {
     val PUESTOS = mapOf(
         "pincel" to Puesto(1.0f, 2.42f, -0.2f, 2.7f),
         "tinta" to Puesto(1.03f, 2.42f, -0.24f, 6.6f),
-        "regla" to Puesto(1.13f, 2.44f, -0.12f, 1.1f, 0.17f),
-        "carpeta" to Puesto(1.12f, 2.46f, -0.16f, 1.12f, 0.17f),
+        "regla" to Puesto(1.2f, 2.45f, -0.1f, 1.1f, 0.15f),
+        "carpeta" to Puesto(1.15f, 2.46f, -0.14f, 1.12f, 0.17f),
         "cuaderno" to Puesto(1.0f, 2.37f, -0.2f, 2.5f, 0.42f),
         "gafas" to Puesto(1.0f, 2.36f, -0.3f, 3.7f),
         "tocadiscos" to Puesto(1.02f, 2.42f, -0.16f, 1.34f),
         "radio" to Puesto(1.02f, 2.43f, -0.12f, 1.55f),
         "disco" to Puesto(1.14f, 2.46f, -0.18f, 1.24f, 0.2f),
-        "boton" to Puesto(1.02f, 2.42f, -0.24f, 11.5f, 0.24f),
+        "boton" to Puesto(1.07f, 2.4f, -0.24f, 11.5f, 0.24f),
         "cinta" to Puesto(1.0f, 2.45f, -0.14f, 2.7f),
-        "flor" to Puesto(0.95f, 2.42f, -0.2f, 2.3f),
+        "flor" to Puesto(1f, 2.42f, -0.2f, 3.1f),
     )
     fun escala(id: String): Float = PUESTOS.getValue(id).escala
 
@@ -80,13 +83,18 @@ internal object ObjetosPsicodelia {
         with(lamina) { imprime() }
     }
 
-    /** Los días de lluvia, las gotas que salpican el canto izquierdo de la tapa, lo único que asoma del alero. */
+    /** Los días de lluvia, el canto izquierdo de la tapa, lo único que asoma del alero: una franja mojada, de orilla irregular, y unas gotas sueltas. */
     private fun DrawScope.salpica(v: VistaPsicodelia) {
         if (v.clima != Clima.LLUVIA && v.clima != Clima.TORMENTA) return
-        val c = if (v.tinta) ColorPsicodelia.ULTRAMAR else lerp(v.l.tono(ColorPsicodelia.PINO), ColorPsicodelia.TINTA, 0.55f).copy(alpha = 0.6f)
-        for ((x, z, r) in GOTAS) { val q = CamaraPsicodelia.p(V3(x, ALTO, z)); drawOval(c, Offset(q.x - r, q.y - 0.45f * r), androidx.compose.ui.geometry.Size(2f * r, 0.9f * r)) }
+        val mojado = if (v.tinta) ColorPsicodelia.ULTRAMAR else lerp(v.l.tono(ColorPsicodelia.MADERA), ColorPsicodelia.TINTA, 0.25f).copy(alpha = 0.42f)
+        val d = TAPA[0]; val a = TAPA[3]; val n = MOJADO.size - 1
+        val orilla = MOJADO.mapIndexed { i, w -> val t = i / n.toFloat(); V3(d.x + (a.x - d.x) * t + w, ALTO, d.z + (a.z - d.z) * t) }
+        drawPath(poligono((listOf(d) + orilla + a).map { CamaraPsicodelia.p(it) }), mojado)
+        for ((x, z, r) in GOTAS) { val q = CamaraPsicodelia.p(V3(x, ALTO, z)); drawOval(mojado, Offset(q.x - r, q.y - 0.45f * r), Size(2f * r, 0.9f * r)) }
+        if (!v.tinta) for ((x, z) in listOf(0.65f to 2.33f, 0.63f to 2.5f, 0.67f to 2.24f)) { val q = CamaraPsicodelia.p(V3(x, ALTO, z)); drawLine(v.l.tono(ColorPsicodelia.NIEBLA).copy(alpha = 0.6f), q, q + Offset(3.2f, 0.2f), 0.8f, StrokeCap.Round) }
     }
-    private val GOTAS = listOf(Triple(0.63f, 2.32f, 1.5f), Triple(0.66f, 2.45f, 1.1f), Triple(0.7f, 2.38f, 0.9f), Triple(0.62f, 2.58f, 1f), Triple(0.68f, 2.27f, 1.2f), Triple(0.75f, 2.3f, 0.7f), Triple(0.65f, 2.52f, 0.8f), Triple(0.72f, 2.5f, 0.6f))
+    private val MOJADO = listOf(0.1f, 0.066f, 0.082f, 0.05f, 0.07f, 0.045f, 0.03f)
+    private val GOTAS = listOf(Triple(0.76f, 2.3f, 1f), Triple(0.73f, 2.42f, 0.8f), Triple(0.78f, 2.24f, 0.7f), Triple(0.71f, 2.54f, 0.7f))
 }
 
 /**
@@ -140,7 +148,7 @@ internal class LuzObjPsicodelia(val v: VistaPsicodelia, val en: V3) {
         if (t > 0.6f && v.dia > 0f) r = lerp(r, v.l.tono(lerp(c, Color.White, 0.3f)), v.dia * 0.5f * (t - 0.6f))
         if (directo > 0.02f) r = lerp(r, v.cara(c, n, en), 0.85f * directo)
         if (v.noche > 0.05f) {
-            r = lerp(r, encendido(c), (v.noche * (0.2f + 0.8f * lam.coerceAtLeast(0f))).coerceIn(0f, 0.9f))
+            r = lerp(r, encendido(c), (v.noche * (0.36f + 0.7f * lam.coerceAtLeast(-0.3f))).coerceIn(0f, 0.92f))
             r = lerp(r, helado(c), (0.5f * v.noche * CamaraPsicodelia.porPunto(n, FRIO).coerceAtLeast(0f)).coerceIn(0f, 1f))
         }
         return r.copy(alpha = p.c.alpha)
@@ -150,12 +158,12 @@ internal class LuzObjPsicodelia(val v: VistaPsicodelia, val en: V3) {
     fun c(p: PigmentoPsicodelia): Color = c(p, DELANTE)
 
     /** El brillo de lo que es liso (vidrio, esmalte, baquelita). */
-    val brillo: Color = if (tinta) ColorPsicodelia.PAPEL else lerp(v.l.tono(Color(0xFFFFF6E2)), ColorPsicodelia.VENTANA, 0.35f * v.noche)
+    val brillo: Color = if (tinta) ColorPsicodelia.PAPEL else lerp(v.l.tono(Color(0xFFFFF6E2)), lerp(ColorPsicodelia.VENTANA, Color.White, 0.3f), 0.8f * v.noche)
 
     /** Algo que da su propia luz, tenue de día y viva de noche. */
     fun propia(c: Color, enTinta: Color): Color = if (tinta) enTinta else lerp(v.l.tono(c), c, 0.35f + 0.65f * v.noche)
 
-    private fun encendido(c: Color) = Color((c.red * 1.05f + 0.03f).coerceIn(0f, 1f), (c.green * 0.84f + 0.01f).coerceIn(0f, 1f), (c.blue * 0.62f).coerceIn(0f, 1f))
+    private fun encendido(c: Color) = Color((c.red * 1.1f + 0.03f).coerceIn(0f, 1f), (c.green * 0.88f + 0.015f).coerceIn(0f, 1f), (c.blue * 0.66f + 0.005f).coerceIn(0f, 1f))
     private fun helado(c: Color) = Color((c.red * 0.3f + 0.05f).coerceIn(0f, 1f), (c.green * 0.34f + 0.06f).coerceIn(0f, 1f), (c.blue * 0.46f + 0.15f).coerceIn(0f, 1f))
 
     companion object {
@@ -186,6 +194,10 @@ internal class MarcoObjPsicodelia(val o: V3, val giro: Float, val tam: Float, re
 
     /** Si una cara que pasa por [a] con la normal [n] (las dos del marco) se ve. */
     fun seVe(a: V3, n: V3): Boolean = CamaraPsicodelia.seVe(en(a), vec(n))
+
+    /** Un marco de pie en la tapa, en ([x], [z]) de los ejes de este y sin su recuesto; girado [gira] más. */
+    fun enLaTapa(x: Float, z: Float, gira: Float = 0f, recuesta: Float = 0f, tam: Float = this.tam) =
+        MarcoObjPsicodelia(V3(o.x + (x * cr - z * sr) * this.tam, o.y, o.z + (x * sr + z * cr) * this.tam), giro + gira, tam, recuesta)
 
     /** Otro marco con el pie en ([x], [y], [z]) de este, girado [gira] más. */
     fun otro(x: Float, y: Float, z: Float, gira: Float = 0f, recuesta: Float = 0f, tam: Float = this.tam) = MarcoObjPsicodelia(en(x, y, z), giro + gira, tam, recuesta)
