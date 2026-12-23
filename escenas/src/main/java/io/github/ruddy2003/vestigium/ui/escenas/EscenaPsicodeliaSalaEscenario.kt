@@ -53,6 +53,7 @@ internal object EscenarioSala {
         organo(v, V3(x0 + 1.25f, y, r.escZ + 1.5f))
         for ((x, z) in listOf(x0 + 2.6f to r.escZ + 1.1f, r.escX - 1.3f to r.escZ + 1.3f)) micro(v, V3(x, y, z))
         guitarra(v, V3(r.escX - 1.55f, y, zf - 1.5f))
+        with(DiasSala) { enElEscenario(v) }
         for ((x, z, dz) in listOf(Triple(x0 + 3.1f, r.escZ + 0.3f, 0.3f), Triple(r.escX - 1.1f, r.escZ + 0.35f, 0.3f))) caja(V3(x, y, z), 0.62f, 0.3f, dz, ColorSala.APARATO, 0f, ColorSala.TELA)
     }
 
@@ -61,7 +62,7 @@ internal object EscenarioSala {
         for ((w, color, hacia) in listOf(Triple(VistaSala.focoFrio(r), ColorSala.FOCO_FRIO, 1f), Triple(VistaSala.focoCalido(r), ColorSala.FOCO_CALIDO, -1f))) { val o = CamaraSala.p(w); val k = CamaraSala.k(w); val metal = c(w, ColorSala.APARATO, ATRAS)
             drawLine(metal, Offset(o.x - 0.1f * hacia * k, CamaraSala.p(w.x, r.techo, w.z).y), o, 1f); val u = 0.2f * k
             drawPath(poligono(o + Offset(-0.9f * u - hacia * u, -1.5f * u), o + Offset(0.9f * u - hacia * u, -1.5f * u), o + Offset(1.1f * u, 0.5f * u), o + Offset(-1.1f * u, 0.5f * u)), metal)
-            if (tinta) drawOval(ColorPsicodelia.PAPEL, o + Offset(-u, 0f), Size(2f * u, 0.9f * u)) else { drawOval(lerp(metal, lerp(color, Color.White, 0.6f), fEscena), o + Offset(-u, 0f), Size(2f * u, 0.9f * u)); derrame(o + Offset(0f, 0.5f * u), 4.2f * u, 3.4f * u, color, 0.75f * fEscena) } }
+            if (tinta) drawOval(ColorPsicodelia.PAPEL, o + Offset(-u, 0f), Size(2f * u, 0.9f * u)) else { drawOval(lerp(metal, lerp(color, Color.White, 0.6f), fEscena), o + Offset(-u, 0f), Size(2f * u, 0.9f * u)); derrame(o + Offset(0f, 0.5f * u), (if (humo) 7f else 4.2f) * u, (if (humo) 5.8f else 3.4f) * u, color, 0.75f * fEscena) } }
     }
 
     private fun DrawScope.torre(v: VistaSala, c: V3, giro: Float, cuantas: Int) = with(v) {
@@ -114,8 +115,8 @@ internal object EscenarioSala {
         if (tinta) return@with
         // Cada redondel se mira en la cera: su reflejo, estirado hacia nosotros, con las masas de color que lleva.
         clipPath(poligono(suelo.map { CamaraSala.p(it) })) { for (d in discos) { val mapa = ParedSala.mapa(r, d)
-            for ((gotas, color) in listOf(d.vidrio.cuerpo to d.tintas.cuerpo[0], d.vidrio.otra to d.tintas.otra[0], d.vidrio.ascua to d.tintas.ascua[0])) for (g in gotas.sortedByDescending { it.r }.take(2)) { val o = mapa(g.x, g.y); val pie = CamaraSala.p(d.a + d.r * g.x, y, r.pared).y; val rx = 1.5f * g.r * ParedSala.radio(r, d); derrame(Offset(o.x, pie + 26f), rx, 38f, color, 0.3f * d.k) }
-            val q = CamaraSala.p(d.a, y, r.pared - 1.5f); derrame(q, 0.9f * d.r * CamaraSala.k(V3(d.a, y, r.pared)), 24f, d.tintas.cuerpo[1], 0.4f * d.k); derrame(q + Offset(0f, 30f), 90f, 40f, d.tintas.cuerpo[1], 0.2f * d.k) } }
+            for ((gotas, color) in listOf(d.vidrio.cuerpo to d.tintas.cuerpo[0], d.vidrio.otra to d.tintas.otra[0], d.vidrio.ascua to d.tintas.ascua[0])) for (g in gotas.sortedByDescending { it.r }.take(2)) { val o = mapa(g.x, g.y); val pie = CamaraSala.p(d.a + d.r * g.x, y, r.pared).y; val rx = 1.5f * g.r * ParedSala.radio(r, d); derrame(Offset(o.x, pie + 26f), rx, 38f, color, 0.32f * d.k * (0.3f + 0.7f * gente)) }
+            val q = CamaraSala.p(d.a, y, r.pared - 1.5f); derrame(q, 0.9f * d.r * CamaraSala.k(V3(d.a, y, r.pared)), 24f, d.tintas.cuerpo[1], 0.4f * d.k * (0.3f + 0.7f * gente)); derrame(q + Offset(0f, 30f), 90f, 40f, d.tintas.cuerpo[1], 0.2f * d.k * gente) } }
     }
 
     /**
@@ -124,7 +125,7 @@ internal object EscenarioSala {
      */
     fun DrawScope.aire(v: VistaSala) = with(v) {
         if (tinta) return@with
-        val f = gente * fPared; val color = ColorSala.DE_LA_PISTA; val y0 = if (otra) 118f else 112f
+        val f = (0.12f + 0.88f * gente) * fPared; val color = ColorSala.DE_LA_PISTA; val y0 = if (otra) 118f else 112f
         val az = m.azar("aire"); clipPath(poligono(Offset(CamaraSala.p(r.fondo, 0f, r.escZ).x, y0), Offset(384f, y0), Offset(384f, 262f), Offset(20f, 246f), Offset(20f, 150f))) {
             drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0f), 0.42f to color.copy(alpha = 0.15f * f), 0.7f to color.copy(alpha = 0.22f * f), 1f to lerp(color, ColorSala.PLATINA, 0.12f).copy(alpha = 0.36f * f), startY = y0, endY = 200f), size = VistaSala.TODO, blendMode = BlendMode.Plus)
             for (i in 0..8) derrame(Offset(44f + 40f * i + az.entre(-12f, 12f), 200f + (if (i > 3) -3f * i else 3f * i) - az.entre(0f, 14f)), az.entre(26f, 48f), az.entre(12f, 24f), lerp(color, ColorSala.PLATINA, az.entre(0.05f, 0.4f)), 0.26f * f)

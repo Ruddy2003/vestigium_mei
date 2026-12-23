@@ -55,19 +55,19 @@ internal object RopaSala {
 
     /** La chaqueta de ante: el canesú con sus flecos, los del bajo y la manga que cuelga, con los suyos. */
     private fun DrawScope.deAnte(v: VistaSala, x: Float) = with(Tela(v, x, 0.5f)) {
-        val oscuro = lerp(ColorSala.ANTE, ColorSala.FIELTRO, 0.35f)
+        val ante = if (v.tinta) ColorSala.EN_MAGENTA else ColorSala.ANTE; val oscuro = if (v.tinta) ante else lerp(ColorSala.ANTE, ColorSala.FIELTRO, 0.35f)
         mojada()
         // Las dos mangas, caídas a los lados, con su hilera de flecos.
         for (s in listOf(-1f, 1f)) { val b = if (s > 0f) 0.62f else 0.5f; pinta(Path().apply { moveTo(q(0.34f * s, 0f)); curva(q(0.6f * s, 0.03f), q(0.68f * s, 0.12f), q(0.7f * s, 0.24f)); lineTo(q(0.76f * s, b)); lineTo(q(0.56f * s, b + 0.02f)); lineTo(q(0.44f * s, 0.2f)); close() }, oscuro)
-            for (i in 0..7) { val t = i / 7f; val a = q((0.69f + 0.06f * t) * s, 0.16f + (b - 0.2f) * t); drawLine(plano(ColorSala.ANTE), a, a + Offset(1.8f * s, 6f), 0.9f) } }
+            for (i in 0..7) { val t = i / 7f; val a = q((0.69f + 0.06f * t) * s, 0.16f + (b - 0.2f) * t); drawLine(plano(ante), a, a + Offset(1.8f * s, 6f), 0.9f) } }
         val cuerpo = Path().apply { moveTo(q(-0.5f, 0.01f)); curva(q(-0.24f, -0.05f), q(0.2f, -0.05f), q(0.48f, 0.01f)); curva(q(0.46f, 0.2f), q(0.44f, 0.36f), q(0.5f, 0.56f)); curva(q(0.2f, 0.6f), q(-0.2f, 0.56f), q(-0.52f, 0.59f)); curva(q(-0.46f, 0.36f), q(-0.48f, 0.2f), q(-0.5f, 0.01f)); close() }
-        for (i in 0..15) { val a = -0.5f + i / 15f; drawLine(plano(if (i % 2 == 0) ColorSala.ANTE else oscuro), q(a, 0.55f), q(a + 0.012f * (i % 3 - 1), 0.68f + 0.012f * (i * 5 % 4)), 1.5f) }
-        pinta(cuerpo, ColorSala.ANTE)
+        for (i in 0..15) { val a = -0.5f + i / 15f; drawLine(plano(if (i % 2 == 0) ante else oscuro), q(a, 0.55f), q(a + 0.012f * (i % 3 - 1), 0.68f + 0.012f * (i * 5 % 4)), 1.5f) }
+        pinta(cuerpo, ante)
         pliegue(listOf(q(-0.22f, 0.26f), q(-0.26f, 0.42f), q(-0.24f, 0.56f))); pliegue(listOf(q(0.12f, 0.26f), q(0.18f, 0.42f), q(0.14f, 0.56f))); pliegue(listOf(q(-0.38f, 0.3f), q(-0.4f, 0.5f)), k = 0.7f)
         // El cuello, y el canesú con sus flecos.
         pinta(Path().apply { moveTo(q(-0.49f, 0.01f)); curva(q(-0.24f, -0.05f), q(0.2f, -0.05f), q(0.47f, 0.01f)); lineTo(q(0.46f, 0.16f)); curva(q(0.2f, 0.21f), q(-0.2f, 0.21f), q(-0.48f, 0.16f)); close() }, oscuro)
         for (i in 0..13) { val a = -0.46f + 0.92f * i / 13f; val b = 0.165f + 0.03f * (1f - 4.4f * a * a); drawLine(if (v.tinta) ColorPsicodelia.NEGRO else plano(lerp(ColorSala.ANTE, Color.White, 0.12f)), q(a, b), q(a + 0.01f, b + 0.09f + 0.012f * (i % 3)), 0.9f) }
-        pinta(Path().apply { moveTo(q(-0.2f, -0.035f)); curva(q(-0.12f, -0.1f), q(0.12f, -0.1f), q(0.2f, -0.035f)); lineTo(q(0.16f, 0.05f)); curva(q(0.08f, 0.02f), q(-0.08f, 0.02f), q(-0.16f, 0.05f)); close() }, lerp(ColorSala.ANTE, Color.White, 0.1f))
+        pinta(Path().apply { moveTo(q(-0.2f, -0.035f)); curva(q(-0.12f, -0.1f), q(0.12f, -0.1f), q(0.2f, -0.035f)); lineTo(q(0.16f, 0.05f)); curva(q(0.08f, 0.02f), q(-0.08f, 0.02f), q(-0.16f, 0.05f)); close() }, if (v.tinta) ante else lerp(ColorSala.ANTE, Color.White, 0.1f))
         filos(listOf(q(-0.5f, 0.015f), q(-0.24f, -0.035f), q(0.2f, -0.035f), q(0.48f, 0.015f)), listOf(q(0.47f, 0.05f), q(0.45f, 0.3f), q(0.49f, 0.55f)))
     }
 

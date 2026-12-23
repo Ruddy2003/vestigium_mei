@@ -117,12 +117,13 @@ internal val manchaDeLuzPsicodelia: DrawScope.(PuntosGato, LuzGato, Int) -> Unit
  * y, en medio, donde se junta, lo más claro.
  */
 private fun DrawScope.pintaManchaPsicodelia(m: ManchaPsicodelia, alto: Float, fase: Float, luz: LuzGato) {
-    val tibia = lerp(Color(0xFFFFC850), Color(0xFFFFB648), luz.noche); val fuerza = (if (m.enSuelo) 0.32f else 0.22f) - 0.05f * luz.noche
+    // En la sala de baile, la mancha es una de las de la pared ([TonoDeSalaPsicodelia]); en la calle, la luz tibia que se cuela por las tablas.
+    val sala = luz.tono as? TonoDeSalaPsicodelia; val tibia = sala?.orilla ?: lerp(Color(0xFFFFC850), Color(0xFFFFB648), luz.noche); val fuerza = (if (m.enSuelo) 0.32f else 0.22f) - 0.05f * luz.noche + (if (sala != null) 0.1f else 0f)
     fun suma(forma: Path, c: Color, a: Float) = drawPath(forma, c.copy(alpha = a), blendMode = BlendMode.Plus)
     scale(1f, alto, m.en) { drawCircle(Brush.radialGradient(listOf(tibia.copy(alpha = 0.16f), tibia.copy(alpha = 0.06f), Color.Transparent), m.en, m.r * 1.7f), m.r * 1.7f, m.en, blendMode = BlendMode.Plus) }
     suma(gotaPsicodelia(m.en + Offset(-0.9f, 0.2f), m.r, m.r * alto, fase), C_PSICODELIA.MAGENTA, 0.09f); suma(gotaPsicodelia(m.en + Offset(0.9f, -0.2f), m.r, m.r * alto, fase), C_PSICODELIA.ULTRAMAR, 0.1f)
     suma(gotaPsicodelia(m.en, m.r * 0.94f, m.r * 0.94f * alto, fase), tibia, fuerza)
-    suma(gotaPsicodelia(m.en + Offset(-0.12f * m.r, 0.03f * m.r), m.r * 0.56f, m.r * 0.52f * alto, fase + 1f), tibia, 0.7f * fuerza)
+    suma(gotaPsicodelia(m.en + Offset(-0.12f * m.r, 0.03f * m.r), m.r * 0.56f, m.r * 0.52f * alto, fase + 1f), sala?.centro ?: tibia, 0.7f * fuerza)
 }
 
 /** Las noches de tinta: la luz líquida de la sala, en tintas planas. */

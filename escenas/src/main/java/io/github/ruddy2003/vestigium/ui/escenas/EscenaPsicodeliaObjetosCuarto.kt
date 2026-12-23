@@ -128,7 +128,7 @@ internal object CuartoPsicodelia {
         hilo(listOf(q(dx - 0.006f, dy - 0.01f), q(dx + 0.021f, dy + 0.034f)), if (L.tinta) C.NEGRO else L.c(K.LADRILLO, n), 1.5f); forma(arco(m, dx, dy, -g - 0.002f, 0.008f, 0f, 360f, 10), marca)
         for (x in listOf(0.063f, 0.115f)) { cilindro(m, V3(x, 0.038f, -g), V3(x, 0.038f, -g - 0.013f), 0.0155f, K.HONDO, tapa = K.NOGAL, tiras = 4); brillo(listOf(m.q(x - 0.001f, 0.041f, -g - 0.014f), m.q(x + 0.004f, 0.05f, -g - 0.014f)), 0.7f, 0.9f) }
         // De noche, la lucecita naranja se derrama en la tapa.
-        if (!L.tinta && L.v.noche > 0.1f) { val c = CamaraPsicodelia.p(m.en(dx, 0f, -g - 0.05f)); for ((k, a) in listOf(1f to 0.12f, 0.6f to 0.16f)) forma((0..19).map { val t = it * 0.31416f; c + Offset(21f * k * cos(t), 5.2f * k * sin(t)) }, C.AMBAR.copy(alpha = a * L.v.noche)) }
+        if (!L.tinta && L.noche > 0.1f) { val c = CamaraPsicodelia.p(m.en(dx, 0f, -g - 0.05f)); for ((k, a) in listOf(1f to 0.12f, 0.6f to 0.16f)) forma((0..19).map { val t = it * 0.31416f; c + Offset(21f * k * cos(t), 5.2f * k * sin(t)) }, C.AMBAR.copy(alpha = a * L.noche)) }
     }
     private val DIAL = lerp(ColorPsicodelia.VENTANA, ColorPsicodelia.PAPEL, 0.25f)
     private val REJILLA = PigmentoPsicodelia(lerp(C.MADERA, C.TINTA, 0.25f), C.NEGRO, C.NEGRO)
@@ -212,7 +212,7 @@ internal object CuartoPsicodelia {
             cinta(m, ps, an, TELA_CINTA, REVES)
             for (s in listOf(-0.82f, 0.82f)) hilo(ps.map { m.q(it + an * s + f) }, L.c(GALON, m.n(ARRIBA)), 1.5f)
             hilo(ps.withIndex().filter { it.index % 3 == 0 }.mapIndexed { j, (_, q) -> m.q(q + an * (if (j % 2 == 0) 0.42f else -0.42f) + f) }, L.c(GRECA), 1.6f)
-            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; val fleco = if (tendida && !L.tinta) lerp(L.c(TELA_CINTA), L.brillo, 0.4f * L.v.noche) else L.c(TELA_CINTA)
+            val fin = ps.last(); val va = (m.q(fin) - m.q(ps[ps.size - 3])).let { it / it.getDistance().coerceAtLeast(0.01f) }; val fleco = if (tendida && !L.tinta) lerp(L.c(TELA_CINTA), L.brillo, 0.4f * L.noche) else L.c(TELA_CINTA)
             for (j in 0..5) { val b = m.q(fin + an * (-0.92f + 0.368f * j)); hilo(listOf(b, b + va * 4.2f + Offset(0.35f * (j - 2.5f), 0f)), fleco, 1.1f, true) }
             if (tendida) for (s in listOf(-1f, 1f)) filo(ps.drop(4).map { m.q(it + an * s + f) }, 1f, 0.9f)
         }
@@ -234,7 +234,7 @@ internal object CuartoPsicodelia {
         sombra(aro(V3(0f, 0f, 0f), ARRIBA, r).map { m.en(it) } + aro(V3(0f, h, 0f), ARRIBA, r).map { m.en(it) } + listOf(m.en(-0.03f, 0.13f, 0f), m.en(0.025f, 0.13f, 0f)))
         val flor = V3(-0.012f, 0.121f, -0.004f); val brote = V3(0.034f, 0.108f, 0.004f)
         // De noche, el tallo mira a la lámpara: si no, se pierde contra la mata de detrás.
-        val dia = L.c(K.TALLO, m.n(V3(-0.5f, 0.2f, -0.8f))); val tallo = if (L.tinta) dia else lerp(dia, L.c(K.TALLO, m.n(V3(0.45f, 0.7f, -0.55f))), L.v.noche.coerceIn(0f, 1f)); val hondo = if (L.tinta) L.c(TALLO_HONDO) else lerp(L.c(TALLO_HONDO), tallo, 0.45f * L.v.noche)
+        val dia = L.c(K.TALLO, m.n(V3(-0.5f, 0.2f, -0.8f))); val tallo = if (L.tinta) dia else lerp(dia, L.c(K.TALLO, m.n(V3(0.45f, 0.7f, -0.55f))), L.noche.coerceIn(0f, 1f)); val hondo = if (L.tinta) L.c(TALLO_HONDO) else lerp(L.c(TALLO_HONDO), tallo, 0.45f * L.noche)
         fun curva(a: V3, b: V3, c: V3) = PiezasObjFrente.curva(listOf(a, b, c), 6).map { m.q(it) }
         // El vaso por detrás, el agua y los tallos dentro.
         val orilla = aro(V3(0f, h, 0f), ARRIBA, r); forma(envolvente(orilla.map { m.q(it) } + aro(V3(0f, 0f, 0f), ARRIBA, r * 0.82f).map { m.q(it) }), L.c(K.VIDRIO, m.n(FRENTE)), true)

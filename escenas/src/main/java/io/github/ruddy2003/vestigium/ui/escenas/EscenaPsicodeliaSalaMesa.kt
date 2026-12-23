@@ -40,25 +40,26 @@ internal object MesaSala {
         if (tinta) drawPath(s, ColorPsicodelia.NEGRO) else { drawPath(s, VistaSala.SOMBRA.copy(alpha = 0.3f), style = Stroke(12f)); drawPath(s, VistaSala.SOMBRA.copy(alpha = 0.72f)) }
         for ((x, z) in listOf(X0 + 0.05f to Z1 - 0.06f, X0 + 0.05f to 1.5f)) caja(V3(x, t, z), 0.06f, Y - t, 0.06f, ColorSala.MADERA)
         cara(listOf(V3(X0 + 0.02f, Y - 0.12f, 1.1f), V3(X0 + 0.02f, Y - 0.12f, Z1), V3(X0 + 0.02f, Y - 0.03f, Z1), V3(X0 + 0.02f, Y - 0.03f, 1.1f)), ColorSala.MADERA, V3(-0.8f, 0.1f, -0.6f), sombra = 0.3f)
-        tablero(v); sombras(v)
+        tablero(v); with(DiasSala) { huellas(v) }; sombras(v)
         if (ayudante) for (f in LOS_DE_DAVID) frasco(v, f)
         with(AparatoSala) { retroproyector(v) }
-        vidrioSuelto(v, V3(-0.38f, Y + 0.012f, 1.93f), 0.1f, ColorSala.AZUL, RESTO); vidrioSuelto(v, V3(-0.25f, Y + 0.012f, 1.7f), 0.09f, ColorSala.ROJO, RESTO_2)
-        cuentagotas(v); trapo(v); frascos(v)
+        vidrioSuelto(v, V3(-0.4f, Y + 0.012f, 1.76f), 0.095f, ColorSala.AZUL, RESTO); vidrioSuelto(v, V3(-0.2f, Y + 0.012f, 1.645f), 0.085f, ColorSala.ROJO, RESTO_2)
+        with(ObjetosSala) { objeto(v) }
+        trapo(v); cuentagotas(v); frascos(v)
     }
 
     /** El tablero: el hule, con el borde vuelto, los redondeles que dejan los vidrios, las gotas y los churretes de tinta. */
     private fun DrawScope.tablero(v: VistaSala) = with(v) {
-        val hoja = listOf(V3(X0, Y, 1.1f), V3(1.9f, Y, 1.1f), V3(1.9f, Y, Z1), V3(X0, Y, Z1)); cara(hoja, ColorSala.HULE, CamaraSala.ARRIBA, V3(X0, Y, 2.1f), V3(PROY.x, Y, 2.1f))
+        val hoja = listOf(V3(X0, Y, 1.1f), V3(1.9f, Y, 1.1f), V3(1.9f, Y, Z1), V3(X0, Y, Z1)); cara(hoja, ColorSala.HULE, CamaraSala.ARRIBA, V3(X0, Y, 2.1f), V3(PROY.x, Y, 2.1f), sombra = 0.14f)
         cara(listOf(V3(X0, Y - 0.035f, 1.1f), V3(X0, Y - 0.035f, Z1), V3(X0, Y, Z1), V3(X0, Y, 1.1f)), lerp(ColorSala.HULE, ColorSala.MADERA, 0.5f), V3(-0.75f, 0.35f, -0.55f))
         val az = Azar(Semilla.de("psicodelia", "sala", "manchas")); fun mancha(w: V3, color: Color, a: Float) = c(w, lerp(ColorSala.HULE, color, a), CamaraSala.ARRIBA)
         clipPath(poligono(hoja.map { CamaraSala.p(it) })) {
             // La luz de la platina, que se derrama alrededor del aparato.
             derrame(CamaraSala.p(PROY.x - 0.05f, Y, PROY.z), 92f, 36f, ColorSala.PLATINA, 0.3f * fPlatina)
-            for ((x, z, color) in listOf(Triple(-0.47f, 2.02f, ColorSala.ROJO), Triple(-0.17f, 1.92f, ColorSala.NARANJA), Triple(-0.4f, 2.5f, ColorSala.AZUL), Triple(-0.52f, 1.72f, ColorSala.VERDE))) drawPath(rueda(V3(x, Y + 0.002f, z), 0.085f), mancha(V3(x, Y, z), color, 0.6f), style = Stroke(1.4f))
-            for (i in 0..16) { val w = V3(az.entre(X0 + 0.04f, 0.1f), Y + 0.002f, az.entre(1.6f, 2.66f)); drawPath(rueda(w, az.entre(0.004f, 0.016f), 10), mancha(w, listOf(ColorSala.ROJO, ColorSala.AZUL, ColorSala.NARANJA, ColorSala.VERDE)[i % 4], 0.75f)) }
+            for ((x, z, color) in listOf(Triple(-0.17f, 1.92f, ColorSala.NARANJA), Triple(-0.47f, 2.02f, ColorSala.ROJO), Triple(-0.4f, 2.5f, ColorSala.AZUL), Triple(-0.52f, 1.72f, ColorSala.VERDE)).take(if (ellen) 4 else 1)) drawPath(rueda(V3(x, Y + 0.002f, z), 0.085f), mancha(V3(x, Y, z), color, 0.6f), style = Stroke(1.4f))
+            for (i in 0..(if (ellen) 16 else 5)) { val w = V3(az.entre(X0 + 0.04f, 0.1f), Y + 0.002f, az.entre(1.6f, 2.66f)); drawPath(rueda(w, az.entre(0.004f, 0.016f), 10), mancha(w, listOf(ColorSala.ROJO, ColorSala.AZUL, ColorSala.NARANJA, ColorSala.VERDE)[i % 4], 0.75f)) }
             // Un churrete que nadie limpió, y los dobleces del hule.
-            drawPath(curva(listOf(-0.56f to 2.3f, -0.5f to 2.22f, -0.52f to 2.1f, -0.44f to 1.98f).map { (x, z) -> CamaraSala.p(x, Y + 0.002f, z) }), mancha(V3(-0.5f, Y, 2.1f), ColorSala.ROJO, 0.55f), style = Stroke(2f, cap = StrokeCap.Round))
+            if (ellen) drawPath(curva(listOf(-0.56f to 2.3f, -0.5f to 2.22f, -0.52f to 2.1f, -0.44f to 1.98f).map { (x, z) -> CamaraSala.p(x, Y + 0.002f, z) }), mancha(V3(-0.5f, Y, 2.1f), ColorSala.ROJO, 0.55f), style = Stroke(2f, cap = StrokeCap.Round))
             if (!tinta) for (x in listOf(-0.24f, 0.42f)) drawLine(VistaSala.SOMBRA.copy(alpha = 0.2f), CamaraSala.p(x, Y, 1.2f), CamaraSala.p(x, Y, Z1), 0.9f)
         }
         drawLine(if (tinta) ColorPsicodelia.PAPEL else c(V3(X0, Y, 2.1f), Color.White, V3(0.35f, 0.9f, 0f)).copy(alpha = 0.7f), CamaraSala.p(X0, Y, 1.3f), CamaraSala.p(X0, Y, Z1), 0.8f); drawLine(if (tinta) ColorPsicodelia.PAPEL else filo.copy(alpha = 0.6f * filo.alpha), CamaraSala.p(X0, Y, Z1), CamaraSala.p(1.9f, Y, Z1), 0.8f)
@@ -84,14 +85,14 @@ internal object MesaSala {
     private class Frasco(val en: V3, val radio: Float, val alto: Float, val tinte: Color)
     private val FRASCOS = listOf(Frasco(V3(0.26f, Y, 1.87f), 0.043f, 0.17f, ColorSala.ACEITE), Frasco(V3(0.37f, Y, 1.88f), 0.045f, 0.18f, ColorSala.AZUL), Frasco(V3(0.21f, Y, 1.75f), 0.043f, 0.155f, ColorSala.ROJO), Frasco(V3(0.32f, Y, 1.76f), 0.043f, 0.16f, ColorSala.VERDE))
     /** Los que le toca pasar a David desde que la ayuda: una fila por el canto de la mesa, en su orden. */
-    private val LOS_DE_DAVID = listOf(ColorSala.ROJO, ColorSala.VERDE, ColorSala.ACEITE, ColorSala.NARANJA).mapIndexed { i, color -> Frasco(V3(-0.535f, Y, 2.14f - 0.12f * i), 0.032f, 0.1f, color) }
+    private val LOS_DE_DAVID = listOf(ColorSala.ROJO, ColorSala.VERDE, ColorSala.ACEITE, ColorSala.NARANJA).mapIndexed { i, color -> Frasco(V3(-0.535f, Y, 2.2f - 0.1f * i), 0.032f, 0.1f, color) }
 
     private fun DrawScope.frasco(v: VistaSala, f: Frasco) = with(v) {
         val c = f.en; val k = CamaraSala.k(c); val o = CamaraSala.p(c); val alto = f.alto * k; val u = f.radio * k; val lado = if (c.x < PROY.x) 1f else -1f
         // El vidrio, con los hombros redondos; dentro, la tinta hasta dos tercios.
         fun forma(y0: Float, y1: Float, g: Float) = Path().apply { moveTo(o.x - u * g, o.y - y0); cubicTo(o.x - u * g, o.y - y0 + 0.5f * u, o.x + u * g, o.y - y0 + 0.5f * u, o.x + u * g, o.y - y0); lineTo(o.x + u * g, o.y - y1); cubicTo(o.x + u * g, o.y - y1 - 0.5f * u, o.x + 0.42f * u, o.y - y1 - 0.5f * u, o.x + 0.42f * u, o.y - y1 - 0.9f * u); lineTo(o.x - 0.42f * u, o.y - y1 - 0.9f * u); cubicTo(o.x - 0.42f * u, o.y - y1 - 0.5f * u, o.x - u * g, o.y - y1 - 0.5f * u, o.x - u * g, o.y - y1); close() }
         val hombro = 0.56f * alto; val tono = c(c + V3(0f, 0.05f, 0f), f.tinte, V3(0.4f * lado, 0.1f, -0.9f))
-        if (tinta) { drawPath(forma(0f, hombro, 1f), tono) } else {
+        if (tinta) { val f0 = forma(0f, hombro, 1f); drawPath(f0, ColorPsicodelia.NEGRO, style = Stroke(2.4f)); drawPath(f0, when (f.tinte) { ColorSala.ROJO -> ColorPsicodelia.MAGENTA; ColorSala.ACEITE -> ColorPsicodelia.PAPEL; ColorSala.NARANJA -> ColorPsicodelia.BERMELLON; else -> ColorPsicodelia.ULTRAMAR }) } else {
             val lejos = lerp(tono, VistaSala.SOMBRA, 0.45f); val cerca = lerp(tono, lerp(f.tinte, ColorSala.PLATINA, 0.4f), 0.55f * fPlatina)
             drawPath(forma(0f, hombro, 1f), Brush.horizontalGradient(if (lado > 0f) listOf(lejos, tono, cerca) else listOf(cerca, tono, lejos), startX = o.x - u, endX = o.x + u))
             drawLine(Color.White.copy(alpha = 0.55f), Offset(o.x + 0.55f * u * lado, o.y - 0.1f * alto), Offset(o.x + 0.55f * u * lado, o.y - 0.48f * alto), 0.8f, StrokeCap.Round); derrame(Offset(o.x + 0.3f * u * lado, o.y - 0.24f * alto), u * 0.8f, alto * 0.3f, lerp(f.tinte, ColorSala.PLATINA, 0.3f), 0.5f) }
@@ -121,9 +122,9 @@ internal object MesaSala {
         if (tinta) drawPath(borde, ColorPsicodelia.PAPEL, style = Stroke(1f)) else { drawPath(borde, Brush.horizontalGradient(listOf(ColorSala.VIDRIO.copy(alpha = 0.16f), Color.White.copy(alpha = 0.9f * fPlatina)), startX = o.x - u, endX = o.x + u), style = Stroke(1.1f)); drawPath(curva(listOf(mapa(0.72f, 0.3f), mapa(0.56f, 0.56f), mapa(0.3f, 0.74f))), Color.White.copy(alpha = 0.55f), style = Stroke(1.2f, cap = StrokeCap.Round)) }
     }
 
-    /** El cuentagotas suelto, con un resto de tinta dentro. */
+    /** El cuentagotas, dejado sobre el trapo, con un resto de tinta dentro. */
     private fun DrawScope.cuentagotas(v: VistaSala) = with(v) {
-        val a = V3(-0.13f, Y + 0.012f, 1.72f); val b = V3(-0.07f, Y + 0.012f, 1.98f); val p = CamaraSala.p(a); val q = CamaraSala.p(b); val d = q - p
+        val a = V3(-0.03f, Y + 0.03f, 1.63f); val b = V3(0.09f, Y + 0.03f, 1.83f); val p = CamaraSala.p(a); val q = CamaraSala.p(b); val d = q - p
         if (!tinta) drawLine(VistaSala.SOMBRA.copy(alpha = 0.4f), p + Offset(-1.4f, 1.4f), q + Offset(-1.4f, 1.2f), 2.4f, StrokeCap.Round)
         drawLine(c(b, ColorSala.VIDRIO, CamaraSala.ARRIBA), p + d * 0.3f, q, 2f, StrokeCap.Round); drawLine(c(b, ColorSala.AZUL, CamaraSala.ARRIBA), p + d * 0.55f, p + d * 0.95f, 1.1f, StrokeCap.Round); drawLine(c(a, ColorSala.GRANATE, V3(0.5f, 0.8f, 0f)), p, p + d * 0.26f, 3.6f, StrokeCap.Round)
         if (!tinta) drawLine(Color.White.copy(alpha = 0.5f), p + d * 0.04f + Offset(0.5f, -0.6f), p + d * 0.2f + Offset(0.5f, -0.6f), 0.7f, StrokeCap.Round)
@@ -138,7 +139,7 @@ internal object MesaSala {
         if (!tinta) { apaga(o + Offset(-3f, 6f), 44f, 11f, 0.5f) }
         val tela = lerp(ColorSala.PARCHE, ColorSala.HULE, 0.25f); if (tinta) drawPath(forma, ColorPsicodelia.PAPEL) else drawPath(forma, Brush.verticalGradient(listOf(c(w, tela, V3(0f, 0.7f, 0.7f)), c(w, tela, V3(0f, 0.3f, -0.95f))), startY = o.y - 15f, endY = o.y + 11f))
         clipPath(forma) {
-            for ((x, y, color) in listOf(Triple(-20f, 0f, ColorSala.ROJO), Triple(4f, -7f, ColorSala.AZUL), Triple(25f, -4f, ColorSala.NARANJA), Triple(-4f, 7f, ColorSala.VERDE), Triple(34f, 5f, ColorSala.ROJO))) for ((k, a) in listOf(1f to 0.4f, 0.6f to 0.5f)) drawOval(c(w, color, CamaraSala.ARRIBA).copy(alpha = a), q(x - 8f * k, y - 4.5f * k), Size(16f * k, 9f * k))
+            for ((x, y, color) in listOf(Triple(-20f, 0f, ColorSala.ROJO), Triple(4f, -7f, ColorSala.AZUL), Triple(25f, -4f, ColorSala.NARANJA), Triple(-4f, 7f, ColorSala.VERDE), Triple(34f, 5f, ColorSala.ROJO)).take(if (ellen) 5 else 1)) for ((k, a) in if (tinta) listOf(0.8f to 1f) else listOf(1f to 0.4f, 0.6f to 0.5f)) drawOval(c(w, color, CamaraSala.ARRIBA).copy(alpha = a), q(x - 8f * k, y - 4.5f * k), Size(16f * k, 9f * k))
             val doblez = if (tinta) ColorPsicodelia.NEGRO else VistaSala.SOMBRA.copy(alpha = 0.4f); for (l in listOf(listOf(q(-24f, 8f), q(-12f, 1f), q(-6f, -13f)), listOf(q(2f, 11f), q(8f, 0f), q(22f, -14f)), listOf(q(20f, 7f), q(26f, 0f), q(38f, 0f)))) drawPath(curva(l), doblez, style = Stroke(1.2f, cap = StrokeCap.Round)) }
         if (!tinta) drawPath(curva(listOf(q(-26f, -7f), q(-14f, -6f), q(-6f, -15f), q(8f, -12f), q(20f, -16f), q(31f, -5f))), ColorSala.PLATINA.copy(alpha = 0.7f * fPlatina), style = Stroke(0.9f, cap = StrokeCap.Round))
     }
@@ -222,6 +223,7 @@ internal object AparatoSala {
             val orilla = (0..16).map { mapa(1.06f * cos(PI.toFloat() * (1f + it / 16f)), 1.06f * sin(PI.toFloat() * (1f + it / 16f))) }
             val cono = poligono(orilla + listOf(Offset(cabeza.x + 0.055f * k, cabeza.y), Offset(cabeza.x - 0.055f * k, cabeza.y)))
             drawPath(cono, Brush.verticalGradient(0f to ColorSala.PLATINA.copy(alpha = 0.5f), 0.5f to ColorSala.PLATINA.copy(alpha = 0.22f), 0.86f to ColorSala.PLATINA.copy(alpha = 0.26f), 1f to ColorSala.PLATINA.copy(alpha = 0.05f), startY = cabeza.y, endY = o.y + 0.06f * k), blendMode = androidx.compose.ui.graphics.BlendMode.Plus) }
+        if (ellen) with(DiasSala) { panuelo(v, CamaraSala.p(PIE + V3(-0.01f, 0.5f, 0f)), kp) }
         val q = CamaraSala.p(PROY.x, h - 0.015f, PROY.z); drawLine(oscuro, p1, q, 0.044f * k, StrokeCap.Round); drawLine(claro, p1 + Offset(0f, 0.016f * k), q + Offset(0f, 0.016f * k), 0.009f * k)
         // La cabeza: la lente abajo, encendida por dentro, y encima el espejo inclinado, que se ve por detrás: manda la luz a la pared.
         redondo(V3(PROY.x, h - 0.1f, PROY.z), 0.072f, 0.105f, ColorSala.PROYECTOR, ColorSala.PLATINA); drawLine(c(V3(PROY.x, h - 0.05f, PROY.z), ColorSala.METAL, V3(0f, 0f, -1f)), q + Offset(-0.072f * k, 0.03f * k), q + Offset(0.072f * k, 0.03f * k), 1f)

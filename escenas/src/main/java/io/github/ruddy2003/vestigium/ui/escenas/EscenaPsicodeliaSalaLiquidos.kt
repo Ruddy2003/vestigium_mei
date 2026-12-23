@@ -14,6 +14,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import io.github.ruddy2003.vestigium.vidas.Azar
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 /*
@@ -38,7 +39,7 @@ internal class TintasVidrio(val agua: Color, val aguaHonda: Color, val cuerpo: L
  * masas le aprietan los costados. El corazón no va en el centro: son cuentas sueltas a lo largo de la vena. Así no se lee como una flor (lo
  * retirado de la guía del tema) ni como un ojo.
  */
-internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean) {
+internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean, val traga: Boolean = false) {
     private val az = Azar(semilla)
     /** La vena va siempre tendida, de lado a lado de la pared, nunca de pie. */
     private val rumbo = az.entre(0.04f, 0.42f) * (if (az.real() < 0.5f) -1f else 1f) + (if (az.real() < 0.5f) PI.toFloat() else 0f)
@@ -56,7 +57,9 @@ internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean
     val cuerpo: List<GotaSala> = listOf(gota(0.34f, 0f, 0.31f * k * gordo), gota(0.92f, 0.1f, 0.18f * k), gota(-0.2f, 0f, 0.2f * k * gordo), gota(-0.72f, 0.02f, 0.13f * k), gota(-1.12f, -0.08f, 0.15f * k), gota(0.5f, -0.4f * k, 0.1f * k))
     /** La masa que le aprieta un costado, y la del otro: cada una, un par de gotas que se tocan. */
     val ascua: List<GotaSala> = (if (abierta < 0.5f) emptyList() else listOf(gota(-0.62f, 0.52f, 0.21f), gota(-0.1f, 0.68f, 0.13f), gota(-1f, 0.38f, 0.09f)))
-    val otra: List<GotaSala> = listOf(gota(-0.12f, -0.62f, 0.27f), gota(0.5f, -0.78f, 0.16f), gota(-0.72f, -0.5f, 0.15f), gota(0.98f, 0.62f, 0.2f), gota(0.6f, 0.78f, 0.13f))
+    val otra: List<GotaSala> = listOf(gota(-0.12f, -0.62f, 0.27f), gota(0.5f, -0.78f, 0.16f), gota(-0.72f, -0.5f, 0.15f), gota(0.98f, 0.62f, 0.2f), gota(0.6f, 0.78f, 0.13f)) +
+        // La noche de `luces_ellen`, «una mancha azul se traga a una roja»: el azul la abraza por fuera y ya le cubre medio lado.
+        (if (traga) listOf(gota(-0.98f, 0.74f, 0.2f), gota(-0.66f, 0.92f, 0.2f), gota(-0.2f, 0.98f, 0.16f), gota(-1.22f, 0.44f, 0.13f)) else emptyList())
     val sueltas: List<GotaSala> = List(if (espeso) 3 else 7) { i -> gota(az.entre(-1f, 1f), (if (i % 2 == 0) 1f else -1f) * az.entre(0.36f, 0.85f), az.entre(0.018f, 0.05f)) }
         .filter { g -> LiquidosSala.suma(otra, g.x, g.y) < 0.7f && LiquidosSala.suma(ascua, g.x, g.y) < 0.7f } // siempre en el agua: dos sobre una masa parecen ojos
     /** Los huecos de agua dentro de la masa: las burbujas, casi todas juntas en la cola. */
@@ -66,15 +69,22 @@ internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean
     /** Una vuelta del corazón, en segundos: 48; las noches de `humo`, el doble. */
     val vuelta = if (espeso) 2f * VUELTA else VUELTA
 
-    /** El corazón, en el segundo [t]: cuentas de aceite encarnado a lo largo de la vena, la mayor en la parte gorda, que se acercan, se pegan por un cuello y se sueltan. Al cabo de una [vuelta] está como al principio. */
+    /** El corazón, en el segundo [t]: cuentas de aceite encarnado a lo largo de la vena, la mayor en la parte gorda (con otra pegada, para que nunca sea un redondel), que se acercan, se pegan por un cuello y se sueltan. Al cabo de una [vuelta] está como al principio. */
     fun corazon(t: Float): List<GotaSala> {
         val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[0]); val b = sin(w + fases[1]); val c = cos(w + fases[2])
-        return listOf(gota(0.5f + 0.04f * a, 0.08f + 0.02f * c, k * gordo * (0.125f + 0.012f * b)), gota(0.24f + 0.05f * b, 0.02f - 0.02f * a, k * gordo * (0.105f + 0.012f * a)), gota(0.76f + 0.05f * c, 0.04f, k * (0.075f + 0.014f * c)), gota(-0.06f - 0.08f * a, -0.05f, k * (0.062f + 0.012f * b)), gota(-0.42f + 0.05f * b, 0f, k * (0.05f + 0.01f * a)), gota(-0.6f + 0.06f * b, -0.03f, k * (0.036f + 0.01f * a)))
+        return listOf(gota(0.5f + 0.04f * a, 0.08f + 0.02f * c, k * gordo * (0.115f + 0.012f * b)), gota(0.385f + 0.03f * b, 0.075f + 0.015f * a, k * gordo * 0.066f), gota(0.24f + 0.05f * b, 0.02f - 0.02f * a, k * gordo * (0.105f + 0.012f * a)), gota(0.76f + 0.05f * c, 0.04f, k * (0.075f + 0.014f * c)), gota(-0.06f - 0.08f * a, -0.05f, k * (0.062f + 0.012f * b)), gota(-0.42f + 0.05f * b, 0f, k * (0.05f + 0.01f * a)), gota(-0.6f + 0.06f * b, -0.03f, k * (0.036f + 0.01f * a)))
     }
-    /** El aceite amarillo, lo más claro: un solo hilo, tendido por dentro del corazón, que engorda y adelgaza. Nunca una gota redonda en medio de otra: parecería un ojo. */
-    fun nucleo(t: Float): List<GotaSala> { val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[3]); val b = cos(w + fases[4])
-        val miel = if (espeso) 1.5f else 1f // las noches de `humo`, «como miel al sol»
-        return listOf(gota(0.6f + 0.02f * a, 0.115f, 0.036f * k * miel), gota(0.47f + 0.02f * b, 0.12f + 0.01f * a, 0.04f * k * miel), gota(0.34f, 0.075f + 0.01f * b, 0.034f * k * miel), gota(0.2f - 0.02f * b, 0.03f, 0.026f * k * miel), gota(0.72f + 0.02f * a, 0.075f, 0.022f * k * miel)) }
+    /**
+     * El aceite amarillo, lo más claro: un solo hilo que va **por el canto** del corazón, medio dentro y medio fuera, y se alarga hacia la
+     * cola, más gordo por la cabeza. Nunca una gota en medio de otra: parecería un ojo. Da su contorno, a [k] de su grueso.
+     */
+    fun hilo(t: Float, k: Float = 1f): List<Offset> {
+        val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[3]); val b = cos(w + fases[4]); val miel = if (espeso) 1.6f else 1f; val n = 14
+        fun eje(u: Float): Offset { val s = 0.8f - 1.02f * u + 0.02f * a; return vena(s, 0.215f - 0.05f * u * u + 0.018f * sin(7f * u + w) - 0.09f * (1f - u) * (1f - u) * (1f - u)) }
+        fun lado(d: Float) = (0..n).map { i -> val u = i / n.toFloat(); val p = eje(u); val q = eje(u + 0.02f) - eje(u - 0.02f); val l = q.getDistance().coerceAtLeast(1e-5f)
+            val g = d * k * miel * this.k * (0.012f + 0.034f * sin(PI.toFloat() * (u.coerceIn(0f, 1f)).pow(0.62f)) * (1f + 0.25f * sin(5f * u + 1.5f * b)) * (1f - 0.35f * u)) * (if (i == 0 || i == n) 0.35f else 1f); Offset(p.x - q.y / l * g, p.y + q.x / l * g) }
+        return lado(1f) + lado(-1f).reversed()
+    }
     /** Una gota chica que sube despacio por el agua, una por vuelta. */
     fun suben(t: Float): List<GotaSala> = List(1) { i -> val u = (((t / vuelta) + 0.5f * i + fases[i] / 6.28f) % 1f + 1f) % 1f; val lado = if (i == 0) -0.78f else 0.74f
         GotaSala(lado + 0.05f * sin(9f * u + fases[i]), -0.55f + 1.1f * u, 0.045f * sin(PI.toFloat() * u)) }
@@ -83,8 +93,8 @@ internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean
 }
 
 /** Todo lo que se proyecta esta hora: el vidrio de esta mesa y el del otro proyector (si no, [solo]). */
-internal class LiquidoSala(semilla: Long, val fuerza: Float, val espeso: Boolean, val solo: Boolean, val ralea: Float) {
-    val mesa = VidrioSala(semilla, abierta = (1f - 0.75f * ralea) * (if (solo) 0.55f else 1f), espeso = espeso)
+internal class LiquidoSala(semilla: Long, val fuerza: Float, val espeso: Boolean, val solo: Boolean, val ralea: Float, traga: Boolean = false) {
+    val mesa = VidrioSala(semilla, abierta = (1f - 0.75f * ralea) * (if (solo) 0.55f else 1f), espeso = espeso, traga = traga)
     val otro = VidrioSala(semilla * 31L + 7L, abierta = 1f - 0.6f * ralea, espeso = espeso)
 }
 
@@ -166,18 +176,20 @@ internal object LiquidosSala {
         val o = mapa(0f, 0f); val m = removido(v, mapa)
         // La luz de un proyector es más fuerte en medio y se apaga hacia la orilla: allí deja ver lo que haya debajo (la pared, o el otro vidrio).
         drawPath(redondo, Brush.radialGradient(0f to lerp(noche, t.agua, k).copy(alpha = agua), 0.6f to lerp(noche, t.agua, 0.85f * k).copy(alpha = 0.9f * agua), 1f to lerp(noche, t.aguaHonda, k).copy(alpha = agua * agua * agua * 0.55f), center = o, radius = u * 1.08f))
+        if (v.ascua.isNotEmpty() && v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
         masa(v.otra, t.otra, m, u, 0.94f * k, noche, lejos = lejos)
-        if (v.ascua.isNotEmpty()) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
+        if (v.ascua.isNotEmpty() && !v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
         for (g in v.sueltas) masa(listOf(g), if (g.r > 0.034f) t.cuerpo else t.nucleo, m, u, 0.8f * k, noche, 60, filo = 0f, lejos = lejos)
         masa(v.cuerpo, t.cuerpo, m, u, k, noche, lejos = lejos)
         for (g in v.burbujas) { val q = m(g.x, g.y); val r = g.r * u; drawCircle(lerp(noche, t.agua, 0.85f * k), r, q); drawCircle(lerp(noche, t.cuerpo[0], k).copy(alpha = if (lejos) 0.45f else 0.8f), r, q, style = Stroke((r * 0.16f).coerceAtLeast(0.3f))) }
     }
 
-    /** Lo que se mueve: el corazón, que respira, su núcleo, y dos gotas que suben. [encima]: lo que se ve a través de él (el relieve de la pared). */
+    /** Lo que se mueve: el corazón, que respira, el hilo amarillo de su canto y una gota que sube. [encima]: lo que se ve a través de él (el relieve de la pared). */
     fun DrawScope.vivo(v: VidrioSala, t: TintasVidrio, mapa: (Float, Float) -> Offset, u: Float, k: Float, noche: Color, reloj: Float, n: Int = 40, lejos: Boolean = true, encima: DrawScope.() -> Unit = {}) {
         val m = removido(v, mapa)
         val gotas = v.corazon(reloj); masa(gotas, t.corazon, m, u, k, noche, n, filo = 0.8f, lejos = lejos, ligera = true)
-        masa(v.nucleo(reloj), t.nucleo, m, u, k, noche, 56, filo = 0f, lejos = lejos, ligera = true)
+        val hilo = trazo(listOf(v.hilo(reloj)), m); if (lejos) drawPath(hilo, lerp(noche, t.nucleo[2], k).copy(alpha = 0.3f), style = Stroke(u * 0.045f, join = StrokeJoin.Round))
+        drawPath(hilo, lerp(noche, t.nucleo[1], k)); drawPath(trazo(listOf(v.hilo(reloj, 0.45f)), m), lerp(noche, t.nucleo[0], k).copy(alpha = 0.75f))
         for (g in v.suben(reloj)) if (g.r > 0.012f) { val q = mapa(g.x, g.y); drawCircle(lerp(noche, t.cuerpo[1], 0.7f * k), g.r * u, q); drawCircle(lerp(noche, t.cuerpo[0], 0.7f * k), g.r * u, q, style = Stroke(0.6f)) }
         clipPath(trazo(contornos(gotas, 0.95f, n), m)) { encima() }
     }

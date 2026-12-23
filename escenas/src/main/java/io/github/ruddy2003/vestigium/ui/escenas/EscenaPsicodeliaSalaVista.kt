@@ -61,7 +61,7 @@ internal class VistaSala(val m: Momento) {
     /** Lo que pasa hoy en la sala, según el cuento: uno de los días de [NochesDeSala.EN_LA_SALA], o nada. */
     val dia: String? = m.ficha.especiales.map { it.dia.id }.firstOrNull { it in NochesDeSala.EN_LA_SALA }
     /** Las luces de la pared esta hora: lo que hay en el vidrio de la mesa y en el del otro proyector. */
-    val liquido = LiquidoSala(m.semilla("sala", h.toInt()), fPared, humo, solo = abriendo > 0.45f, ralea = ralea)
+    val liquido = LiquidoSala(m.semilla("sala", h.toInt()), fPared, humo, solo = abriendo > 0.45f, ralea = ralea, traga = dia == "luces_ellen")
     val discos: List<DiscoSala> = ParedSala.discosDe(this)
     /** Lo que hay delante de la proyección, para que lo que se mueve no lo pise. */
     val delante: Path by lazy { ParedSala.delante(this) }
@@ -69,7 +69,7 @@ internal class VistaSala(val m: Momento) {
     val luces: List<LuzSala> = listOf(
         // La platina, desde dentro del aparato, y la luz que la cabeza deja caer alrededor.
         LuzSala(V3(PROY.x, PROY_ALTO + 0.04f, PROY.z), ColorSala.PLATINA, 1.1f * fPlatina, 0.42f, 0.16f),
-        LuzSala(V3(PROY.x, CABEZA - 0.04f, PROY.z), ColorSala.PLATINA, 1.35f * fPlatina, 2.1f, 0.12f),
+        LuzSala(V3(PROY.x, CABEZA - 0.04f, PROY.z), ColorSala.PLATINA, 1.55f * fPlatina, 2.4f, 0.12f),
         // Lo que devuelve la mesa hacia quien mira: por eso el aparato no se queda negro.
         LuzSala(V3(PROY.x - 0.2f, MESA - 0.05f, 1.15f), ColorSala.PLATINA, 0.32f * fPlatina, 0.7f, 0.3f),
         LuzSala(V3(-2f, 2.4f, r.pared - 1.4f), ColorSala.DE_LA_PARED, 0.42f * fPared, if (otra) 6f else 4.6f, 0.2f),

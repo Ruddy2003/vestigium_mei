@@ -51,6 +51,9 @@ internal object ColorSala {
     val OLIVA = Color(0xFF7E8A52)
     val BUFANDA = Color(0xFFE9C65C)
     val FIELTRO = Color(0xFF5A463C)
+    /** Para la noche de tinta, lo que ha de ir en la plancha magenta y en la ultramar ([TintaSala.plancha]). */
+    val EN_MAGENTA = Color(0xFFC890B0)
+    val EN_ULTRAMAR = Color(0xFF8090C8)
     // Los tintes de la mesa, en el orden de los frascos
     val ROJO = Color(0xFFE2408E)
     val VERDE = Color(0xFF5DB08A)

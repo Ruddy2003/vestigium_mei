@@ -6,6 +6,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.grano
+import io.github.ruddy2003.vestigium.vidas.Azar
+import io.github.ruddy2003.vestigium.vidas.Semilla
 import io.github.ruddy2003.vestigium.vidas.anios.NochesDeSala
 import io.github.ruddy2003.vestigium.vidas.anios.SalaDeDavid
 
@@ -45,11 +48,12 @@ object SalaPsicodelia {
         val v = vista(m)
         with(RecintoSalaDibujo) { caja(v) }; with(ParedSala) { proyeccion(v) }
         with(EscenarioSala) { pista(v); escenario(v); aire(v) }
-        with(HacesSala) { haces(v) }
-        with(GaleriaSala) { tablas(v); barandilla(v) }
+        with(HacesSala) { haces(v); humareda(v) }
+        with(GaleriaSala) { tablas(v); barandilla(v) }; with(HacesSala) { lenguas(v) }
         with(RopaSala) { ropa(v) }
         with(GaleriaSala) { columna(v); silla(v); cojines(v); cajaDeMadera(v) }
         with(MesaSala) { mesa(v) }
+        if (!v.tinta) grano(Azar(Semilla.de("psicodelia", "grano")), 0.62f)
     }
 
     /** Lo que se mueve: el corazón de cada masa de aceite, en la pared y, el de esta mesa, también en su vidrio. */
@@ -62,12 +66,18 @@ object SalaPsicodelia {
         }
     }
 
+    /** La del primer plano: la platina, tibia, por la derecha, con la sombra hacia la izquierda; en las noches de tinta, la misma de la calle. */
     fun luzDelGato(m: Momento, en: Offset): LuzGato {
         val v = vista(m); if (v.tinta) return luzDelGatoPsicodelia(m, en)
         val w = CamaraSala.suelo(en) + V3(0f, 0.25f, 0f); val aqui = v.c(w, Color.White, V3(0.6f, 0.4f, -0.68f))
-        return CuadroLab.luzPareja(lerp(aqui, ColorSala.PLATINA, 0.45f), 0.35f, ColorSala.PLATINA, 0.8f, 0.7f, Color(0xFF5A3A40))
+        val luz = CuadroLab.luzPareja(lerp(aqui, ColorSala.PLATINA, 0.45f), 0.35f - 0.15f * v.abriendo, ColorSala.PLATINA, 0.8f, 0.7f, Color(0xFF5A3A40))
+        return LuzGato(luz.rayo, luz.noche, luz.brillo, TonoDeSalaPsicodelia(v.discos.last().tintas.cuerpo[1], v.discos.last().tintas.ascua[0], luz.tono))
     }
 
+    /** Lo que esa noche hay en medio de las tablas: la última, el cable de David recogido en su caja. */
+    fun estorbos(m: Momento): List<Float> = if (vista(m).dia == "cierra_sutter") listOf(105f) else emptyList()
+
+    /** Sus sitios: las tablas de la galería, sin pisar la tarima ni meterse bajo la mesa; el objeto; la caja de madera, a la que se sube, y, si llueve, el rincón al lado de la tarima. */
     fun anclas(@Suppress("UNUSED_PARAMETER") m: Momento): List<Ancla> { val o = CamaraSala.p(MesaSala.OBJETO); val caja = CamaraSala.p(GaleriaSala.CAJA + V3(0f, GaleriaSala.ALTO_CAJA, 0f))
         return listOf(Ancla(TipoAncla.SUELO, 56f, 273f, hasta = 156f), Ancla(TipoAncla.OBJETO, o.x, o.y), Ancla(TipoAncla.MIRADOR, caja.x, caja.y), Ancla(TipoAncla.ABRIGO, 112f, 262f)) }
 }

@@ -9,7 +9,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.real
 import kotlin.math.PI
@@ -49,12 +51,12 @@ internal object ParedSala {
         if (v.tinta) { with(TintaSala) { bandas(v) }; return }
         for (d in v.discos) {
             val o = CamaraSala.p(V3(d.a, d.h, v.r.pared)); val u = radio(v.r, d); val m = mapa(v.r, d); val forma = redondel(v.r, d); val suyo = lerp(d.tintas.cuerpo[1], d.tintas.agua, 0.4f)
-            // La pared de alrededor recibe algo de lo que rebota; la orilla del redondel es limpia pero blanda, con un hilo de dos colores (la lente no los junta).
-            with(v) { derrame(o, u * 1.5f, u * 1.45f, suyo, 0.2f * d.k) }
-            for ((w, a) in listOf(0.1f to 0.16f, 0.05f to 0.22f)) drawPath(forma, lerp(NOCHE, d.tintas.agua, d.k).copy(alpha = a), style = Stroke(u * w))
+            // Las noches de `humo`, el resplandor se abre más. La pared de alrededor recibe algo de lo que rebota; la orilla del redondel es limpia pero blanda, con un hilo de dos colores (la lente no los junta).
+            val ancho = if (v.humo) 1.3f else 1f; with(v) { derrame(o, u * 1.5f * ancho, u * 1.45f * ancho, suyo, 0.2f * ancho * d.k) }
+            for ((w, a) in listOf(0.1f to 0.16f, 0.05f to 0.22f)) drawPath(forma, lerp(NOCHE, d.tintas.agua, d.k).copy(alpha = a), style = Stroke(u * w * ancho * ancho))
             clipPath(forma) { with(LiquidosSala) { quieto(d.vidrio, d.tintas, forma, m, u, d.k, NOCHE, d.agua) } }
             drawPath(redondel(v.r, d, 0.985f), lerp(d.tintas.otra[0], Color.White, 0.2f).copy(alpha = 0.3f * d.k), style = Stroke(1.1f)); drawPath(redondel(v.r, d, 1.006f), lerp(d.tintas.ascua[0], Color.White, 0.1f).copy(alpha = 0.26f * d.k), style = Stroke(0.8f))
-            with(v) { derrame(m(d.vidrio.cuerpo[0].x, d.vidrio.cuerpo[0].y), u * 0.8f, u * 0.8f, d.tintas.cuerpo[0], 0.2f * d.k) }
+            with(v) { derrame(m(d.vidrio.cuerpo[0].x, d.vidrio.cuerpo[0].y), u * 0.8f * ancho, u * 0.8f * ancho, d.tintas.cuerpo[0], 0.2f * d.k) }
         }
         // Al abrir, la luz de la sala aún lava lo que se proyecta.
         if (v.abriendo > 0f) for (d in v.discos) drawPath(redondel(v.r, d), ColorSala.DE_SALA.copy(alpha = 0.16f * v.abriendo))
@@ -101,6 +103,33 @@ internal object HacesSala {
         }
         if (v.fEscena > 0.1f) for ((foco, color, hx) in listOf(Triple(VistaSala.focoFrio(v.r), ColorSala.FOCO_FRIO, 0.62f), Triple(VistaSala.focoCalido(v.r), ColorSala.FOCO_CALIDO, 0.36f)))
             haz(CamaraSala.p(foco), EscenarioSala.charco(v.r, hx, 1.35f), color, 0.3f * bruma * v.fEscena)
+    }
+
+    /**
+     * Las noches de `humo`, una capa baja y tibia, a la altura de la barandilla, que se queda quieta sobre la pista y en la que se hunden el pie
+     * del escenario y la puerta: tres bancos, cada uno con su lomo ondulado y un poco más claro, que se deshacen hacia abajo.
+     */
+    fun DrawScope.humareda(v: VistaSala) = with(v) {
+        if (!humo || tinta) return@with
+        val az = m.azar("humareda"); val tono = lerp(Color(0xFFC08A70), ColorSala.DE_LA_PISTA, 0.2f); val claro = lerp(tono, ColorSala.PLATINA, 0.35f); val f = 0.55f + 0.45f * gente
+        for (y0 in floatArrayOf(136f, 147f, 158f)) {
+            val fases = FloatArray(3) { az.entre(0f, 6.28f) }
+            val lomera: Color = claro.copy(alpha = 0.07f * f); val medio: Color = lerp(claro, tono, 0.4f).copy(alpha = 0.15f * f)
+            val tinte: Brush = Brush.verticalGradient(0f to lomera, 0.36f to medio, 1f to tono.copy(alpha = 0f), startY = y0 - 6f, endY = y0 + 40f)
+            // Tres veces el mismo lomo, cada una más abajo: el borde queda blando sin desenfocar nada.
+            for (k in -1..1) { val banco = Path(); banco.moveTo(24f, y0 + 40f); for (i in 0..32) { val x = 24f + 11.4f * i; banco.lineTo(x, y0 + 2.6f * k + lomo(x, fases)) }; banco.lineTo(390f, y0 + 44f); banco.close(); drawPath(banco, tinte) }
+        }
+        for (i in 0..6) { val q = Offset(40f + 54f * i + az.entre(-14f, 14f), 152f + az.entre(-8f, 10f)); derrame(q, az.entre(34f, 54f), az.entre(8f, 13f), claro, 0.2f * f) }
+    }
+
+    private fun lomo(x: Float, fases: FloatArray): Float { val a: Float = 4.2f * sin(x / 31f + fases[0]); val b: Float = 2.6f * sin(x / 13.5f + fases[1]); val c: Float = 1.2f * sin(x / 7f + fases[2]); return 0.012f * (x - 150f) + a + b + c }
+
+    /** La misma bruma, que se cuela entre los balaustres y se arrastra por las tablas de la galería. */
+    fun DrawScope.lenguas(v: VistaSala) = with(v) {
+        if (!humo || tinta) return@with
+        val az = m.azar("lenguas"); val tono = lerp(Color(0xFFC08A70), ColorSala.DE_LA_PISTA, 0.35f)
+        for (i in 0..7) { val x = 66f + 17f * i + az.entre(-5f, 5f); val q = Offset(x, 203f + 0.19f * (x - 60f) + az.entre(0f, 12f)); val rx = az.entre(20f, 34f); val ry = az.entre(4f, 7f)
+            scale(rx / ry, 1f, q) { drawCircle(Brush.radialGradient(0f to tono.copy(alpha = 0.42f), 0.55f to tono.copy(alpha = 0.2f), 1f to tono.copy(alpha = 0f), center = q, radius = ry), ry, q) } }
     }
 
     /** Un haz: del punto [de] a la mancha de luz de esa [orilla], más denso junto a la luz, con sus dos cantos algo más claros. */

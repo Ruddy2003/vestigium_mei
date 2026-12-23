@@ -73,11 +73,11 @@ internal object RecintoSalaDibujo {
         val x = r.fondo + 0.03f; val z0 = if (otra) 18.6f else 11.7f; val z1 = if (otra) 20.8f else 13.5f; val y0 = if (otra) 1.6f else 0.9f; val y1 = if (otra) 4.6f else 3.3f; val g = 0.14f
         fun q(z: Float, y: Float) = CamaraSala.p(x, y, z)
         fun rect(a: Float, b: Float, c: Float, d: Float) = poligono(q(a, c), q(b, c), q(b, d), q(a, d))
-        val madera = lerp(ColorSala.BARNIZ, ColorSala.NAVE, if (otra) 0.8f else 0.2f); val marco = c(V3(x, y0, z0), madera, CamaraSala.DERECHA)
+        val madera = lerp(ColorSala.BARNIZ, ColorSala.NAVE, if (otra) 0.8f else 0.2f); val marco = if (tinta) TintaPsicodelia.VIOLETA else c(V3(x, y0, z0), madera, CamaraSala.DERECHA)
         drawPath(rect(z0 - g, z1 + g, y0 - g, y1 + g), marco)
         val hueco = rect(z0, z1, y0, y1); val dia = (1f - m.luces().noche).coerceIn(0f, 1f); val a = q(z0, y1); val b = q(z1, y0)
         val farol = Color(0xFF8FA98C); val noche = Color(0xFF0D1018); val niebla = clima == Clima.NIEBLA
-        if (tinta) drawPath(hueco, ColorPsicodelia.ULTRAMAR)
+        if (tinta) { drawPath(hueco, ColorPsicodelia.NEGRO); clipPath(hueco) { drawCircle(ColorPsicodelia.ULTRAMAR, 10f, q(z1, y0)) } }
         else { val alto = lerp(noche, Color(0xFF3C4F78), dia); val bajo = lerp(lerp(noche, farol, if (niebla) 0.42f else if (lluvia) 0.26f else 0.16f), Color(0xFF6E6A84), dia)
             drawPath(hueco, Brush.verticalGradient(listOf(if (niebla) lerp(alto, farol, 0.26f) else alto, bajo), startY = a.y, endY = b.y))
             clipPath(hueco) { derrame(Offset(b.x - 3f, b.y - 4f), if (niebla) 26f else 12f, if (niebla) 22f else 10f, Color(0xFFB6D0A8), if (niebla) 0.42f else 0.4f)

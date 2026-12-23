@@ -1,5 +1,6 @@
 package io.github.ruddy2003.vestigium.ui.escenas
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -46,7 +47,12 @@ internal object TintaSala {
     /** El corazón, que se mueve, en planchas. */
     fun DrawScope.vivo(v: VistaSala, reloj: Float) = clipPath(v.delante, ClipOp.Difference) {
         for (d in v.discos) { val m = LiquidosSala.removido(d.vidrio, ParedSala.mapa(v.r, d)); val calido = d.vidrio === v.liquido.mesa
-            for ((nivel, tinta) in if (calido) listOf(0.8f to C.NEGRO, 1f to C.PAPEL, 1.35f to C.BERMELLON) else listOf(0.85f to C.NEGRO, 1.05f to C.MAGENTA)) drawPath(LiquidosSala.trazo(LiquidosSala.contornos(d.vidrio.corazon(reloj), nivel, 40), m), tinta); if (calido) drawPath(LiquidosSala.trazo(LiquidosSala.contornos(d.vidrio.nucleo(reloj), 1f, 60), m), C.PAPEL) }
+            val c = d.vidrio.corazon(reloj); fun capa(nivel: Float, tinta: Color, cuales: (List<Offset>) -> Boolean = { true }) = drawPath(LiquidosSala.trazo(LiquidosSala.contornos(c, nivel, 40).filter(cuales), m), tinta)
+            if (!calido) { capa(0.85f, C.NEGRO); capa(1.05f, C.MAGENTA); continue }
+            // La cuenta gorda, con su borde de papel; las chicas, solo bermellón: en papel parecían dientes.
+            capa(0.8f, C.NEGRO); capa(1f, C.BERMELLON); capa(1f, C.PAPEL) { q -> q.maxOf { it.x } - q.minOf { it.x } > 0.16f }; capa(1.35f, C.BERMELLON)
+            drawPath(LiquidosSala.trazo(listOf(d.vidrio.hilo(reloj, 1.25f)), m), C.PAPEL)
+        }
     }
 
     fun DrawScope.vidrio(v: VistaSala, redondo: Path) = clipPath(redondo) {
