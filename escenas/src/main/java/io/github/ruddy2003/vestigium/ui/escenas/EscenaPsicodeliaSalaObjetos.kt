@@ -22,7 +22,9 @@ internal object ObjetosSala {
     private class Sitio(val x: Float, val y: Float, val k: Float)
     private val SITIOS = mapOf(
         "regla" to Sitio(256f, 221f, 1.08f), "carpeta" to Sitio(254f, 223f, 1.05f), "disco" to Sitio(252f, 223f, 1.05f), "tocadiscos" to Sitio(252f, 226f, 1.04f), "radio" to Sitio(251f, 224f, 1.1f),
-        "pincel" to Sitio(252f, 226f, 1.15f), "tinta" to Sitio(256f, 225f, 1.2f), "cuaderno" to Sitio(250f, 226f, 1.15f), "gafas" to Sitio(251f, 228f, 1.2f), "boton" to Sitio(256f, 226f, 1.2f), "cinta" to Sitio(252f, 226f, 1.18f), "flor" to Sitio(254f, 226f, 1.18f),
+        "cuaderno" to Sitio(250f, 226f, 1.15f),
+        // Los que en la realidad son chicos, a la talla de los frascos y los vidrios de la mesa: tan bajos como se dejan leer a 380 px.
+        "pincel" to Sitio(255f, 224f, 0.8f), "tinta" to Sitio(257f, 224f, 0.68f), "gafas" to Sitio(256f, 226f, 0.76f), "boton" to Sitio(258f, 225f, 0.62f), "cinta" to Sitio(255f, 225f, 0.78f), "flor" to Sitio(256f, 224f, 0.8f),
     )
     /** Los que van recostados: aquí no hay columna, así que se apoyan en la caja de los vidrios. Dónde va, a lo largo de la mesa, con cada uno. */
     private val RECOSTADOS = mapOf("regla" to -0.24f, "carpeta" to -0.33f, "disco" to -0.3f)

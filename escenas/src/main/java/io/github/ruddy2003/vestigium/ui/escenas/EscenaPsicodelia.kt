@@ -152,8 +152,6 @@ object EscenaPsicodelia : EscenaVida {
     /** La lámpara del porche, el sol de última hora o la luz pareja del rellano ([luzDelGatoPsicodelia]). */
     override fun luzDelGato(m: Momento, en: androidx.compose.ui.geometry.Offset): LuzGato = if (cuadro(m) == Cuadro.SALA) SalaPsicodelia.luzDelGato(m, en) else luzDelGatoPsicodelia(m, en)
 
-    override fun estorbos(m: Momento): List<Float> = if (cuadro(m) == Cuadro.SALA) SalaPsicodelia.estorbos(m) else emptyList()
-
     override fun anclas(m: Momento): List<Ancla> = if (cuadro(m) == Cuadro.SALA) SalaPsicodelia.anclas(m) else listOf(
         Ancla(TipoAncla.SUELO, 154f, 274f, hasta = 265f),
         Ancla(TipoAncla.OBJETO, 275f, 241f),

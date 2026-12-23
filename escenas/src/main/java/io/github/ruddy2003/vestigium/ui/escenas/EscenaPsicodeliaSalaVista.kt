@@ -73,8 +73,8 @@ internal class VistaSala(val m: Momento) {
         // Lo que devuelve la mesa hacia quien mira: por eso el aparato no se queda negro.
         LuzSala(V3(PROY.x - 0.2f, MESA - 0.05f, 1.15f), ColorSala.PLATINA, 0.32f * fPlatina, 0.7f, 0.3f),
         LuzSala(V3(-2f, 2.4f, r.pared - 1.4f), ColorSala.DE_LA_PARED, 0.42f * fPared, if (otra) 6f else 4.6f, 0.2f),
-        LuzSala(focoFrio(r), ColorSala.FOCO_FRIO, 3.6f * fEscena, 3.4f, 0.12f, CamaraSala.unidad(EscenarioSala.centro(r, 0.62f) - focoFrio(r))),
-        LuzSala(focoCalido(r), ColorSala.FOCO_CALIDO, 3.2f * fEscena, 3.2f, 0.12f, CamaraSala.unidad(EscenarioSala.centro(r, 0.36f) - focoCalido(r))),
+        LuzSala(focoFrio(r), ColorSala.FOCO_FRIO, (if (otra) 6.4f else 3.6f) * fEscena, 3.4f, 0.12f, CamaraSala.unidad(EscenarioSala.centro(r, 0.62f) - focoFrio(r))),
+        LuzSala(focoCalido(r), ColorSala.FOCO_CALIDO, (if (otra) 5.8f else 3.2f) * fEscena, 3.2f, 0.12f, CamaraSala.unidad(EscenarioSala.centro(r, 0.36f) - focoCalido(r))),
         // La gente: una claridad que sube de la pista y da en lo que mira hacia abajo o hacia la sala.
         LuzSala(V3(-3f, r.pista - 0.6f, 8f), ColorSala.DE_LA_PISTA, 0.9f * gente * fPared, 2.6f, 0.2f),
         LuzSala(V3(-4f, r.techo - 1f, 8f), ColorSala.DE_SALA, 1.15f * fSala, 9f, 0.5f),

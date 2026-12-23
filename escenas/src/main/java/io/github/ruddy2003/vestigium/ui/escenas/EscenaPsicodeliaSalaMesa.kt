@@ -83,7 +83,7 @@ internal object MesaSala {
 
     /** Un frasco de tinta, con su tapón de goma y su cuentagotas. */
     private class Frasco(val en: V3, val radio: Float, val alto: Float, val tinte: Color)
-    private val FRASCOS = listOf(Frasco(V3(0.26f, Y, 1.87f), 0.043f, 0.17f, ColorSala.ACEITE), Frasco(V3(0.37f, Y, 1.88f), 0.045f, 0.18f, ColorSala.AZUL), Frasco(V3(0.21f, Y, 1.75f), 0.043f, 0.155f, ColorSala.ROJO), Frasco(V3(0.32f, Y, 1.76f), 0.043f, 0.16f, ColorSala.VERDE))
+    private val FRASCOS = listOf(Frasco(V3(0.335f, Y, 1.86f), 0.042f, 0.165f, ColorSala.AZUL), Frasco(V3(0.235f, Y, 1.81f), 0.04f, 0.15f, ColorSala.ROJO))
     /** Los que le toca pasar a David desde que la ayuda: una fila por el canto de la mesa, en su orden. */
     private val LOS_DE_DAVID = listOf(ColorSala.ROJO, ColorSala.VERDE, ColorSala.ACEITE, ColorSala.NARANJA).mapIndexed { i, color -> Frasco(V3(-0.535f, Y, 2.2f - 0.1f * i), 0.032f, 0.1f, color) }
 
@@ -100,13 +100,12 @@ internal object MesaSala {
         val goma = c(c + V3(0f, f.alto, 0f), ColorSala.APARATO, V3(0.6f * lado, 0.2f, -0.7f)); drawRect(goma, Offset(o.x - 0.55f * u, o.y - hombro - 1.5f * u), Size(1.1f * u, 0.75f * u)); drawOval(if (tinta) ColorPsicodelia.BERMELLON else lerp(goma, ColorSala.GRANATE, 0.5f), Offset(o.x - 0.34f * u, o.y - alto - 0.1f * u), Size(0.68f * u, alto - hombro - 1.1f * u))
     }
 
-    /** Los frascos de tinta, delante del aparato, a mano: sueltos en el hule o, desde que son los de Ellen, en su cajita de madera. */
+    /** Los dos frascos de tinta de ahora, delante del aparato, a mano: sueltos en el hule o, desde que son los de Ellen, en su bandeja de madera. (Dos y enteros: la esquina, si no, se llenaba.) */
     private fun DrawScope.frascos(v: VistaSala) = with(v) {
-        val a = V3(0.29f, Y, 1.815f); val largo = 0.3f; val hondo = 0.27f; apaga(CamaraSala.p(a) + Offset(-6f, 6f), 38f, 13f, 0.75f)
-        fun tabla(z: Float) { cara(listOf(V3(a.x - largo / 2f, Y, z), V3(a.x + largo / 2f, Y, z), V3(a.x + largo / 2f, Y + 0.055f, z), V3(a.x - largo / 2f, Y + 0.055f, z)), ColorSala.MADERA, CamaraSala.ATRAS); if (!tinta) drawLine(filoTibio.copy(alpha = 0.5f), CamaraSala.p(a.x - largo / 2f, Y + 0.055f, z), CamaraSala.p(a.x + largo / 2f, Y + 0.055f, z), 0.8f) }
+        val a = V3(0.29f, Y, 1.83f); val largo = 0.24f; val hondo = 0.17f; apaga(CamaraSala.p(a) + Offset(-6f, 5f), 32f, 10f, 0.7f)
+        fun tabla(z: Float) { cara(listOf(V3(a.x - largo / 2f, Y, z), V3(a.x + largo / 2f, Y, z), V3(a.x + largo / 2f, Y + 0.034f, z), V3(a.x - largo / 2f, Y + 0.034f, z)), ColorSala.MADERA, CamaraSala.ATRAS); if (!tinta) drawLine(filoTibio.copy(alpha = 0.5f), CamaraSala.p(a.x - largo / 2f, Y + 0.034f, z), CamaraSala.p(a.x + largo / 2f, Y + 0.034f, z), 0.8f) }
         if (ellen) tabla(a.z + hondo / 2f)
-        for (f in FRASCOS.take(2)) frasco(v, f)
-        for (f in FRASCOS.drop(2)) frasco(v, f)
+        for (f in FRASCOS) frasco(v, f)
         if (ellen) tabla(a.z - hondo / 2f)
     }
 

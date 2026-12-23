@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
@@ -41,7 +42,7 @@ internal object EscenarioSala {
             // La alfombra de la batería y los dos charcos de luz.
             val ax = (r.fondo + r.escX) / 2f; val az = r.pared - 2f; fun a(x: Float, z: Float, k: Float = 1f) = CamaraSala.p(ax + x * k, y, az + z * k)
             drawPath(poligono(a(-1.5f, -1.2f), a(1.5f, -1.2f), a(1.5f, 1f), a(-1.5f, 1f)), c(V3(ax, y, az), ColorSala.GRANATE, CamaraSala.ARRIBA)); drawPath(poligono(a(-1.5f, -1.2f, 0.84f), a(1.5f, -1.2f, 0.84f), a(1.5f, 1f, 0.84f), a(-1.5f, 1f, 0.84f)), c(V3(ax, y, az), ColorSala.BUFANDA, CamaraSala.ARRIBA), style = Stroke(0.7f))
-            if (!tinta) for ((t, color) in listOf(0.62f to ColorSala.FOCO_FRIO, 0.36f to ColorSala.FOCO_CALIDO)) for ((k, alfa) in listOf(1.5f to 0.1f, 1.25f to 0.16f, 1f to 0.24f)) drawPath(poligono(charco(r, t, 1.25f * k)), color.copy(alpha = alfa * fEscena), blendMode = BlendMode.Plus)
+            if (!tinta) for ((t, color) in listOf(0.62f to ColorSala.FOCO_FRIO, 0.36f to ColorSala.FOCO_CALIDO)) for ((k, alfa) in listOf(1.5f to 0.1f, 1.25f to 0.16f, 1f to 0.24f)) drawPath(poligono(charco(r, t, 1.25f * k)), color.copy(alpha = (if (otra) 1.5f else 1f) * alfa * fEscena), blendMode = BlendMode.Plus)
         }
         // El canto del escenario, que pesca la luz de la pista.
         drawLine(c(V3(r.escX - 2f, y, r.escZ), ColorSala.DORADO, CamaraSala.ARRIBA), CamaraSala.p(r.fondo, y, r.escZ), CamaraSala.p(r.escX, y, r.escZ), 1f); drawLine(c(V3(r.escX, y, m - 1f), ColorSala.DORADO, CamaraSala.DERECHA), CamaraSala.p(r.escX, y, r.escZ), CamaraSala.p(r.escX, y, m), 0.9f)
@@ -62,7 +63,7 @@ internal object EscenarioSala {
         for ((w, color, hacia) in listOf(Triple(VistaSala.focoFrio(r), ColorSala.FOCO_FRIO, 1f), Triple(VistaSala.focoCalido(r), ColorSala.FOCO_CALIDO, -1f))) { val o = CamaraSala.p(w); val k = CamaraSala.k(w); val metal = c(w, ColorSala.APARATO, ATRAS)
             drawLine(metal, Offset(o.x - 0.1f * hacia * k, CamaraSala.p(w.x, r.techo, w.z).y), o, 1f); val u = 0.2f * k
             drawPath(poligono(o + Offset(-0.9f * u - hacia * u, -1.5f * u), o + Offset(0.9f * u - hacia * u, -1.5f * u), o + Offset(1.1f * u, 0.5f * u), o + Offset(-1.1f * u, 0.5f * u)), metal)
-            if (tinta) drawOval(ColorPsicodelia.PAPEL, o + Offset(-u, 0f), Size(2f * u, 0.9f * u)) else { drawOval(lerp(metal, lerp(color, Color.White, 0.6f), fEscena), o + Offset(-u, 0f), Size(2f * u, 0.9f * u)); derrame(o + Offset(0f, 0.5f * u), (if (humo) 7f else 4.2f) * u, (if (humo) 5.8f else 3.4f) * u, color, 0.75f * fEscena) } }
+            if (tinta) drawOval(ColorPsicodelia.PAPEL, o + Offset(-u, 0f), Size(2f * u, 0.9f * u)) else { drawOval(lerp(metal, lerp(color, Color.White, 0.6f), fEscena), o + Offset(-u, 0f), Size(2f * u, 0.9f * u)); derrame(o + Offset(0f, 0.5f * u), (if (humo) 5.6f else 4.2f) * u, (if (humo) 4.6f else 3.4f) * u, color, 0.75f * fEscena) } }
     }
 
     private fun DrawScope.torre(v: VistaSala, c: V3, giro: Float, cuantas: Int) = with(v) {
@@ -73,7 +74,7 @@ internal object EscenarioSala {
 
     private fun DrawScope.amplificador(v: VistaSala, c: V3, giro: Float) = with(v) {
         torre(v, c, giro, 1); caja(c + V3(0f, 0.65f, 0f), 0.8f, 0.28f, 0.34f, ColorSala.TELA, giro)
-        val q = CamaraSala.p(c + V3(0.24f, 0.8f, -0.2f)); drawCircle(if (tinta) ColorPsicodelia.BERMELLON else ColorSala.PILOTO, 0.8f, q); derrame(q, 3.6f, 3.6f, ColorSala.PILOTO, 0.6f)
+        val q = CamaraSala.p(c + V3(0.24f, 0.8f, -0.2f)); val lejos = if (otra) 1.35f else 1f; drawCircle(if (tinta) ColorPsicodelia.BERMELLON else lerp(ColorSala.PILOTO, Color.White, if (otra) 0.25f else 0f), 0.8f * lejos, q); derrame(q, 3.6f * lejos * lejos, 3.6f * lejos * lejos, ColorSala.PILOTO, 0.6f * lejos)
     }
 
     /** La batería, en su tarima, desde arriba: de cada tambor se ve el parche. */
@@ -111,12 +112,13 @@ internal object EscenarioSala {
     /** El suelo de baile, encerado: la pared se mira en él. */
     fun DrawScope.pista(v: VistaSala) = with(v) {
         val y = r.pista; val suelo = listOf(V3(r.fondo, y, r.borde), V3(9f, y, r.borde), V3(9f, y, r.pared), V3(r.escX, y, r.pared), V3(r.escX, y, r.escZ), V3(r.fondo, y, r.escZ))
-        cara(suelo, ColorSala.BARNIZ, CamaraSala.ARRIBA, V3(-3f, y, r.pared), V3(-3f, y, r.borde + 1f))
+        // Solo hasta donde se ve: lo de más abajo lo tapan la galería y la mesa.
+        clipRect(0f, 0f, VistaSala.TODO.width, 256f) { cara(suelo, ColorSala.BARNIZ, CamaraSala.ARRIBA, V3(-3f, y, r.pared), V3(-3f, y, r.borde + 1f)) }
         if (tinta) return@with
         // Cada redondel se mira en la cera: su reflejo, estirado hacia nosotros, con las masas de color que lleva.
         clipPath(poligono(suelo.map { CamaraSala.p(it) })) { for (d in discos) { val mapa = ParedSala.mapa(r, d)
             for ((gotas, color) in listOf(d.vidrio.cuerpo to d.tintas.cuerpo[0], d.vidrio.otra to d.tintas.otra[0], d.vidrio.ascua to d.tintas.ascua[0])) for (g in gotas.sortedByDescending { it.r }.take(2)) { val o = mapa(g.x, g.y); val pie = CamaraSala.p(d.a + d.r * g.x, y, r.pared).y; val rx = 1.5f * g.r * ParedSala.radio(r, d); derrame(Offset(o.x, pie + 26f), rx, 38f, color, 0.32f * d.k * (0.3f + 0.7f * gente)) }
-            val q = CamaraSala.p(d.a, y, r.pared - 1.5f); derrame(q, 0.9f * d.r * CamaraSala.k(V3(d.a, y, r.pared)), 24f, d.tintas.cuerpo[1], 0.4f * d.k * (0.3f + 0.7f * gente)); derrame(q + Offset(0f, 30f), 90f, 40f, d.tintas.cuerpo[1], 0.2f * d.k * gente) } }
+            val q = CamaraSala.p(d.a, y, r.pared - 1.5f); derrame(q, 0.9f * d.r * CamaraSala.k(V3(d.a, y, r.pared)), 24f, d.tintas.cuerpo[1], 0.4f * d.k * (0.3f + 0.7f * gente)); if (!humo) derrame(q + Offset(0f, 30f), 90f, 40f, d.tintas.cuerpo[1], 0.2f * d.k * gente) } }
     }
 
     /**
@@ -126,9 +128,11 @@ internal object EscenarioSala {
     fun DrawScope.aire(v: VistaSala) = with(v) {
         if (tinta) return@with
         val f = (0.12f + 0.88f * gente) * fPared; val color = ColorSala.DE_LA_PISTA; val y0 = if (otra) 118f else 112f
-        val az = m.azar("aire"); clipPath(poligono(listOf(Offset(CamaraSala.p(r.fondo, 0f, r.escZ).x, y0), Offset(384f, y0), Offset(384f, 218f), Offset(228f, 206f), Offset(206f, 254f), Offset(20f, 218f), Offset(20f, 150f)))) {
-            drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0f), 0.42f to color.copy(alpha = 0.15f * f), 0.7f to color.copy(alpha = 0.22f * f), 1f to lerp(color, ColorSala.PLATINA, 0.12f).copy(alpha = 0.36f * f), startY = y0, endY = 200f), size = VistaSala.TODO, blendMode = BlendMode.Plus)
-            for (i in 0..8) derrame(Offset(44f + 40f * i + az.entre(-12f, 12f), 200f + (if (i > 3) -3f * i else 3f * i) - az.entre(0f, 14f)), az.entre(26f, 48f), az.entre(12f, 24f), lerp(color, ColorSala.PLATINA, az.entre(0.05f, 0.4f)), 0.26f * f)
+        val az = m.azar("aire"); val hueco = poligono(listOf(Offset(CamaraSala.p(r.fondo, 0f, r.escZ).x, y0), Offset(384f, y0), Offset(384f, 218f), Offset(228f, 206f), Offset(206f, 254f), Offset(20f, 218f), Offset(20f, 150f)))
+        drawPath(hueco, Brush.verticalGradient(0f to color.copy(alpha = 0f), 0.42f to color.copy(alpha = 0.15f * f), 0.7f to color.copy(alpha = 0.22f * f), 1f to lerp(color, ColorSala.PLATINA, 0.12f).copy(alpha = 0.36f * f), startY = y0, endY = 200f), blendMode = BlendMode.Plus)
+        clipPath(hueco) {
+            // Las noches de `humo` la bruma hace ese papel ([HacesSala.humareda]): bastan tres.
+            val n = if (humo) 2 else 6; for (j in 0..n) { val i = 8f * j / n; derrame(Offset(44f + 40f * i + az.entre(-12f, 12f), 200f + (if (i > 3f) -3f * i else 3f * i) - az.entre(0f, 14f)), az.entre(34f, 54f), az.entre(14f, 24f), lerp(color, ColorSala.PLATINA, az.entre(0.05f, 0.4f)), 0.28f * f) }
         }
     }
 }

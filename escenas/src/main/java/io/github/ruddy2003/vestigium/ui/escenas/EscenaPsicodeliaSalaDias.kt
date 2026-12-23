@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.curva
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.entre
@@ -28,12 +29,13 @@ import kotlin.math.sin
  *   una sarta de campanillas. Sin imágenes.
  * - `sutter_ellen` (23 sep 1967) y desde entonces: la fila de frascos del lado de David ([MesaSala]).
  * - `cierra_sutter` (25 ene 1969), la última noche: los carteles, despegados, menos uno (el primero que hizo), con una flor; las sillas,
- *   plegadas contra la barandilla; el cable, enrollado en su caja, y flores por el suelo del escenario.
+ *   plegadas y apiladas contra la barandilla; el cable, enrollado en su caja, y flores por el suelo del escenario.
  */
 internal object DiasSala {
     private val ATRAS = CamaraSala.ATRAS
     private val NARANJA_FLOR = Color(0xFFF28A2E)
     private val AMARILLO_FLOR = Color(0xFFF6C244)
+    private val ANIL = Color(0xFF4A63B4)
 
     // ---------------------------------------------------------------- Los cantos (29 ene 1967)
 
@@ -101,29 +103,54 @@ internal object DiasSala {
         for (i in 0..8) { val g = (2.0 * PI * i / 9).toFloat(); drawLine(petalo, o + Offset(1.2f * cos(g), 1.2f * sin(g)), o + Offset(4f * cos(g), 3.6f * sin(g)), 1.7f, StrokeCap.Round) }; drawCircle(if (tinta) ColorPsicodelia.BERMELLON else AMARILLO_FLOR, 1.4f, o)
     }
 
-    /** La última noche: tres sillas plegadas contra la barandilla y, delante, una caja con el cable enrollado. */
+    /**
+     * La última noche: tres sillas plegadas, una contra otra, apoyadas en la barandilla donde otras noches cuelga la chaqueta de ante. De las de
+     * atrás asoman el larguero y el remate; la de delante se ve entera. En el rincón de los cojines, la caja con el cable enrollado.
+     */
     fun DrawScope.recogido(v: VistaSala) = with(v) {
-        val madera = ColorSala.MADERA; val z = r.borde - 0.16f; apaga(CamaraSala.p(-2.72f, 0f, z - 0.2f), 34f, 8f, 0.6f)
-        for (i in 0..2) { val x = -2.95f + 0.17f * i; val pie = z - 0.26f - 0.07f * i; val atras = if (tinta) 0f else 0.3f * (2 - i); fun q(dx: Float, y: Float) = CamaraSala.p(x + dx, y, pie + (z - pie) * (y / 0.95f))
-            val w = V3(x, 0.5f, pie + 0.15f)
-            val de = lerp(c(w, madera, V3(0.15f, 0.2f, -0.97f)), VistaSala.SOMBRA, atras); val lado = lerp(c(w, madera, V3(0.98f, 0.1f, -0.15f)), VistaSala.SOMBRA, atras); val g = 0.036f * CamaraSala.k(w)
-            for (dx in listOf(-0.19f, 0.19f)) { drawLine(de, q(dx, 0f), q(dx, 0.95f), g, StrokeCap.Round); if (!tinta) drawLine(lado, q(dx, 0.02f) + Offset(0.34f * g, 0f), q(dx, 0.94f) + Offset(0.34f * g, 0f), 0.34f * g) }
-            for ((a, b) in listOf(0.7f to 0.79f, 0.84f to 0.95f, 0.2f to 0.5f)) { drawPath(poligono(q(-0.2f, a), q(0.2f, a), q(0.2f, b), q(-0.2f, b)), de); drawLine(if (tinta) ColorPsicodelia.NEGRO else filoTibio.copy(alpha = 0.35f), q(-0.2f, b), q(0.2f, b), 0.7f) } }
-        val o = V3(-2.18f, 0f, 3.02f); apaga(CamaraSala.p(o), 28f, 9f, 0.6f); caja(o, 0.44f, 0.24f, 0.3f, ColorSala.MADERA, -6f, ColorSala.APARATO)
-        val y = 0.26f; for ((i, rad) in listOf(0.15f, 0.12f, 0.145f, 0.1f).withIndex()) drawPath(rueda(o + V3(0.01f * i, y + 0.022f * i, 0f), rad), if (tinta) (if (i % 2 == 0) ColorPsicodelia.NEGRO else ColorPsicodelia.ULTRAMAR) else lerp(c(o + V3(0f, y, 0f), ColorSala.APARATO, CamaraSala.ARRIBA), Color.Black, 0.3f), style = Stroke(2.4f))
-        if (!tinta) drawPath(rueda(o + V3(0.03f, y + 0.07f, 0f), 0.103f), filoTibio.copy(alpha = 0.3f), style = Stroke(0.7f)); val e = CamaraSala.p(o + V3(0.12f, y + 0.02f, -0.12f)); drawPath(curva(listOf(e, e + Offset(5f, 6f), e + Offset(3f, 13f), e + Offset(8f, 17f))), if (tinta) ColorPsicodelia.NEGRO else VistaSala.SOMBRA, style = Stroke(1.8f, cap = StrokeCap.Round))
-        caja(V3(o.x + 0.12f + 0.06f, y - 0.02f, o.z - 0.02f), 0.05f, 0.09f, 0.04f, ColorSala.METAL, 12f)
+        val madera = if (tinta) ColorSala.EN_ULTRAMAR else ColorSala.MADERA; val z = r.borde - 0.14f; val hueco = if (tinta) ColorPsicodelia.NEGRO else VistaSala.SOMBRA
+        apaga(CamaraSala.p(-2.5f, 0f, z - 0.42f), 40f, 9f, 0.7f)
+        for (i in 0..2) { val x = -2.76f + 0.15f * i; val arriba = z - 0.05f * i; val pie = arriba - 0.24f; val atras = if (tinta) 0f else 0.2f * (2 - i); val w = V3(x, 0.5f, pie + 0.12f)
+            fun q(dx: Float, y: Float) = CamaraSala.p(x + dx, y, pie + (arriba - pie) * (y / 0.92f))
+            fun tono(n: V3, k: Float = 0f) = lerp(c(w, madera, n), VistaSala.SOMBRA, (atras + k).coerceAtMost(1f))
+            val de = tono(V3(0.15f, 0.2f, -0.97f)); val lado = tono(V3(0.98f, 0.1f, -0.15f)); val u = CamaraSala.k(w)
+            fun tabla(y0: Float, y1: Float, a: Float, color: Color) { drawPath(poligono(q(-a, y0), q(a, y0), q(a, y1), q(-a, y1)), color); if (!tinta) drawLine(lerp(lado, Color.White, 0.12f), q(-a, y1), q(a, y1), 0.8f) }
+            // Lo de detrás no se ve por los huecos: cada silla tapa a la anterior con su sombra.
+            drawPath(poligono(q(-0.19f, 0.06f), q(0.19f, 0.06f), q(0.19f, 0.9f), q(-0.19f, 0.9f)), if (tinta) hueco else lerp(hueco, ColorSala.ZOCALO, 0.3f))
+            // El travesaño de las patas y el asiento, que al plegarla queda de pie, de una pieza.
+            tabla(0.13f, 0.17f, 0.17f, tono(V3(0.1f, 0f, -1f), 0.2f)); tabla(0.27f, 0.57f, 0.165f, tono(V3(0.3f, 0.45f, -0.84f)))
+            for (dx in listOf(-0.19f, 0.19f)) { drawLine(de, q(dx, 0f), q(dx, 0.9f), 0.042f * u, StrokeCap.Round); if (!tinta) drawLine(lado, q(dx, 0.02f) + Offset(0.014f * u, 0f), q(dx, 0.89f) + Offset(0.014f * u, 0f), 0.014f * u) }
+            tabla(0.65f, 0.73f, 0.19f, de); tabla(0.79f, 0.92f, 0.2f, de) }
+        // La caja, con el cable en su rollo y la punta por fuera.
+        val o = V3(-3.06f, 0f, 2.62f); apaga(CamaraSala.p(o), 34f, 11f, 0.65f); caja(o, 0.42f, 0.2f, 0.3f, ColorSala.MADERA, 10f, ColorSala.APARATO)
+        val y = 0.215f; val negro = if (tinta) ColorPsicodelia.NEGRO else lerp(c(o + V3(0f, y, 0f), ColorSala.APARATO, CamaraSala.ARRIBA), Color.Black, 0.25f)
+        for ((i, rad) in listOf(0.15f, 0.145f, 0.14f, 0.142f).withIndex()) { drawPath(rueda(o + V3(0.004f * i, y + 0.021f * i, 0f), rad), if (tinta && i % 2 == 1) ColorPsicodelia.ULTRAMAR else negro, style = Stroke(2.5f)); if (!tinta) drawPath(rueda(o + V3(0.004f * i, y + 0.021f * i + 0.006f, 0f), rad), filoTibio.copy(alpha = 0.2f), style = Stroke(0.6f)) }
+        val e = CamaraSala.p(o + V3(0.13f, y + 0.05f, -0.1f)); drawPath(curva(listOf(e, e + Offset(3.5f, 5f), e + Offset(2.5f, 11f), e + Offset(4f, 16f))), negro, style = Stroke(1.9f, cap = StrokeCap.Round)); drawLine(c(o, ColorSala.METAL, V3(0.4f, 0.4f, -0.8f)), e + Offset(4f, 16f), e + Offset(4.4f, 20f), 3f)
     }
 
     // ---------------------------------------------------------------- Ellen
 
-    /** El pañuelo de Ellen («una mujer con un pañuelo en el pelo y un cuentagotas»), atado al brazo del aparato mientras trabaja. [q], el nudo; [k], unidades por metro. */
+    /**
+     * El pañuelo de Ellen («una mujer con un pañuelo en el pelo y un cuentagotas»), que se quita para trabajar: añil, liso, con una cenefa ocre,
+     * anudado por un pico al brazo del aparato; lo demás cae abierto, en tres picos desiguales. (Sin lunares y sin rojo: así se leía como
+     * una seta.) [q], el nudo; [k], unidades por metro.
+     */
     fun DrawScope.panuelo(v: VistaSala, q: Offset, k: Float) = with(v) {
         val w = VistaSala.PROY + V3(0.2f, 0.4f, 0.1f); fun p(x: Float, y: Float) = q + Offset(x * k, y * k)
-        val tela = ColorSala.GRANATE; val claro = c(w, tela, V3(-0.9f, 0.1f, -0.4f)); val hondo = c(w, tela, V3(0.2f, 0f, -1f))
-        for ((x0, x1, y1) in listOf(Triple(-0.012f, -0.075f, 0.17f), Triple(0.008f, 0.02f, 0.2f))) { val f = Path().apply { val a = p(x0, 0f); val b = p(x1 - 0.028f, y1); val d = p(x1 + 0.03f, y1 + 0.02f); val e = p(x0 + 0.014f, 0.01f); moveTo(a.x, a.y); cubicTo(a.x - 0.02f * k, a.y + 0.06f * k, b.x - 0.01f * k, b.y - 0.07f * k, b.x, b.y); lineTo(d.x, d.y); cubicTo(d.x + 0.01f * k, d.y - 0.08f * k, e.x + 0.02f * k, e.y + 0.05f * k, e.x, e.y); close() }
-            if (tinta) drawPath(f, ColorPsicodelia.MAGENTA) else drawPath(f, Brush.horizontalGradient(listOf(claro, hondo), startX = p(x1 - 0.03f, 0f).x, endX = p(x1 + 0.035f, 0f).x)) ; for ((t, s) in listOf(0.45f to -0.3f, 0.68f to 0.35f, 0.88f to -0.2f)) drawCircle(if (tinta) ColorPsicodelia.PAPEL else c(w, ColorSala.PARCHE, V3(-0.8f, 0f, -0.5f)), 0.0065f * k, p(x0 + (x1 - x0) * t + 0.02f * s, y1 * t)) }
-        drawOval(if (tinta) ColorPsicodelia.MAGENTA else lerp(claro, hondo, 0.35f), p(-0.04f, -0.026f), Size(0.076f * k, 0.05f * k)); if (!tinta) drawPath(curva(listOf(p(-0.03f, -0.012f), p(0f, -0.022f), p(0.028f, -0.012f))), ColorSala.PLATINA.copy(alpha = 0.55f), style = Stroke(0.8f, cap = StrokeCap.Round))
+        fun Path.a(x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float) { val a = p(x0, y0); val b = p(x1, y1); val d = p(x2, y2); cubicTo(a.x, a.y, b.x, b.y, d.x, d.y) }
+        val claro = c(w, ANIL, V3(-0.9f, 0.1f, -0.4f)); val hondo = lerp(c(w, ANIL, V3(0.2f, 0f, -1f)), VistaSala.SOMBRA, 0.12f); val plana = ColorPsicodelia.ULTRAMAR
+        fun tela(f: Path, x0: Float, x1: Float) = if (tinta) drawPath(f, plana) else drawPath(f, Brush.horizontalGradient(listOf(claro, lerp(claro, hondo, 0.55f), hondo), startX = p(x0, 0f).x, endX = p(x1, 0f).x))
+        val caida = Path().apply { val o = p(-0.017f, -0.004f); moveTo(o.x, o.y); a(-0.028f, 0.05f, -0.07f, 0.08f, -0.086f, 0.138f); a(-0.052f, 0.142f, -0.03f, 0.168f, -0.014f, 0.216f); a(0.004f, 0.182f, 0.028f, 0.166f, 0.056f, 0.168f); a(0.05f, 0.11f, 0.026f, 0.06f, 0.018f, -0.004f); close() }
+        tela(caida, -0.086f, 0.056f)
+        clipPath(caida) {
+            // Los dobleces, que salen todos del nudo, y la cenefa, que sigue el bajo.
+            if (!tinta) for ((x0, y0, x1, y1) in listOf(floatArrayOf(-0.05f, 0.16f, -0.026f, 0.18f), floatArrayOf(-0.004f, 0.21f, 0.014f, 0.185f))) drawPath(poligono(p(0f, 0.01f), p(x0, y0), p(x1, y1)), VistaSala.SOMBRA.copy(alpha = 0.34f))
+            val cenefa = Path().apply { val o = p(-0.092f, 0.114f); moveTo(o.x, o.y); a(-0.05f, 0.118f, -0.03f, 0.142f, -0.014f, 0.187f); a(0.004f, 0.156f, 0.026f, 0.142f, 0.06f, 0.143f) }
+            drawPath(cenefa, if (tinta) ColorPsicodelia.PAPEL else lerp(c(w, ColorSala.DORADO, V3(-0.7f, 0.1f, -0.7f)), ColorSala.DORADO, 0.25f), style = Stroke(0.014f * k))
+        }
+        // El nudo: una vuelta apretada al brazo, y el pico corto que asoma.
+        tela(poligono(p(0.016f, -0.014f), p(0.05f, -0.044f), p(0.062f, -0.012f)), 0.0f, 0.06f); tela(poligono(p(-0.027f, -0.012f), p(0.027f, -0.024f), p(0.028f, 0f), p(-0.025f, 0.012f)), -0.03f, 0.03f)
+        if (!tinta) drawLine(ColorSala.PLATINA.copy(alpha = 0.5f), p(-0.026f, -0.01f), p(0.022f, -0.021f), 0.8f, StrokeCap.Round)
     }
 
     /** La noche en que él mueve las luces: las huellas de sus dedos, de cuatro en cuatro, cada mano de un color. */

@@ -74,22 +74,57 @@ internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean
         val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[0]); val b = sin(w + fases[1]); val c = cos(w + fases[2])
         return listOf(gota(0.5f + 0.04f * a, 0.08f + 0.02f * c, k * gordo * (0.115f + 0.012f * b)), gota(0.645f + 0.03f * b, 0.15f + 0.015f * a, k * gordo * 0.078f), gota(0.24f + 0.05f * b, 0.02f - 0.02f * a, k * gordo * (0.105f + 0.012f * a)), gota(0.76f + 0.05f * c, 0.04f, k * (0.075f + 0.014f * c)), gota(-0.06f - 0.08f * a, -0.05f, k * (0.062f + 0.012f * b)), gota(-0.42f + 0.05f * b, 0f, k * (0.05f + 0.01f * a)), gota(-0.6f + 0.06f * b, -0.03f, k * (0.036f + 0.01f * a)))
     }
+    /** Una línea cerrada por la que se puede andar: la orilla de la masa grande, a la altura [nivel] de la gota. */
+    private inner class Borde(nivel: Float) {
+        private val l: List<Offset> = LiquidosSala.contornos(cuerpo, nivel, 44).maxBy { it.size }
+        private val pasos = FloatArray(l.size + 1).also { p -> for (i in l.indices) p[i + 1] = p[i] + (l[(i + 1) % l.size] - l[i]).getDistance() }
+        val vuelta: Float = pasos.last()
+        /** El punto que está a [s] del principio, andando por él. */
+        fun en(s: Float): Offset { val d = ((s % vuelta) + vuelta) % vuelta; var i = pasos.binarySearch(d); if (i < 0) i = -i - 2; i = i.coerceIn(0, l.size - 1); val t = (d - pasos[i]) / (pasos[i + 1] - pasos[i]).coerceAtLeast(1e-6f); return l[i] + (l[(i + 1) % l.size] - l[i]) * t }
+        /** Por dónde pasa más cerca de [q]. */
+        fun cerca(q: Offset): Float { var mejor = 0f; var d = 9f; for (i in 0 until PRUEBAS) { val s = vuelta * i / PRUEBAS; val e = (en(s) - q).getDistance(); if (e < d) { d = e; mejor = s } }; return mejor }
+        /** Lo más cerca del centro del vidrio que pasa un tramo, con lo que se corre. */
+        fun aparte(s: Float, largo: Float): Float { var d = 9f; for (i in 0..8) d = minOf(d, en(s - CORRE + (largo + 2f * CORRE) * i / 8f).getDistance()); return d }
+        /** Dónde empieza el tramo de [largo] más apartado del centro y menos doblado, lejos de los puntos de [no]. */
+        fun tramo(largo: Float, no: List<Offset>): Float {
+            var mejor = 0f; var nota = -99f
+            for (i in 0 until PRUEBAS) { val s = vuelta * i / PRUEBAS; var gira = 0f; var junto = 9f; var p = en(s); var u = Offset.Zero
+                for (j in 1..7) { val q = en(s + largo * j / 7f); val w = q - p; if (j > 1) gira += kotlin.math.abs(kotlin.math.atan2(u.x * w.y - u.y * w.x, u.x * w.x + u.y * w.y)); for (e in no) junto = minOf(junto, (q - e).getDistance()); p = q; u = w }
+                val lejos = aparte(s, largo); val n = minOf(lejos, 0.62f) * 2f - (if (lejos < LEJOS_DEL_MEDIO) 9f else 0f) - 0.6f * (gira - 0.6f).coerceAtLeast(0f) - 2f * (0.55f - junto).coerceAtLeast(0f); if (n > nota) { nota = n; mejor = s } }
+            return mejor }
+    }
+    /** Un hilo de aceite: el borde por el que va, dónde empieza, lo que mide y su medio grueso, en medidas del vidrio. */
+    private class Hilo(val borde: Borde, val desde: Float, val largo: Float, val grueso: Float)
+
     /**
-     * El aceite amarillo, lo más claro: un solo hilo que va **por el canto** del corazón, medio dentro y medio fuera, y se alarga hacia la
-     * cola, más gordo por la cabeza. Nunca una gota en medio de otra: parecería un ojo. Da su contorno, a [k] de su grueso.
+     * El aceite amarillo, lo más claro: **tres hilos finos, nunca uno**, que van por dentro de la orilla de la masa grande, donde el aceite se
+     * escurre. Dos corren juntos por un flanco, uno más largo que el otro; el tercero, más corto, por otro lado. Ninguno pasa por el medio del
+     * redondel ([LEJOS_DEL_MEDIO]): un trazo solo en forma de lente, ahí, se leería como la pupila de un ojo. Se eligen los tramos de la
+     * orilla más tendidos y más apartados del centro.
      */
-    fun hilo(t: Float, k: Float = 1f): List<Offset> {
-        val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[3]); val b = cos(w + fases[4]); val miel = if (espeso) 1.6f else 1f; val n = 14
-        fun eje(u: Float): Offset { val s = 0.8f - 1.02f * u + 0.02f * a; return vena(s, 0.215f - 0.05f * u * u + 0.018f * sin(7f * u + w) - 0.09f * (1f - u) * (1f - u) * (1f - u)) }
-        fun lado(d: Float) = (0..n).map { i -> val u = i / n.toFloat(); val p = eje(u); val q = eje(u + 0.02f) - eje(u - 0.02f); val l = q.getDistance().coerceAtLeast(1e-5f)
-            val g = d * k * miel * this.k * (0.012f + 0.034f * sin(PI.toFloat() * (u.coerceIn(0f, 1f)).pow(0.62f)) * (1f + 0.25f * sin(5f * u + 1.5f * b)) * (1f - 0.35f * u)) * (if (i == 0 || i == n) 0.35f else 1f); Offset(p.x - q.y / l * g, p.y + q.x / l * g) }
-        return lado(1f) + lado(-1f).reversed()
+    private val hilos: List<Hilo> by lazy {
+        val orilla = Borde(1.3f); val dentro = Borde(1.72f); val l = 0.62f * k; val a = Hilo(orilla, orilla.tramo(l, emptyList()), l, 0.017f); val medio = orilla.en(a.desde + 0.62f * l)
+        val s = dentro.cerca(medio); val b = if (dentro.aparte(s, 0.36f * k) >= LEJOS_DEL_MEDIO) Hilo(dentro, s, 0.36f * k, 0.011f) else Hilo(orilla, orilla.tramo(0.3f * k, listOf(medio)), 0.3f * k, 0.011f)
+        listOf(a, b, Hilo(orilla, orilla.tramo(0.34f * k, listOf(medio, b.borde.en(b.desde))), 0.34f * k, 0.013f))
+    }
+
+    /** Los hilos en el segundo [t], cada uno con su contorno, a [k] de su grueso: se corren un poco por la orilla y vuelven. */
+    fun hilos(t: Float, k: Float = 1f): List<List<Offset>> {
+        val w = (2.0 * PI * t / vuelta).toFloat(); val n = 12; val miel = if (espeso) 1.25f else 1f
+        return hilos.mapIndexed { j, h -> val s = h.desde + CORRE * sin(w + fases[3] + 2f * j); val e = h.borde
+            fun lado(d: Float) = (0..n).map { i -> val u = i / n.toFloat(); val p = e.en(s + h.largo * u); val q = e.en(s + h.largo * u + 0.04f) - e.en(s + h.largo * u - 0.04f); val l = q.getDistance().coerceAtLeast(1e-5f)
+                val g = d * k * miel * h.grueso * (0.22f + 0.78f * sin(PI.toFloat() * u.pow(0.7f)).coerceAtLeast(0f)); Offset(p.x - q.y / l * g, p.y + q.x / l * g) }
+            lado(1f) + lado(-1f).reversed() }
     }
     /** Una gota chica que sube despacio por el agua, una por vuelta. */
     fun suben(t: Float): List<GotaSala> = List(1) { i -> val u = (((t / vuelta) + 0.5f * i + fases[i] / 6.28f) % 1f + 1f) % 1f; val lado = if (i == 0) -0.78f else 0.74f
         GotaSala(lado + 0.05f * sin(9f * u + fases[i]), -0.55f + 1.1f * u, 0.045f * sin(PI.toFloat() * u)) }
 
-    companion object { const val VUELTA = 48f }
+    companion object { const val VUELTA = 48f
+        /** Lo más cerca del centro del vidrio (que mide 1) que puede pasar un hilo, y lo que se corre por la orilla. */
+        const val LEJOS_DEL_MEDIO = 0.34f
+        private const val CORRE = 0.05f
+        private const val PRUEBAS = 72 }
 }
 
 /** Todo lo que se proyecta esta hora: el vidrio de esta mesa y el del otro proyector (si no, [solo]). */
@@ -147,7 +182,7 @@ internal object LiquidosSala {
     }
 
     // Las orillas blandas: cuánto ocupan (en radios del vidrio) y cuánto tapan.
-    private val SOMBRA = listOf(0.17f to 0.07f, 0.13f to 0.09f, 0.09f to 0.12f, 0.06f to 0.12f)
+    private val SOMBRA = listOf(0.165f to 0.09f, 0.11f to 0.14f, 0.06f to 0.16f)
     private val SOMBRA_LIGERA = listOf(0.11f to 0.1f, 0.06f to 0.14f)
     private val DERRAME = listOf(0.075f to 0.16f, 0.05f to 0.26f, 0.026f to 0.42f)
     private val DERRAME_LIGERO = listOf(0.055f to 0.32f)
@@ -171,25 +206,25 @@ internal object LiquidosSala {
         else drawPath(orilla, claro.copy(alpha = 0.6f * filo * k), style = Stroke((u * 0.012f).coerceAtLeast(0.3f), join = StrokeJoin.Round))
     }
 
-    /** Lo quieto de un vidrio, de atrás adelante: el agua, la segunda masa, las gotas de la orilla y la masa grande con sus burbujas. */
-    fun DrawScope.quieto(v: VidrioSala, t: TintasVidrio, redondo: Path, mapa: (Float, Float) -> Offset, u: Float, k: Float, noche: Color, agua: Float = 1f, lejos: Boolean = true) {
+    /** Lo quieto de un vidrio, de atrás adelante: el agua, la segunda masa, las gotas de la orilla y la masa grande con sus burbujas. [ligera]: el del otro proyector, cortado por el marco, con la mitad de orillas blandas. */
+    fun DrawScope.quieto(v: VidrioSala, t: TintasVidrio, redondo: Path, mapa: (Float, Float) -> Offset, u: Float, k: Float, noche: Color, agua: Float = 1f, lejos: Boolean = true, ligera: Boolean = false) {
         val o = mapa(0f, 0f); val m = removido(v, mapa)
         // La luz de un proyector es más fuerte en medio y se apaga hacia la orilla: allí deja ver lo que haya debajo (la pared, o el otro vidrio).
         drawPath(redondo, Brush.radialGradient(0f to lerp(noche, t.agua, k).copy(alpha = agua), 0.6f to lerp(noche, t.agua, 0.85f * k).copy(alpha = 0.9f * agua), 1f to lerp(noche, t.aguaHonda, k).copy(alpha = agua * agua * agua * 0.55f), center = o, radius = u * 1.08f))
-        if (v.ascua.isNotEmpty() && v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
-        masa(v.otra, t.otra, m, u, 0.94f * k, noche, lejos = lejos)
-        if (v.ascua.isNotEmpty() && !v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
+        if (v.ascua.isNotEmpty() && v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos, ligera = ligera)
+        masa(v.otra, t.otra, m, u, 0.94f * k, noche, lejos = lejos, ligera = ligera)
+        if (v.ascua.isNotEmpty() && !v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos, ligera = ligera)
         for (g in v.sueltas) masa(listOf(g), if (g.r > 0.034f) t.cuerpo else t.nucleo, m, u, 0.8f * k, noche, 60, filo = 0f, lejos = lejos, ligera = true)
-        masa(v.cuerpo, t.cuerpo, m, u, k, noche, lejos = lejos)
+        masa(v.cuerpo, t.cuerpo, m, u, k, noche, lejos = lejos, ligera = ligera)
         for (g in v.burbujas) { val q = m(g.x, g.y); val r = g.r * u; drawCircle(lerp(noche, t.agua, 0.85f * k), r, q); drawCircle(lerp(noche, t.cuerpo[0], k).copy(alpha = if (lejos) 0.45f else 0.8f), r, q, style = Stroke((r * 0.16f).coerceAtLeast(0.3f))) }
     }
 
-    /** Lo que se mueve: el corazón, que respira, el hilo amarillo de su canto y una gota que sube. [encima]: lo que se ve a través de él (el relieve de la pared). */
+    /** Lo que se mueve: el corazón, que respira, los hilos amarillos de la orilla y una gota que sube. [encima]: lo que se ve a través de él (el relieve de la pared). */
     fun DrawScope.vivo(v: VidrioSala, t: TintasVidrio, mapa: (Float, Float) -> Offset, u: Float, k: Float, noche: Color, reloj: Float, n: Int = 40, lejos: Boolean = true, encima: DrawScope.() -> Unit = {}) {
         val m = removido(v, mapa)
         val gotas = v.corazon(reloj); masa(gotas, t.corazon, m, u, k, noche, n, filo = 0.8f, lejos = lejos, ligera = true)
-        val hilo = trazo(listOf(v.hilo(reloj)), m); if (lejos) drawPath(hilo, lerp(noche, t.nucleo[2], k).copy(alpha = 0.3f), style = Stroke(u * 0.045f, join = StrokeJoin.Round))
-        drawPath(hilo, lerp(noche, t.nucleo[1], k)); drawPath(trazo(listOf(v.hilo(reloj, 0.45f)), m), lerp(noche, t.nucleo[0], k).copy(alpha = 0.75f))
+        val hilos = trazo(v.hilos(reloj), m); if (lejos) drawPath(hilos, lerp(noche, t.nucleo[2], k).copy(alpha = 0.3f), style = Stroke(u * 0.03f, join = StrokeJoin.Round))
+        drawPath(hilos, lerp(noche, t.nucleo[1], k)); if (lejos) drawPath(trazo(v.hilos(reloj, 0.45f), m), lerp(noche, t.nucleo[0], k).copy(alpha = 0.75f))
         for (g in v.suben(reloj)) if (g.r > 0.012f) { val q = mapa(g.x, g.y); drawCircle(lerp(noche, t.cuerpo[1], 0.7f * k), g.r * u, q); drawCircle(lerp(noche, t.cuerpo[0], 0.7f * k), g.r * u, q, style = Stroke(0.6f)) }
         clipPath(trazo(contornos(gotas, 0.95f, n), m)) { encima() }
     }

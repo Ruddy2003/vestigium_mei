@@ -33,7 +33,7 @@ internal object TintaSala {
     /** De lejos a cerca: las bandas sueltas, cada vez más juntas, y la orilla de la masa. */
     private val NIVELES = listOf(0.165f to TintaPsicodelia.VIOLETA, 0.177f to C.NEGRO, 0.205f to C.ULTRAMAR, 0.225f to C.NEGRO, 0.275f to C.MAGENTA, 0.31f to C.NEGRO, 0.42f to C.ULTRAMAR, 0.47f to C.NEGRO, 0.6f to C.BERMELLON, 0.7f to C.NEGRO, 0.92f to C.MAGENTA)
 
-    /** Las bandas de la pared, del agua a la orilla de la masa, y dentro el corazón en papel y bermellón. */
+    /** Las bandas de la pared, del agua a la orilla de la masa, y dentro el corazón en bermellón. */
     fun DrawScope.bandas(v: VistaSala) {
         for (d in v.discos) {
             val m = LiquidosSala.removido(d.vidrio, ParedSala.mapa(v.r, d)); val calido = d.vidrio === v.liquido.mesa; val orden = if (calido) NIVELES else listOf(0.5f to C.ULTRAMAR, 0.62f to C.NEGRO, 0.95f to C.ULTRAMAR)
@@ -47,11 +47,11 @@ internal object TintaSala {
     /** El corazón, que se mueve, en planchas. */
     fun DrawScope.vivo(v: VistaSala, reloj: Float) = clipPath(v.delante, ClipOp.Difference) {
         for (d in v.discos) { val m = LiquidosSala.removido(d.vidrio, ParedSala.mapa(v.r, d)); val calido = d.vidrio === v.liquido.mesa
-            val c = d.vidrio.corazon(reloj); fun capa(nivel: Float, tinta: Color, cuales: (List<Offset>) -> Boolean = { true }) = drawPath(LiquidosSala.trazo(LiquidosSala.contornos(c, nivel, 40).filter(cuales), m), tinta)
+            val c = d.vidrio.corazon(reloj); fun capa(nivel: Float, tinta: Color) = drawPath(LiquidosSala.trazo(LiquidosSala.contornos(c, nivel, 40), m), tinta)
             if (!calido) { capa(0.85f, C.NEGRO); capa(1.05f, C.MAGENTA); continue }
-            // La cuenta gorda, con su borde de papel; las chicas, solo bermellón: en papel parecían dientes.
-            capa(0.8f, C.NEGRO); capa(1f, C.BERMELLON); capa(1f, C.PAPEL) { q -> q.maxOf { it.x } - q.minOf { it.x } > 0.16f }; capa(1.35f, C.BERMELLON)
-            drawPath(LiquidosSala.trazo(listOf(d.vidrio.hilo(reloj, 1.25f)), m), C.PAPEL)
+            // Bermellón a secas, con el violeta corrido del registro: con una orilla de papel o de negro, la cuenta gorda parecía un ojo.
+            translate(TintaPsicodelia.REGISTRO.x, TintaPsicodelia.REGISTRO.y) { capa(0.94f, TintaPsicodelia.VIOLETA) }; capa(1f, C.BERMELLON)
+            drawPath(LiquidosSala.trazo(d.vidrio.hilos(reloj, 1.15f), m), C.PAPEL)
         }
     }
 

@@ -100,7 +100,8 @@ class EscenaPsicodeliaSalaPrueba {
             val m = con(h, o, noche); val px = pixeles(380) { with(ObjetosSala) { objeto(VistaSala(m)) } }; var x0 = 999; var y0 = 999; var x1 = -1; var y1 = -1; var n = 0
             for (y in 0 until 285) for (x in 0 until 380) { val p = px[y * 380 + x]; if ((p ushr 24) < 180) continue; n++; x0 = minOf(x0, x); y0 = minOf(y0, y); x1 = maxOf(x1, x); y1 = maxOf(y1, y) }
             val donde = "$o, $noche, a las $h ($x0..$x1 × $y0..$y1, $n puntos)"
-            assertTrue("muy chico: $donde", maxOf(x1 - x0, y1 - y0) >= 40 && minOf(x1 - x0, y1 - y0) >= 24 && n >= 420); assertTrue("fuera de su sitio: $donde", x0 >= 196 && x1 <= 310 && y0 >= 135 && y1 <= 272)
+            // Los que en la realidad son chicos no pasan de la talla de los frascos de la mesa, y aun así se leen; los demás son grandes.
+            val chico = o in CHICOS; assertTrue("muy chico: $donde", maxOf(x1 - x0, y1 - y0) >= (if (chico) 26 else 40) && minOf(x1 - x0, y1 - y0) >= (if (chico) 18 else 24) && n >= (if (chico) 260 else 420)); if (chico) assertTrue("fuera de escala: $donde", y1 - y0 <= (if (o == "flor") 54 else 46)); assertTrue("fuera de su sitio: $donde", x0 >= 196 && x1 <= 310 && y0 >= 135 && y1 <= 272)
             if (noche == null) continue
             val llenos = pixeles(1140) { scale(3f, Offset.Zero) { with(ObjetosSala) { objeto(VistaSala(m)) } } }.filter { (it ushr 24) == 255 }
             val planas = llenos.count { p -> tintas.any { abs(it.red - (p shr 16 and 255) / 255f) + abs(it.green - (p shr 8 and 255) / 255f) + abs(it.blue - (p and 255) / 255f) < 0.03f } }; assertTrue("$donde: $planas planas de ${llenos.size}", planas > 0.75f * llenos.size)
@@ -125,6 +126,20 @@ class EscenaPsicodeliaSalaPrueba {
         for (q in sola[0]) assertEquals(0.3f, (q - Offset(0.1f, 0f)).getDistance(), 0.02f)
         assertEquals(1, LiquidosSala.contornos(listOf(GotaSala(-0.25f, 0f, 0.25f), GotaSala(0.25f, 0f, 0.25f))).size)
         assertEquals(2, LiquidosSala.contornos(listOf(GotaSala(-0.6f, 0f, 0.2f), GotaSala(0.6f, 0f, 0.2f))).size)
+    }
+
+    /**
+     * El redondel no puede leerse como un ojo: el aceite amarillo son dos o tres hilos finos, nunca un trazo gordo, y ninguno pasa por el medio del
+     * vidrio, en ninguna noche de sala (una de cada cuatro), a ninguna hora ni en ningún momento de su vuelta.
+     */
+    @Test fun losHilosNoHacenUnOjo() {
+        var d = LocalDate.of(2026, 1, 1); var vistos = 0
+        while (d.year <= 2032) { val f = FichaDelDia.de(d.toString(), "cartelista")!!; d = d.plusDays(1); if (NochesDeSala.de(f) == null || ++vistos % 4 != 0) continue
+            for (h in listOf(20.0, 22.0, 1.0 / 3, 1.7)) { val l = VistaSala(Momento(f, h)).liquido
+                for (v in listOf(l.mesa, l.otro)) for (t in listOf(0f, 0.3f * v.vuelta, 0.7f * v.vuelta)) { val hilos = v.hilos(t); val donde = "${f.dia} a las $h, a los $t s"; assertTrue("$donde: ${hilos.size} hilos", hilos.size in 2..3)
+                    for (q in hilos) { val n = q.size / 2; val medio = (0 until n).map { (q[it] + q[2 * n - 1 - it]) / 2f }; val grueso = (0 until n).maxOf { (q[it] - q[2 * n - 1 - it]).getDistance() }; val largo = (1 until n).sumOf { (medio[it] - medio[it - 1]).getDistance().toDouble() }
+                        assertTrue("$donde: pasa a ${medio.minOf { it.getDistance() }} del centro", medio.all { it.getDistance() >= 0.3f }); assertTrue("$donde: $grueso de grueso y $largo de largo", grueso <= 0.05f && largo >= 7 * grueso) } } } }
+        assertTrue(vistos > 400)
     }
 
     /** Lo que se mueve va despacio: una vuelta de 48 segundos (96 las noches de `humo`), al cabo de la cual está donde estaba, y nunca un salto. */
@@ -156,6 +171,7 @@ class EscenaPsicodeliaSalaPrueba {
     }
 
     private companion object {
+        val CHICOS = setOf("tinta", "boton", "gafas", "pincel", "flor", "cinta")
         /** Media eslora del gato, a su talla. */
         val LARGO = Gatuno.MEDIO_LARGO * EscenaPsicodelia.tallaDelGato
         /** Una noche de 1966, dos de 1967 (una de `humo`), una de tinta, la última de la sala y una de las que quedan. */

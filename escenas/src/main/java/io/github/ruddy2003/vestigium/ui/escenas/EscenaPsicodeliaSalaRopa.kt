@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.curva
 import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
@@ -21,8 +22,8 @@ import io.github.ruddy2003.vestigium.ui.escenas.paisaje.poligono
 internal object RopaSala {
     private val ATRAS = CamaraSala.ATRAS
 
-    /** Qué hay esta hora: al abrir, solo la chaqueta; a las nueve, todo; al final, se han llevado la chaqueta y el sombrero. */
-    fun chaqueta(v: VistaSala) = v.h < 25.3f
+    /** Qué hay esta hora: al abrir, solo la chaqueta; a las nueve, todo; al final, se han llevado la chaqueta y el sombrero. La última noche, en el sitio de la chaqueta están las sillas. */
+    fun chaqueta(v: VistaSala) = v.h < 25.3f && v.dia != "cierra_sutter"
     fun chaqueton(v: VistaSala) = v.h >= 20.5f
     fun sombrero(v: VistaSala) = v.h >= 20.8f && v.h < 25.3f
     fun bufanda(v: VistaSala) = v.h >= 20.8f
@@ -48,15 +49,19 @@ internal object RopaSala {
         /** Los dos filos: el de la pared, por arriba y por la izquierda; el de la mesa, por la derecha. */
         fun DrawScope.filos(arriba: List<Offset>, derecha: List<Offset>) { if (v.tinta) return
             drawPath(curva(arriba), v.filo, style = Stroke(1.1f, cap = StrokeCap.Round)); drawPath(curva(derecha), v.filoTibio.copy(alpha = 0.55f), style = Stroke(0.9f, cap = StrokeCap.Round)) }
-        fun DrawScope.mojada() { if (!v.lluvia || v.tinta) return
-            for ((a, b, c) in listOf(Triple(-0.3f, 0.02f, 0.2f), Triple(0.12f, 0.03f, 0.16f), Triple(0.34f, 0.1f, 0.3f))) drawLine(Color(0xFFFFE6D4).copy(alpha = 0.34f), q(a, b + 0.03f), q(a + 0.03f, b + c), 1.3f, StrokeCap.Round)
+        /** Las noches de lluvia: el charco que deja en las tablas. */
+        fun DrawScope.gotea() { if (!v.lluvia || v.tinta) return
             val o = CamaraSala.p(x, 0f, z - 0.1f); val u = ancho * CamaraSala.k(V3(x, 0f, z)); drawOval(VistaSala.SOMBRA.copy(alpha = 0.55f), o + Offset(-0.62f * u, -0.09f * u), Size(1.24f * u, 0.2f * u)); with(v) { derrame(o + Offset(0.08f * u, 0f), 0.42f * u, 0.06f * u, ColorSala.DE_LA_PARED, 0.5f * fPared) } }
+        /** Y la tela, empapada: de media prenda hasta [bajo], cada vez más oscura; y dos brillos largos, uno por hombro, que caen con ella. */
+        fun DrawScope.mojada(cuerpo: Path, bajo: Float) { if (!v.lluvia || v.tinta) return
+            clipPath(cuerpo) { drawRect(Brush.verticalGradient(0f to VistaSala.SOMBRA.copy(alpha = 0f), 0.55f to VistaSala.SOMBRA.copy(alpha = 0.34f), 1f to VistaSala.SOMBRA.copy(alpha = 0.68f), startY = q(0f, 0.3f * bajo).y, endY = q(0f, bajo).y), size = VistaSala.TODO)
+                for ((a, b0, b1) in listOf(Triple(-0.26f, 0.3f * bajo, 0.8f * bajo), Triple(0.33f, 0.12f * bajo, 0.86f * bajo))) { val l = curva(listOf(q(a, b0), q(1.1f * a, 0.5f * (b0 + b1)), q(1.18f * a, b1))); drawPath(l, ColorSala.DE_LA_PARED.copy(alpha = 0.2f), style = Stroke(3f, cap = StrokeCap.Round)); drawPath(l, Color(0xFFFFDCE4).copy(alpha = 0.42f), style = Stroke(1f, cap = StrokeCap.Round)) } } }
     }
 
     /** La chaqueta de ante: el canesú con sus flecos, los del bajo y la manga que cuelga, con los suyos. */
     private fun DrawScope.deAnte(v: VistaSala, x: Float) = with(Tela(v, x, 0.5f)) {
         val ante = if (v.tinta) ColorSala.EN_MAGENTA else ColorSala.ANTE; val oscuro = if (v.tinta) ante else lerp(ColorSala.ANTE, ColorSala.FIELTRO, 0.35f)
-        mojada()
+        gotea()
         // Las dos mangas, caídas a los lados, con su hilera de flecos.
         for (s in listOf(-1f, 1f)) { val b = if (s > 0f) 0.62f else 0.5f; pinta(Path().apply { moveTo(q(0.34f * s, 0f)); curva(q(0.6f * s, 0.03f), q(0.68f * s, 0.12f), q(0.7f * s, 0.24f)); lineTo(q(0.76f * s, b)); lineTo(q(0.56f * s, b + 0.02f)); lineTo(q(0.44f * s, 0.2f)); close() }, oscuro)
             for (i in 0..7) { val t = i / 7f; val a = q((0.69f + 0.06f * t) * s, 0.16f + (b - 0.2f) * t); drawLine(plano(ante), a, a + Offset(1.8f * s, 6f), 0.9f) } }
@@ -68,19 +73,21 @@ internal object RopaSala {
         pinta(Path().apply { moveTo(q(-0.49f, 0.01f)); curva(q(-0.24f, -0.05f), q(0.2f, -0.05f), q(0.47f, 0.01f)); lineTo(q(0.46f, 0.16f)); curva(q(0.2f, 0.21f), q(-0.2f, 0.21f), q(-0.48f, 0.16f)); close() }, oscuro)
         for (i in 0..13) { val a = -0.46f + 0.92f * i / 13f; val b = 0.165f + 0.03f * (1f - 4.4f * a * a); drawLine(if (v.tinta) ColorPsicodelia.NEGRO else plano(lerp(ColorSala.ANTE, Color.White, 0.12f)), q(a, b), q(a + 0.01f, b + 0.09f + 0.012f * (i % 3)), 0.9f) }
         pinta(Path().apply { moveTo(q(-0.2f, -0.035f)); curva(q(-0.12f, -0.1f), q(0.12f, -0.1f), q(0.2f, -0.035f)); lineTo(q(0.16f, 0.05f)); curva(q(0.08f, 0.02f), q(-0.08f, 0.02f), q(-0.16f, 0.05f)); close() }, if (v.tinta) ante else lerp(ColorSala.ANTE, Color.White, 0.1f))
+        mojada(cuerpo, 0.6f)
         filos(listOf(q(-0.5f, 0.015f), q(-0.24f, -0.035f), q(0.2f, -0.035f), q(0.48f, 0.015f)), listOf(q(0.47f, 0.05f), q(0.45f, 0.3f), q(0.49f, 0.55f)))
     }
 
     /** El chaquetón marino: pesado, cruzado, con su cuello ancho vuelto y sus dos filas de botones. */
     private fun DrawScope.marinero(v: VistaSala, x: Float) = with(Tela(v, x, 0.52f)) {
-        val oscuro = lerp(ColorSala.MARINO, Color.Black, 0.25f); mojada()
+        val oscuro = lerp(ColorSala.MARINO, Color.Black, 0.25f); gotea()
         pinta(Path().apply { moveTo(q(-0.4f, 0.02f)); lineTo(q(-0.66f, 0.16f)); lineTo(q(-0.7f, 0.58f)); lineTo(q(-0.5f, 0.6f)); lineTo(q(-0.44f, 0.24f)); close() }, oscuro)
-        pinta(Path().apply { moveTo(q(-0.5f, 0.02f)); curva(q(-0.2f, -0.07f), q(0.22f, -0.07f), q(0.5f, 0.02f)); curva(q(0.52f, 0.3f), q(0.5f, 0.5f), q(0.55f, 0.74f)); curva(q(0.2f, 0.79f), q(-0.2f, 0.74f), q(-0.54f, 0.78f)); curva(q(-0.5f, 0.5f), q(-0.5f, 0.3f), q(-0.5f, 0.02f)); close() }, ColorSala.MARINO)
+        val cuerpo = Path().apply { moveTo(q(-0.5f, 0.02f)); curva(q(-0.2f, -0.07f), q(0.22f, -0.07f), q(0.5f, 0.02f)); curva(q(0.52f, 0.3f), q(0.5f, 0.5f), q(0.55f, 0.74f)); curva(q(0.2f, 0.79f), q(-0.2f, 0.74f), q(-0.54f, 0.78f)); curva(q(-0.5f, 0.5f), q(-0.5f, 0.3f), q(-0.5f, 0.02f)); close() }; pinta(cuerpo, ColorSala.MARINO)
         pliegue(listOf(q(-0.3f, 0.3f), q(-0.34f, 0.55f), q(-0.3f, 0.75f))); pliegue(listOf(q(0.32f, 0.34f), q(0.38f, 0.55f), q(0.34f, 0.74f))); pliegue(listOf(q(0.02f, 0.22f), q(0.04f, 0.5f), q(0.02f, 0.76f)), k = 0.8f)
         // El cuello vuelto, de solapas anchas, y los botones.
         for ((s, k) in listOf(-1f to 0.1f, 1f to 0.24f)) pinta(poligono(listOf(q(0f, -0.03f), q(0.4f * s, -0.02f), q(0.42f * s, 0.12f), q(0.2f * s, 0.13f), q(0.24f * s, 0.2f), q(0.02f, 0.27f))), lerp(ColorSala.MARINO, Color.White, k * 0.5f))
         for (b in listOf(0.34f, 0.46f, 0.58f)) for (a in listOf(-0.13f, 0.2f)) { drawCircle(if (v.tinta) ColorPsicodelia.PAPEL else plano(ColorSala.APARATO), 1.5f, q(a, b)); if (!v.tinta) drawCircle(plano(ColorSala.METAL), 0.6f, q(a, b) + Offset(0.4f, -0.4f)) }
         drawPath(poligono(q(0.24f, 0.5f), q(0.44f, 0.485f), q(0.445f, 0.52f), q(0.245f, 0.535f)), if (v.tinta) ColorPsicodelia.NEGRO else plano(oscuro))
+        mojada(cuerpo, 0.76f)
         filos(listOf(q(-0.5f, 0.025f), q(-0.2f, -0.05f), q(0.22f, -0.05f), q(0.5f, 0.025f)), listOf(q(0.5f, 0.06f), q(0.51f, 0.4f), q(0.54f, 0.72f)))
     }
 

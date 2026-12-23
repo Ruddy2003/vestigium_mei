@@ -50,13 +50,13 @@ internal object ParedSala {
     fun DrawScope.proyeccion(v: VistaSala) {
         if (v.tinta) { with(TintaSala) { bandas(v) }; return }
         for (d in v.discos) {
-            val o = CamaraSala.p(V3(d.a, d.h, v.r.pared)); val u = radio(v.r, d); val m = mapa(v.r, d); val forma = redondel(v.r, d); val suyo = lerp(d.tintas.cuerpo[1], d.tintas.agua, 0.4f)
+            val o = CamaraSala.p(V3(d.a, d.h, v.r.pared)); val u = radio(v.r, d); val m = mapa(v.r, d); val forma = redondel(v.r, d); val tono = lerp(d.tintas.cuerpo[1], d.tintas.agua, 0.4f); val suyo = d.vidrio === v.liquido.mesa
             // Las noches de `humo`, el resplandor se abre más. La pared de alrededor recibe algo de lo que rebota; la orilla del redondel es limpia pero blanda, con un hilo de dos colores (la lente no los junta).
-            val ancho = if (v.humo) 1.3f else 1f; with(v) { derrame(o, u * 1.5f * ancho, u * 1.45f * ancho, suyo, 0.2f * ancho * d.k) }
+            val ancho = if (v.humo) 1.12f else 1f; with(v) { derrame(o, u * 1.5f, u * 1.45f, tono, 0.2f * ancho * d.k) }
             for ((w, a) in listOf(0.1f to 0.16f, 0.05f to 0.22f)) drawPath(forma, lerp(NOCHE, d.tintas.agua, d.k).copy(alpha = a), style = Stroke(u * w * ancho * ancho))
-            clipPath(forma) { with(LiquidosSala) { quieto(d.vidrio, d.tintas, forma, m, u, d.k, NOCHE, d.agua) } }
+            clipPath(forma) { with(LiquidosSala) { quieto(d.vidrio, d.tintas, forma, m, u, d.k, NOCHE, d.agua, ligera = !suyo) } }
             drawPath(redondel(v.r, d, 0.985f), lerp(d.tintas.otra[0], Color.White, 0.2f).copy(alpha = 0.3f * d.k), style = Stroke(1.1f)); drawPath(redondel(v.r, d, 1.006f), lerp(d.tintas.ascua[0], Color.White, 0.1f).copy(alpha = 0.26f * d.k), style = Stroke(0.8f))
-            with(v) { derrame(m(d.vidrio.cuerpo[0].x, d.vidrio.cuerpo[0].y), u * 0.8f * ancho, u * 0.8f * ancho, d.tintas.cuerpo[0], 0.2f * d.k) }
+            if (suyo) with(v) { derrame(m(d.vidrio.cuerpo[0].x, d.vidrio.cuerpo[0].y), u * 0.8f, u * 0.8f, d.tintas.cuerpo[0], 0.2f * d.k) }
         }
         // Al abrir, la luz de la sala aún lava lo que se proyecta.
         if (v.abriendo > 0f) for (d in v.discos) drawPath(redondel(v.r, d), ColorSala.DE_SALA.copy(alpha = 0.16f * v.abriendo))
@@ -91,35 +91,36 @@ internal object ParedSala {
 internal object HacesSala {
     fun DrawScope.haces(v: VistaSala) {
         if (v.tinta) return
-        val bruma = (0.8f + (if (v.humo) 0.35f else 0f) - 0.25f * v.abriendo) * (0.7f + 0.3f * v.gente)
+        val bruma = (0.8f + (if (v.humo) 0.23f else 0f) - 0.25f * v.abriendo) * (0.7f + 0.3f * v.gente)
         for (d in v.discos) {
             val propio = d.vidrio === v.liquido.mesa; val orilla = ParedSala.orilla(v.r, d, 0.97f); val m = ParedSala.mapa(v.r, d)
             val de = if (propio) AparatoSala.ESPEJO else CamaraSala.p(V3(3.4f, 1.7f, 3.1f)); val a = bruma * v.liquido.fuerza * (if (propio) 1f else 0.6f)
             haz(de, orilla, if (propio) lerp(ColorSala.PLATINA, d.tintas.cuerpo[0], 0.35f) else d.tintas.otra[0], 0.8f * a)
-            // Dentro, los rayos de cada color: lo que en el vidrio es una masa, en el aire es un haz teñido.
-            val masas = listOf(d.vidrio.cuerpo to d.tintas.cuerpo[0], d.vidrio.ascua to d.tintas.ascua[0]).filter { it.first.isNotEmpty() }
-            for ((gotas, color) in masas) { val l = LiquidosSala.contornos(gotas).maxByOrNull { it.size } ?: continue; val g = LiquidosSala.removido(d.vidrio, m); haz(de, l.map { g(it.x, it.y) }, color, (if (gotas === d.vidrio.cuerpo) 0.36f else 0.16f) * a) }
-            if (propio) polvo(v, de, orilla, a)
+            // Dentro, el rayo de color: lo que en el vidrio es la masa grande, en el aire es un haz teñido.
+            if (propio) { rayoDeColor(de, d, m, 0.4f * a); polvo(v, de, orilla, a) }
         }
         if (v.fEscena > 0.1f) for ((foco, color, hx) in listOf(Triple(VistaSala.focoFrio(v.r), ColorSala.FOCO_FRIO, 0.62f), Triple(VistaSala.focoCalido(v.r), ColorSala.FOCO_CALIDO, 0.36f)))
             haz(CamaraSala.p(foco), EscenarioSala.charco(v.r, hx, 1.35f), color, 0.3f * bruma * v.fEscena)
     }
 
+    private fun DrawScope.rayoDeColor(de: Offset, d: DiscoSala, m: (Float, Float) -> Offset, alfa: Float) {
+        val l = LiquidosSala.contornos(d.vidrio.cuerpo).maxByOrNull { it.size } ?: return; val g = LiquidosSala.removido(d.vidrio, m); haz(de, l.map { g(it.x, it.y) }, d.tintas.cuerpo[0], alfa) }
+
     /**
      * Las noches de `humo`, una capa baja y tibia, a la altura de la barandilla, que se queda quieta sobre la pista y en la que se hunden el pie
-     * del escenario y la puerta: tres bancos, cada uno con su lomo ondulado y un poco más claro, que se deshacen hacia abajo.
+     * del escenario y la puerta: dos bancos, cada uno con su lomo ondulado y un poco más claro, que se deshacen hacia abajo. Empieza por debajo
+     * de los instrumentos: del escenario tapa el canto, nunca la batería.
      */
     fun DrawScope.humareda(v: VistaSala) = with(v) {
         if (!humo || tinta) return@with
-        val az = m.azar("humareda"); val tono = lerp(Color(0xFFC08A70), ColorSala.DE_LA_PISTA, 0.2f); val claro = lerp(tono, ColorSala.PLATINA, 0.35f); val f = 0.55f + 0.45f * gente
-        for (y0 in floatArrayOf(136f, 147f, 158f)) {
+        val az = m.azar("humareda"); val tono = lerp(Color(0xFFC08A70), ColorSala.DE_LA_PISTA, 0.2f); val claro = lerp(tono, ColorSala.PLATINA, 0.35f); val f = 0.37f + 0.3f * gente; val canto = CamaraSala.p(r.escX - 2f, r.tablado, r.escZ).y
+        for (y0 in floatArrayOf(canto - 19f, canto - 3f)) {
             val fases = FloatArray(3) { az.entre(0f, 6.28f) }
-            val lomera: Color = claro.copy(alpha = 0.1f * f); val medio: Color = lerp(claro, tono, 0.4f).copy(alpha = 0.22f * f)
-            val tinte: Brush = Brush.verticalGradient(0f to lomera, 0.36f to medio, 1f to tono.copy(alpha = 0f), startY = y0 - 6f, endY = y0 + 34f)
-            // Dos veces el mismo lomo, una más abajo: el borde queda blando sin desenfocar nada.
-            for (k in -1..1 step 2) { val banco = Path(); banco.moveTo(24f, y0 + 34f); for (i in 0..32) { val x = 24f + 11.4f * i; banco.lineTo(x, y0 + 1.6f * k + lomo(x, fases)) }; banco.lineTo(390f, y0 + 34f); banco.close(); drawPath(banco, tinte) }
+            val lomera: Color = claro.copy(alpha = 0f); val medio: Color = lerp(claro, tono, 0.3f).copy(alpha = 0.66f * f)
+            val tinte: Brush = Brush.verticalGradient(0f to lomera, 0.5f to medio, 1f to tono.copy(alpha = 0f), startY = y0 - 9f, endY = y0 + 34f)
+            val banco = Path(); banco.moveTo(24f, y0 + 34f); for (i in 0..32) { val x = 24f + 11.4f * i; banco.lineTo(x, y0 + lomo(x, fases)) }; banco.lineTo(390f, y0 + 34f); banco.close(); drawPath(banco, tinte)
         }
-        for (i in 0..3) { val q = Offset(70f + 84f * i + az.entre(-14f, 14f), 152f + az.entre(-8f, 10f)); derrame(q, az.entre(40f, 56f), az.entre(8f, 12f), claro, 0.24f * f) }
+        for (i in 0..1) { val q = Offset(120f + 150f * i + az.entre(-14f, 14f), canto + az.entre(4f, 12f)); derrame(q, az.entre(44f, 60f), az.entre(7f, 10f), claro, 0.2f * f) }
     }
 
     private fun lomo(x: Float, fases: FloatArray): Float { val a: Float = 4.2f * sin(x / 31f + fases[0]); val b: Float = 2.6f * sin(x / 13.5f + fases[1]); val c: Float = 1.2f * sin(x / 7f + fases[2]); return 0.012f * (x - 150f) + a + b + c }
@@ -128,8 +129,8 @@ internal object HacesSala {
     fun DrawScope.lenguas(v: VistaSala) = with(v) {
         if (!humo || tinta) return@with
         val az = m.azar("lenguas"); val tono = lerp(Color(0xFFC08A70), ColorSala.DE_LA_PISTA, 0.35f)
-        for (i in 0..7) { val x = 66f + 17f * i + az.entre(-5f, 5f); val q = Offset(x, 203f + 0.19f * (x - 60f) + az.entre(0f, 12f)); val rx = az.entre(20f, 34f); val ry = az.entre(4f, 7f)
-            scale(rx / ry, 1f, q) { drawCircle(Brush.radialGradient(0f to tono.copy(alpha = 0.42f), 0.55f to tono.copy(alpha = 0.2f), 1f to tono.copy(alpha = 0f), center = q, radius = ry), ry, q) } }
+        for (i in 0..4) { val x = 70f + 27f * i + az.entre(-6f, 6f); val q = Offset(x, 203f + 0.19f * (x - 60f) + az.entre(0f, 12f)); val rx = az.entre(20f, 34f); val ry = az.entre(4f, 7f)
+            scale(rx / ry, 1f, q) { drawCircle(Brush.radialGradient(0f to tono.copy(alpha = 0.3f), 0.55f to tono.copy(alpha = 0.14f), 1f to tono.copy(alpha = 0f), center = q, radius = ry), ry, q) } }
     }
 
     /** Un haz: del punto [de] a la mancha de luz de esa [orilla], más denso junto a la luz, con sus dos cantos algo más claros. */

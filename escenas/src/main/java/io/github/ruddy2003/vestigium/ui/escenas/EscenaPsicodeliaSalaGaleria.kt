@@ -63,7 +63,7 @@ internal object GaleriaSala {
             var x = -4.8f; var i = 0
             while (x < 0.4f) { val color = when ((i * 5) % 7) { 0, 3 -> d.tintas.ascua[1]; 1, 5 -> d.tintas.otra[1]; else -> d.tintas.cuerpo[1] }
                 if (tinta) drawPath(poligono(cae(x + 0.05f, r.borde), cae(x + PASO - 0.05f, r.borde), cae(x + 0.6f * PASO, 2.35f)), ColorPsicodelia.MAGENTA)
-                else for ((k, a) in listOf(1.15f to 0.24f, 0.8f to 0.3f, 0.45f to 0.3f)) { val medio = x + PASO / 2f; val w = PASO * 0.36f * k; val tenue = if (x < -3.7f) 0.45f else 1f; val w1 = PASO * 0.5f * k
+                else for ((k, a) in listOf(1.1f to 0.36f, 0.6f to 0.42f)) { val medio = x + PASO / 2f; val w = PASO * 0.36f * k; val tenue = if (x < -3.7f) 0.45f else 1f; val w1 = PASO * 0.5f * k
                     drawPath(poligono(cae(medio - w, r.borde), cae(medio + w, r.borde), cae(medio + w1, 2.35f), cae(medio - w1, 2.35f)), Brush.verticalGradient(0f to color.copy(alpha = a * fPared * tenue), 0.5f to color.copy(alpha = 0.4f * a * fPared * tenue), 1f to color.copy(alpha = 0f), startY = 206f, endY = 272f), blendMode = BlendMode.Plus) }
                 x += PASO; i++ }
             derrame(Offset(216f, 270f), 86f, 22f, ColorSala.PLATINA, 0.16f * fPlatina)
