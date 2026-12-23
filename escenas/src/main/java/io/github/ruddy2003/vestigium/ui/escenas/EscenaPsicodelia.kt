@@ -20,8 +20,9 @@ import io.github.ruddy2003.vestigium.vidas.Semilla
  * La calle no tiene agua: la superficie con profundidad es **la niebla en capas**, y, cuando llueve o hay rocío, el asfalto
  * mojado de la cuesta. Las noches de los viernes (`humo`), un cambio leve; las de `noche_tinta`, el cuadro entero se imprime como un
  * cartel ([TintaPsicodelia]). El objeto del día va en la tapa del cajón ([ObjetosPsicodelia]); la banderita es una prueba de cartel
- * ([BanderitaPsicodelia]), y el gato, el atigrado naranja de la ciudad ([PELAJE_PSICODELIA]). La sala de baile, que las noches de baile entra de 20
- * a 2 h, es otro cuadro y aún no está: mientras, a esas horas sale la calle.
+ * ([BanderitaPsicodelia]), y el gato, el atigrado naranja de la ciudad ([PELAJE_PSICODELIA]).
+ *
+ * El otro cuadro del tema es **la sala de baile** ([SalaPsicodelia], tanda S25), que entra de 20 a 2 h las noches de baile ([cuadro]).
  */
 object EscenaPsicodelia : EscenaVida {
     override val vidas = listOf("cartelista")
@@ -32,6 +33,10 @@ object EscenaPsicodelia : EscenaVida {
      * habría que bajar a 0.6, y la casa perdería la puerta.
      */
     override val franjaFondo: Float get() = 0.69f
+
+    /** El cuadro de cada momento: la sala, a sus horas y en sus noches; si no, la calle. */
+    enum class Cuadro { CALLE, SALA }
+    fun cuadro(m: Momento): Cuadro = if (SalaPsicodelia.toca(m)) Cuadro.SALA else Cuadro.CALLE
 
     // ---------------------------------------------------------------- Lo que cuenta la ficha
 
@@ -123,6 +128,7 @@ object EscenaPsicodelia : EscenaVida {
     // ---------------------------------------------------------------- El cuadro
 
     override fun DrawScope.quieta(m: Momento) {
+        if (cuadro(m) == Cuadro.SALA) { with(SalaPsicodelia) { quieta(m) }; return }
         val v = VistaPsicodelia(m)
         with(LejosPsicodelia) { firmamento(v); loma(v); ladera(v); arboles(v); cortina(v) }
         with(CallePsicodelia) { suelo(v); sombras(v) }
@@ -137,16 +143,16 @@ object EscenaPsicodelia : EscenaVida {
         grano(Azar(Semilla.de("psicodelia", "grano")), 0.6f + 0.4f * v.r.dia)
     }
 
-    override fun seMueve(m: Momento): Boolean = io.github.ruddy2003.vestigium.ui.escenas.paisaje.seMueve(m.ficha.clima) || deTinta(m)
+    override fun seMueve(m: Momento): Boolean = io.github.ruddy2003.vestigium.ui.escenas.paisaje.seMueve(m.ficha.clima) || deTinta(m) || cuadro(m) == Cuadro.SALA
 
-    override fun DrawScope.viva(m: Momento, reloj: Float) = if (deTinta(m)) with(TintaPsicodelia) { fluye(reloj) } else tiempoVivo(luces(m), m.ficha.clima, reloj, CamaraPsicodelia.H, m.semilla("vivo"))
+    override fun DrawScope.viva(m: Momento, reloj: Float) = if (cuadro(m) == Cuadro.SALA) with(SalaPsicodelia) { viva(m, reloj) } else if (deTinta(m)) with(TintaPsicodelia) { fluye(reloj) } else tiempoVivo(luces(m), m.ficha.clima, reloj, CamaraPsicodelia.H, m.semilla("vivo"))
 
     // ---------------------------------------------------------------- El gato: su luz y sus sitios
 
     /** La lámpara del porche, el sol de última hora o la luz pareja del rellano ([luzDelGatoPsicodelia]). */
-    override fun luzDelGato(m: Momento, en: androidx.compose.ui.geometry.Offset): LuzGato = luzDelGatoPsicodelia(m, en)
+    override fun luzDelGato(m: Momento, en: androidx.compose.ui.geometry.Offset): LuzGato = if (cuadro(m) == Cuadro.SALA) SalaPsicodelia.luzDelGato(m, en) else luzDelGatoPsicodelia(m, en)
 
-    override fun anclas(m: Momento): List<Ancla> = listOf(
+    override fun anclas(m: Momento): List<Ancla> = if (cuadro(m) == Cuadro.SALA) SalaPsicodelia.anclas(m) else listOf(
         Ancla(TipoAncla.SUELO, 154f, 274f, hasta = 265f),
         Ancla(TipoAncla.OBJETO, 275f, 241f),
         Ancla(TipoAncla.MIRADOR, 264f, 226f),
