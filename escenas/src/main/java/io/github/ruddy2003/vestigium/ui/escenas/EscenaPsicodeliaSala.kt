@@ -74,10 +74,10 @@ object SalaPsicodelia {
         return LuzGato(luz.rayo, luz.noche, luz.brillo, TonoDeSalaPsicodelia(v.discos.last().tintas.cuerpo[1], v.discos.last().tintas.ascua[0], luz.tono))
     }
 
-    /** Lo que esa noche hay en medio de las tablas: la última, el cable de David recogido en su caja. */
-    fun estorbos(m: Momento): List<Float> = if (vista(m).dia == "cierra_sutter") listOf(105f) else emptyList()
+    /** Lo que esa noche hay en medio de las tablas: la última, las sillas plegadas y la caja con el cable. */
+    fun estorbos(m: Momento): List<Float> = if (vista(m).dia == "cierra_sutter") listOf(60f, 104f) else emptyList()
 
     /** Sus sitios: las tablas de la galería, sin pisar la tarima ni meterse bajo la mesa; el objeto; la caja de madera, a la que se sube, y, si llueve, el rincón al lado de la tarima. */
     fun anclas(@Suppress("UNUSED_PARAMETER") m: Momento): List<Ancla> { val o = CamaraSala.p(MesaSala.OBJETO); val caja = CamaraSala.p(GaleriaSala.CAJA + V3(0f, GaleriaSala.ALTO_CAJA, 0f))
-        return listOf(Ancla(TipoAncla.SUELO, 56f, 273f, hasta = 156f), Ancla(TipoAncla.OBJETO, o.x, o.y), Ancla(TipoAncla.MIRADOR, caja.x, caja.y), Ancla(TipoAncla.ABRIGO, 112f, 262f)) }
+        return listOf(Ancla(TipoAncla.SUELO, 47f, 273f, hasta = 157f), Ancla(TipoAncla.OBJETO, o.x, o.y), Ancla(TipoAncla.MIRADOR, caja.x, caja.y), Ancla(TipoAncla.ABRIGO, 112f, 262f)) }
 }

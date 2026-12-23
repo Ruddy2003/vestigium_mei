@@ -114,12 +114,12 @@ internal object HacesSala {
         val az = m.azar("humareda"); val tono = lerp(Color(0xFFC08A70), ColorSala.DE_LA_PISTA, 0.2f); val claro = lerp(tono, ColorSala.PLATINA, 0.35f); val f = 0.55f + 0.45f * gente
         for (y0 in floatArrayOf(136f, 147f, 158f)) {
             val fases = FloatArray(3) { az.entre(0f, 6.28f) }
-            val lomera: Color = claro.copy(alpha = 0.07f * f); val medio: Color = lerp(claro, tono, 0.4f).copy(alpha = 0.15f * f)
-            val tinte: Brush = Brush.verticalGradient(0f to lomera, 0.36f to medio, 1f to tono.copy(alpha = 0f), startY = y0 - 6f, endY = y0 + 40f)
-            // Tres veces el mismo lomo, cada una más abajo: el borde queda blando sin desenfocar nada.
-            for (k in -1..1) { val banco = Path(); banco.moveTo(24f, y0 + 40f); for (i in 0..32) { val x = 24f + 11.4f * i; banco.lineTo(x, y0 + 2.6f * k + lomo(x, fases)) }; banco.lineTo(390f, y0 + 44f); banco.close(); drawPath(banco, tinte) }
+            val lomera: Color = claro.copy(alpha = 0.1f * f); val medio: Color = lerp(claro, tono, 0.4f).copy(alpha = 0.22f * f)
+            val tinte: Brush = Brush.verticalGradient(0f to lomera, 0.36f to medio, 1f to tono.copy(alpha = 0f), startY = y0 - 6f, endY = y0 + 34f)
+            // Dos veces el mismo lomo, una más abajo: el borde queda blando sin desenfocar nada.
+            for (k in -1..1 step 2) { val banco = Path(); banco.moveTo(24f, y0 + 34f); for (i in 0..32) { val x = 24f + 11.4f * i; banco.lineTo(x, y0 + 1.6f * k + lomo(x, fases)) }; banco.lineTo(390f, y0 + 34f); banco.close(); drawPath(banco, tinte) }
         }
-        for (i in 0..6) { val q = Offset(40f + 54f * i + az.entre(-14f, 14f), 152f + az.entre(-8f, 10f)); derrame(q, az.entre(34f, 54f), az.entre(8f, 13f), claro, 0.2f * f) }
+        for (i in 0..3) { val q = Offset(70f + 84f * i + az.entre(-14f, 14f), 152f + az.entre(-8f, 10f)); derrame(q, az.entre(40f, 56f), az.entre(8f, 12f), claro, 0.24f * f) }
     }
 
     private fun lomo(x: Float, fases: FloatArray): Float { val a: Float = 4.2f * sin(x / 31f + fases[0]); val b: Float = 2.6f * sin(x / 13.5f + fases[1]); val c: Float = 1.2f * sin(x / 7f + fases[2]); return 0.012f * (x - 150f) + a + b + c }

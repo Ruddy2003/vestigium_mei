@@ -72,7 +72,7 @@ internal class VidrioSala(semilla: Long, val abierta: Float, val espeso: Boolean
     /** El corazón, en el segundo [t]: cuentas de aceite encarnado a lo largo de la vena, la mayor en la parte gorda (con otra pegada, para que nunca sea un redondel), que se acercan, se pegan por un cuello y se sueltan. Al cabo de una [vuelta] está como al principio. */
     fun corazon(t: Float): List<GotaSala> {
         val w = (2.0 * PI * t / vuelta).toFloat(); val a = sin(w + fases[0]); val b = sin(w + fases[1]); val c = cos(w + fases[2])
-        return listOf(gota(0.5f + 0.04f * a, 0.08f + 0.02f * c, k * gordo * (0.115f + 0.012f * b)), gota(0.385f + 0.03f * b, 0.075f + 0.015f * a, k * gordo * 0.066f), gota(0.24f + 0.05f * b, 0.02f - 0.02f * a, k * gordo * (0.105f + 0.012f * a)), gota(0.76f + 0.05f * c, 0.04f, k * (0.075f + 0.014f * c)), gota(-0.06f - 0.08f * a, -0.05f, k * (0.062f + 0.012f * b)), gota(-0.42f + 0.05f * b, 0f, k * (0.05f + 0.01f * a)), gota(-0.6f + 0.06f * b, -0.03f, k * (0.036f + 0.01f * a)))
+        return listOf(gota(0.5f + 0.04f * a, 0.08f + 0.02f * c, k * gordo * (0.115f + 0.012f * b)), gota(0.645f + 0.03f * b, 0.15f + 0.015f * a, k * gordo * 0.078f), gota(0.24f + 0.05f * b, 0.02f - 0.02f * a, k * gordo * (0.105f + 0.012f * a)), gota(0.76f + 0.05f * c, 0.04f, k * (0.075f + 0.014f * c)), gota(-0.06f - 0.08f * a, -0.05f, k * (0.062f + 0.012f * b)), gota(-0.42f + 0.05f * b, 0f, k * (0.05f + 0.01f * a)), gota(-0.6f + 0.06f * b, -0.03f, k * (0.036f + 0.01f * a)))
     }
     /**
      * El aceite amarillo, lo más claro: un solo hilo que va **por el canto** del corazón, medio dentro y medio fuera, y se alarga hacia la
@@ -179,7 +179,7 @@ internal object LiquidosSala {
         if (v.ascua.isNotEmpty() && v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
         masa(v.otra, t.otra, m, u, 0.94f * k, noche, lejos = lejos)
         if (v.ascua.isNotEmpty() && !v.traga) masa(v.ascua, t.ascua, m, u, k, noche, lejos = lejos)
-        for (g in v.sueltas) masa(listOf(g), if (g.r > 0.034f) t.cuerpo else t.nucleo, m, u, 0.8f * k, noche, 60, filo = 0f, lejos = lejos)
+        for (g in v.sueltas) masa(listOf(g), if (g.r > 0.034f) t.cuerpo else t.nucleo, m, u, 0.8f * k, noche, 60, filo = 0f, lejos = lejos, ligera = true)
         masa(v.cuerpo, t.cuerpo, m, u, k, noche, lejos = lejos)
         for (g in v.burbujas) { val q = m(g.x, g.y); val r = g.r * u; drawCircle(lerp(noche, t.agua, 0.85f * k), r, q); drawCircle(lerp(noche, t.cuerpo[0], k).copy(alpha = if (lejos) 0.45f else 0.8f), r, q, style = Stroke((r * 0.16f).coerceAtLeast(0.3f))) }
     }

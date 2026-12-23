@@ -14,6 +14,7 @@ import io.github.ruddy2003.vestigium.ui.escenas.ColorPsicodelia
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaPsicodelia
 import io.github.ruddy2003.vestigium.ui.escenas.EscenaPsicodelia.Cuadro
 import io.github.ruddy2003.vestigium.ui.escenas.GaleriaSala
+import io.github.ruddy2003.vestigium.ui.escenas.Gatuno
 import io.github.ruddy2003.vestigium.ui.escenas.GotaSala
 import io.github.ruddy2003.vestigium.ui.escenas.LiquidosSala
 import io.github.ruddy2003.vestigium.ui.escenas.Momento
@@ -67,9 +68,9 @@ class EscenaPsicodeliaSalaPrueba {
     /** Los sitios del gato caen dentro del cuadro; su suelo son las tablas: ni un pelo encima de la tarima de las luces. */
     @Test fun losSitios() {
         for (dia in DIAS) { val m = momento(dia, 22.0); val anclas = EscenaPsicodelia.anclas(m); for (t in listOf(TipoAncla.SUELO, TipoAncla.MIRADOR, TipoAncla.ABRIGO, TipoAncla.OBJETO)) assertTrue("$dia: $t", anclas.any { it.tipo == t })
-            assertTrue(anclas.all { it.x in 0f..ANCHO && it.hasta in 0f..ANCHO && it.y in 0f..ALTO }); val suelo = anclas.first { it.tipo == TipoAncla.SUELO }; assertTrue(suelo.hasta - suelo.x >= 96f)
+            assertTrue(anclas.all { it.x in 0f..ANCHO && it.hasta in 0f..ANCHO && it.y in 0f..ALTO }); val suelo = anclas.first { it.tipo == TipoAncla.SUELO }; assertTrue(suelo.hasta - suelo.x >= 2 * LARGO + 60f)
             assertTrue("$dia: pisa la tarima", CamaraSala.suelo(Offset(suelo.hasta, suelo.y)).x < GaleriaSala.X_TARIMA)
-            val q = gatoQuieto(suelo, anclas, EscenaPsicodelia.tallaDelGato, EscenaPsicodelia.estorbos(m)); assertTrue("$dia: quieto en ${q.x}", q.x - 19f >= suelo.x - 0.5f && q.x + 19f <= suelo.hasta + 0.5f && EscenaPsicodelia.estorbos(m).all { abs(it - q.x) > 25f })
+            val q = gatoQuieto(suelo, anclas, EscenaPsicodelia.tallaDelGato, EscenaPsicodelia.estorbos(m)); assertTrue("$dia: quieto en ${q.x}", q.x - LARGO >= suelo.x - 0.01f && q.x + LARGO <= suelo.hasta + 0.01f && EscenaPsicodelia.estorbos(m).all { abs(it - q.x) >= LARGO && it in suelo.x..suelo.hasta })
         }
     }
 
@@ -155,6 +156,8 @@ class EscenaPsicodeliaSalaPrueba {
     }
 
     private companion object {
+        /** Media eslora del gato, a su talla. */
+        val LARGO = Gatuno.MEDIO_LARGO * EscenaPsicodelia.tallaDelGato
         /** Una noche de 1966, dos de 1967 (una de `humo`), una de tinta, la última de la sala y una de las que quedan. */
         val DIAS = listOf("2028-05-27", "2029-08-12", "2029-08-18", "2029-09-23", "2031-01-25", "2031-08-15")
     }

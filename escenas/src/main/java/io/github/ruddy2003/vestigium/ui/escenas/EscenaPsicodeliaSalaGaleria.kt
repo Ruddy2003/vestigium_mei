@@ -28,6 +28,9 @@ import kotlin.math.sin
 internal object GaleriaSala {
     private val ATRAS = CamaraSala.ATRAS
     const val X_TARIMA = -1.22f
+    /** Hasta dónde se pintan las tablas y los tablones hacia la derecha: más allá los tapa la mesa. */
+    private const val X_TABLAS = -1.1f
+    private const val X_TABLONES = 0.1f
     private const val Z_TARIMA = 3.32f
 
     // ---------------------------------------------------------------- El suelo
@@ -38,8 +41,8 @@ internal object GaleriaSala {
         // Las tablas corren a lo largo de la galería; cada una un poco distinta, con sus juntas a destiempo y lo gastado por el medio.
         var z = 0.9f; var i = 0
         while (z < b) { val z1 = (z + 0.15f).coerceAtMost(b); val t = lerp(ColorSala.TABLAS, if (i % 3 == 0) ColorSala.ZOCALO else ColorSala.TELA, 0.1f + 0.3f * ((i * 7) % 5) / 5f)
-            if (tinta) drawPath(poligono(CamaraSala.p(-5f, 0f, z), CamaraSala.p(1.6f, 0f, z), CamaraSala.p(1.6f, 0f, z1), CamaraSala.p(-5f, 0f, z1)), TintaPsicodelia.VIOLETA) else cara(listOf(V3(-5f, 0f, z), V3(1.6f, 0f, z), V3(1.6f, 0f, z1), V3(-5f, 0f, z1)), t, CamaraSala.ARRIBA, V3(-3.6f, 0f, z), V3(-0.8f, 0f, z), sombra = 0.12f)
-            val junta = if (tinta) ColorPsicodelia.NEGRO else c(V3(-1.6f, 0f, z), ColorSala.APARATO, CamaraSala.ARRIBA); drawLine(junta.copy(alpha = 0.8f), CamaraSala.p(-5f, 0f, z), CamaraSala.p(1.6f, 0f, z), 0.6f)
+            if (tinta) drawPath(poligono(CamaraSala.p(-5f, 0f, z), CamaraSala.p(X_TABLAS, 0f, z), CamaraSala.p(X_TABLAS, 0f, z1), CamaraSala.p(-5f, 0f, z1)), TintaPsicodelia.VIOLETA) else cara(listOf(V3(-5f, 0f, z), V3(X_TABLAS, 0f, z), V3(X_TABLAS, 0f, z1), V3(-5f, 0f, z1)), t, CamaraSala.ARRIBA, V3(-3.6f, 0f, z), V3(-0.8f, 0f, z), sombra = 0.12f)
+            val junta = if (tinta) ColorPsicodelia.NEGRO else c(V3(-1.6f, 0f, z), ColorSala.APARATO, CamaraSala.ARRIBA); drawLine(junta.copy(alpha = 0.8f), CamaraSala.p(-5f, 0f, z), CamaraSala.p(X_TABLAS, 0f, z), 0.6f)
             var x = -4.6f + az.entre(0f, 1.2f); while (x < -0.8f) { drawLine(junta.copy(alpha = 0.8f), CamaraSala.p(x, 0f, z), CamaraSala.p(x, 0f, z1), 0.7f); x += az.entre(1.1f, 1.9f) }
             z = z1; i++ }
         luzEnElSuelo(v)
@@ -51,7 +54,7 @@ internal object GaleriaSala {
      * barandilla y se apagan hacia nosotros; y la tibia de la mesa, más allá de la tarima.
      */
     private fun DrawScope.luzEnElSuelo(v: VistaSala) = with(v) {
-        val planta = poligono(CamaraSala.p(-5f, 0f, 1f), CamaraSala.p(1.6f, 0f, 1f), CamaraSala.p(1.6f, 0f, r.borde), CamaraSala.p(-5f, 0f, r.borde))
+        val planta = poligono(CamaraSala.p(-5f, 0f, 1f), CamaraSala.p(X_TABLAS, 0f, 1f), CamaraSala.p(X_TABLAS, 0f, r.borde), CamaraSala.p(-5f, 0f, r.borde))
         clipPath(planta) {
             // A las ocho la lámpara alumbra la sala, no la galería: sus tablas se van apagando hacia nosotros.
             if (!tinta && abriendo > 0f) drawRect(Brush.verticalGradient(0f to VistaSala.SOMBRA.copy(alpha = 0f), 1f to VistaSala.SOMBRA.copy(alpha = 0.55f * abriendo), startY = 206f, endY = 268f), size = VistaSala.TODO)
@@ -74,8 +77,8 @@ internal object GaleriaSala {
         if (!tinta) for ((k, a) in listOf(0.34f to 0.26f, 0.2f to 0.3f, 0.08f to 0.34f)) drawPath(poligono(CamaraSala.p(x0 - k, 0f, 1f), CamaraSala.p(x0 - k, 0f, z1 + 0.05f), CamaraSala.p(x0, 0f, z1 + 0.05f), CamaraSala.p(x0, 0f, 1f)), VistaSala.SOMBRA.copy(alpha = a))
         cara(listOf(V3(x0, 0f, 0.9f), V3(x0, 0f, z1), V3(x0, t, z1), V3(x0, t, 0.9f)), ColorSala.TARIMA, CamaraSala.IZQUIERDA, sombra = 0.2f)
         for (z in listOf(2.5f, 3.05f)) drawLine(if (tinta) ColorPsicodelia.NEGRO else VistaSala.SOMBRA.copy(alpha = 0.55f), CamaraSala.p(x0, 0f, z), CamaraSala.p(x0, t - 0.04f, z), 0.8f)
-        var z = 0.9f; var i = 0; while (z < z1) { val zz = (z + 0.2f).coerceAtMost(z1); cara(listOf(V3(x0, t, z), V3(1.8f, t, z), V3(1.8f, t, zz), V3(x0, t, zz)), lerp(ColorSala.TARIMA, ColorSala.MADERA, 0.12f * ((i * 3) % 4)), CamaraSala.ARRIBA, V3(x0, t, z), V3(0.4f, t, z), sombra = 0.25f)
-            drawLine(if (tinta) ColorPsicodelia.NEGRO else VistaSala.SOMBRA.copy(alpha = 0.5f), CamaraSala.p(x0, t, z), CamaraSala.p(1.8f, t, z), 0.7f); z = zz; i++ }
+        var z = 0.9f; var i = 0; while (z < z1) { val zz = (z + 0.2f).coerceAtMost(z1); cara(listOf(V3(x0, t, z), V3(X_TABLONES, t, z), V3(X_TABLONES, t, zz), V3(x0, t, zz)), lerp(ColorSala.TARIMA, ColorSala.MADERA, 0.12f * ((i * 3) % 4)), CamaraSala.ARRIBA, V3(x0, t, z), V3(0.4f, t, z), sombra = 0.25f)
+            drawLine(if (tinta) ColorPsicodelia.NEGRO else VistaSala.SOMBRA.copy(alpha = 0.5f), CamaraSala.p(x0, t, z), CamaraSala.p(X_TABLONES, t, z), 0.7f); z = zz; i++ }
         drawLine(c(V3(x0, t, 2.4f), ColorSala.MADERA, V3(0.2f, 0.98f, 0f)), CamaraSala.p(x0, t, 0.9f), CamaraSala.p(x0, t, z1), 1.3f)
     }
 

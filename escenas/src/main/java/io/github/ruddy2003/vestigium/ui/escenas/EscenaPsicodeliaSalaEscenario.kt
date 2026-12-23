@@ -126,7 +126,7 @@ internal object EscenarioSala {
     fun DrawScope.aire(v: VistaSala) = with(v) {
         if (tinta) return@with
         val f = (0.12f + 0.88f * gente) * fPared; val color = ColorSala.DE_LA_PISTA; val y0 = if (otra) 118f else 112f
-        val az = m.azar("aire"); clipPath(poligono(Offset(CamaraSala.p(r.fondo, 0f, r.escZ).x, y0), Offset(384f, y0), Offset(384f, 262f), Offset(20f, 246f), Offset(20f, 150f))) {
+        val az = m.azar("aire"); clipPath(poligono(listOf(Offset(CamaraSala.p(r.fondo, 0f, r.escZ).x, y0), Offset(384f, y0), Offset(384f, 218f), Offset(228f, 206f), Offset(206f, 254f), Offset(20f, 218f), Offset(20f, 150f)))) {
             drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0f), 0.42f to color.copy(alpha = 0.15f * f), 0.7f to color.copy(alpha = 0.22f * f), 1f to lerp(color, ColorSala.PLATINA, 0.12f).copy(alpha = 0.36f * f), startY = y0, endY = 200f), size = VistaSala.TODO, blendMode = BlendMode.Plus)
             for (i in 0..8) derrame(Offset(44f + 40f * i + az.entre(-12f, 12f), 200f + (if (i > 3) -3f * i else 3f * i) - az.entre(0f, 14f)), az.entre(26f, 48f), az.entre(12f, 24f), lerp(color, ColorSala.PLATINA, az.entre(0.05f, 0.4f)), 0.26f * f)
         }
